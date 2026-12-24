@@ -39,7 +39,7 @@ internal sealed record Setting(string Variable, string Takes, string Concept, Fu
         "PROPTASTIC_MODEL_UNAVAILABLE_SKIP", "on or off", "whether a property whose Lean model can't start is skipped rather than failed", OneOf("on", "off"));
     internal static readonly Setting Statistics = new("PROPTASTIC_STATISTICS", "on, true or 1", "whether a passing property prints what Classify counted");
     internal static readonly Setting Color = new(
-        "PROPTASTIC_COLOR", "auto, always or never", "whether what proptastic prints is in colour", OneOf("auto", "always", "never"));
+        "PROPTASTIC_COLOR", "auto, always or never", "whether what proptastic prints is in colour", said => said.ToLowerInvariant() is "auto" or "always" or "never");
     internal static readonly Setting Numbers = new(
         "PROPTASTIC_NUMBERS",
         "named or decimal",
