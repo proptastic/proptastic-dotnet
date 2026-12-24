@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -15,8 +16,12 @@ public class ExcludingTests
         return seen;
     }
 
-    private static string Failure<T>(Domain<T> domain) =>
-        Assert.Throws<PropertyFailedException>(() => ForAll(domain).Seed(1).Check(value => Assert.Fail("fails for any"))).Message;
+    /// <summary>What a property over <paramref name="domain"/> that fails on any value reports, run with folders of its own, so it replays nothing another left.</summary>
+    private static string Failure<T>(Domain<T> domain)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Seed(1).Check(value => Assert.Fail("fails for any"))).Message;
+    }
 
     [Fact]
     public void Whole_numbers_step_over_what_is_left_out_and_never_shrink_to_it()
