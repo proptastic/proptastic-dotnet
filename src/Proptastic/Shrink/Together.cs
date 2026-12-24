@@ -43,6 +43,27 @@ internal sealed partial class Shrinker
         return new Shrunk(together.Current, together.Steps, together.Runs);
     }
 
+    /// <summary>
+    /// The most runs moving amounts takes in a turn before shrinking is stuck (decision 212):
+    /// enough for a pair of 64-bit numbers, and little of the budget where a long list has many
+    /// pairs and none helps.
+    /// </summary>
+    internal const int MostMoving = 100;
+
+    /// <summary>
+    /// The simplest failure from <paramref name="start"/>, which fails, that moving an amount from
+    /// a number to the next gives, again and again while it does, within <paramref name="budget"/>
+    /// runs of <paramref name="test"/> (decision 212).
+    /// </summary>
+    internal static Shrunk Moved(Typed start, Func<Choice[], Ran> test, int budget)
+    {
+        var moving = new Shrinker(start, Math.Min(budget, MostMoving), test, nested: true);
+        while (moving.MoveToNext())
+        {
+        }
+        return new Shrunk(moving.Current, moving.Steps, moving.Runs);
+    }
+
     /// <summary>The first of <paramref name="candidates"/> that fails and is simpler: whether one was.</summary>
     private bool FirstOf(IEnumerable<Choice[]> candidates) => candidates.Take(MostTogether).Any(Attempt);
 
