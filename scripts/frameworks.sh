@@ -27,13 +27,13 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
 # The failure as `dotnet test` prints it: from the failed test's line to the first rerun line,
-# without the time it took, trailing spaces or the paths of this clone. MSTest writes the inner
+# without the time it took, carriage returns, trailing spaces or the paths of this clone. MSTest writes the inner
 # exception's message after the outer one's on its last line (" ---> …"), which is cut there.
 failure() {
   awk '
     !on && /^failed / { on = 1; sub(/ \([0-9.]+m?s\)$/, "") }
     on && /^  from \// { next }
-    on { sub(/ ---> .*$/, ""); sub(/[ \t]+$/, ""); print }
+    on { sub(/\r$/, ""); sub(/ ---> .*$/, ""); sub(/[ \t]+$/, ""); print }
     on && /rerun: / { exit }' "$1"
 }
 
