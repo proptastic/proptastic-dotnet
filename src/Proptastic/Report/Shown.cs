@@ -39,8 +39,8 @@ internal static class Shown
     internal static Spelled Of(object? value) => value switch
     {
         null => new Text("null"),
+        _ when Spelling.For(value) is { } spelling => inDecimal ? spelling.Decimal(value) : spelling.Of(value),
         string text => new Text(Escaping.Quoted(text)),
-        char character => new Text(Character(character)),
         bool flag => new Text(flag ? "true" : "false"),
         double number => new Text(Floating.Shown(number)),
         float number => new Text(Floating.Shown(number)),
@@ -56,7 +56,8 @@ internal static class Shown
     internal static Spelled? Written(object? value) => value switch
     {
         null => new Text("null"),
-        string or char or bool => Of(value),
+        _ when Spelling.For(value) is { } spelling => spelling.Written(value),
+        string or bool => Of(value),
         double number => new Text(Floating.Written(number)),
         float number => new Text(Floating.Written(number)),
         _ when WholeNumbers.Of(value) is var (_, source) => new Text(source),
@@ -67,9 +68,6 @@ internal static class Shown
         _ when IsRecord(value.GetType()) => Constructed(value),
         _ => null,
     };
-
-    private static string Character(char character) =>
-        character == '\'' ? "'\\''" : "'" + Escaping.Quoted(character.ToString())[1..^1].Replace("\\\"", "\"", StringComparison.Ordinal) + "'";
 
     private static IEnumerable<object?> Elements(ITuple tuple) => Enumerable.Range(0, tuple.Length).Select(place => tuple[place]);
 
