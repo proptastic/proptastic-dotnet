@@ -21,19 +21,43 @@ internal static class Rerun
         {
             return null;
         }
-        var tries = Settings.TriesSaid();
-        if (Settings.Said("PROPTASTIC_COMMANDS") == "proptastic")
+        if (Setting.Commands.Said() == "proptastic")
         {
-            return $"proptastic run --only={Quoted(identity.Id)} --seed={seed}" + (tries is { } count ? $" --tries={count}" : "");
+            var options = string.Concat(Shaped().Select(said => said.Option is { } option ? $" --{option}={said.Value}" : ""));
+            return Variables(option: true) + $"proptastic run --only={Quoted(identity.Id)} --seed={seed}" + options;
         }
-        var settings = $"PROPTASTIC_SEED={seed}" + (tries is { } said ? $" PROPTASTIC_TRIES={said}" : "");
+        var settings = $"PROPTASTIC_SEED={seed} " + Variables(option: false);
         return host switch
         {
-            Host.VsTest => $"{settings} dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
-            Host.XunitOnTestingPlatform => $"{settings} dotnet test --filter-method {Quoted(identity.FullName)}",
+            Host.VsTest => $"{settings}dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
+            Host.XunitOnTestingPlatform => $"{settings}dotnet test --filter-method {Quoted(identity.FullName)}",
             _ => null,
         };
     }
+
+    /// <summary>
+    /// The settings a seed reproduces a failure only under, in the order a line writes them, each
+    /// with the option the CLI takes it as: the tries and the profile, then <c>Require</c>'s two,
+    /// which it takes only as variables (decision 142). The budget, shrinking, redraws and the
+    /// folders are left out, as the seed reproduces the failure without them.
+    /// </summary>
+    private static readonly (Setting Setting, string? Option)[] Shaping =
+        [(Setting.Tries, "tries"), (Setting.Profile, "profile"), (Setting.Certainty, null), (Setting.Incomplete, null)];
+
+    /// <summary>Each shaping setting the run was given, its value as a shell reads it.</summary>
+    private static (Setting Setting, string? Option, string Value)[] Shaped() =>
+        [.. Shaping.Where(shaping => shaping.Setting.Said() is not null)
+            .Select(shaping => (shaping.Setting, shaping.Option, Shell(shaping.Setting.Said()!)))];
+
+    /// <summary>The shaping settings written as variables before the command, each followed by a space: those it has no option for, where <paramref name="option"/> says it takes options, else all.</summary>
+    private static string Variables(bool option) =>
+        string.Concat(Shaped().Where(said => !option || said.Option is null).Select(said => $"{said.Setting.Variable}={said.Value} "));
+
+    /// <summary><paramref name="value"/> as a shell reads it: as it is where it's plain, else quoted.</summary>
+    private static string Shell(string value) =>
+        value.Length > 0 && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_' or '+' or '/')
+            ? value
+            : Quoted(value);
 
     /// <summary><paramref name="text"/> quoted for a POSIX shell: in single quotes, each of its own closed, escaped and opened again.</summary>
     internal static string Quoted(string text) => "'" + text.Replace("'", "'\\''", StringComparison.Ordinal) + "'";

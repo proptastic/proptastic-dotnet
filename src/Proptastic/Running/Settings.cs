@@ -1,15 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 
 namespace Proptastic.Running;
 
 /// <summary>
-/// What the environment says a run is: <c>PROPTASTIC_SEED</c>, <c>PROPTASTIC_TRIES</c>,
-/// <c>PROPTASTIC_REDRAWS</c>, <c>PROPTASTIC_DIR</c>, <c>PROPTASTIC_REPLAY</c>,
-/// <c>PROPTASTIC_CORPUS</c>, <c>PROPTASTIC_CORPUS_RECORD</c>, <c>PROPTASTIC_PROFILE</c> and
-/// <c>COLUMNS</c>. A blank variable counts as not set.
+/// What the environment says a run is: each setting of the table <see cref="Setting"/> keeps,
+/// and <c>COLUMNS</c>. A blank variable counts as not set.
 /// </summary>
 internal static class Settings
 {
@@ -41,38 +38,53 @@ internal static class Settings
         return new Restore(() => Scoped.Value = outer);
     }
 
-    /// <summary>Whether <c>PROPTASTIC_REPLAY</c> leaves replay on: the saved counterexample tried first, and saved.</summary>
-    internal static bool Replays() => !"false".Equals(Said("PROPTASTIC_REPLAY")?.Trim(), StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether replay is on: the saved counterexample tried first, and saved, unless <c>PROPTASTIC_REPLAY</c> says <c>false</c>.</summary>
+    internal static bool Replays() => Setting.Replay.UnlessFalse();
+
+    /// <summary>Whether a failure is shrunk, unless <c>PROPTASTIC_SHRINK</c> says <c>false</c>.</summary>
+    internal static bool Shrinks() => Setting.Shrink.UnlessFalse();
 
     /// <summary>
     /// Whether each failing input is added to the corpus: <c>PROPTASTIC_CORPUS_RECORD</c>, else
-    /// only in the <c>nightly</c> profile, <c>PROPTASTIC_PROFILE</c>.
+    /// only in the <c>nightly</c> profile.
     /// </summary>
-    internal static bool Records() => Said("PROPTASTIC_CORPUS_RECORD")?.Trim().ToLowerInvariant() switch
+    internal static bool Records() => Setting.CorpusRecord.Checked() switch
     {
         "true" => true,
         "false" => false,
         _ => Profile() == "nightly",
     };
 
-    /// <summary>Whether <c>PROPTASTIC_EVENTS</c> leaves events on: each property's event and its manifest line, off on a mutant's run.</summary>
-    internal static bool Events() => !"false".Equals(Said("PROPTASTIC_EVENTS")?.Trim(), StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether events are on, unless <c>PROPTASTIC_EVENTS</c> says <c>false</c>: each property's event and its manifest line, off on a mutant's run.</summary>
+    internal static bool Events() => Setting.Events.UnlessFalse();
 
-    /// <summary>The profile, <c>PROPTASTIC_PROFILE</c>: <c>local</c>, <c>pr</c> or <c>nightly</c>, <c>local</c> unless it says one of them.</summary>
-    internal static string Profile() => Said("PROPTASTIC_PROFILE")?.Trim().ToLowerInvariant() switch
-    {
-        "pr" => "pr",
-        "nightly" => "nightly",
-        _ => "local",
-    };
+    /// <summary>The profile, <c>PROPTASTIC_PROFILE</c>: <c>local</c> unless it says <c>pr</c> or <c>nightly</c>.</summary>
+    internal static string Profile() => Setting.Profile.Checked() ?? "local";
+
+    /// <summary>Whether the corpus's entries count among a run's tries: in every profile but <c>pr</c>, which runs every entry, then the chain's tries (decision 208).</summary>
+    internal static bool EntriesCounted() => Profile() != "pr";
 
     /// <summary>The tries a property makes when nothing says.</summary>
     internal const int TriesByDefault = 100;
 
+    /// <summary>How many times its tries a property makes in the <c>nightly</c> profile.</summary>
+    internal const int NightlyFactor = 10;
+
+    /// <summary>
+    /// The tries a property whose chain says <paramref name="chain"/> makes: what
+    /// <c>PROPTASTIC_TRIES</c> says, over the profile's, which are the chain's, else 100, and ten
+    /// times that in <c>nightly</c>.
+    /// </summary>
+    internal static int Tries(int? chain)
+    {
+        var asked = chain ?? TriesByDefault;
+        return Setting.Tries.Number() ?? (Profile() == "nightly" ? asked * NightlyFactor : asked);
+    }
+
     /// <summary>The seed <c>PROPTASTIC_SEED</c> says, if it says one; refused where it says something else.</summary>
     internal static Seed? SeedSaid()
     {
-        var said = Said("PROPTASTIC_SEED");
+        var said = Setting.Seed.Said();
         if (said is null)
         {
             return null;
@@ -80,24 +92,27 @@ internal static class Settings
         return Seed.Parse(said) ?? throw new ArgumentException(Seed.Refusal(said, "PROPTASTIC_SEED"));
     }
 
-    /// <summary>The tries <c>PROPTASTIC_TRIES</c> says, if it says a whole number above 0.</summary>
-    internal static int? TriesSaid() =>
-        int.TryParse(Said("PROPTASTIC_TRIES"), NumberStyles.None, CultureInfo.InvariantCulture, out var tries)
-            && tries > 0
-            ? tries
-            : null;
+    /// <summary>The most time a property may spend trying, <c>PROPTASTIC_BUDGET</c>; null where it says none.</summary>
+    internal static TimeSpan? Budget() => Setting.Budget.Checked() is { } said ? Durations.Read(said) : null;
+
+    /// <summary>How often <c>Require</c> may call a share wrongly, about each label in a run, unless said: one in a billion (decision 107).</summary>
+    internal const double CertaintyByDefault = 1e-9;
+
+    /// <summary>How often <c>Require</c> may call a share wrongly: <c>PROPTASTIC_CERTAINTY</c>, else one in a billion.</summary>
+    internal static double Certainty() =>
+        Setting.Certainty.Checked() is { } said ? double.Parse(said, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture) : CertaintyByDefault;
+
+    /// <summary>Whether a <c>Require</c> share still unsure at the cap fails the property: <c>PROPTASTIC_INCOMPLETE=fail</c>.</summary>
+    internal static bool IncompleteFails() => Setting.Incomplete.Checked() == "fail";
 
     /// <summary>How many times the explain phase draws each draw and part afresh unless said (decision 89).</summary>
     internal const int RedrawsByDefault = 20;
 
     /// <summary>
     /// How many times the explain phase draws each draw and part afresh: what
-    /// <c>PROPTASTIC_REDRAWS</c> says, a whole number, 0 turning it off; else 20.
+    /// <c>PROPTASTIC_REDRAWS</c> says, 0 turning it off; else 20.
     /// </summary>
-    internal static int Redraws() =>
-        int.TryParse(Said("PROPTASTIC_REDRAWS"), NumberStyles.None, CultureInfo.InvariantCulture, out var redraws)
-            ? redraws
-            : RedrawsByDefault;
+    internal static int Redraws() => Setting.Redraws.Number() ?? RedrawsByDefault;
 
     /// <summary>The width a failure is printed to.</summary>
     internal static int Width() => Report.Block.LineWidth(Said("COLUMNS"));
