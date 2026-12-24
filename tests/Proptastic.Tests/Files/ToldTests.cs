@@ -97,6 +97,21 @@ public class ToldTests
     }
 
     [Fact]
+    public void A_closed_generic_class_is_spelled_in_the_manifest_as_its_id_is()
+    {
+        var asked = new Asked(
+            "Keeps", _ => [], _ => { }, [], [], null, null, typeof(ToldTests).Assembly,
+            new Identity(typeof(Generic<int>), "Keeps"));
+        new Telling(asked, Keeping.For(asked)).Manifest(new Seed(0x5eed), "chain", 1);
+        var manifest = Manifest();
+        Assert.Empty(SchemaOf("manifest").Problems(manifest));
+        var line = manifest["properties"]![0]!;
+        Assert.Equal(
+            ("Proptastic.Tests.Files.Generic`1[Int32]#Keeps", "Proptastic.Tests.Files.Generic`1[Int32]"),
+            ((string)line["id"]!, (string)line["class"]!));
+    }
+
+    [Fact]
     public async Task Properties_checked_at_once_each_keep_their_line_in_order_of_id()
     {
         var folder = Kept;
@@ -118,3 +133,6 @@ public class ToldTests
         Assert.Contains(problems, problem => problem.StartsWith("$.properties[0]: has no class", StringComparison.Ordinal));
     }
 }
+
+/// <summary>A generic class a test may run in, as NUnit runs a generic fixture.</summary>
+public sealed class Generic<T>;

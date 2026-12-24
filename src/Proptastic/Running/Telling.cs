@@ -51,7 +51,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         keeping.Manifest(new JsonObject
         {
             ["id"] = identity.Id,
-            ["class"] = identity.Type.FullName,
+            ["class"] = identity.ClassName,
             ["method"] = identity.Method,
             ["signature"] = identity.Method,
             ["key"] = identity.Id,
