@@ -114,6 +114,22 @@ public sealed class Dates : Domain<DateOnly>
         return Leave("On(…)", day => !kept.Contains(day.Weekday));
     }
 
+    /// <summary>
+    /// These dates as serial numbers in <paramref name="system"/>, a spreadsheet's <c>double</c>s:
+    /// <c>Dates().InSerials(Serial.Excel1900)</c>. Each is a date's serial, but also, about as
+    /// often as one calendar edge, a serial no real date gives, such as Excel 1900's 0 and
+    /// fictitious 60, where the range reaches them. An unsaid lower end starts at the
+    /// system's first day.
+    /// </summary>
+    /// <param name="system">The serial system.</param>
+    /// <returns>The serials.</returns>
+    public Domain<double> InSerials(Serial system)
+    {
+        var range = Serials.Range(said, days.Bounds, bounds.Low is not null, system);
+        var from = new Dates(said, (range.Low, bounds.High), leaving);
+        return new InSerials(said, new Midnights(from.days), system, range, false);
+    }
+
     /// <summary>One date.</summary>
     public override DateOnly Draw(Source source) => DateOf(days.Draw(source));
 
