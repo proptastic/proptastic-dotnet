@@ -13,7 +13,7 @@ internal sealed record Drawing(Func<Source, object?> Draw, string? Name, string 
     internal static Drawing Of<T>(Domain<T> domain) => new(source => source.Draw(domain, Label.Draw), domain.Name, domain.Shape);
 }
 
-/// <summary>What a property's chain says before its check, the same at every arity: its examples, seed and tries.</summary>
+/// <summary>What a property's chain says before its check, the same at every arity: its examples, seed, tries and corpus id.</summary>
 internal sealed record Chain(IReadOnlyList<Drawing> Draws)
 {
     /// <summary>The examples, in the order written.</summary>
@@ -25,7 +25,13 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
     /// <summary>The tries the chain says, if it says how many.</summary>
     internal int? Tries { get; init; }
 
+    /// <summary>The key of the property's corpus the chain says with <c>.Id(…)</c>, in place of its test's id.</summary>
+    internal string? Id { get; init; }
+
     internal static Chain Of(params Drawing[] draws) => new(draws);
+
+    /// <summary>The chain with <paramref name="name"/> as its corpus's key, refused where a folder's name couldn't hold it.</summary>
+    internal Chain Keyed(string name) => this with { Id = Keys.Checked(name) };
 
     /// <summary>The chain with one more example.</summary>
     internal Chain Example(params object?[] values) => this with { Examples = [.. Examples, new Example(values)] };
@@ -52,5 +58,16 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
             Identity.Of(at.Test),
             (at.File, at.Line),
-            string.Join(",", Draws.Select(drawing => drawing.Shape)));
+            string.Join(",", Draws.Select(drawing => drawing.Shape)),
+            Id);
+}
+
+/// <summary>What a property's <c>Id</c> takes.</summary>
+internal static class Keys
+{
+    /// <summary><paramref name="name"/>, where it's letters, digits, <c>.</c>, <c>_</c> and <c>-</c>; refused where it isn't.</summary>
+    internal static string Checked(string name) =>
+        name is { Length: > 0 } && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-')
+            ? name
+            : throw new ArgumentException($"an id is letters, digits, '.', '_' and '-', as a folder's name is: {name}", nameof(name));
 }

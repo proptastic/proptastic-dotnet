@@ -55,6 +55,13 @@ public sealed partial record Property<T>
     public Property<T> Tries(int count) => this with { chain = chain with { Tries = count } };
 
     /// <summary>
+    /// The key of the property's corpus, in place of its test's class and name, so renaming or
+    /// moving the test keeps its entries: letters, digits, <c>.</c>, <c>_</c> and <c>-</c>, as a
+    /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
+    /// </summary>
+    public Property<T> Id(string name) => this with { chain = chain.Keyed(name) };
+
+    /// <summary>
     /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
     /// entries, then the random tries. It throws a <see cref="PropertyFailedException"/> on the
     /// first that fails, after shrinking it. The test's name, <paramref name="test"/>, keys the

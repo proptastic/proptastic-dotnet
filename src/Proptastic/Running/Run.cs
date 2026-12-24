@@ -24,7 +24,12 @@ internal sealed record Asked(
     Assembly Tests,
     Identity? Identity = null,
     (string Path, int Line) At = default,
-    string Shape = "");
+    string Shape = "",
+    string? Key = null)
+{
+    /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
+    internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
+}
 
 /// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
 internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?> Elided)
