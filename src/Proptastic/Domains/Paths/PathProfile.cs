@@ -1,9 +1,9 @@
 namespace Proptastic;
 
 /// <summary>
-/// Whose rules <c>Paths(…)</c> draws under (decision 120): the separator a path is joined with,
+/// Whose rules <c>Paths(…)</c> draws under: the separator a path is joined with,
 /// and which hostile names it draws. Provisional, as which system's rules count is contested, so a
-/// minor release may change what it draws (decision 83).
+/// minor release may change what it draws.
 /// </summary>
 public enum PathProfile
 {

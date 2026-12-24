@@ -5,11 +5,11 @@ using System.Text;
 namespace Proptastic;
 
 /// <summary>
-/// Path text under a <see cref="PathProfile"/>'s rules (decision 120): made by <c>Paths()</c> and
+/// Path text under a <see cref="PathProfile"/>'s rules: made by <c>Paths()</c> and
 /// <c>Paths(PathProfile.Windows)</c>. A <see cref="string"/>, never a <c>FileInfo</c>: the bugs are
 /// in code that takes text, and some of these names are no path on the system the test runs on.
 /// Provisional: which system's rules count is contested, so a minor release may change what it
-/// draws (decision 83).
+/// draws.
 /// </summary>
 public sealed class Paths : Domain<string>
 {
