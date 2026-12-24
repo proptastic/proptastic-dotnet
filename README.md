@@ -49,6 +49,11 @@ in the test project, one folder for every configuration and target framework, or
 `PROPTASTIC_DIR` when that's set; `PROPTASTIC_REPLAY=false` neither replays nor saves one. The
 folder is disposable: delete it whenever you like.
 
+Beside it, each property's last event, `events/<name>.json`, and the manifest of every property
+run, `properties.json`, as the contract's schemas describe them, so proptastic's CLI and mutastic
+can tell properties from plain tests. Test processes running at once take turns writing the
+manifest, under a lock on `properties.lock`. `PROPTASTIC_EVENTS=false` writes neither.
+
 Each property also has a corpus, inputs worth trying before any random one, in `.proptastic/corpus/`
 beside the test project's `.csproj`. Failing inputs go into it with
 `PROPTASTIC_CORPUS_RECORD=true`, and in the `nightly` profile. The first time proptastic makes

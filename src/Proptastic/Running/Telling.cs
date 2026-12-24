@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Proptastic.Files;
+using Proptastic.Report;
+
+namespace Proptastic.Running;
+
+/// <summary>How many tries a run made: those that passed or failed, those discarded, the corpus entries run, and the random ones that passed.</summary>
+internal sealed class Count
+{
+    internal int Tried { get; set; }
+
+    internal int Discarded { get; set; }
+
+    internal int Entries { get; set; }
+
+    /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
+    internal int Random { get; set; }
+}
+
+/// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
+internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
+
+/// <summary>A failure on an input the run found, for its event.</summary>
+internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps) Shrink, Said Said);
+
+/// <summary>
+/// What a run leaves for the CLI beside its message (decisions 29 and 61): the property's line in
+/// the manifest, and its event, <c>property-passed</c> or <c>property-failed</c>, each as its
+/// schema has it.
+/// </summary>
+internal sealed class Telling(Asked asked, Keeping? keeping)
+{
+    /// <summary>The run's stamp: 16 hex digits drawn once in a test process, the same in every event it writes.</summary>
+    private static readonly string Stamp = ((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)).ToString("x16", CultureInfo.InvariantCulture);
+
+    private readonly string started = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+    private readonly Stopwatch clock = Stopwatch.StartNew();
+
+    /// <summary>Records the property in the manifest, its fields in the contract's order, once its examples passed.</summary>
+    internal void Manifest(Seed seed, string seeded, int tries)
+    {
+        if (keeping is null || asked.Identity is not { } identity)
+        {
+            return;
+        }
+        keeping.Manifest(new JsonObject
+        {
+            ["id"] = identity.Id,
+            ["class"] = identity.Type.FullName,
+            ["method"] = identity.Method,
+            ["signature"] = identity.Method,
+            ["key"] = identity.Id,
+            ["domains"] = asked.Shape,
+            ["seed"] = seed.ToString(),
+            ["seeded"] = seeded,
+            ["tries"] = tries,
+            ["budget"] = null,
+            ["profile"] = Settings.Profile(),
+            ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
+            ["task"] = null,
+            ["displayName"] = null,
+        });
+    }
+
+    /// <summary>The property passed: its tries, its corpus entries, and how sure the random ones make it.</summary>
+    internal void Passed(Seed seed, Count count)
+    {
+        var @event = Head("property-passed");
+        @event["tries"] = count.Tried;
+        @event["discarded"] = count.Discarded;
+        @event["seed"] = seed.ToString();
+        @event["corpus"] = count.Entries;
+        @event["profile"] = Settings.Profile();
+        @event["statistics"] = new JsonObject();
+        @event["durationMs"] = clock.ElapsedMilliseconds;
+        if (count.Random > 0)
+        {
+            @event["howSure"] = new JsonObject
+            {
+                ["passed"] = count.Random,
+                ["unit"] = "tries",
+                ["bound"] = 1 - Math.Pow(0.05, 1.0 / count.Random),
+            };
+        }
+        keeping?.Event(@event);
+    }
+
+    /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
+    internal void Failed(Finding found)
+    {
+        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, found.Shrink.Shrunk);
+        @event["id"] = found.Id;
+        @event["tries"] = found.Count.Tries;
+        @event["discarded"] = found.Count.Discarded;
+        @event["shrinkSteps"] = found.Shrink.Steps;
+        @event["fromCorpus"] = found.Count.FromCorpus;
+        @event["seed"] = found.Seed.ToString();
+        @event["pin"] = found.Said.Pin;
+        @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
+        @event["rerun"] = found.Said.Rerun;
+        @event["location"] = null;
+        @event["statistics"] = new JsonObject();
+        @event["durationMs"] = clock.ElapsedMilliseconds;
+        keeping?.Event(@event);
+    }
+
+    /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>
+    internal void ExampleFailed(int example, (object?[] Values, Exception Thrown) failed, Said said)
+    {
+        var @event = Failure(failed, said, shrunk: false);
+        @event["example"] = example;
+        keeping?.Event(@event);
+    }
+
+    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, bool shrunk)
+    {
+        var @event = Head("property-failed");
+        @event["shrunk"] = shrunk;
+        @event["flaky"] = false;
+        @event["counterexample"] = new JsonObject
+        {
+            ["text"] = said.Counterexample,
+            ["values"] = new JsonArray([.. failed.Values.Select((value, place) => (JsonNode?)new JsonObject
+            {
+                ["name"] = asked.Names[place],
+                ["text"] = Shown.Decimal(value),
+            })]),
+        };
+        @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;
+        @event["rendered"] = said.Rendered;
+        return @event;
+    }
+
+    private JsonObject Head(string reason) => new()
+    {
+        ["schema"] = Events.Schema,
+        ["edition"] = "csharp",
+        ["reason"] = reason,
+        ["property"] = asked.Identity?.Named ?? asked.Test,
+        ["run"] = Stamp,
+        ["started"] = started,
+    };
+}

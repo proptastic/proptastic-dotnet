@@ -16,6 +16,12 @@ internal sealed record Identity(Type Type, string Method)
     /// <summary>The test's id: <c>Bank.AccountTests#A_transfer_keeps_the_total</c>, a nested class's name after a <c>+</c>.</summary>
     internal string Id => $"{Type.FullName}#{Method}";
 
+    /// <summary>The test's class without its namespace, the outermost first, as an event's <c>property</c> names it (decision 180): <c>AccountTests+Transfers</c>.</summary>
+    internal string Class => Type.Namespace is { Length: > 0 } space ? Type.FullName![(space.Length + 1)..] : Type.FullName!;
+
+    /// <summary>The property as an event names it: <c>AccountTests#A_transfer_keeps_the_total</c>.</summary>
+    internal string Named => $"{Class}#{Method}";
+
     /// <summary>The method's full name as test filters take it: <c>Bank.AccountTests.A_transfer_keeps_the_total</c>.</summary>
     internal string FullName => $"{Type.FullName}.{Method}";
 
