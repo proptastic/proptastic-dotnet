@@ -166,12 +166,17 @@ internal sealed partial class Run(Asked asked)
         telling.Passed(seed, count, incomplete);
     }
 
-    /// <summary>Tries until the count reaches its limit, or the budget runs out first.</summary>
+    /// <summary>
+    /// Tries until the count reaches its limit, or the budget runs out first. A budget never stops a
+    /// property before a try has run (decision 213): it's read only once a try has run and wasn't
+    /// discarded, a corpus entry's among them, so a pass it cut short tried at least one. Tries
+    /// all discarded go on past the budget until one runs or the run gives up, as without one.
+    /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
         while (count.Tried < count.Limit)
         {
-            if (count.Tried + count.Discarded > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
+            if (count.Tried > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
             {
                 RanOut(count, most);
                 return;
