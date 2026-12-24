@@ -47,13 +47,16 @@ public sealed class Strings : Domain<string>
     public override string Draw(Source source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        var depth = source.Sizing();
         var span = source.Open(Label.String);
         var text = new StringBuilder();
-        foreach (var scalar in Scalars(source))
+        var scalars = Scalars(source);
+        foreach (var scalar in scalars)
         {
             text.Append(scalar.ToString());
         }
         source.Close(span);
+        source.Sized(depth, Label.String, scalars.Count);
         return text.ToString();
     }
 
