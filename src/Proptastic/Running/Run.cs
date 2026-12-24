@@ -190,7 +190,7 @@ internal sealed class Run(Asked asked)
         {
             return (found, 0);
         }
-        var result = Shrinker.Shrink(again.Drawn, candidate =>
+        var result = Shrinker.ShrinkRelated(again.Drawn, candidate =>
         {
             var source = Source.Spanned(candidate);
             var tried = Tried(source);
