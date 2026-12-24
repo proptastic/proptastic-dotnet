@@ -55,11 +55,11 @@ until `just docs-output` writes them again: read the diff.
 
 Each word of the vocabulary has an example in the doc comment of a declaration that spells it, an
 `<example><code>` after its summary (the contract's D9). The build writes each as a test of
-`Proptastic.Docs`: `Proptastic.Docs.Examples` reads the documentation files the compiler writes
-for `Proptastic` and `Proptastic.Zones` and makes a test class per type, its statements a test's
-body with `Properties`' and `Regions`' words and xUnit's assertions in scope, and a record or class
-it declares at its left edge a type of the class. So an example that stops compiling fails the
-build, and one that stops passing fails `just test`. `ExampleWordsTests` fails on a word with
+`Proptastic.Docs`: `Proptastic.Docs.Examples` reads the documentation files the compiler writes for
+`Proptastic` and `Proptastic.Zones` and makes a test class per type, its statements a test's body
+with `Properties`', `Internet`'s and `Regions`' words and xUnit's assertions in scope, and a record
+or class it declares at its left edge a type of the class. So an example that stops compiling fails
+the build, and one that stops passing fails `just test`. `ExampleWordsTests` fails on a word with
 none: each word of the contract's but those a C# difference registers as pending or absent, and
 those too once a public declaration spells one. Write `<` and `&` in an example as `&lt;` and
 `&amp;`, as XML has them.
