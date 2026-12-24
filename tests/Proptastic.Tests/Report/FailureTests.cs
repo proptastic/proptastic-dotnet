@@ -27,8 +27,25 @@ public class FailureTests
         var failure = Failure(() => ForAll(Integers(), Lists(Integers())).Seed(1)
             .Check((limit, xs) => Assert.True(xs.Count <= limit)));
         Assert.Equal(
-            ["  shrunk counterexample: limit = -1, xs = []", "                 pin it: .Example(/* limit */ -1, /* xs */ [])"],
+            [
+                "  shrunk counterexample: limit = -1, xs = []",
+                "          fails for any: xs",
+                "                 pin it: .Example(/* limit */ -1, /* xs */ [])",
+            ],
             failure.Split('\n')[1..]);
+    }
+
+    [Fact]
+    public void A_double_prints_as_java_writes_it_and_pins_as_csharp_does()
+    {
+        var infinite = Failure(() => ForAll(Doubles()).Seed(1).Check(number => Assert.False(double.IsInfinity(number))));
+        Assert.Equal(
+            ["  shrunk counterexample: number = Infinity", "                 pin it: .Example(double.PositiveInfinity)"],
+            infinite.Split('\n')[1..]);
+        var small = Failure(() => ForAll(Floats().AtLeast(0.5f).AtMost(2.0f)).Seed(1).Check(number => Assert.True(number < 1.0f)));
+        Assert.Equal(
+            ["  shrunk counterexample: number = 1.0", "                 pin it: .Example(1.0f)"],
+            small.Split('\n')[1..]);
     }
 
     [Fact]
@@ -108,14 +125,14 @@ public class FailureTests
     public void A_value_with_no_literal_is_shown_and_has_no_pin()
     {
         var failure = Failure(() => ForAll(Integers().Map(number => new Uri("http://x/" + number))).Seed(1).Check(uri => Assert.Fail()));
-        Assert.Equal(["  shrunk counterexample: uri = http://x/0"], failure.Split('\n')[1..]);
+        Assert.Equal(["  shrunk counterexample: uri = http://x/0", "          fails for any: uri"], failure.Split('\n')[1..]);
     }
 
     [Fact]
     public void A_record_prints_as_csharp_prints_one_and_pins_by_its_constructor()
     {
         var failure = Failure(() => ForAll(Domain(Integers(), Strings(), (x, name) => new Point(x, name))).Seed(1)
-            .Check(point => Assert.True(point.X < 3)));
+            .Check(point => Assert.True(point.X < 3 || point.Name.Length > 0)));
         Assert.Equal(
             ["  shrunk counterexample: point = Point { X = 3, Name = \"\" }", "                 pin it: .Example(new Point(3, \"\"))"],
             failure.Split('\n')[1..]);

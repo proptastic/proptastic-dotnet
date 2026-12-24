@@ -132,7 +132,16 @@ public sealed partial class Source
     /// unless said, inside the span open now: what <see cref="Close"/> ends. A source that keeps no
     /// spans gives none, which closes as nothing.
     /// </summary>
-    internal int? Open(Label label, int? from = null) => recorder?.Open(label, from ?? Mark);
+    internal int? Open(Label label, int? from = null)
+    {
+        var at = from ?? Mark;
+        var span = recorder?.Open(label, at);
+        if (span is { } opened)
+        {
+            HoleAt(opened, label, at);
+        }
+        return span;
+    }
 
     /// <summary>Ends <paramref name="span"/>, which <see cref="Open"/> gave, after the last choice drawn.</summary>
     internal void Close(int? span)
@@ -140,6 +149,7 @@ public sealed partial class Source
         if (span is { } open)
         {
             recorder?.Close(open, Mark);
+            HoleClosed();
         }
     }
 

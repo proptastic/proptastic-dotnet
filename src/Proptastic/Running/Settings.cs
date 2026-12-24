@@ -3,7 +3,10 @@ using System.Globalization;
 
 namespace Proptastic.Running;
 
-/// <summary>What the environment says a run is: <c>PROPTASTIC_SEED</c>, <c>PROPTASTIC_TRIES</c> and <c>COLUMNS</c>.</summary>
+/// <summary>
+/// What the environment says a run is: <c>PROPTASTIC_SEED</c>, <c>PROPTASTIC_TRIES</c>,
+/// <c>PROPTASTIC_REDRAWS</c> and <c>COLUMNS</c>.
+/// </summary>
 internal static class Settings
 {
     /// <summary>The tries a property makes when nothing says.</summary>
@@ -26,6 +29,18 @@ internal static class Settings
             && tries > 0
             ? tries
             : null;
+
+    /// <summary>How many times the explain phase draws each draw and part afresh unless said (decision 89).</summary>
+    internal const int RedrawsByDefault = 20;
+
+    /// <summary>
+    /// How many times the explain phase draws each draw and part afresh: what
+    /// <c>PROPTASTIC_REDRAWS</c> says, a whole number, 0 turning it off; else 20.
+    /// </summary>
+    internal static int Redraws() =>
+        int.TryParse(Environment.GetEnvironmentVariable("PROPTASTIC_REDRAWS"), NumberStyles.None, CultureInfo.InvariantCulture, out var redraws)
+            ? redraws
+            : RedrawsByDefault;
 
     /// <summary>The width a failure is printed to.</summary>
     internal static int Width() => Report.Block.LineWidth(Environment.GetEnvironmentVariable("COLUMNS"));
