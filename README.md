@@ -13,6 +13,9 @@ gives you the seed that replays it.
 
 This is the C# edition of proptastic, one library with one vocabulary across Java, Rust, Swift and
 now .NET, built to the one contract every edition keeps. It is new: nothing is released yet.
+The [docs](https://docs.proptastic.io/) are the place to start, for every edition.
+
+## A property in C#
 
 ```csharp
 using static Proptastic.Properties;
@@ -41,6 +44,28 @@ A failure is a `PropertyFailedException`, so it fails the test under any test fr
 message is the shrunk counterexample and the line that pins it, and its inner exception is what the
 check threw.
 
+## Install
+
+Nothing is on NuGet yet. Until the first release, reference the library from a clone:
+
+```sh
+git clone https://github.com/proptastic/proptastic-dotnet.git
+dotnet add <your test project> reference proptastic-dotnet/src/Proptastic/Proptastic.csproj
+```
+
+The library targets `net10.0`. Once it's released, `dotnet add package Proptastic` adds it, and its
+[API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
+declaration of each release.
+
+## Status
+
+The C# edition is being built to the contract, and isn't released yet. It draws integers of every
+width, doubles and floats, booleans, strings, lists, sets, maps and records, shrinks a failure as
+every edition does, choice for choice, and prints it as the contract's recorded cases do, byte for
+byte. [Editions](https://docs.proptastic.io/editions/) says how far each edition has come, and
+[CHANGELOG.md](CHANGELOG.md) will say what each release changed; the changes waiting for the next
+are in [changes/](changes/).
+
 ## What a run keeps
 
 A failure's shrunk counterexample is saved, and the property's next run tries it first, before
@@ -67,15 +92,17 @@ deterministic build (`ContinuousIntegrationBuild`), which writes source paths as
 is looked for under each folder above the test assembly. A relative `PROPTASTIC_DIR` or
 `PROPTASTIC_CORPUS` is taken from the project's folder.
 
-## Building
+## Contributing
 
-You need the .NET 10 SDK and [just](https://just.systems).
-
-```sh
-just setup
-just check
-```
+Issues and pull requests are welcome. `just start-here` says what the repository is and where
+things are, the build's commands are [just](https://just.systems) recipes (`just --list`), and
+`just check` runs everything a pull request needs to pass: you need the .NET 10 SDK and just.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, set up and make a change.
+[AGENTS.md](AGENTS.md) has the conventions the code is held to, and [contract/](contract/) pins
+proptastic's contract, the vocabulary and what a failure prints in a form a test checks, for every
+edition. To report a vulnerability, see [SECURITY.md](SECURITY.md). Everyone taking part agrees to
+the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
-Apache 2.0: see [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE).

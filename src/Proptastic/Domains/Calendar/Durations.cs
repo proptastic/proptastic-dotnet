@@ -104,7 +104,7 @@ internal readonly record struct Lapse(long Seconds, uint Nanos) : IComparable<La
 /// instants of the dates' window, 73,414 days either way, unless bounded: whole seconds most tries,
 /// a fraction of a second one try in 8, and about one try in five an edge, each either way: zero,
 /// a tick, a second, 23 hours, a day or 25 hours. A counterexample shrinks toward zero, or the bound
-/// nearest it (decision 81). A length is drawn to the nanosecond, as every edition draws it, and
+/// nearest it. A length is drawn to the nanosecond, as every edition draws it, and
 /// floors to its 100 ns tick.
 /// </summary>
 public sealed class Durations : Domain<TimeSpan>

@@ -18,6 +18,27 @@ internal static class Shown
     [ThreadStatic]
     private static bool inDecimal;
 
+    /// <summary>The forms <c>WrittenAs(…)</c> said for the input being written, by type; null when none was noted.</summary>
+    [ThreadStatic]
+    private static ILookup<Type, Note>? noted;
+
+    /// <summary>
+    /// <paramref name="values"/> as C# writes them, each value <paramref name="notes"/> says the
+    /// form of written as that form says: null for any with no literal.
+    /// </summary>
+    internal static List<Spelled?> Written(IReadOnlyList<object?> values, IReadOnlyList<Note> notes)
+    {
+        noted = notes.ToLookup(note => note.Kind);
+        try
+        {
+            return [.. values.Select(Written)];
+        }
+        finally
+        {
+            noted = null;
+        }
+    }
+
     /// <summary>
     /// <paramref name="value"/> as a failure prints it, but every whole number in decimal, as it
     /// is (decision 188): <c>2147483647</c> for <c>int.MaxValue</c>, as an event's values hold it.
@@ -56,6 +77,7 @@ internal static class Shown
     internal static Spelled? Written(object? value) => value switch
     {
         null => new Text("null"),
+        _ when Noted(value) is { } note => note.Source is { } source ? new Text(source) : null,
         _ when Spelling.For(value) is { } spelling => spelling.Written(value),
         string or bool => Of(value),
         double number => new Text(Floating.Written(number)),
@@ -68,6 +90,17 @@ internal static class Shown
         _ when IsRecord(value.GetType()) => Constructed(value),
         _ => null,
     };
+
+    /// <summary>The form noted for <paramref name="value"/>, the first of its type shown as it is; null when there's none.</summary>
+    private static Note? Noted(object value)
+    {
+        if (noted is null || !noted.Contains(value.GetType()))
+        {
+            return null;
+        }
+        var shown = Of(value).Flat;
+        return noted[value.GetType()].FirstOrDefault(note => note.Shown == shown);
+    }
 
     private static IEnumerable<object?> Elements(ITuple tuple) => Enumerable.Range(0, tuple.Length).Select(place => tuple[place]);
 
