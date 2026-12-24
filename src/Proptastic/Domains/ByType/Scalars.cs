@@ -13,7 +13,7 @@ namespace Proptastic;
 internal static class Scalars
 {
     /// <summary>A <see cref="Rune"/>: one character as strings draw it, in strings' order, <c>a</c> the simplest (E26).</summary>
-    private static readonly Domain<Rune> Runes = new Made<Rune>(CodePoints.All.Scalar);
+    private static readonly Domain<Rune> Runes = new Made<Rune>(source => new Rune(CodePoints.All.Scalar(source)));
 
     /// <summary>A <see cref="char"/>: a character of the Basic Multilingual Plane in strings' order, never a lone surrogate (E26).</summary>
     private static readonly Domain<char> Units = new Made<char>(CodePoints.All.Unit);
