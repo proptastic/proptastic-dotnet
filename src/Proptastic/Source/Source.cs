@@ -126,6 +126,10 @@ public sealed partial class Source
     /// <summary>A value of <paramref name="domain"/> in a span labelled <paramref name="label"/>, from <paramref name="from"/>, the next choice unless said.</summary>
     internal T Draw<T>(Domain<T> domain, Label label, int? from = null)
     {
+        if (label == Label.Draw)
+        {
+            Drawing();
+        }
         var span = Open(label, from);
         try
         {

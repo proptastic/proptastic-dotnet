@@ -7,7 +7,7 @@ using Proptastic.Running;
 
 namespace Proptastic;
 
-/// <summary>A one-draw property's laws, checks that end its chain (decisions 150, 151, 171 and 172).</summary>
+// A one-draw property's laws, checks that end its chain (decisions 150, 151, 171 and 172).
 public sealed partial record Property<T>
 {
     /// <summary>Why a three-value example is refused by a check of one value.</summary>
@@ -105,7 +105,7 @@ public sealed partial record Property<T>
     /// <summary>The laws <paramref name="check"/> over three draws from the domain, <c>a</c>, <c>b</c> and <c>c</c>, run as <paramref name="called"/>.</summary>
     private void Laws(string called, Action<T, T, T> check, Assembly tests, (string Test, string File, int Line) at)
     {
-        if (examples.Count > 0)
+        if (chain.Examples.Count > 0)
         {
             throw new InvalidOperationException($"proptastic: {called} draws three values, a, b and c: pin them as .Example(a, b, c)");
         }
@@ -117,9 +117,9 @@ public sealed partial record Property<T>
             source => [source.Draw(first, Label.Draw), source.Draw(second, Label.Draw), source.Draw(third, Label.Draw)],
             values => check((T)values[0]!, (T)values[1]!, (T)values[2]!),
             BrokenLaw.Names,
-            [.. trios.Select(trio => new object?[] { trio.A, trio.B, trio.C })],
-            seed,
-            tries,
+            [.. trios.Select(trio => new Example([trio.A, trio.B, trio.C]))],
+            chain.Seed,
+            chain.Tries,
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
