@@ -243,7 +243,7 @@ internal sealed class Run(Asked asked)
         var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws());
         var free = Draws.Free(redrawing, shrunk.Drawn.Spans);
         var drawn = Forms(shrunk.Drawn.Choices);
-        return new Explained(free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free));
+        return new Explained(free, Relations.General(redrawing, asked.Draw, asked.Names, (free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free))));
     }
 
     /// <summary>How a try on <paramref name="source"/> came out against the shrunk input's <paramref name="fault"/>.</summary>
