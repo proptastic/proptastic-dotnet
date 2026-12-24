@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Proptastic.Choices;
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Domains;
 

@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Proptastic.Running;
 
 namespace Proptastic;
@@ -38,20 +38,34 @@ public sealed record Property<T>
     /// <see cref="PropertyFailedException"/> on the first that fails, after shrinking it. The
     /// test's name, <paramref name="test"/>, keys the random stream, so a renamed copy draws the same.
     /// </summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
     public void Check(Action<T> check, [CallerMemberName] string test = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(new Asked(
+        new Run(Asked(check, values => check((T)values[0]!), test)).Check();
+    }
+
+    /// <summary>
+    /// Runs the property now, as <see cref="Check(Action{T}, string)"/> does, with a check that
+    /// awaits: <c>await ForAll(…).Check(async xs => …)</c>. Each try's check runs to its end before
+    /// the next starts, off the test's own context, so a check that blocks can't stall it.
+    /// </summary>
+    public Task Check(Func<T, Task> check, [CallerMemberName] string test = "")
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        var asked = Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), test);
+        return Task.Run(new Run(asked).Check);
+    }
+
+    private Asked Asked(Delegate check, Action<object?[]> body, string test) =>
+        new(
             test,
             source => [source.Draw(domain, Label.Draw)],
-            values => check((T)values[0]!),
+            body,
             Names.Of(check),
             [.. examples.Select(example => new object?[] { example })],
             seed,
             tries,
-            check.Method.DeclaringType?.Assembly ?? Assembly.GetCallingAssembly())).Check();
-    }
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)));
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -77,21 +91,31 @@ public sealed record Property<T1, T2>
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2> Tries(int count) => this with { tries = count };
 
-    /// <summary>Runs the property now, as <see cref="Property{T}.Check"/> does.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
+    /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(new Asked(
+        new Run(Asked(check, values => check((T1)values[0]!, (T2)values[1]!), test)).Check();
+    }
+
+    /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.Check(Func{T, Task}, string)"/> does.</summary>
+    public Task Check(Func<T1, T2, Task> check, [CallerMemberName] string test = "")
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        var asked = Asked(check, values => check((T1)values[0]!, (T2)values[1]!).GetAwaiter().GetResult(), test);
+        return Task.Run(new Run(asked).Check);
+    }
+
+    private Asked Asked(Delegate check, Action<object?[]> body, string test) =>
+        new(
             test,
             source => [source.Draw(first, Label.Draw), source.Draw(second, Label.Draw)],
-            values => check((T1)values[0]!, (T2)values[1]!),
+            body,
             Names.Of(check),
             [.. examples.Select(example => new object?[] { example.Item1, example.Item2 })],
             seed,
             tries,
-            check.Method.DeclaringType?.Assembly ?? Assembly.GetCallingAssembly())).Check();
-    }
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)));
 }
 
 /// <summary>The names a check's parameters give its draws: <c>xs</c> in <c>xs => …</c>.</summary>

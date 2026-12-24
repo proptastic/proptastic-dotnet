@@ -29,7 +29,7 @@ internal static class WholeNumbers
     /// <summary><paramref name="number"/> as C# writes it to be the type it is: <c>50L</c>, <c>(byte)255</c>.</summary>
     internal static string Source<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        Bound(number) ?? Typed(Hex(number) ?? number.ToString(null, CultureInfo.InvariantCulture), Keyword<T>(), Narrow(number));
+        Bound(number) ?? Typed(Hex(number) ?? Decimal(number), Keyword<T>(), Narrow(number), Decimal(number));
 
     /// <summary>Whether <paramref name="value"/> is a whole number of a type this prints, and if so, how.</summary>
     internal static (string Shown, string Source)? Of(object value) => value switch
@@ -52,8 +52,16 @@ internal static class WholeNumbers
     private static (string, string) Both<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T> => (Shown(number), Source(number));
 
-    /// <summary>The literal written so C# reads it as the type <paramref name="keyword"/> names.</summary>
-    private static string Typed(string literal, string keyword, bool narrow) => keyword switch
+    /// <summary><paramref name="number"/> in decimal.</summary>
+    private static string Decimal<T>(T number)
+        where T : IBinaryInteger<T> => number.ToString(null, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The literal written so C# reads it as the type <paramref name="keyword"/> names. A 128-bit
+    /// number has no literal, and <c>Parse</c> takes neither <c>0x</c> nor <c>_</c>, so it parses
+    /// <paramref name="digits"/>, the number in decimal, whatever form it's shown in.
+    /// </summary>
+    private static string Typed(string literal, string keyword, bool narrow, string digits) => keyword switch
     {
         "int" => literal,
         "long" => literal + "L",
@@ -62,7 +70,7 @@ internal static class WholeNumbers
         // a constant cast past 32 bits warns it may overflow on a 32-bit runtime (CS8778)
         "nint" or "nuint" when !narrow => $"unchecked({Cast(literal, keyword)})",
         "nint" or "nuint" => Cast(literal, keyword),
-        "Int128" or "UInt128" => $"{keyword}.Parse(\"{literal.Replace("_", "", StringComparison.Ordinal)}\")",
+        "Int128" or "UInt128" => $"{keyword}.Parse(\"{digits}\")",
         _ => $"({keyword}){literal}",
     };
 

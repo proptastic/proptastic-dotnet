@@ -1,6 +1,6 @@
 namespace Proptastic;
 
-public static partial class Proptastic
+public static partial class Properties
 {
     /// <summary>A property of one draw from <paramref name="domain"/>: <c>ForAll(Lists(Integers())).Check(xs => …)</c>.</summary>
     public static Property<T> ForAll<T>(Domain<T> domain) => new(domain);
