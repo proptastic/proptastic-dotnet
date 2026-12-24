@@ -6,6 +6,7 @@ using Proptastic.Report;
 
 namespace Proptastic;
 
+// The edges are decisions 145 and 157; the reference shows no decision's number.
 /// <summary>
 /// Floating-point numbers of type <typeparamref name="T"/>, <c>double</c> or <c>float</c>, in a
 /// range: made by <c>Doubles()</c> and <c>Floats()</c>. A try draws a whole number first, then one
@@ -14,7 +15,7 @@ namespace Proptastic;
 /// the smallest subnormal, one try in 16 among them, in place of the number drawn first: so a
 /// special is always more choices than the number beside it. Then, one try in 16, one of the
 /// finite edges in range: the amounts of money binary can't hold, rounding ties and the values
-/// printing turns on (decisions 145 and 157).
+/// printing turns on.
 /// </summary>
 /// <typeparam name="T"><c>double</c> or <c>float</c>.</typeparam>
 public sealed class Doubles<T> : Domain<T>
