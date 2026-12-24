@@ -16,17 +16,17 @@ public sealed class Strings : Domain<string>
     private readonly Spec spec;
     private readonly int least;
     private readonly double more;
-    private readonly Letters letters;
-    private readonly Letters solid;
+    private readonly Repertoire letters;
+    private readonly Repertoire solid;
     private readonly string? refusal;
 
     /// <summary>What a string domain was told: its lengths, alphabet, and whether it's non-blank or one line.</summary>
-    internal sealed record Spec(Sizing Sizing, IReadOnlyList<Rune>? Alphabet = null, bool NonBlank = false, bool SingleLine = false);
+    internal sealed record Spec(Sizing Sizing, IReadOnlyList<Rune>? Alphabet = null, bool NonBlank = false, bool SingleLine = false, bool LoneSurrogates = false);
 
     internal Strings(Spec spec, string? refusal)
     {
         this.spec = spec;
-        var all = spec.Alphabet is { } alphabet ? Letters.FromAlphabet(alphabet) : Letters.FromAll(CodePoints.All);
+        var all = spec.Alphabet is { } alphabet ? Repertoire.FromAlphabet(alphabet) : Repertoire.FromAll(spec.LoneSurrogates ? CodePoints.WithSurrogates : CodePoints.All);
         letters = spec.SingleLine ? all.Without(StringEdges.LineBreaks) : all;
         solid = letters.Without(StringEdges.Whitespace);
         least = Math.Max(spec.Sizing.Least, spec.NonBlank ? 1 : 0);
@@ -39,7 +39,7 @@ public sealed class Strings : Domain<string>
     internal override string Shape =>
         "Strings()" + spec.Sizing.Shape
         + (spec.Alphabet is { } alphabet ? $"+alphabet({string.Concat(alphabet)})" : "")
-        + (spec.NonBlank ? "+nonBlank" : "") + (spec.SingleLine ? "+singleLine" : "");
+        + (spec.NonBlank ? "+nonBlank" : "") + (spec.SingleLine ? "+singleLine" : "") + (spec.LoneSurrogates ? "+loneSurrogates" : "");
 
     /// <summary>In a string's span, its characters, each in an element's span from its flag.</summary>
     /// <param name="source">The try's choices.</param>
@@ -49,9 +49,9 @@ public sealed class Strings : Domain<string>
         ArgumentNullException.ThrowIfNull(source);
         var span = source.Open(Label.String);
         var text = new StringBuilder();
-        foreach (var scalar in Scalars(source))
+        foreach (var point in Scalars(source))
         {
-            text.Append(scalar.ToString());
+            text.Append(point is >= 0xD800 and <= 0xDFFF ? ((char)point).ToString() : char.ConvertFromUtf32(point));
         }
         source.Close(span);
         return text.ToString();
@@ -78,7 +78,8 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings AverageLength(double average) => Respecified(spec with { Sizing = spec.Sizing.Averaging(average) });
 
-    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest (decision 96).</summary>
+    // From, NonBlank and SingleLine are decision 96's.
+    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest.</summary>
     /// <param name="alphabets">The alphabets, one after another.</param>
     /// <returns>The strings.</returns>
     public Strings From(params string[] alphabets)
@@ -90,11 +91,41 @@ public sealed class Strings : Domain<string>
             : Respecified(spec with { Alphabet = alphabet });
     }
 
-    /// <summary>Strings with at least one character outside <c>strings.whitespace</c>, built so, never filtered (decision 96).</summary>
+    /// <summary>Strings with at least one character outside the contract's <c>strings.whitespace</c>: a string drawn all whitespace has one place drawn again from the rest, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
-    /// <summary>Strings with no line break, left out by index, never filtered (decision 96).</summary>
+    /// <summary>
+    /// Strings a regular expression matches in full, read as .NET reads it:
+    /// <c>Strings().Matching(@"[A-Z]{3}-\d{4}")</c>. Literals and escapes, <c>.</c>, classes,
+    /// the shorthands <c>\d \w \s</c> and their capitals, groups, alternation and quantifiers
+    /// draw; a part that limits a match without drawing a character (a lookaround, a back
+    /// reference, a boundary, a flag, a class subtraction, a Unicode property) is refused, naming
+    /// it. A counterexample shrinks to the first alternative, the fewest repeats and the plainest
+    /// characters: <c>"AAA-0000"</c>. Call it on <c>Strings()</c> alone, as the expression sets
+    /// the length and the characters.
+    /// </summary>
+    /// <param name="regex">The expression.</param>
+    /// <returns>The strings it matches.</returns>
+    public Domain<string> Matching(string regex)
+    {
+        ArgumentNullException.ThrowIfNull(regex);
+        return spec == Properties.Strings().spec && refusal is null
+            ? new Matching(regex)
+            : throw new ArgumentException("proptastic: Matching() sets a string's length and characters itself: call it on Strings() alone.");
+    }
+
+    /// <summary>
+    /// Strings that may hold half a surrogate pair alone, as a cut, a <c>char</c> loop or a lenient
+    /// decoder leaves one: the 2,048 surrogates, 0xD800 to 0xDFFF, join strings' order after every
+    /// other character, and 0xD800, 0xDBFF, 0xDC00 and 0xDFFF join the edges, after every other. A
+    /// lone surrogate counts one toward a string's length and prints escaped, <c>\ud800</c>.
+    /// <c>Strings()</c> never draws one without it. An alphabet given with <c>From</c> is drawn as it is.
+    /// </summary>
+    /// <returns>The strings.</returns>
+    public Strings LoneSurrogates() => Respecified(spec with { LoneSurrogates = true });
+
+    /// <summary>Strings with no line break, as the contract's <c>strings.lineBreaks</c> lists them: they're left out of the alphabet, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
 
@@ -102,9 +133,9 @@ public sealed class Strings : Domain<string>
         Respecified(spec with { Sizing = spec.Sizing.Of(lower, upper, written) });
 
     /// <summary>The characters: the least, then one more for each flag that comes up, to the most.</summary>
-    private List<Rune> Scalars(Source source)
+    private List<int> Scalars(Source source)
     {
-        var text = new List<Rune>();
+        var text = new List<int>();
         var blank = true;
         while (true)
         {
@@ -114,7 +145,7 @@ public sealed class Strings : Domain<string>
                 break;
             }
             var scalar = Character(source, flag, text.Count);
-            blank = blank && StringEdges.Whitespace.Contains(scalar);
+            blank = blank && StringEdges.Whitespace.Any(space => space.Value == scalar);
             text.Add(scalar);
         }
         if (spec.NonBlank && blank)
@@ -125,7 +156,7 @@ public sealed class Strings : Domain<string>
     }
 
     /// <summary>One character, in an element's span from its flag, a lean written ahead first where it draws from every scalar.</summary>
-    private Rune Character(Source source, int flag, int at)
+    private int Character(Source source, int flag, int at)
     {
         if (letters.All is { } all)
         {
@@ -152,11 +183,11 @@ public sealed class Strings : Domain<string>
 }
 
 /// <summary>What a string draws its characters from: an alphabet of its own, or every scalar.</summary>
-internal sealed class Letters
+internal sealed class Repertoire
 {
     private readonly IReadOnlyList<Rune>? alphabet;
 
-    private Letters(IReadOnlyList<Rune>? alphabet, CodePoints? all)
+    private Repertoire(IReadOnlyList<Rune>? alphabet, CodePoints? all)
     {
         this.alphabet = alphabet;
         All = all;
@@ -165,16 +196,16 @@ internal sealed class Letters
     /// <summary>Every scalar but those left out, where the string has no alphabet of its own.</summary>
     internal CodePoints? All { get; }
 
-    internal static Letters FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
+    internal static Repertoire FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
 
-    internal static Letters FromAll(CodePoints all) => new(null, all);
+    internal static Repertoire FromAll(CodePoints all) => new(null, all);
 
-    internal Letters Without(IReadOnlyList<Rune> leftOut) =>
+    internal Repertoire Without(IReadOnlyList<Rune> leftOut) =>
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
-    internal Rune Draw(Source source) =>
-        All is { } all ? all.Scalar(source) : alphabet![(int)source.Even((ulong)(alphabet.Count - 1))];
+    internal int Draw(Source source) =>
+        All is { } all ? all.Scalar(source) : alphabet![(int)source.Even((ulong)(alphabet.Count - 1))].Value;
 }
