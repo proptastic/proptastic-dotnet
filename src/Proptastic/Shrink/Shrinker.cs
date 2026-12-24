@@ -62,11 +62,43 @@ internal sealed partial class Shrinker
         return new Shrunk(shrinker.Current, shrinker.Steps, shrinker.Runs);
     }
 
+    /// <summary>
+    /// The smallest failing choices found from <paramref name="start"/> within
+    /// <paramref name="budget"/> runs of <paramref name="test"/>, as a property shrinks: the
+    /// numbers ranked along the way (decision 203). The contract's traces follow
+    /// <see cref="Shrink"/>, which this adds to, outside the shared passes.
+    /// </summary>
+    internal static Shrunk ShrinkRelated(Typed start, Func<Choice[], Ran> test, int budget = Budget)
+    {
+        var shrunk = new Shrunk(start, 0, 0);
+        int steps;
+        do
+        {
+            var shrinker = new Shrinker(shrunk.Choices, budget - shrunk.Runs, test);
+            shrinker.RunRelating();
+            shrunk = shrunk.Then(new Shrunk(shrinker.Current, shrinker.Steps, shrinker.Runs));
+            steps = shrunk.Steps;
+        }
+        // Once the budget is spent, nothing runs, so nothing takes a step.
+        while (shrunk.Steps != steps);
+        return shrunk;
+    }
+
     /// <summary>Round after round, until one makes no progress or the budget is spent.</summary>
     internal void Run()
     {
         while (Round())
         {
+        }
+    }
+
+    /// <summary><see cref="Run"/>, the numbers ranked before the first round and after each (decision 203).</summary>
+    internal void RunRelating()
+    {
+        Renumber();
+        while (Round())
+        {
+            Renumber();
         }
     }
 
