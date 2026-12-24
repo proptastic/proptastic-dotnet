@@ -59,3 +59,13 @@ check: lint hooks test
 # What CI runs on every pull request
 [group('ci')]
 ci: check
+
+# Prints the next release's changelog section, as it would read
+[group('release')]
+changelog-preview *args:
+    sh scripts/changelog.sh preview "$@"
+
+# Checks the changelog's entries, and that only a release edits CHANGELOG.md
+[group('release')]
+changelog-check *args:
+    sh scripts/changelog.sh check "$@"
