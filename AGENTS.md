@@ -33,6 +33,16 @@ assembly. A test never reads what another, or an earlier run, left. A test that 
 one property under one name gives each its own with `OwnFoldersAttribute.Fresh()`, or the second
 would replay what the first saved.
 
+The contract's models are a program, `serve`, that a release of proptastic/proptastic-contract
+carries for Linux and Apple silicon. `contract/serve/SHA256SUMS` is the release followed; to
+follow a newer one, replace it with that release's, in a pull request of its own. The tests that
+ask it (`BoundNamesTests`) run where `PROPTASTIC_TEST_SERVE` names it, and always in CI on Linux,
+which fails them without one; elsewhere they're reported skipped:
+
+```sh
+export PROPTASTIC_TEST_SERVE="$(sh scripts/fetch-serve.sh contract/serve/SHA256SUMS)"
+```
+
 ## Code conventions
 
 Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:
