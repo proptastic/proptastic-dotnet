@@ -4,10 +4,8 @@ using Proptastic.Choices;
 
 namespace Proptastic;
 
-/// <summary>
-/// What a law's later draws are drawn from (decision 171): the choices and hints each earlier draw
-/// took, and the hints a replay hands its leaves.
-/// </summary>
+// What a law's later draws are drawn from (decision 171): the choices and hints each earlier draw
+// took, and the hints a replay hands its leaves.
 public sealed partial class Source
 {
     /// <summary>

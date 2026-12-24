@@ -74,7 +74,9 @@ public class NeighboursTests
 
     /// <summary><paramref name="text"/> as <paramref name="domain"/> swaps it for <paramref name="hint"/>, or null.</summary>
     private static string? Swapped(Strings domain, string text, ulong hint) =>
-        domain.CaseSwapped([.. text.EnumerateRunes()], hint) is { } swapped ? string.Concat(swapped.Select(scalar => scalar.ToString())) : null;
+        domain.CaseSwapped([.. text.EnumerateRunes().Select(scalar => scalar.Value)], hint) is { } swapped
+            ? string.Concat(swapped.Select(code => new Rune(code).ToString()))
+            : null;
 
     [Fact]
     public void A_string_swaps_the_case_of_the_letter_the_hint_picks()
@@ -87,16 +89,16 @@ public class NeighboursTests
         // ß has no simple upper case, and ǅ is title case: neither swaps.
         Assert.Null(Swapped(Strings(), "ßǅ1", 0));
         Assert.Equal("ßǅÉ", Swapped(Strings(), "ßǅé", 7));
-        Assert.Equal((new Rune('k'), new Rune('K'), (Rune?)null), (CasePairs.OtherCase(new Rune('K')), CasePairs.OtherCase(new Rune('k')), CasePairs.OtherCase(new Rune('1'))));
+        Assert.Equal(((int?)'k', (int?)'K', (int?)null), (CasePairs.OtherCase('K'), CasePairs.OtherCase('k'), CasePairs.OtherCase('1')));
     }
 
     [Fact]
     public void What_a_string_leaves_out_it_doesnt_swap_to()
     {
-        var fewer = Letters.FromAll(CodePoints.All).Without([new Rune('A')]);
-        Assert.Equal((false, true), (fewer.Holds(new Rune('A')), fewer.Holds(new Rune('a'))));
-        var alphabet = Letters.FromAlphabet([new Rune('a')]);
-        Assert.Equal((true, false), (alphabet.Holds(new Rune('a')), alphabet.Holds(new Rune('A'))));
+        var fewer = Repertoire.FromAll(CodePoints.All).Without([new Rune('A')]);
+        Assert.Equal((false, true), (fewer.Holds('A'), fewer.Holds('a')));
+        var alphabet = Repertoire.FromAlphabet([new Rune('a')]);
+        Assert.Equal((true, false), (alphabet.Holds('a'), alphabet.Holds('A')));
     }
 
     [Fact]
