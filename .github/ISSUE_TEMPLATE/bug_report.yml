@@ -1,0 +1,66 @@
+name: Bug report
+description: proptastic did something wrong, or something it shouldn't.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what it printed, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: proptastic version
+      description: "The `Proptastic` package version in your test project"
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: dotnet
+    attributes:
+      label: .NET SDK version
+      description: "`dotnet --version`"
+      placeholder: "10.0.100"
+    validations:
+      required: true
+  - type: dropdown
+    id: runner
+    attributes:
+      label: How you ran it
+      options:
+        - dotnet test, on the Microsoft Testing Platform
+        - dotnet test, on VSTest
+        - An IDE's test runner
+        - The proptastic command
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Test framework
+      options:
+        - xUnit v3
+        - xUnit v2
+        - NUnit
+        - MSTest
+        - Another
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 on x64"
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The failure as proptastic printed it, with its seed.
+      render: text
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: A project that shows it
+      description: A link to a small project, or the property and the code it tests, if you can share one.

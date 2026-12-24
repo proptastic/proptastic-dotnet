@@ -6,6 +6,7 @@ using Proptastic.Report;
 
 namespace Proptastic;
 
+// The edges are decisions 145 and 157; the reference shows no decision's number.
 /// <summary>
 /// Floating-point numbers of type <typeparamref name="T"/>, <c>double</c> or <c>float</c>, in a
 /// range: made by <c>Doubles()</c> and <c>Floats()</c>. A try draws a whole number first, then one
@@ -14,7 +15,7 @@ namespace Proptastic;
 /// the smallest subnormal, one try in 16 among them, in place of the number drawn first: so a
 /// special is always more choices than the number beside it. Then, one try in 16, one of the
 /// finite edges in range: the amounts of money binary can't hold, rounding ties and the values
-/// printing turns on (decisions 145 and 157).
+/// printing turns on.
 /// </summary>
 /// <typeparam name="T"><c>double</c> or <c>float</c>.</typeparam>
 public sealed class Doubles<T> : Domain<T>
@@ -113,12 +114,55 @@ public sealed class Doubles<T> : Domain<T>
     public Doubles<T> LessThan(T bound) =>
         Bounded($"LessThan({Floating.Written(bound)})", min, T.BitDecrement(bound));
 
-    /// <summary>The number the choices give: a plain one, else a special or an edge in its place.</summary>
+    /// <summary>
+    /// The number the choices give: a plain one, else a special or an edge in its place; then,
+    /// where a law's near draw hints, a neighbour of it, none for NaN or the infinities.
+    /// </summary>
     /// <param name="source">The try's choices.</param>
     /// <returns>The number.</returns>
     public override T Draw(Source source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        var drawn = Plainly(source);
+        if (!T.IsFinite(drawn) || source.Hint is not { } hint)
+        {
+            return drawn;
+        }
+        source.TookHint();
+        return Near(drawn, hint);
+    }
+
+    /// <summary>
+    /// The neighbour of <paramref name="drawn"/> that <paramref name="hint"/> says, in
+    /// <typeparamref name="T"/>'s own arithmetic (decision 171): up where its bit 0 is clear, else
+    /// down; the next number that way where <c>(hint &gt;&gt; 1) % 3</c> is 0, else 2^k added that
+    /// way, k from -60 to 60; held within the bounds by the total order, so -0.0 is below a bound
+    /// of 0.0 and held to it.
+    /// </summary>
+    internal T Near(T drawn, ulong hint)
+    {
+        var up = (hint & 1) == 0;
+        T moved;
+        if ((hint >> 1) % 3 == 0)
+        {
+            moved = up ? T.BitIncrement(drawn) : T.BitDecrement(drawn);
+        }
+        else
+        {
+            var step = T.ScaleB(T.One, (int)((hint >> 3) % 121) - 60);
+            moved = up ? drawn + step : drawn - step;
+        }
+        var least = AtMostByTotalOrder(min, moved) ? moved : min;
+        return AtMostByTotalOrder(least, max) ? least : max;
+    }
+
+    /// <summary>Whether <paramref name="lower"/> is at most <paramref name="upper"/> by IEEE 754's total order: -0.0 below 0.0.</summary>
+    private static bool AtMostByTotalOrder(T lower, T upper) =>
+        lower < upper || (lower == upper && (T.IsNegative(lower) || !T.IsNegative(upper)));
+
+    /// <summary>The number the choices give: a plain one, else a special or an edge in its place.</summary>
+    private T Plainly(Source source)
+    {
         var value = T.CreateTruncating(Number(source, double.CreateTruncating(min), double.CreateTruncating(max)));
         // After the number, so a special is always more choices than the number beside it:
         // shrinking prefers fewer, and lowering the flag leaves that number.
