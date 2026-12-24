@@ -21,12 +21,12 @@ public sealed class Strings : Domain<string>
     private readonly string? refusal;
 
     /// <summary>What a string domain was told: its lengths, alphabet, and whether it's non-blank or one line.</summary>
-    internal sealed record Spec(Sizing Sizing, IReadOnlyList<Rune>? Alphabet = null, bool NonBlank = false, bool SingleLine = false);
+    internal sealed record Spec(Sizing Sizing, IReadOnlyList<Rune>? Alphabet = null, bool NonBlank = false, bool SingleLine = false, bool LoneSurrogates = false);
 
     internal Strings(Spec spec, string? refusal)
     {
         this.spec = spec;
-        var all = spec.Alphabet is { } alphabet ? Letters.FromAlphabet(alphabet) : Letters.FromAll(CodePoints.All);
+        var all = spec.Alphabet is { } alphabet ? Letters.FromAlphabet(alphabet) : Letters.FromAll(spec.LoneSurrogates ? CodePoints.WithSurrogates : CodePoints.All);
         letters = spec.SingleLine ? all.Without(StringEdges.LineBreaks) : all;
         solid = letters.Without(StringEdges.Whitespace);
         least = Math.Max(spec.Sizing.Least, spec.NonBlank ? 1 : 0);
@@ -39,7 +39,7 @@ public sealed class Strings : Domain<string>
     internal override string Shape =>
         "Strings()" + spec.Sizing.Shape
         + (spec.Alphabet is { } alphabet ? $"+alphabet({string.Concat(alphabet)})" : "")
-        + (spec.NonBlank ? "+nonBlank" : "") + (spec.SingleLine ? "+singleLine" : "");
+        + (spec.NonBlank ? "+nonBlank" : "") + (spec.SingleLine ? "+singleLine" : "") + (spec.LoneSurrogates ? "+loneSurrogates" : "");
 
     /// <summary>In a string's span, its characters, each in an element's span from its flag.</summary>
     /// <param name="source">The try's choices.</param>
@@ -49,9 +49,9 @@ public sealed class Strings : Domain<string>
         ArgumentNullException.ThrowIfNull(source);
         var span = source.Open(Label.String);
         var text = new StringBuilder();
-        foreach (var scalar in Scalars(source))
+        foreach (var point in Scalars(source))
         {
-            text.Append(scalar.ToString());
+            text.Append(point is >= 0xD800 and <= 0xDFFF ? ((char)point).ToString() : char.ConvertFromUtf32(point));
         }
         source.Close(span);
         return text.ToString();
@@ -94,6 +94,16 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
+    /// <summary>
+    /// Strings that may hold half a surrogate pair alone, as a cut, a <c>char</c> loop or a lenient
+    /// decoder leaves one: the 2,048 surrogates, U+D800 to U+DFFF, join strings' order after every
+    /// other character, and U+D800, U+DBFF, U+DC00 and U+DFFF join the edges, after every other. A
+    /// lone surrogate counts one toward a string's length and prints escaped, <c>\ud800</c>.
+    /// <c>Strings()</c> never draws one without it. An alphabet given with <c>From</c> is drawn as it is.
+    /// </summary>
+    /// <returns>The strings.</returns>
+    public Strings LoneSurrogates() => Respecified(spec with { LoneSurrogates = true });
+
     /// <summary>Strings with no line break, left out by index, never filtered (decision 96).</summary>
     /// <returns>The strings.</returns>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
@@ -102,9 +112,9 @@ public sealed class Strings : Domain<string>
         Respecified(spec with { Sizing = spec.Sizing.Of(lower, upper, written) });
 
     /// <summary>The characters: the least, then one more for each flag that comes up, to the most.</summary>
-    private List<Rune> Scalars(Source source)
+    private List<int> Scalars(Source source)
     {
-        var text = new List<Rune>();
+        var text = new List<int>();
         var blank = true;
         while (true)
         {
@@ -114,7 +124,7 @@ public sealed class Strings : Domain<string>
                 break;
             }
             var scalar = Character(source, flag, text.Count);
-            blank = blank && StringEdges.Whitespace.Contains(scalar);
+            blank = blank && StringEdges.Whitespace.Any(space => space.Value == scalar);
             text.Add(scalar);
         }
         if (spec.NonBlank && blank)
@@ -125,7 +135,7 @@ public sealed class Strings : Domain<string>
     }
 
     /// <summary>One character, in an element's span from its flag, a lean written ahead first where it draws from every scalar.</summary>
-    private Rune Character(Source source, int flag, int at)
+    private int Character(Source source, int flag, int at)
     {
         if (letters.All is { } all)
         {
@@ -175,6 +185,6 @@ internal sealed class Letters
     internal bool IsEmpty => alphabet is { Count: 0 };
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
-    internal Rune Draw(Source source) =>
-        All is { } all ? all.Scalar(source) : alphabet![(int)source.Even((ulong)(alphabet.Count - 1))];
+    internal int Draw(Source source) =>
+        All is { } all ? all.Scalar(source) : alphabet![(int)source.Even((ulong)(alphabet.Count - 1))].Value;
 }
