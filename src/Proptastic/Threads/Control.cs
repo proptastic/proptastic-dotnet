@@ -148,7 +148,7 @@ internal sealed class Control(int threads, Explorer explorer)
     /// <summary>Every pick made, so a thread that reaches no point for long is seen to be stuck.</summary>
     internal int Moves { get; private set; }
 
-    /// <summary>What the running thread does next, which a preemption at its point names: none before a step.</summary>
+    /// <summary>What a preemption at the running thread's point says under its step, <c>paused before it takes "London"</c> or <c>paused at an await</c>: none before a step.</summary>
     internal string PausedAt { get; set; } = "";
 
     internal bool Over { get; private set; }
@@ -201,7 +201,7 @@ internal sealed class Control(int threads, Explorer explorer)
         PausedAt = "";
         if (from is { } running && running != next && paused.Length > 0)
         {
-            Events.Add(new Move.Detail(running, "paused before it " + paused));
+            Events.Add(new Move.Detail(running, paused));
         }
     }
 

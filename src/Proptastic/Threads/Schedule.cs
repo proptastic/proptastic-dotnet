@@ -136,6 +136,9 @@ internal sealed class Shared(Control control)
 /// <summary>A thread taking one schedule's steps: the schedule, and which thread it is, from 0. It's the points <c>Proptastic.Sync</c>'s types call on that thread.</summary>
 internal sealed class Worker(Shared shared, int thread) : IPoints
 {
+    /// <summary>What a thread's column says where it went no further than an await, and another thread ran.</summary>
+    internal const string AtAnAwait = "paused at an await";
+
     /// <summary>Its steps, in order, a point before each but the first, once it's its turn; then it's done. It stops at a point once the schedule is over.</summary>
     internal void TakeAll(IReadOnlyList<Func<Took>> jobs)
     {
@@ -181,7 +184,13 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         });
     }
 
-    public void Point(string at)
+    public void Point(string at) => Paused("paused before it " + at);
+
+    /// <summary>A point as a step that awaits goes on after an await, which a preemption there names, <c>paused at an await</c>.</summary>
+    internal void Resumes() => Paused(AtAnAwait);
+
+    /// <summary>A point, which a preemption there names <paramref name="detail"/>.</summary>
+    private void Paused(string detail)
     {
         shared.Locked(control =>
         {
@@ -190,7 +199,7 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
                 control.HandOn(thread);
                 return;
             }
-            control.PausedAt = at;
+            control.PausedAt = detail;
             control.Decide(thread);
         });
         shared.Within(thread);

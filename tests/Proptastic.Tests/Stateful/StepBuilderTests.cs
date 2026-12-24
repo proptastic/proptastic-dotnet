@@ -67,6 +67,12 @@ public class StepBuilderTests
             "PT0004: a step can't be called When: PaySteps has a method of that name already",
             Refusal("[StepBuilder] public interface IPay { void When(); }"));
         Assert.Equal(
+            "PT0004: a step can't be called StepAsync: PaySteps has a method of that name already",
+            Refusal("[StepBuilder] public interface IPay { void StepAsync(); }"));
+        Assert.Equal(
+            "PT0009: [Handle(\"account\")] keeps what a step returns, and Open returns nothing",
+            Refusal("[StepBuilder] public interface IPay { [Handle(\"account\")] System.Threading.Tasks.Task Open(); }"));
+        Assert.Equal(
             "PT0005: a step can't be generic: each argument is drawn from a typed domain",
             Refusal("[StepBuilder] public interface IPay { void Pay<T>(T cents); }"));
         Assert.Equal(
