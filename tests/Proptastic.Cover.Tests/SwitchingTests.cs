@@ -14,6 +14,7 @@ namespace Proptastic.Cover.Tests;
 /// threads, each way .NET shares state rewritten, every method still compiling; elsewhere
 /// nothing changed.
 /// </summary>
+[Collection(CoverTests.TakesConsole)]
 public class SwitchingTests
 {
     private static string Sample(string name) =>

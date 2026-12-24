@@ -21,8 +21,12 @@ namespace Proptastic.Cover.Tests;
 /// <c>proptastic-cover</c>: the code under test rewritten for coverage, each shape the compiler
 /// writes, its probes counted when it runs, and every method still compiling.
 /// </summary>
+[Collection(TakesConsole)]
 public class CoverTests
 {
+    /// <summary>The tests that run the tool's <c>Main</c>, which takes the console over: one at a time.</summary>
+    internal const string TakesConsole = "the tool's console";
+
     /// <summary>The sample's build, as its project wrote it.</summary>
     private static string Sample =>
         typeof(CoverTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(said => said.Key == "CoveredSample").Value!;
