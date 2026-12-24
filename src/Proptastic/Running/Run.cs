@@ -37,8 +37,11 @@ internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?
     internal static readonly Explained Nothing = new([], []);
 }
 
-/// <summary>A try that failed: its choices, the values drawn from them and its fault.</summary>
-internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown);
+/// <summary>
+/// A try that failed: its choices, the values drawn from them and its fault, and the tz database's
+/// version where it drew a value in a region zone (decision 91).
+/// </summary>
+internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown, string? Tzdb = null);
 
 /// <summary>
 /// What became of a failure before it's reported: the failure to report, the steps shrinking
@@ -74,6 +77,9 @@ internal sealed class Run(Asked asked)
 
     /// <summary>A width no counterexample reaches, so it's written on one line, as a corpus entry keeps it.</summary>
     private const int Unbroken = 1 << 20;
+
+    /// <summary>The tz database the saved counterexample that failed again was saved under, if it says.</summary>
+    private string? savedUnder;
 
     /// <summary>What a flaky failure warns, on its <c>!</c> lines, as every edition says it.</summary>
     internal const string FlakyWarning =
@@ -164,6 +170,7 @@ internal sealed class Run(Asked asked)
         }
         if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
         {
+            savedUnder = saved.Tzdb;
             throw Reporting(failed, new Found(null, saved.Seed), (keeping, telling), (0, 0, false));
         }
         keeping.Passed();
@@ -180,7 +187,7 @@ internal sealed class Run(Asked asked)
         var shrinking = Shrunk(failed);
         var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
-        var id = files.Keeping?.Save(found.Seed, choices) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
+        var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
         files.Keeping?.Record(choices, () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
         var (thrown, said) = Reported(shrinking, found, smaller ? WhatMattered(shrunk, found.Seed) : Explained.Nothing);
@@ -227,7 +234,7 @@ internal sealed class Run(Asked asked)
         {
             return null;
         }
-        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown);
+        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown, source.DrewRegionZones ? TzDatabase.Version : null);
     }
 
     private Exception? Attempt(object?[] values)
@@ -277,6 +284,10 @@ internal sealed class Run(Asked asked)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
         }
+        if (failed.Tzdb is not null)
+        {
+            facts.Add(new Fact("tzdb", failed.Tzdb));
+        }
         var pin = Pin(failed.Values, failed.Drawn.Choices);
         if (pin is not null)
         {
@@ -291,13 +302,21 @@ internal sealed class Run(Asked asked)
         return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
 
-    /// <summary>The <c>!</c> lines a failure ends with: a flaky input, then the first draw it names that has no name (decision 189).</summary>
+    /// <summary>
+    /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved
+    /// counterexample replayed under another tz database than it was saved under, then the first
+    /// draw it names that has no name (decision 189).
+    /// </summary>
     private List<string> Warnings(bool flaky, Explained explained)
     {
         var warnings = new List<string>();
         if (flaky)
         {
             warnings.Add(FlakyWarning);
+        }
+        if (TzDatabase.OtherThan(savedUnder) is { } otherTzdb)
+        {
+            warnings.Add(otherTzdb);
         }
         if (Draws.Unnamed(explained.Free, asked.Names) is { } draw)
         {
