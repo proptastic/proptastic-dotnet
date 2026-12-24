@@ -133,6 +133,8 @@ internal sealed partial class Run(Asked asked)
     {
         Setting.CheckAll();
         var keeping = Keeping.For(asked);
+        // first, so a property that fails on an example or a saved counterexample is rekeyed too
+        keeping?.Rekey(Decodes);
         var telling = new Telling(asked, keeping, classified);
         ExamplesPass(telling);
         var (seed, seeded) = Seeded();
@@ -298,6 +300,21 @@ internal sealed partial class Run(Asked asked)
     /// <summary>The rerun line for <paramref name="seed"/>, as a fact, where the chain set no seed of its own.</summary>
     private List<Fact> RerunFacts(Seed seed) =>
         asked.Seed is null && Rerun.Line(asked.Identity, seed, Hosts.Of(asked.Tests)) is { } line ? [new Fact("rerun", line)] : [];
+
+    /// <summary>Whether <paramref name="entry"/> draws as it was found: each of its choices in order, under the bound it was found with, none left over, and no filter rejecting it.</summary>
+    private bool Decodes(Entry entry)
+    {
+        var source = Source.Replay(entry.Choices.Choices);
+        try
+        {
+            asked.Draw(source);
+        }
+        catch (Exception undrawn) when (undrawn is not OutOfMemoryException)
+        {
+            return false;
+        }
+        return source.Rejected is null && source.Typed.Choices.SequenceEqual(entry.Choices.Choices);
+    }
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
     private (Seed Seed, string Seeded) Seeded() =>
