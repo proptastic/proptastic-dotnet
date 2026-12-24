@@ -109,6 +109,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["statistics"] = Statistics();
         Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
+        asked.Following?.Said(@event);
         if (count.Random > 0)
         {
             @event["howSure"] = new JsonObject

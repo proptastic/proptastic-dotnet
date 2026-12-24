@@ -33,6 +33,9 @@ internal sealed record Asked(
     /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>The model the property follows, <c>.Follows(…)</c>: its claim printed and its outcomes judged on a pass.</summary>
+    internal Models.Following? Following { get; init; }
+
     /// <summary>
     /// The test's name as a failure's header shows it: with the name its framework shows it by,
     /// where the code gives one, quoted after it, <c>Keeps_size ("sorting keeps every element")</c>
@@ -153,6 +156,7 @@ internal sealed partial class Run(Asked asked)
         Judged(seed);
         var incomplete = Covered(count, tries, trial);
         determinism.AfterTries(AgainFor(seed));
+        Followed(seed, count);
         PrintPassed(count, inputs);
         Log(count.Budget is null ? "passed" : "budget", count, "-", (keeping, entries));
         PrintStatistics(count);
@@ -262,8 +266,7 @@ internal sealed partial class Run(Asked asked)
             GiveUpPast(count.Discarded, count.Limit, (count.Tried, source.Rejected));
             return;
         }
-        count.Tried++;
-        count.Entries += inputs.FromEntry ? 1 : 0;
+        Counted(count, inputs.FromEntry);
         classified.Add(lastTry);
         classified.Sizes.Add(source.Sizes);
         Require(lastTry);
@@ -381,7 +384,13 @@ internal sealed partial class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            if (Attempt(example) is { } thrown and not Rejection)
+            var thrown = Attempt(example);
+            if (thrown is null)
+            {
+                // an example is among the tries a model's outcomes are counted over
+                asked.Following?.Counted();
+            }
+            else if (thrown is not Rejection)
             {
                 var header = $"{asked.Shown} failed on example {place + 1} of {asked.Examples.Count}";
                 var counterexample = Counterexample(example);
@@ -471,7 +480,8 @@ internal sealed partial class Run(Asked asked)
 
     /// <summary><paramref name="rendered"/> led by the statement of the test's own source <paramref name="thrown"/> was thrown at, where it can be read (decision 191).</summary>
     private string Led(string rendered, Exception thrown) =>
-        SourceLine.Of(thrown, asked.Identity?.Type, Settings.Width()) is { } line ? line + "\n\n" + rendered : rendered;
+        thrown is Models.Unfollowed unfollowed ? unfollowed.Message + "\n\n" + rendered
+        : SourceLine.Of(thrown, asked.Identity?.Type, Settings.Width()) is { } line ? line + "\n\n" + rendered : rendered;
 
     private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)
     {

@@ -3,6 +3,7 @@
     <Project Path="src/Proptastic/Proptastic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />
   </Folder>
 </Solution>
