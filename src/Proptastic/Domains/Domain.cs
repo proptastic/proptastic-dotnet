@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Proptastic;
 
@@ -55,7 +56,24 @@ public abstract class Domain<T>
     /// </summary>
     /// <param name="keep">Whether to keep a value.</param>
     /// <returns>The filtered domain.</returns>
-    public Domain<T> Filter(Func<T, bool> keep) => new Filtered<T>(this, keep, "a filter");
+    public Domain<T> Filter(Func<T, bool> keep) => new Filtered<T>(this, keep, ("a filter", ".Filter(…)"));
+
+    /// <summary>
+    /// This domain without <paramref name="values"/>, each told apart by <c>Equals</c>:
+    /// <c>Integers().Excluding(0)</c>, <c>Elements("buy", "sell", "hold").Excluding("hold")</c>. A
+    /// value the domain can't draw is no matter. Whole numbers and <c>Elements(…)</c> step over the
+    /// values by their index, so none is ever drawn and a shrink never lands on one; any other
+    /// domain rejects one as <see cref="Filter"/> does. Say a domain's bounds first: what this
+    /// returns is a plain domain.
+    /// </summary>
+    /// <param name="values">The values left out.</param>
+    /// <returns>The domain without them.</returns>
+    public virtual Domain<T> Excluding(params T[] values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var excluded = values.ToHashSet();
+        return new Filtered<T>(this, value => !excluded.Contains(value), (".Excluding(…)", $".Excluding({excluded.Count})"));
+    }
 
     /// <summary>
     /// A value from the domain that this one's value picks, for when one value decides another's
@@ -145,7 +163,7 @@ internal sealed class NamedDomain<T>(Domain<T> domain, string label) : Domain<T>
 }
 
 /// <summary>A domain's values that pass a test: made by <c>Filter</c>.</summary>
-internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, string by) : Domain<T>
+internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, (string By, string Shape) said) : Domain<T>
 {
     /// <summary>How many values a filter draws before it discards the try.</summary>
     internal const int Attempts = 100;
@@ -154,7 +172,7 @@ internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, string b
 
     internal override string? Name => domain.Name;
 
-    internal override string Shape => domain.Shape + ".Filter(…)";
+    internal override string Shape => domain.Shape + said.Shape;
 
     /// <summary>The first value drawn that the filter keeps; the try rejected after 100 that it doesn't.</summary>
     public override T Draw(Source source)
@@ -171,7 +189,7 @@ internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, string b
             }
             if (!keep(value))
             {
-                source.Reject(by);
+                source.Reject(said.By);
             }
             return value;
         }
