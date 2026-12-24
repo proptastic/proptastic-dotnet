@@ -49,6 +49,19 @@ in the test project, one folder for every configuration and target framework, or
 `PROPTASTIC_DIR` when that's set; `PROPTASTIC_REPLAY=false` neither replays nor saves one. The
 folder is disposable: delete it whenever you like.
 
+Each property also has a corpus, inputs worth trying before any random one, in `.proptastic/corpus/`
+beside the test project's `.csproj`. Failing inputs go into it with
+`PROPTASTIC_CORPUS_RECORD=true`, and in the `nightly` profile. The first time proptastic makes
+`.proptastic/`, it writes a `.gitignore` there that leaves out `corpus/` and `fuzz/`, both caches,
+so only `proposals.yaml` and the `.gitignore` itself are committed. `PROPTASTIC_CORPUS` moves the
+corpus, or turns it off with `off`.
+
+The project is found from the file the check is called in, walking up to the nearest `.csproj`,
+never from the working folder, which `dotnet test` makes the build's output folder. In a
+deterministic build (`ContinuousIntegrationBuild`), which writes source paths as `/_/…`, the path
+is looked for under each folder above the test assembly. A relative `PROPTASTIC_DIR` or
+`PROPTASTIC_CORPUS` is taken from the project's folder.
+
 ## Building
 
 You need the .NET 10 SDK and [just](https://just.systems).

@@ -36,6 +36,11 @@ public sealed class Strings : Domain<string>
 
     internal override string? Refusal => refusal;
 
+    internal override string Shape =>
+        "Strings()" + spec.Sizing.Shape
+        + (spec.Alphabet is { } alphabet ? $"+alphabet({string.Concat(alphabet)})" : "")
+        + (spec.NonBlank ? "+nonBlank" : "") + (spec.SingleLine ? "+singleLine" : "");
+
     /// <summary>In a string's span, its characters, each in an element's span from its flag.</summary>
     /// <param name="source">The try's choices.</param>
     /// <returns>The string.</returns>

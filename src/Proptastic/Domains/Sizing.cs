@@ -31,6 +31,10 @@ internal sealed record Sizing
     internal string? Refusal { get; init; }
     internal SizeWords Words { get; init; } = SizeWords.Sizes;
 
+    /// <summary>The sizes as a domain's shape writes them: <c>[0,100]</c>, and <c>~7</c> for an average.</summary>
+    internal string Shape =>
+        FormattableString.Invariant($"[{Least},{Most}]") + (Average is { } average ? "~" + average.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : "");
+
     /// <summary>
     /// Sized from <paramref name="lower"/> to <paramref name="upper"/>, either unsaid, written as
     /// <paramref name="written"/>. An unsaid upper bound is 100 or twice the lower, whichever is

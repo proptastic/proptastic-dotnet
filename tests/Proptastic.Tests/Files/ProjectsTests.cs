@@ -1,0 +1,42 @@
+using System.IO;
+using System.Runtime.CompilerServices;
+using Proptastic.Files;
+using Xunit;
+
+namespace Proptastic.Tests.Files;
+
+/// <summary>The test project's folder, found from the file a check is called in.</summary>
+public class ProjectsTests
+{
+    private static string Here([CallerFilePath] string file = "") => file;
+
+    private static string AssemblyFolder => Folders.AssemblyFolder(typeof(ProjectsTests).Assembly);
+
+    private static string Project => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, ".."));
+
+    [Fact]
+    public void The_project_is_the_nearest_folder_above_the_file_with_a_csproj()
+    {
+        Assert.Equal(Project, Projects.Of(Here(), AssemblyFolder));
+        Assert.True(File.Exists(Path.Combine(Project, "Proptastic.Tests.csproj")));
+    }
+
+    [Theory]
+    [InlineData("/_/tests/Proptastic.Tests/Files/ProjectsTests.cs")]
+    [InlineData("/_1/tests/Proptastic.Tests/Files/ProjectsTests.cs")]
+    [InlineData("/home/someone/elsewhere/tests/Proptastic.Tests/Files/ProjectsTests.cs")]
+    [InlineData("C:\\agent\\_work\\1\\s\\tests\\Proptastic.Tests\\Files\\ProjectsTests.cs")]
+    public void A_path_a_deterministic_build_mapped_is_found_under_the_folders_above_the_assembly(string mapped)
+    {
+        Assert.Equal(Path.GetFullPath(Here()), Projects.OnDisk(mapped, AssemblyFolder));
+        Assert.Equal(Project, Projects.Of(mapped, AssemblyFolder));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/_/nowhere/Nothing.cs")]
+    public void A_file_found_nowhere_has_no_project(string file)
+    {
+        Assert.Null(Projects.Of(file, AssemblyFolder));
+    }
+}

@@ -26,6 +26,14 @@ public abstract class Domain<T>
     internal virtual string? Name => null;
 
     /// <summary>
+    /// The domain's structure, whose fingerprint marks a corpus entry stale when it changes: the
+    /// factories, their bounds and sizes, and how they nest, <c>Lists(Integers()[0,9])[0,100]</c>.
+    /// A function given to <c>Map</c> or <c>Domain</c> shows only as its place, never its code, so
+    /// editing one keeps the fingerprint. A domain of your own is its type's name.
+    /// </summary>
+    internal virtual string Shape => GetType().ToString();
+
+    /// <summary>
     /// The choices that draw <paramref name="value"/> with no edge; null where the domain can't
     /// draw it so, or can't say (decision 80).
     /// </summary>
@@ -82,6 +90,8 @@ internal sealed class Made<T>(Func<Source, T> body, string? refusal = null) : Do
 {
     internal override string? Refusal => refusal;
 
+    internal override string Shape => "Domain(…)";
+
     public override T Draw(Source source) => body(source);
 }
 
@@ -90,6 +100,8 @@ internal sealed class Mapped<TFrom, T>(Domain<TFrom> domain, Func<TFrom, T> tran
 {
     internal override string? Refusal => domain.Refusal;
 
+    internal override string Shape => domain.Shape + ".Map(…)";
+
     public override T Draw(Source source) => transform(source.Draw(domain));
 }
 
@@ -97,6 +109,8 @@ internal sealed class Mapped<TFrom, T>(Domain<TFrom> domain, Func<TFrom, T> tran
 internal sealed class FlatMapped<TFrom, T>(Domain<TFrom> domain, Func<TFrom, Domain<T>> pick) : Domain<T>
 {
     internal override string? Refusal => domain.Refusal;
+
+    internal override string Shape => domain.Shape + ".FlatMap(…)";
 
     public override T Draw(Source source) => source.Draw(pick(source.Draw(domain)));
 }
@@ -107,6 +121,8 @@ internal sealed class NamedDomain<T>(Domain<T> domain, string label) : Domain<T>
     internal override string? Refusal => domain.Refusal;
 
     internal override string? Name => label;
+
+    internal override string Shape => domain.Shape;
 
     internal override IReadOnlyList<ulong>? PlainChoices(T value) => domain.PlainChoices(value);
 
@@ -122,6 +138,8 @@ internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, string b
     internal override string? Refusal => domain.Refusal;
 
     internal override string? Name => domain.Name;
+
+    internal override string Shape => domain.Shape + ".Filter(…)";
 
     /// <summary>The first value drawn that the filter keeps; the try rejected after 100 that it doesn't.</summary>
     public override T Draw(Source source)
@@ -161,6 +179,8 @@ internal sealed class Edges<T>(Domain<T> domain, IReadOnlyList<T> values) : Doma
     internal override string? Refusal => domain.Refusal;
 
     internal override string? Name => domain.Name;
+
+    internal override string Shape => $"{domain.Shape}.Edges({values.Count})";
 
     /// <summary>The domain's part, then its choices for the value.</summary>
     internal override IReadOnlyList<ulong>? PlainChoices(T value) =>

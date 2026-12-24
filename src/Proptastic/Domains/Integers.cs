@@ -45,6 +45,10 @@ public sealed class Integers<T> : Domain<T>
 
     internal override string? Refusal => refusal;
 
+    internal override string Shape =>
+        FormattableString.Invariant($"{basis}[{min},{max}]")
+        + (excluded.Count > 0 ? "-[" + string.Join(",", excluded.Select(value => FormattableString.Invariant($"{value}"))) + "]" : "");
+
     /// <summary>The integer at the index the choices give.</summary>
     /// <param name="source">The try's choices.</param>
     /// <returns>The integer.</returns>

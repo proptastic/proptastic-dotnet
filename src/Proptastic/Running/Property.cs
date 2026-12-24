@@ -34,33 +34,36 @@ public sealed record Property<T>
     public Property<T> Tries(int count) => this with { tries = count };
 
     /// <summary>
-    /// Runs the property now: the examples, then the random tries. It throws a
-    /// <see cref="PropertyFailedException"/> on the first that fails, after shrinking it. The
-    /// test's name, <paramref name="test"/>, keys the random stream, so a renamed copy draws the same.
+    /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
+    /// entries, then the random tries. It throws a <see cref="PropertyFailedException"/> on the
+    /// first that fails, after shrinking it. The test's name, <paramref name="test"/>, keys the
+    /// random stream, so a renamed copy draws the same; the file it's called in,
+    /// <paramref name="file"/>, finds the project whose folder holds the corpus. The compiler
+    /// gives both.
     /// </summary>
-    public void Check(Action<T> check, [CallerMemberName] string test = "")
+    public void Check(Action<T> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(Asked(check, values => check((T)values[0]!), test)).Check();
+        new Run(Asked(check, values => check((T)values[0]!), (test, file))).Check();
     }
 
     /// <summary>
-    /// Runs the property now, as <see cref="Check(Action{T}, string)"/> does, with a check that
+    /// Runs the property now, as <see cref="Check(Action{T}, string, string)"/> does, with a check that
     /// awaits: <c>await ForAll(…).CheckAsync(async xs => …)</c>. Each try's check runs to its end
     /// before the next starts, off the test's own context, so a check that blocks can't stall it.
     /// It has a name of its own, not an overload of <c>Check</c>, as a lambda that only throws
     /// would bind to it, and its Task, unawaited, would drop the failure.
     /// </summary>
-    public Task CheckAsync(Func<T, Task> check, [CallerMemberName] string test = "")
+    public Task CheckAsync(Func<T, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), test);
+        var asked = Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), (test, file));
         return Task.Run(new Run(asked).Check);
     }
 
-    private Asked Asked(Delegate check, Action<object?[]> body, string test) =>
+    private Asked Asked(Delegate check, Action<object?[]> body, (string Test, string File) at) =>
         new(
-            test,
+            at.Test,
             source => [source.Draw(domain, Label.Draw)],
             body,
             Names.Of(check, domain.Name),
@@ -68,7 +71,9 @@ public sealed record Property<T>
             seed,
             tries,
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
-            Identity.Of(test));
+            Identity.Of(at.Test),
+            at.File,
+            domain.Shape);
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -94,24 +99,24 @@ public sealed record Property<T1, T2>
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2> Tries(int count) => this with { tries = count };
 
-    /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string)"/> does.</summary>
-    public void Check(Action<T1, T2> check, [CallerMemberName] string test = "")
+    /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string)"/> does.</summary>
+    public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(Asked(check, values => check((T1)values[0]!, (T2)values[1]!), test)).Check();
+        new Run(Asked(check, values => check((T1)values[0]!, (T2)values[1]!), (test, file))).Check();
     }
 
-    /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string)"/> does.</summary>
-    public Task CheckAsync(Func<T1, T2, Task> check, [CallerMemberName] string test = "")
+    /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string)"/> does.</summary>
+    public Task CheckAsync(Func<T1, T2, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "")
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = Asked(check, values => check((T1)values[0]!, (T2)values[1]!).GetAwaiter().GetResult(), test);
+        var asked = Asked(check, values => check((T1)values[0]!, (T2)values[1]!).GetAwaiter().GetResult(), (test, file));
         return Task.Run(new Run(asked).Check);
     }
 
-    private Asked Asked(Delegate check, Action<object?[]> body, string test) =>
+    private Asked Asked(Delegate check, Action<object?[]> body, (string Test, string File) at) =>
         new(
-            test,
+            at.Test,
             source => [source.Draw(first, Label.Draw), source.Draw(second, Label.Draw)],
             body,
             Names.Of(check, first.Name, second.Name),
@@ -119,7 +124,9 @@ public sealed record Property<T1, T2>
             seed,
             tries,
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
-            Identity.Of(test));
+            Identity.Of(at.Test),
+            at.File,
+            first.Shape + "," + second.Shape);
 }
 
 /// <summary>
