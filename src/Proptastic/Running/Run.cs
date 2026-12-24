@@ -160,12 +160,17 @@ internal sealed partial class Run(Asked asked)
         telling.Passed(seed, count, incomplete);
     }
 
-    /// <summary>Tries until the count reaches its limit, or the budget runs out first.</summary>
+    /// <summary>
+    /// Tries until the count reaches its limit, or the budget runs out first. However short the
+    /// budget, one try that isn't discarded runs first (decision 213): a run that ran nothing
+    /// would pass having checked nothing. Discarded tries go on past the budget until one runs,
+    /// or the discard limit ends the run as it would anyway.
+    /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
         while (count.Tried < count.Limit)
         {
-            if (count.Tried + count.Discarded > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
+            if (count.Tried > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
             {
                 RanOut(count, most);
                 return;
