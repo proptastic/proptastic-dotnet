@@ -20,6 +20,18 @@ internal static class Shares
         return Plain(HalfUp(digits, 28), power - 2);
     }
 
+    /// <summary>
+    /// A share as a percentage rounded up to two figures, with no trailing zeros, so "under" stays
+    /// true: <c>0.0295</c> is <c>3</c>, <c>0.00299</c> is <c>0.3</c>.
+    /// </summary>
+    internal static string RoundedUp(double share)
+    {
+        var (digits, power) = Scientific((share * 100).ToString("E30", CultureInfo.InvariantCulture));
+        var unit = BigInteger.Pow(10, 29);
+        var kept = BigInteger.DivRem(digits, unit, out var rest);
+        return Plain(kept + (rest.IsZero ? 0 : 1), power - 1);
+    }
+
     /// <summary>A percentage to one place, <c>71.0</c>, rounded half up from its shortest form, as Java's <c>%.1f</c> rounds it: 0.25 is <c>0.3</c>, 0.15 <c>0.2</c>.</summary>
     internal static string OnePlace(double value)
     {
