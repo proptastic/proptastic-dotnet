@@ -75,7 +75,7 @@ public class ExplainTests
                 "  shrunk counterexample: 0, 0",
                 "          fails for any: value 1 of 2, value 2 of 2",
                 "                 pin it: .Example(0, 0)",
-                "! value 1 of 2 has no name: name it in the check's parameters, or name its domain with .Named(\"…\")",
+                "  ! value 1 of 2 has no name: name it in the check's parameters, or name its domain with .Named(\"…\")",
             ],
             facts);
     }

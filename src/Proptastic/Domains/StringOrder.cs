@@ -44,10 +44,27 @@ internal static class StringOrder
         return Rune.TryCreate(above >= Surrogate ? above + Surrogates : above, out var rune) ? rune : new Rune('a');
     }
 
+    /// <summary>The surrogates, U+D800 to U+DFFF in order, which <c>LoneSurrogates()</c> adds after every scalar (decision 163).</summary>
+    internal const ulong SurrogateCount = Surrogates;
+
+    /// <summary>
+    /// The code point at <paramref name="index"/> in strings' order, which past every scalar goes
+    /// on to the surrogates, for a string that draws lone ones.
+    /// </summary>
+    internal static int PointAt(ulong index) =>
+        index > Bound ? (int)(Surrogate + (index - Bound - 1)) : ScalarAt(index).Value;
+
     /// <summary>The place of <paramref name="scalar"/> in strings' order.</summary>
-    internal static ulong PlaceOf(Rune scalar)
+    internal static ulong PlaceOf(Rune scalar) => PlaceOf(scalar.Value);
+
+    /// <summary>The place of the code point <paramref name="code"/> in strings' order, a surrogate's past every scalar's.</summary>
+    internal static ulong PlaceOf(int code)
     {
-        var point = (uint)scalar.Value;
+        var point = (uint)code;
+        if (point is >= Surrogate and < Surrogate + Surrogates)
+        {
+            return Bound + 1 + (point - Surrogate);
+        }
         var ascii = point < 128 ? PrintableAscii.IndexOf((char)point, System.StringComparison.Ordinal) : -1;
         if (ascii >= 0)
         {
@@ -63,7 +80,11 @@ internal static class StringOrder
 
     /// <summary>The places of <paramref name="scalars"/> once the places <paramref name="skipped"/> are left out.</summary>
     internal static List<ulong> PlacesLeft(IEnumerable<Rune> scalars, IReadOnlyList<ulong> skipped) =>
-        [.. scalars.Select(PlaceOf).Select(place => LeftPlace(place, skipped)).OfType<ulong>()];
+        PlacesLeft(scalars.Select(scalar => scalar.Value), skipped);
+
+    /// <summary>The places of the code points <paramref name="points"/> once the places <paramref name="skipped"/> are left out.</summary>
+    internal static List<ulong> PlacesLeft(IEnumerable<int> points, IReadOnlyList<ulong> skipped) =>
+        [.. points.Select(PlaceOf).Select(place => LeftPlace(place, skipped)).OfType<ulong>()];
 
     private static ulong? LeftPlace(ulong place, IReadOnlyList<ulong> skipped)
     {
