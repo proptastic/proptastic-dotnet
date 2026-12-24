@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -28,11 +29,18 @@ internal sealed class Trying
         Required.Add((label, percent));
     }
 
+    /// <summary>Each score <see cref="Properties.Target(double, string)"/> gave, by label, the most it said for each.</summary>
+    internal OrderedDictionary<string, double> Targets { get; } = new();
+
+    /// <summary>Scores this try <paramref name="score"/> under <paramref name="label"/>, where that's more than it said before.</summary>
+    internal void Target(double score, string label) =>
+        Targets[label] = Targets.TryGetValue(label, out var before) ? Math.Max(before, score) : score;
+
     /// <summary>Counts this try under <paramref name="label"/> where <paramref name="held"/>, or where any call before did.</summary>
     internal void Classify(bool held, string label) => Labels[label] = held || (Labels.TryGetValue(label, out var before) && before);
 
     /// <summary>Runs <paramref name="body"/> as this try, and the try before it after.</summary>
-    internal void During(System.Action body)
+    internal void During(Action body)
     {
         var outer = Now.Value;
         Now.Value = this;

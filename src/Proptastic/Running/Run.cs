@@ -95,6 +95,9 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What <see cref="Properties.Classify"/> counted over the run's tries.</summary>
     private readonly Classified classified = new();
 
+    /// <summary>The best-scoring tries so far, for <see cref="Properties.Target(double)"/>: set once the run knows its seed.</summary>
+    private Targeting targeting = new(0);
+
     /// <summary>What the words inside the check said of the last try run.</summary>
     private Trying lastTry = new();
 
@@ -111,11 +114,13 @@ internal sealed partial class Run(Asked asked)
         telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
+        targeting = new Targeting(seed.Value);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         var count = new Count { Limit = Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
         var incomplete = Covered(count, tries, trial);
         PrintStatistics(count);
+        count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
         telling.Passed(seed, count, incomplete);
     }
 
@@ -165,7 +170,8 @@ internal sealed partial class Run(Asked asked)
     private void Try(Count count, Trial run)
     {
         var inputs = run.Inputs;
-        var source = inputs.Next();
+        var targeted = targeting.Started && !inputs.EntryLeft && count.Tried + 1 > count.Limit / 4;
+        var source = inputs.Next(targeted ? targeting.Next() : null);
         var outcome = Tried(source);
         if (source.Rejected is not null)
         {
@@ -177,12 +183,13 @@ internal sealed partial class Run(Asked asked)
         count.Entries += inputs.FromEntry ? 1 : 0;
         classified.Add(lastTry);
         Require(lastTry);
+        targeting.Scored(lastTry.Targets, source.Typed.Choices);
         if (outcome is { } failed)
         {
             var found = new Found(count.Tried, run.Seed);
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
-        count.Random += inputs.FromEntry ? 0 : 1;
+        count.Random += inputs.FromEntry || inputs.Targeted ? 0 : 1;
     }
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>

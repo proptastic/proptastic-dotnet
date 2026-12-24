@@ -54,4 +54,35 @@ public static partial class Properties
         }
         Trying.Current?.Require(percent, condition, label);
     }
+
+    /// <summary>
+    /// Scores this try, for the run to climb toward higher scores: <c>Target(basket.Total)</c>.
+    /// After the first quarter of the tries, each changes one of the best-scoring tries so far,
+    /// or joins two, keeping what scores higher, so a failure random tries rarely reach, at the
+    /// top of the score, is reached. Outside a check it does nothing.
+    /// </summary>
+    /// <param name="score">How near this try is to what's sought: higher is nearer. Not NaN.</param>
+    public static void Target(double score) => Target(score, "");
+
+    /// <summary>Scores this try, as <see cref="Target(double)"/> does, for one of several scores a property climbs, each by its label.</summary>
+    /// <param name="score">How near this try is to what's sought: higher is nearer. Not NaN.</param>
+    /// <param name="label">Which score it is.</param>
+    public static void Target(double score, string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        if (double.IsNaN(score))
+        {
+            throw new ArgumentException("Target needs a score, not NaN", nameof(score));
+        }
+        Trying.Current?.Target(score, label);
+    }
+
+    /// <summary>Scores this try, as <see cref="Target(double)"/> does, with a whole number, such as a total in cents.</summary>
+    /// <param name="score">How near this try is to what's sought: higher is nearer.</param>
+    public static void Target(long score) => Target((double)score, "");
+
+    /// <summary>Scores this try with a whole number, as <see cref="Target(double, string)"/> does.</summary>
+    /// <param name="score">How near this try is to what's sought: higher is nearer.</param>
+    /// <param name="label">Which score it is.</param>
+    public static void Target(long score, string label) => Target((double)score, label);
 }

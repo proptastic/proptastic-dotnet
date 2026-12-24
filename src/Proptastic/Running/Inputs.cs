@@ -17,10 +17,19 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream)
 
     private bool fromEntry;
 
-    /// <summary>The next try's choices: an entry's while there are any, then fresh ones.</summary>
-    internal Source Next()
+    /// <summary>Whether an entry is left to run.</summary>
+    internal bool EntryLeft => next < entries.Count;
+
+    /// <summary>Whether the last try's choices were a targeted change of a best try.</summary>
+    internal bool Targeted { get; private set; }
+
+    /// <summary>The next try's choices: an entry's while there are any, then <paramref name="targeted"/> where given, else fresh ones.</summary>
+    internal Source Next(Proptastic.Choices.Choice[]? targeted = null)
     {
         fromEntry = next < entries.Count;
-        return fromEntry ? Source.Replay(entries[next++].Choices.Choices) : Source.Random(stream.Next());
+        Targeted = !fromEntry && targeted is not null;
+        return fromEntry ? Source.Replay(entries[next++].Choices.Choices)
+            : targeted is not null ? Source.Replay(targeted)
+            : Source.Random(stream.Next());
     }
 }
