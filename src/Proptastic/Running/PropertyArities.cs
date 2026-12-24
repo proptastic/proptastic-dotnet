@@ -38,6 +38,9 @@ public sealed record Property<T1, T2>
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2> Tries(int count) => this with { chain = chain with { Tries = count } };
 
+    /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
+    public Property<T1, T2> Id(string name) => this with { chain = chain.Keyed(name) };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -83,6 +86,9 @@ public sealed record Property<T1, T2, T3>
 
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2, T3> Tries(int count) => this with { chain = chain with { Tries = count } };
+
+    /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
+    public Property<T1, T2, T3> Id(string name) => this with { chain = chain.Keyed(name) };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -130,6 +136,9 @@ public sealed record Property<T1, T2, T3, T4>
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2, T3, T4> Tries(int count) => this with { chain = chain with { Tries = count } };
 
+    /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
+    public Property<T1, T2, T3, T4> Id(string name) => this with { chain = chain.Keyed(name) };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -176,6 +185,9 @@ public sealed record Property<T1, T2, T3, T4, T5>
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2, T3, T4, T5> Tries(int count) => this with { chain = chain with { Tries = count } };
 
+    /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
+    public Property<T1, T2, T3, T4, T5> Id(string name) => this with { chain = chain.Keyed(name) };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4, T5> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -221,6 +233,9 @@ public sealed record Property<T1, T2, T3, T4, T5, T6>
 
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2, T3, T4, T5, T6> Tries(int count) => this with { chain = chain with { Tries = count } };
+
+    /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
+    public Property<T1, T2, T3, T4, T5, T6> Id(string name) => this with { chain = chain.Keyed(name) };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4, T5, T6> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
