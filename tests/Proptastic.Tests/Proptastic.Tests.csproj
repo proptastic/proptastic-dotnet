@@ -19,4 +19,9 @@
   <ItemGroup>
     <AssemblyMetadata Include="LeapModel" Value="$(MSBuildThisFileDirectory)../LeapModel/bin/$(Configuration)/$(TargetFramework)/LeapModel.dll" />
   </ItemGroup>
+  <!-- The build step a project referencing the package gets: rewritten by the tool as built here. -->
+  <PropertyGroup>
+    <ProptasticCoverTool>$(MSBuildThisFileDirectory)../../src/Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/proptastic-cover.dll</ProptasticCoverTool>
+  </PropertyGroup>
+  <Import Project="../../src/Proptastic/buildTransitive/Proptastic.targets" />
 </Project>

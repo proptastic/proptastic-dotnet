@@ -23,6 +23,19 @@ internal interface IPoints
 
     /// <summary>Lets <paramref name="name"/> go, so a thread waiting for it can go on: whether this thread held it on the schedule.</summary>
     bool Unlock(LockName name);
+
+    /// <summary>
+    /// Lets <paramref name="name"/>, which this thread holds, go, and waits on it until another
+    /// thread pulses it, or, <paramref name="timed"/>, until no thread can go on; then takes it
+    /// again: how that went, and whether it was pulsed, as a timed wait whose time ran out wasn't.
+    /// </summary>
+    Taken Wait(LockName name, bool timed, out bool pulsed);
+
+    /// <summary>Wakes the thread waiting on <paramref name="name"/> longest, or, <paramref name="all"/>, each.</summary>
+    void Pulse(LockName name, bool all);
+
+    /// <summary>What <paramref name="what"/> says ran outside the schedule, <c>Task.Run at Bank.cs:12</c>, which the next pass says once.</summary>
+    void Unswitched(string what);
 }
 
 /// <summary>Where the code under test finds the points of the schedule its thread takes steps on.</summary>
@@ -37,6 +50,20 @@ internal static class Scheduling
         get => current;
         set => current = value;
     }
+}
+
+/// <summary>
+/// Where a step that awaits goes on after each await, as proptastic takes one: an await inside it
+/// stays there, though the code says <c>ConfigureAwait(false)</c>, so the rest of the step is still
+/// its own, what it records and the points it reaches.
+/// </summary>
+internal abstract class StepContext : SynchronizationContext
+{
+}
+
+/// <summary>A wait on a schedule that's over, which can't end: the step it's in is let go, unfinished, as the schedule's failure is said already.</summary>
+internal sealed class Abandoned : System.Exception
+{
 }
 
 /// <summary>How a lock asked of a schedule went.</summary>

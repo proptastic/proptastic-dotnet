@@ -87,7 +87,7 @@ public class CoverTests
     }
 
     /// <summary>The tool run with <paramref name="args"/>: its exit code, and what it said on stdout and stderr.</summary>
-    private static (int Code, string Said, string Refused) Run(string[] args)
+    internal static (int Code, string Said, string Refused) Run(string[] args)
     {
         var (said, refused) = (new StringWriter(), new StringWriter());
         var (@out, error) = (Console.Out, Console.Error);
