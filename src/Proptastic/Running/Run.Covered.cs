@@ -65,7 +65,7 @@ internal sealed partial class Run
             new Fact("too rare", Coverage.Told(label, classified.Counts.GetValueOrDefault(label), ran, required[label]))).ToList();
         facts.AddRange(RerunFact(seed));
         var header = $"{asked.Shown} covered too little in {ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
-        return Block.Of(header, facts, [Coverage.Hint], Settings.Width()) + "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, ran));
+        return Block.Of(header, facts, [Coverage.Hint], Settings.Width()) + "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, ran)) + SizesTable();
     }
 
     /// <summary>Labels still unsure at the cap: printed under a pass, or, with <c>PROPTASTIC_INCOMPLETE=fail</c>, the property's failure with the table.</summary>
@@ -78,7 +78,7 @@ internal sealed partial class Run
         var block = Block.Of(header, facts, fails ? [Coverage.Settle] : [Coverage.Settle, Coverage.ToFail], Settings.Width());
         if (fails)
         {
-            throw new PropertyFailedException(block + "\n\n" + Statistics.Table(classified.Counts, run.Ran));
+            throw new PropertyFailedException(block + "\n\n" + Statistics.Table(classified.Counts, run.Ran) + SizesTable());
         }
         Printed.Out.WriteLine(Colour.Painted(block));
     }

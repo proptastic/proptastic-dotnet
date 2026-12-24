@@ -107,6 +107,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             @event["budget"] = budget;
         }
         @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
         {
@@ -135,6 +136,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["rerun"] = found.Said.Rerun;
         @event["location"] = null;
         @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
         keeping?.Event(@event);
     }
@@ -168,6 +170,18 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
 
     /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
     private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
+
+    /// <summary>The event's <c>sizes</c>, each row's percentiles, when any sized value was drawn (decision 100).</summary>
+    private void Sizes(JsonObject @event)
+    {
+        if (classified is null || classified.Sizes.IsEmpty)
+        {
+            return;
+        }
+        @event["sizes"] = new JsonObject(classified.Sizes.Rows(asked.Names).Select(row => KeyValuePair.Create(
+            row.Label,
+            (JsonNode?)new JsonObject { ["p50"] = row.P50, ["p90"] = row.P90, ["p99"] = row.P99 })));
+    }
 
     private JsonObject Head(string reason)
     {
