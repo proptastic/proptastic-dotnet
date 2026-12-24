@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -11,35 +12,23 @@ namespace Proptastic.Report;
 /// How a value of one type is printed and written, for a type <see cref="Shown"/> has no case of
 /// its own for: each spelling in a file of its own, under <c>Report/Spellings</c>, found by its type, so a
 /// new domain's values print without a change to <see cref="Shown"/>. A package of proptastic's
-/// own, such as <c>Proptastic.Zones</c>, adds its assembly's with <see cref="Include"/>.
+/// own, such as <c>Proptastic.Zones</c>, has its spellings found by its name, where the project
+/// references it: before any of its code runs, so its values print as a test's own code makes them.
 /// </summary>
 internal abstract class Spelling
 {
     private static readonly Lock Gate = new();
 
-    /// <summary>The assemblies whose spellings are found: the library's, then each package's included.</summary>
-    private static Assembly[] scanned = [typeof(Spelling).Assembly];
+    /// <summary>proptastic's own packages, whose spellings are found where the project references one.</summary>
+    private static readonly string[] Packages = ["Proptastic.Zones"];
 
-    /// <summary>The spellings found in <see cref="scanned"/>; null until asked for, and again after an assembly is included.</summary>
+    /// <summary>The spellings found in the library and each package it can load; null until asked for.</summary>
     private static volatile FrozenDictionary<Type, Spelling>? found;
 
     private static FrozenDictionary<Type, Spelling> ByType => found ?? Found();
 
     /// <summary>Every spelling the library has, by the type it prints.</summary>
     internal static IReadOnlyDictionary<Type, Spelling> All => ByType;
-
-    /// <summary>Finds the spellings in <paramref name="assembly"/> too: a package's, for the types it draws.</summary>
-    internal static void Include(Assembly assembly)
-    {
-        lock (Gate)
-        {
-            if (!scanned.Contains(assembly))
-            {
-                scanned = [.. scanned, assembly];
-                found = null;
-            }
-        }
-    }
 
     /// <summary>The spelling for <paramref name="value"/>'s type, or the nearest type it derives from, or null.</summary>
     internal static Spelling? For(object value)
@@ -70,9 +59,25 @@ internal abstract class Spelling
     {
         lock (Gate)
         {
-            return found ??= scanned.SelectMany(Concrete)
+            return found ??= Scanned().SelectMany(Concrete)
                 .Select(type => (Spelling)Activator.CreateInstance(type, nonPublic: true)!)
                 .ToFrozenDictionary(spelling => spelling.Type);
+        }
+    }
+
+    /// <summary>The library's assembly, then each of its packages the project references.</summary>
+    private static IEnumerable<Assembly> Scanned() => [typeof(Spelling).Assembly, .. Packages.SelectMany(Loaded)];
+
+    /// <summary>The package <paramref name="name"/>, or none where the project doesn't reference it.</summary>
+    private static IEnumerable<Assembly> Loaded(string name)
+    {
+        try
+        {
+            return [Assembly.Load(name)];
+        }
+        catch (FileNotFoundException)
+        {
+            return [];
         }
     }
 
