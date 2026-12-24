@@ -53,6 +53,9 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
     /// <summary>The seed the search's inputs are drawn from.</summary>
     internal Seed Seed => seed;
 
+    /// <summary>What the search's inputs have reached, once it's started.</summary>
+    internal Reached Reached { get; private set; } = new(0);
+
     /// <summary>Whether it's been told to stop.</summary>
     internal bool Stopping => answers.Stopping;
 
@@ -83,14 +86,20 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
         return new Restore(() => Wired.Value = outer);
     }
 
-    /// <summary><c>STARTED</c>, the property, and the branches loaded: none.</summary>
-    internal void Started() => answers.Say("STARTED", property, "0");
+    /// <summary><c>STARTED</c>, the property, and the probes the code under <paramref name="tests"/> has loaded.</summary>
+    internal void Started(System.Reflection.Assembly tests)
+    {
+        Reached = new Reached(Probes.Loaded(tests));
+        answers.Say("STARTED", property, Said(Reached.Loaded));
+    }
 
-    /// <summary><c>PROGRESS</c>: the tries, those not discarded, the inputs kept, and the features, branches reached and loaded: none.</summary>
-    internal void Progress(Count count) => answers.Say("PROGRESS", All(count), Said(count.Tried), "0", "0", "0", "0");
+    /// <summary><c>PROGRESS</c>: the tries, those not discarded, the inputs kept, the features, and the branches reached and loaded.</summary>
+    internal void Progress(Count count) =>
+        answers.Say("PROGRESS", All(count), Said(count.Tried), "0", "0", Said(Reached.Edges), Said(Reached.Loaded));
 
-    /// <summary><c>SEARCHED</c>: the search ran to its end and found nothing.</summary>
-    internal void Searched(Count count) => answers.Say("SEARCHED", All(count), Said(count.Tried), "0", "0", "0");
+    /// <summary><c>SEARCHED</c>: the search ran to its end and found nothing; the tries, those not discarded, the inputs kept, and the branches reached and loaded.</summary>
+    internal void Searched(Count count) =>
+        answers.Say("SEARCHED", All(count), Said(count.Tried), "0", Said(Reached.Edges), Said(Reached.Loaded));
 
     /// <summary><c>FOUND</c>, the counterexample's id, <c>-</c> where none was saved, and the tries it took.</summary>
     internal void Found(string? id, Count count) => answers.Say("FOUND", id ?? "-", All(count));
@@ -110,7 +119,7 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
 
     private static string All(Count count) => Said(count.Tried + count.Discarded);
 
-    private static string Said(int number) => number.ToString(CultureInfo.InvariantCulture);
+    private static string Said(long number) => number.ToString(CultureInfo.InvariantCulture);
 
     private sealed class Restore(Action restore) : IDisposable
     {

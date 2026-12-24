@@ -42,14 +42,22 @@ internal sealed partial class Run
     /// </summary>
     private void Search(Armed armed, Trial trial)
     {
-        armed.Started();
+        armed.Started(asked.Tests);
         var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
         var said = Stopwatch.StartNew();
         try
         {
             while (count.Tried < count.Limit && !Over(armed, trial, count))
             {
-                Try(count, trial);
+                Probes.Clear();
+                try
+                {
+                    Try(count, trial);
+                }
+                finally
+                {
+                    armed.Reached.Took();
+                }
                 if (said.Elapsed >= Armed.Every)
                 {
                     armed.Progress(count);
