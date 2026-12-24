@@ -106,7 +106,11 @@ public class FollowsTests
     {
         var unstarted = new ModelFailure("no such program", new UnstartedLean("Counter", "/m/.lake/build/bin/counter", "/m"));
         var skipped = new List<string>();
-        Years.Follows(_ => throw unstarted, _ => true, ("Skipped", "", 0), skipped.Add);
+        // outside CI, which the runners set: a blank setting is no setting
+        using (Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_DIR"] = Kept, ["CI"] = "" }))
+        {
+            Years.Follows(_ => throw unstarted, _ => true, ("Skipped", "", 0), skipped.Add);
+        }
         Assert.Equal(
             "proptastic: Skipped skipped: couldn't start the Lean model Counter, /m/.lake/build/bin/counter: run `lake build` in /m, "
             + "or set PROPTASTIC_MODEL_UNAVAILABLE_SKIP=off to fail instead",
