@@ -13,7 +13,7 @@ namespace Proptastic;
 /// the widths where narrowing and overflow break.
 /// </summary>
 /// <typeparam name="T">The integer type.</typeparam>
-public sealed class Integers<T> : Domain<T>
+public sealed class Integers<T> : Domain<T>, Search.IFitting
     where T : IBinaryInteger<T>, IMinMaxValue<T>
 {
     private readonly T min;
@@ -60,6 +60,28 @@ public sealed class Integers<T> : Domain<T>
 
     /// <summary>The choices that draw the value: its index among the numbers left; null outside them.</summary>
     internal override IReadOnlyList<ulong>? PlainChoices(T value) => whole.ChoicesOf(Key(value));
+
+    /// <summary>
+    /// The choices that draw <paramref name="number"/>, for a search that saw it compared with
+    /// (decision 71): its index in this domain's order, so an int's 1000 is choice 1999; null
+    /// where the type or the range doesn't hold it.
+    /// </summary>
+    IReadOnlyList<ulong>? Search.IFitting.Fitted(long number)
+    {
+        T value;
+        try
+        {
+            value = T.CreateChecked(number);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+        return value < min || value > max ? null : PlainChoices(value);
+    }
+
+    /// <summary>A number's domain fits no string.</summary>
+    IReadOnlyList<ulong>? Search.IFitting.Fitted(string text) => null;
 
     /// <summary><paramref name="bound"/> or more.</summary>
     /// <param name="bound">The least value.</param>

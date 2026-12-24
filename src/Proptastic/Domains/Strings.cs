@@ -11,7 +11,7 @@ namespace Proptastic;
 /// ASCII first, so a counterexample shrinks toward <c>"aaa"</c>. A string's length is C#'s own,
 /// UTF-16 units; the sizes count scalars, as strings draw them.
 /// </summary>
-public sealed class Strings : Domain<string>
+public sealed class Strings : Domain<string>, Search.IFitting
 {
     private readonly Spec spec;
     private readonly int least;
@@ -59,6 +59,42 @@ public sealed class Strings : Domain<string>
         source.Sized(depth, Label.String, scalars.Count);
         return text.ToString();
     }
+
+    /// <summary>
+    /// The choices that draw <paramref name="text"/>, for a search that saw it compared with
+    /// (decision 71): a flag past the least length and the character's choice for each, then a
+    /// flag that ends it below the most; null where this domain can't draw it.
+    /// </summary>
+    IReadOnlyList<ulong>? Search.IFitting.Fitted(string text)
+    {
+        var scalars = text.EnumerateRunes().ToList();
+        if (scalars.Count < least || scalars.Count > spec.Sizing.Most
+            || (spec.NonBlank && scalars.All(StringEdges.Whitespace.Contains)))
+        {
+            return null;
+        }
+        var choices = new List<ulong>();
+        for (var at = 0; at < scalars.Count; at++)
+        {
+            if (letters.ChoiceOf(scalars[at]) is not { } choice)
+            {
+                return null;
+            }
+            if (at >= least)
+            {
+                choices.Add(1);
+            }
+            choices.Add(choice);
+        }
+        if (scalars.Count < spec.Sizing.Most)
+        {
+            choices.Add(0);
+        }
+        return choices;
+    }
+
+    /// <summary>A string's domain fits no number.</summary>
+    IReadOnlyList<ulong>? Search.IFitting.Fitted(long number) => null;
 
     /// <summary>Exactly <paramref name="count"/> characters.</summary>
     /// <param name="count">The length.</param>
@@ -176,6 +212,17 @@ internal sealed class Letters
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
+
+    /// <summary>The choice that draws <paramref name="scalar"/> by its plain path; null where it isn't one of these.</summary>
+    internal ulong? ChoiceOf(Rune scalar)
+    {
+        if (All is { } all)
+        {
+            return StringOrder.PlacesLeft([scalar], all.Skipped) is [var place] ? place : null;
+        }
+        var index = alphabet!.ToList().IndexOf(scalar);
+        return index >= 0 ? (ulong)index : null;
+    }
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
     internal Rune Draw(Source source) =>
