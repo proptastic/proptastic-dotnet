@@ -46,10 +46,12 @@ public sealed record Property<T>
 
     /// <summary>
     /// Runs the property now, as <see cref="Check(Action{T}, string)"/> does, with a check that
-    /// awaits: <c>await ForAll(…).Check(async xs => …)</c>. Each try's check runs to its end before
-    /// the next starts, off the test's own context, so a check that blocks can't stall it.
+    /// awaits: <c>await ForAll(…).CheckAsync(async xs => …)</c>. Each try's check runs to its end
+    /// before the next starts, off the test's own context, so a check that blocks can't stall it.
+    /// It has a name of its own, not an overload of <c>Check</c>, as a lambda that only throws
+    /// would bind to it, and its Task, unawaited, would drop the failure.
     /// </summary>
-    public Task Check(Func<T, Task> check, [CallerMemberName] string test = "")
+    public Task CheckAsync(Func<T, Task> check, [CallerMemberName] string test = "")
     {
         ArgumentNullException.ThrowIfNull(check);
         var asked = Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), test);
@@ -98,8 +100,8 @@ public sealed record Property<T1, T2>
         new Run(Asked(check, values => check((T1)values[0]!, (T2)values[1]!), test)).Check();
     }
 
-    /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.Check(Func{T, Task}, string)"/> does.</summary>
-    public Task Check(Func<T1, T2, Task> check, [CallerMemberName] string test = "")
+    /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string)"/> does.</summary>
+    public Task CheckAsync(Func<T1, T2, Task> check, [CallerMemberName] string test = "")
     {
         ArgumentNullException.ThrowIfNull(check);
         var asked = Asked(check, values => check((T1)values[0]!, (T2)values[1]!).GetAwaiter().GetResult(), test);

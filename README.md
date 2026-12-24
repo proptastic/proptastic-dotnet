@@ -33,7 +33,7 @@ A check that awaits is awaited in turn:
 public async Task SavedOrdersLoad()
 {
     await ForAll(Lists(Integers()))
-        .Check(async xs => Assert.Equal(xs, await store.RoundTrip(xs)));
+        .CheckAsync(async xs => Assert.Equal(xs, await store.RoundTrip(xs)));
 }
 ```
 
