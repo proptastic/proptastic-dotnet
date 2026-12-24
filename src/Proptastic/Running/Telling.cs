@@ -20,6 +20,9 @@ internal sealed class Count
 
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
+
+    /// <summary>The budget, as a run says it, where it ran out before the tries did; else null.</summary>
+    internal string? Budget { get; set; }
 }
 
 /// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
@@ -42,7 +45,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     private readonly Stopwatch clock = Stopwatch.StartNew();
 
     /// <summary>Records the property in the manifest, its fields in the contract's order, once its examples passed.</summary>
-    internal void Manifest(Seed seed, string seeded, int tries)
+    internal void Manifest(Seed seed, string seeded, int tries, TimeSpan? budget)
     {
         if (keeping is null || asked.Identity is not { } identity)
         {
@@ -59,7 +62,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
             ["seed"] = seed.ToString(),
             ["seeded"] = seeded,
             ["tries"] = tries,
-            ["budget"] = null,
+            ["budget"] = budget is { } most ? Durations.Said(most) : null,
             ["profile"] = Settings.Profile(),
             ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
@@ -76,6 +79,10 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
+        if (count.Budget is { } budget)
+        {
+            @event["budget"] = budget;
+        }
         @event["statistics"] = new JsonObject();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
