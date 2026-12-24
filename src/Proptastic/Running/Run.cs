@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Proptastic.Choices;
 using Proptastic.Explain;
+using Proptastic.Files;
 using Proptastic.Random;
 using Proptastic.Report;
 
@@ -20,7 +21,9 @@ internal sealed record Asked(
     Seed? Seed,
     int? Tries,
     Assembly Tests,
-    Identity? Identity = null);
+    Identity? Identity = null,
+    string File = "",
+    string Shape = "");
 
 /// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
 internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?> Elided)
@@ -40,24 +43,29 @@ internal sealed class Run(Asked asked)
     /// <summary>The most a filter may reject for each try asked for before the run gives up.</summary>
     private const int DiscardsPerTry = 10;
 
+    /// <summary>A width no counterexample reaches, so it's written on one line, as a corpus entry keeps it.</summary>
+    private const int Unbroken = 1 << 20;
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
         ExamplesPass();
         var keeping = Keeping.For(asked);
         SavedPasses(keeping);
-        var seed = asked.Seed ?? Settings.SeedSaid() ?? new Seed((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63));
+        var seed = asked.Seed ?? Settings.SeedSaid() ?? Fresh();
+        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
         var tries = Settings.TriesSaid() ?? asked.Tries ?? Settings.TriesByDefault;
-        var stream = new SplitMix64(Streams.StreamSeed(seed, asked.Test));
+        // Corpus entries are among the tries, as in the local profile; with none asked for, every entry runs.
+        var limit = tries > 0 ? tries : inputs.Entries;
         var (tried, discarded) = (0, 0);
-        while (tried < tries)
+        while (tried < limit)
         {
-            var source = Source.Random(stream.Next());
+            var source = inputs.Next();
             var outcome = Tried(source);
             if (source.Rejected is not null)
             {
                 discarded++;
-                GiveUpPast(discarded, tries, tried);
+                GiveUpPast(discarded, limit, tried);
                 continue;
             }
             tried++;
@@ -67,6 +75,11 @@ internal sealed class Run(Asked asked)
             }
         }
     }
+
+    /// <summary>A seed drawn afresh, for a run nothing gives one.</summary>
+    private static Seed Fresh() => new((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63));
+
+    private static IReadOnlyList<Entry> Entries(Keeping? keeping) => keeping?.Entries() ?? [];
 
     /// <summary>The counterexample the last run saved, first: it fails the property again, or it goes.</summary>
     private void SavedPasses(Keeping? keeping)
@@ -90,6 +103,7 @@ internal sealed class Run(Asked asked)
     {
         var shrunk = Shrunk(failed);
         keeping?.Save(run.Seed, new ChoiceSequence(shrunk.Drawn.Choices));
+        keeping?.Record(new ChoiceSequence(shrunk.Drawn.Choices), () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
         return Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
     }
@@ -186,11 +200,11 @@ internal sealed class Run(Asked asked)
         return new PropertyFailedException(Block.Of(header, facts, Settings.Width()) + unnamed, failed.Thrown);
     }
 
-    private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null)
+    private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null, int? width = null)
     {
         var draws = values.Select((value, place) => (Spelled?)elided?.ElementAtOrDefault(place) ?? Shown.Of(value))
             .Select((shown, place) => asked.Names[place] is { } name ? new Field(name + " = ", shown) : shown);
-        return Block.Counterexample([.. draws], Settings.Width());
+        return Block.Counterexample([.. draws], width ?? Settings.Width());
     }
 
     /// <summary>

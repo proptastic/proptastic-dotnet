@@ -20,6 +20,8 @@ public sealed class Lists<T> : Sized<List<T>, Lists<T>>
 
     internal override string? Refusal => Sizing.Refusal ?? elements.Refusal;
 
+    internal override string Shape => $"Lists({elements.Shape}){Sizing.Shape}";
+
     internal override Lists<T> Resized(Sizing sizing) => new(elements, sizing);
 
     /// <summary>
@@ -67,6 +69,8 @@ public sealed class Sets<T> : Sized<HashSet<T>, Sets<T>>
     }
 
     internal override string? Refusal => Sizing.Refusal ?? elements.Refusal;
+
+    internal override string Shape => $"Sets({elements.Shape}){Sizing.Shape}";
 
     internal override Sets<T> Resized(Sizing sizing) => new(elements, sizing);
 
@@ -119,6 +123,8 @@ public sealed class Maps<TKey, TValue> : Sized<Dictionary<TKey, TValue>, Maps<TK
     }
 
     internal override string? Refusal => Sizing.Refusal ?? keys.Refusal ?? values.Refusal;
+
+    internal override string Shape => $"Maps({keys.Shape},{values.Shape}){Sizing.Shape}";
 
     internal override Maps<TKey, TValue> Resized(Sizing sizing) => new(keys, values, sizing);
 

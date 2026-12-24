@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Proptastic.Running;
 
@@ -9,7 +10,8 @@ namespace Proptastic.Files;
 /// Where proptastic keeps what a run leaves: its folder, for saved counterexamples (and later the
 /// events and the manifest), <c>PROPTASTIC_DIR</c>, else one <c>proptastic</c> folder in the test
 /// project's <c>bin</c>, shared by every configuration and target framework, as Rust's
-/// <c>target/proptastic</c> is shared by every profile.
+/// <c>target/proptastic</c> is shared by every profile; and the corpus's root, beside the
+/// project's <c>.csproj</c>.
 /// </summary>
 internal static class Folders
 {
@@ -19,9 +21,35 @@ internal static class Folders
     /// <summary>How many folders above the test assembly's the project's <c>bin</c> may be: <c>bin/Debug/net10.0/linux-x64</c>.</summary>
     private const int Deepest = 3;
 
-    /// <summary>proptastic's folder for the tests in <paramref name="tests"/>: <c>PROPTASTIC_DIR</c>, else the project's <c>bin/proptastic</c>.</summary>
-    internal static string Kept(Assembly tests) =>
-        Settings.Said("PROPTASTIC_DIR") is { } said ? Path.GetFullPath(said) : Path.Combine(Bin(AssemblyFolder(tests)), Folder);
+    /// <summary>The words <c>PROPTASTIC_CORPUS</c> turns the corpus off with.</summary>
+    private static readonly string[] Off = ["off", "false", "none"];
+
+    /// <summary>
+    /// proptastic's folder for the tests built to <paramref name="assemblyFolder"/>:
+    /// <c>PROPTASTIC_DIR</c>, a relative one from the project's folder,
+    /// <paramref name="project"/>; else the project's <c>bin/proptastic</c>.
+    /// </summary>
+    internal static string Kept(string assemblyFolder, string? project) =>
+        Settings.Said("PROPTASTIC_DIR") is { } said ? From(project, said) : Path.Combine(Bin(assemblyFolder), Folder);
+
+    /// <summary>
+    /// The corpus's root: <c>PROPTASTIC_CORPUS</c>, a relative one from the project's folder, or
+    /// none when it says <c>off</c>; else <c>.proptastic/corpus</c> in the project's folder,
+    /// <paramref name="project"/>; and with no project found, <c>corpus</c> in proptastic's
+    /// folder, <paramref name="kept"/>, so it's still kept, and where git won't see it.
+    /// </summary>
+    internal static string? Corpus(string? project, string kept)
+    {
+        if (Settings.Said("PROPTASTIC_CORPUS") is { } said)
+        {
+            return Off.Contains(said.Trim(), StringComparer.OrdinalIgnoreCase) ? null : From(project, said);
+        }
+        return project is not null ? Path.Combine(project, ProjectFolder.Name, "corpus") : Path.Combine(kept, "corpus");
+    }
+
+    /// <summary><paramref name="said"/> as a full path, a relative one taken from <paramref name="project"/>, else the working folder.</summary>
+    private static string From(string? project, string said) =>
+        project is not null ? Path.GetFullPath(said, project) : Path.GetFullPath(said);
 
     /// <summary>
     /// The test project's <c>bin</c>, found from <paramref name="assemblyFolder"/>, the folder the
@@ -48,7 +76,7 @@ internal static class Folders
     }
 
     /// <summary>The folder <paramref name="tests"/> was loaded from, or the app's where it wasn't loaded from a file.</summary>
-    private static string AssemblyFolder(Assembly tests) =>
+    internal static string AssemblyFolder(Assembly tests) =>
         Path.GetDirectoryName(tests.Location) is { Length: > 0 } folder ? folder : AppContext.BaseDirectory;
 
     private static bool Named(DirectoryInfo folder, string name) =>

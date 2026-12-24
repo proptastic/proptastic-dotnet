@@ -7,6 +7,8 @@ namespace Proptastic;
 /// <summary><c>false</c> and <c>true</c>, each as likely, <c>false</c> the simpler: made by <c>Booleans()</c>.</summary>
 internal sealed class Booleans : Domain<bool>
 {
+    internal override string Shape => "Booleans()";
+
     /// <summary><c>false</c> from a choice of 0, <c>true</c> from 1.</summary>
     public override bool Draw(Source source) => source.Flag(0.5);
 }
@@ -16,6 +18,8 @@ internal sealed class Elements<T>(IReadOnlyList<T> values) : Domain<T>
 {
     internal override string? Refusal =>
         values.Count == 0 ? "proptastic: Elements(…) needs at least one value" : null;
+
+    internal override string Shape => $"Elements({values.Count})";
 
     /// <summary>The value at the index a choice picks, each index as likely at random.</summary>
     public override T Draw(Source source)
@@ -38,6 +42,8 @@ internal sealed class Weighted<T>(int weight, Domain<T> domain) : Domain<T>
     internal override string? Refusal =>
         weight < 1 ? $"proptastic: Weighted(…) needs a weight of 1 or more, not {weight}" : domain.Refusal;
 
+    internal override string Shape => $"Weighted({Weight},{domain.Shape})";
+
     public override T Draw(Source source) => source.Draw(domain);
 }
 
@@ -46,6 +52,8 @@ internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
 {
     internal override string? Refusal =>
         parts.Count == 0 ? "proptastic: OneOf(…) needs at least one domain" : parts.Select(part => part.Refusal).FirstOrDefault(refusal => refusal is not null);
+
+    internal override string Shape => $"OneOf({string.Join(",", parts.Select(part => part.Shape))})";
 
     /// <summary>A value from the part a pick up to the total weight falls in, by each part's weight.</summary>
     public override T Draw(Source source)

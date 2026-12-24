@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Proptastic.Files;
@@ -35,18 +36,48 @@ public class FoldersTests
             Path.Combine(Folders.Bin(At("Tests", "bin", "Release", "net9.0")), Folders.Folder));
     }
 
+    private static IDisposable Said(string variable, string value) =>
+        Settings.Within(new Dictionary<string, string> { [variable] = value });
+
     [Fact]
-    public void PROPTASTIC_DIR_wins()
+    public void PROPTASTIC_DIR_wins_and_a_relative_one_is_from_the_projects_folder()
     {
-        using var said = Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_DIR"] = At("kept") });
-        Assert.Equal(At("kept"), Folders.Kept(typeof(FoldersTests).Assembly));
+        using (Said("PROPTASTIC_DIR", At("kept")))
+        {
+            Assert.Equal(At("kept"), Folders.Kept(At("Tests", "bin", "Debug", "net10.0"), At("Tests")));
+        }
+        using (Said("PROPTASTIC_DIR", "out"))
+        {
+            Assert.Equal(At("Tests", "out"), Folders.Kept(At("Tests", "bin", "Debug", "net10.0"), At("Tests")));
+        }
     }
 
     [Fact]
     public void Without_PROPTASTIC_DIR_these_tests_keep_theirs_in_their_projects_bin()
     {
-        using var said = Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_DIR"] = "" });
-        var kept = new DirectoryInfo(Folders.Kept(typeof(FoldersTests).Assembly));
+        using var said = Said("PROPTASTIC_DIR", "");
+        var kept = new DirectoryInfo(Folders.Kept(Folders.AssemblyFolder(typeof(FoldersTests).Assembly), null));
         Assert.Equal(("proptastic", "bin", "Proptastic.Tests"), (kept.Name, kept.Parent!.Name, kept.Parent.Parent!.Name));
+    }
+
+    [Fact]
+    public void The_corpus_is_beside_the_csproj_unless_PROPTASTIC_CORPUS_says()
+    {
+        using (Said("PROPTASTIC_CORPUS", ""))
+        {
+            Assert.Equal(At("Tests", ".proptastic", "corpus"), Folders.Corpus(At("Tests"), At("Tests", "bin", "proptastic")));
+            Assert.Equal(At("Tests", "bin", "proptastic", "corpus"), Folders.Corpus(null, At("Tests", "bin", "proptastic")));
+        }
+        using (Said("PROPTASTIC_CORPUS", "shared/corpus"))
+        {
+            Assert.Equal(At("Tests", "shared", "corpus"), Folders.Corpus(At("Tests"), At("kept")));
+        }
+        foreach (var off in new[] { "off", "OFF", "false", "none" })
+        {
+            using (Said("PROPTASTIC_CORPUS", off))
+            {
+                Assert.Null(Folders.Corpus(At("Tests"), At("kept")));
+            }
+        }
     }
 }

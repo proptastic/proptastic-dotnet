@@ -81,6 +81,9 @@ public sealed class Doubles<T> : Domain<T>
 
     internal override string? Refusal => refusal;
 
+    internal override string Shape =>
+        $"{basis}[{Floating.Written(min)},{Floating.Written(max)}]" + (specials ? "+special" : "");
+
     /// <summary>
     /// Finite numbers only: no NaN, no infinities, no -0.0 and no subnormal special. A bounded
     /// range is always finite.

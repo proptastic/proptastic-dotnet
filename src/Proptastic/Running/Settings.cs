@@ -7,7 +7,8 @@ namespace Proptastic.Running;
 
 /// <summary>
 /// What the environment says a run is: <c>PROPTASTIC_SEED</c>, <c>PROPTASTIC_TRIES</c>,
-/// <c>PROPTASTIC_REDRAWS</c>, <c>PROPTASTIC_DIR</c>, <c>PROPTASTIC_REPLAY</c> and
+/// <c>PROPTASTIC_REDRAWS</c>, <c>PROPTASTIC_DIR</c>, <c>PROPTASTIC_REPLAY</c>,
+/// <c>PROPTASTIC_CORPUS</c>, <c>PROPTASTIC_CORPUS_RECORD</c>, <c>PROPTASTIC_PROFILE</c> and
 /// <c>COLUMNS</c>. A blank variable counts as not set.
 /// </summary>
 internal static class Settings
@@ -42,6 +43,17 @@ internal static class Settings
 
     /// <summary>Whether <c>PROPTASTIC_REPLAY</c> leaves replay on: the saved counterexample tried first, and saved.</summary>
     internal static bool Replays() => !"false".Equals(Said("PROPTASTIC_REPLAY")?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether each failing input is added to the corpus: <c>PROPTASTIC_CORPUS_RECORD</c>, else
+    /// only in the <c>nightly</c> profile, <c>PROPTASTIC_PROFILE</c>.
+    /// </summary>
+    internal static bool Records() => Said("PROPTASTIC_CORPUS_RECORD")?.Trim().ToLowerInvariant() switch
+    {
+        "true" => true,
+        "false" => false,
+        _ => string.Equals(Said("PROPTASTIC_PROFILE")?.Trim(), "nightly", StringComparison.OrdinalIgnoreCase),
+    };
 
     /// <summary>The tries a property makes when nothing says.</summary>
     internal const int TriesByDefault = 100;
