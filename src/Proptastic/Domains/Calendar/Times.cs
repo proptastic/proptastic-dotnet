@@ -11,7 +11,7 @@ namespace Proptastic;
 /// with <see cref="Every"/> on a grid of whole steps from midnight. About one try in five it's an
 /// edge, each in range and on the grid as likely as another: midnight, half a microsecond and half
 /// a millisecond after it, 00:59:59, 11:59:59, noon, 12:59:59, 13:00, 23:59:59, the half millisecond
-/// and half microsecond before midnight, and the day's last tick (decision 146). A counterexample
+/// and half microsecond before midnight, and the day's last tick. A counterexample
 /// shrinks toward midnight, the fraction first, or the bound nearest it. A time is drawn to the
 /// nanosecond, as every edition draws it, and floors to its 100 ns tick.
 /// </summary>
