@@ -174,11 +174,11 @@ internal sealed partial class Run(Asked asked)
         }
         if (inputs.Every is not null)
         {
-            Printed.Out.WriteLine(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded)));
         }
         else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
         {
-            Printed.Out.WriteLine(Exhaustive.Hint(asked.Test, count.Tried, every.Count));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Test, count.Tried, every.Count)));
         }
     }
 
@@ -336,7 +336,7 @@ internal sealed partial class Run(Asked asked)
                 var counterexample = Counterexample(example);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(rendered, thrown);
+                throw new PropertyFailedException(Colour.Painted(rendered), thrown);
             }
         }
     }
@@ -438,7 +438,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("rerun", rerun));
         }
         var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
+        return (new PropertyFailedException(Colour.Painted(rendered), failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
 
     /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
