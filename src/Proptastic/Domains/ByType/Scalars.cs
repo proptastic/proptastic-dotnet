@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Text;
 
 namespace Proptastic;
 
 /// <summary>
-/// The domain <c>Any&lt;T&gt;()</c> draws each scalar type from (decision 84): every integer width,
-/// <see cref="float"/> and <see cref="double"/>, <see cref="bool"/>, <see cref="string"/>,
+/// The domain <c>Any&lt;T&gt;()</c> draws each scalar type from (decision 84): every integer width
+/// and <see cref="BigInteger"/>, <see cref="float"/> and <see cref="double"/>, <see cref="bool"/>, <see cref="string"/>,
 /// <see cref="Rune"/> and <see cref="char"/>, <see cref="decimal"/>, <see cref="Guid"/>, and the
 /// date and time types, each from its own word, so a record's property draws what the word would.
 /// A <see cref="TimeSpan"/> is a length of time, as <c>Durations()</c> draws one: an offset from
@@ -32,6 +33,7 @@ internal static class Scalars
         [typeof(uint)] = () => Boxed(Properties.Integers<uint>()),
         [typeof(ulong)] = () => Boxed(Properties.Integers<ulong>()),
         [typeof(UInt128)] = () => Boxed(Properties.Integers<UInt128>()),
+        [typeof(BigInteger)] = () => Boxed(Properties.BigIntegers()),
         [typeof(nint)] = () => Boxed(Properties.Integers<nint>()),
         [typeof(nuint)] = () => Boxed(Properties.Integers<nuint>()),
         [typeof(double)] = () => Boxed(Properties.Doubles()),

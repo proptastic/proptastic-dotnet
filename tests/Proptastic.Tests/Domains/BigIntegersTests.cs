@@ -143,4 +143,16 @@ public class BigIntegersTests
             ForAll(BigIntegers()).Seed(1).Check(number => Assert.True(number < 1000))).Message;
         Assert.Contains("pin it: .Example(BigInteger.Parse(\"1000\"))", failure, StringComparison.Ordinal);
     }
+
+    public static TheoryData<ulong> Seeds => [.. Enumerable.Range(1, 8).Select(seed => (ulong)seed)];
+
+    /// <summary>A number at least a bound shrinks to the bound from every seed, its limbs halved by parity.</summary>
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void A_number_at_least_a_bound_shrinks_to_the_bound(ulong seed)
+    {
+        var failure = Assert.Throws<PropertyFailedException>(() =>
+            ForAll(BigIntegers()).Seed(seed).Check(number => Assert.True(number < 1000))).Message;
+        Assert.Contains("pin it: .Example(BigInteger.Parse(\"1000\"))", failure, StringComparison.Ordinal);
+    }
 }
