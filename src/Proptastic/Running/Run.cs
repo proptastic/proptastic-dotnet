@@ -74,6 +74,10 @@ internal sealed record Trial(Inputs Inputs, Seed Seed, (Keeping? Keeping, Tellin
 /// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved.</summary>
 internal sealed record Found(int? Try, Seed Seed)
 {
+    /// <summary>What an agent reads first: <c>a property failed after 3 tries · seed 0x5eed</c>.</summary>
+    internal string Verdict =>
+        $"a property failed {(Try is { } tried ? "after " + Run.Counted(tried, "try", "tries") : "on its saved counterexample")} · seed {Seed}";
+
     /// <summary>What the header says of it, flaky or not (decisions 18 and 118).</summary>
     internal string How(bool flaky) => (Try, flaky) switch
     {
@@ -344,7 +348,7 @@ internal sealed partial class Run(Asked asked)
                 var counterexample = Counterexample(example.Values);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(Colour.Painted(rendered), thrown);
+                throw new PropertyFailedException(Agent.Shown(rendered, "a pinned example failed"), thrown);
             }
         }
     }
@@ -450,7 +454,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("rerun", rerun));
         }
         var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (new PropertyFailedException(Colour.Painted(rendered), failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
+        return (new PropertyFailedException(Agent.Shown(rendered, found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
 
     /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
