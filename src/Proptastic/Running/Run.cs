@@ -86,12 +86,18 @@ internal sealed class Run(Asked asked)
         "flaky: the same input passed and failed, so the result depends on more than the input:\n"
         + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
 
+    /// <summary>What <see cref="Properties.Classify"/> counted over the run's tries.</summary>
+    private readonly Classified classified = new();
+
+    /// <summary>What the words inside the check said of the last try run.</summary>
+    private Trying lastTry = new();
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
         Setting.CheckAll();
         var keeping = Keeping.For(asked);
-        var telling = new Telling(asked, keeping);
+        var telling = new Telling(asked, keeping, classified);
         ExamplesPass(telling);
         var (seed, seeded) = Seeded();
         var tries = Settings.Tries(asked.Tries);
@@ -111,7 +117,18 @@ internal sealed class Run(Asked asked)
             }
             Try(inputs, count, limit, (seed, keeping, telling));
         }
+        PrintStatistics(count);
         telling.Passed(seed, count);
+    }
+
+    /// <summary>A pass's <c>Classify</c> table, when <c>PROPTASTIC_STATISTICS</c> asks and there is one.</summary>
+    private void PrintStatistics(Count count)
+    {
+        if (classified.Counts.Count > 0 && Setting.Statistics.On())
+        {
+            Printed.Out.WriteLine(Statistics.Passed(asked.Test, count.Tried, count.Discarded));
+            Printed.Out.WriteLine(Statistics.Table(classified.Counts, Math.Max(1, count.Tried)));
+        }
     }
 
     /// <summary>
@@ -129,7 +146,7 @@ internal sealed class Run(Asked asked)
     {
         count.Budget = Durations.Said(budget);
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
-        Console.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(limit, "try", "tries")} before its budget of {count.Budget} ran out");
+        Printed.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
 
     /// <summary>One try from <paramref name="inputs"/>, counted; it throws where the property fails.</summary>
@@ -145,6 +162,7 @@ internal sealed class Run(Asked asked)
         }
         count.Tried++;
         count.Entries += inputs.FromEntry ? 1 : 0;
+        classified.Add(lastTry);
         if (outcome is { } failed)
         {
             var found = new Found(count.Tried, run.Seed);
@@ -246,9 +264,10 @@ internal sealed class Run(Asked asked)
 
     private Exception? Attempt(object?[] values)
     {
+        lastTry = new Trying();
         try
         {
-            asked.Body(values);
+            lastTry.During(() => asked.Body(values));
             return null;
         }
         catch (Exception thrown) when (thrown is not PropertyFailedException)
@@ -305,9 +324,13 @@ internal sealed class Run(Asked asked)
         {
             facts.Add(new Fact("rerun", rerun));
         }
-        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width());
+        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
         return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
+
+    /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
+    private string StatisticsOf(Found found) =>
+        classified.Counts.Count == 0 ? "" : "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, found.Try ?? 0));
 
     /// <summary>
     /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved
