@@ -94,6 +94,26 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
+    /// <summary>
+    /// Strings a regular expression matches in full, read as .NET reads it:
+    /// <c>Strings().Matching(@"[A-Z]{3}-\d{4}")</c>. Literals and escapes, <c>.</c>, classes,
+    /// the shorthands <c>\d \w \s</c> and their capitals, groups, alternation and quantifiers
+    /// draw; a part that limits a match without drawing a character (a lookaround, a back
+    /// reference, a boundary, a flag, a class subtraction, a Unicode property) is refused, naming
+    /// it. A counterexample shrinks to the first alternative, the fewest repeats and the plainest
+    /// characters: <c>"AAA-0000"</c>. Call it on <c>Strings()</c> alone, as the expression sets
+    /// the length and the characters.
+    /// </summary>
+    /// <param name="regex">The expression.</param>
+    /// <returns>The strings it matches.</returns>
+    public Domain<string> Matching(string regex)
+    {
+        ArgumentNullException.ThrowIfNull(regex);
+        return spec == Properties.Strings().spec && refusal is null
+            ? new Matching(regex)
+            : throw new ArgumentException("proptastic: Matching() sets a string's length and characters itself: call it on Strings() alone.");
+    }
+
     /// <summary>Strings with no line break, left out by index, never filtered (decision 96).</summary>
     /// <returns>The strings.</returns>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
