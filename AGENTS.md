@@ -27,6 +27,12 @@ The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on
 Microsoft Testing Platform. CI runs on Linux, Windows and macOS, as a failure must print the same
 on each.
 
+Each test gets folders of its own for what proptastic saves and reads back, as a settings scope
+over the environment's: `tests/Proptastic.Tests/Isolation/OwnFolders.cs`, on every test of the
+assembly. A test never reads what another, or an earlier run, left. A test that checks more than
+one property under one name gives each its own with `OwnFoldersAttribute.Fresh()`, or the second
+would replay what the first saved.
+
 The contract's models are a program, `serve`, that a release of proptastic/proptastic-contract
 carries for Linux and Apple silicon. `contract/serve/SHA256SUMS` is the release followed; to
 follow a newer one, replace it with that release's, in a pull request of its own. The tests that

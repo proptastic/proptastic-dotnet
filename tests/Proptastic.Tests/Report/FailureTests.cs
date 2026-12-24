@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -147,7 +148,12 @@ public class FailureTests
     [Fact]
     public void The_same_seed_finds_the_same_failure()
     {
-        string Run() => Failure(() => ForAll(Lists(Strings())).Seed(7).Check(texts => Assert.True(texts.Count < 3)));
+        // Each run has folders of its own, so the second draws afresh rather than replaying the first's.
+        string Run()
+        {
+            using var own = OwnFoldersAttribute.Fresh();
+            return Failure(() => ForAll(Lists(Strings())).Seed(7).Check(texts => Assert.True(texts.Count < 3)));
+        }
         Assert.Equal(Run(), Run());
     }
 

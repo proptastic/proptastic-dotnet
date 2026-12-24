@@ -41,6 +41,14 @@ A failure is a `PropertyFailedException`, so it fails the test under any test fr
 message is the shrunk counterexample and the line that pins it, and its inner exception is what the
 check threw.
 
+## What a run keeps
+
+A failure's shrunk counterexample is saved, and the property's next run tries it first, before
+any random try, until it passes: then it's deleted. It goes in `bin/proptastic/counterexamples/`
+in the test project, one folder for every configuration and target framework, or in
+`PROPTASTIC_DIR` when that's set; `PROPTASTIC_REPLAY=false` neither replays nor saves one. The
+folder is disposable: delete it whenever you like.
+
 ## Building
 
 You need the .NET 10 SDK and [just](https://just.systems).

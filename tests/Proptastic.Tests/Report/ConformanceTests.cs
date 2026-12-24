@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 using static Proptastic.Tests.Contract.Contract;
@@ -62,6 +63,9 @@ public partial class ConformanceTests
             var id = (string)scenario!["id"]!;
             if (Scenarios.TryGetValue(id, out var property))
             {
+                // Every scenario is a property of this one test, so each has folders of its own,
+                // or one would replay the counterexample the one before saved.
+                using var own = OwnFoldersAttribute.Fresh();
                 var failure = Assert.Throws<PropertyFailedException>(property);
                 var expected = scenario["report"]!.AsArray().Select(line => (string)line!);
                 Assert.Equal((id, string.Join('\n', expected)), (id, string.Join('\n', Masked(failure.Message))));
