@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Proptastic.Files;
 using Proptastic.Report;
+using Proptastic.Stateful;
 
 namespace Proptastic.Running;
 
@@ -128,7 +129,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
             ["values"] = new JsonArray([.. failed.Values.Select((value, place) => (JsonNode?)new JsonObject
             {
                 ["name"] = asked.Names[place],
-                ["text"] = Shown.Decimal(value),
+                ["text"] = failed.Thrown is Traced traced ? traced.Trace.Text(raw: true) : Shown.Decimal(value),
             })]),
         };
         @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;

@@ -8,6 +8,7 @@ using Proptastic.Explain;
 using Proptastic.Files;
 using Proptastic.Random;
 using Proptastic.Report;
+using Proptastic.Stateful;
 
 namespace Proptastic.Running;
 
@@ -122,7 +123,8 @@ internal sealed class Run(Asked asked)
         var id = files.Keeping?.Save(run.Seed, choices) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
         files.Keeping?.Record(choices, () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
-        var (thrown, said) = Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
+        var explained = smaller && shrunk.Thrown is not Traced ? WhatMattered(shrunk, run.Seed) : Explained.Nothing;
+        var (thrown, said) = Reported(shrunk, run, explained);
         files.Telling.Failed(new Finding(shrunk, id, run.Seed, count, (smaller, steps), said));
         return thrown;
     }
@@ -135,10 +137,11 @@ internal sealed class Run(Asked asked)
             if (Attempt(example) is { } thrown)
             {
                 var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
-                var counterexample = Counterexample(example);
-                var rendered = Block.Of(header, [new("counterexample", counterexample)], Settings.Width());
+                var traced = thrown as Traced;
+                var counterexample = traced?.Trace.Text() ?? Counterexample(example);
+                var rendered = Block.Of(header, [new(traced is null ? "counterexample" : "steps", counterexample)], Settings.Width());
                 telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(rendered, thrown);
+                throw new PropertyFailedException(Led(rendered, traced), thrown);
             }
         }
     }
@@ -202,17 +205,18 @@ internal sealed class Run(Asked asked)
     private (PropertyFailedException Thrown, Said Said) Reported(Failed failed, (string How, Seed Seed) run, Explained explained)
     {
         var header = $"{asked.Test} {run.How} (seed {run.Seed})";
-        var counterexample = Counterexample(failed.Values, explained.Elided);
-        var facts = new List<Fact> { new("shrunk counterexample", counterexample) };
+        var traced = failed.Thrown as Traced;
+        var counterexample = traced?.Trace.Text() ?? Counterexample(failed.Values, explained.Elided);
+        var facts = new List<Fact> { new(traced is null ? "shrunk counterexample" : "shrunk steps", counterexample) };
         var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
         if (explained.Free.Count > 0)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
         }
-        var pin = Pin(failed.Values);
+        var pin = PinFact(failed);
         if (pin is not null)
         {
-            facts.Add(new Fact("pin it", pin));
+            facts.Add(pin);
         }
         var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, run.Seed, Hosts.Of(asked.Tests)) : null;
         if (rerun is not null)
@@ -223,7 +227,7 @@ internal sealed class Run(Asked asked)
             ? $"\n! {draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")"
             : "";
         var rendered = Block.Of(header, facts, Settings.Width()) + unnamed;
-        return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
+        return (new PropertyFailedException(Led(rendered, traced), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
     }
 
     private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null, int? width = null)
@@ -276,6 +280,19 @@ internal sealed class Run(Asked asked)
             asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value!) : value!);
         return new Items(".Example(", [.. named], ")").Rendered(0, 0, Settings.Width());
     }
+
+    /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
+    private Fact? PinFact(Failed failed)
+    {
+        if (failed.Thrown is not Traced traced)
+        {
+            return Pin(failed.Values) is { } pin ? new Fact("pin it", pin) : null;
+        }
+        return traced.Trace.Pin(Settings.Width()) is { } steps ? new Fact("pin it", steps, traced.Trace.Note) : null;
+    }
+
+    /// <summary><paramref name="rendered"/> led by what a stateful test's run says went wrong, where it's one that failed (decision 32).</summary>
+    private static string Led(string rendered, Traced? traced) => traced is null ? rendered : traced.Message + "\n\n" + rendered;
 
     /// <summary><c>1 try</c>, <c>1,024 tries</c>.</summary>
     internal static string Counted(int count, string one, string many) =>
