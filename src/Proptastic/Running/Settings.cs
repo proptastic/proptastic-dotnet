@@ -95,6 +95,16 @@ internal static class Settings
     /// <summary>The most time a property may spend trying, <c>PROPTASTIC_BUDGET</c>; null where it says none.</summary>
     internal static TimeSpan? Budget() => Setting.Budget.Checked() is { } said ? Durations.Read(said) : null;
 
+    /// <summary>How often <c>Require</c> may call a share wrongly, about each label in a run, unless said: one in a billion (decision 107).</summary>
+    internal const double CertaintyByDefault = 1e-9;
+
+    /// <summary>How often <c>Require</c> may call a share wrongly: <c>PROPTASTIC_CERTAINTY</c>, else one in a billion.</summary>
+    internal static double Certainty() =>
+        Setting.Certainty.Checked() is { } said ? double.Parse(said, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture) : CertaintyByDefault;
+
+    /// <summary>Whether a <c>Require</c> share still unsure at the cap fails the property: <c>PROPTASTIC_INCOMPLETE=fail</c>.</summary>
+    internal static bool IncompleteFails() => Setting.Incomplete.Checked() == "fail";
+
     /// <summary>How many times the explain phase draws each draw and part afresh unless said (decision 89).</summary>
     internal const int RedrawsByDefault = 20;
 

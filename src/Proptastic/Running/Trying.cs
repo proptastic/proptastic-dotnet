@@ -18,6 +18,16 @@ internal sealed class Trying
     /// <summary>Each label this try gave, in the order first given, and whether any call for it held.</summary>
     internal OrderedDictionary<string, bool> Labels { get; } = new();
 
+    /// <summary>Each share <see cref="Properties.Require"/> asked for, its label and percent, in the order asked.</summary>
+    internal List<(string Label, double Percent)> Required { get; } = [];
+
+    /// <summary>Asks that <paramref name="percent"/> of tries hold <paramref name="label"/>, and counts this try under it where <paramref name="held"/>.</summary>
+    internal void Require(double percent, bool held, string label)
+    {
+        Classify(held, label);
+        Required.Add((label, percent));
+    }
+
     /// <summary>Counts this try under <paramref name="label"/> where <paramref name="held"/>, or where any call before did.</summary>
     internal void Classify(bool held, string label) => Labels[label] = held || (Labels.TryGetValue(label, out var before) && before);
 

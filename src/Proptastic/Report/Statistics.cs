@@ -25,7 +25,7 @@ internal static class Statistics
         var lines = counts.Select(count =>
         {
             var share = tries == 0 ? 0 : 100.0 * count.Value / tries;
-            var said = $"{count.Value.ToString("N0", CultureInfo.InvariantCulture),5} {share.ToString("0.0", CultureInfo.InvariantCulture),6}%  {Bar(share)}";
+            var said = $"{count.Value.ToString("N0", CultureInfo.InvariantCulture),5} {Shares.OnePlace(share),6}%  {Bar(share)}";
             return "\n  " + Padded(count.Key, width) + said.TrimEnd();
         });
         return "  " + Padded("classify", width) + "tries" + string.Concat(lines);

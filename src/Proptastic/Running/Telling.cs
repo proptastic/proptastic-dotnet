@@ -21,6 +21,9 @@ internal sealed class Count
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
 
+    /// <summary>The most tries the run makes now: those asked for, doubled while a <c>Require</c> share is unsure.</summary>
+    internal int Limit { get; set; }
+
     /// <summary>The budget, as a run says it, where it ran out before the tries did; else null.</summary>
     internal string? Budget { get; set; }
 }
@@ -71,7 +74,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
     }
 
     /// <summary>The property passed: its tries, its corpus entries, and how sure the random ones make it.</summary>
-    internal void Passed(Seed seed, Count count)
+    internal void Passed(Seed seed, Count count, IReadOnlyList<Unsure> incomplete)
     {
         var @event = Head("property-passed");
         @event["tries"] = count.Tried;
@@ -79,6 +82,19 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
+        if (incomplete.Count > 0)
+        {
+            @event["incomplete"] = new JsonArray([.. incomplete.Select(label => (JsonNode?)new JsonObject
+            {
+                ["label"] = label.Label,
+                ["held"] = label.Held,
+                ["tries"] = label.Tries,
+                ["needs"] = label.Asked,
+                ["leans"] = label.Leans,
+                ["chance"] = label.Chance,
+                ["certainty"] = Settings.Certainty(),
+            })]);
+        }
         if (count.Budget is { } budget)
         {
             @event["budget"] = budget;
