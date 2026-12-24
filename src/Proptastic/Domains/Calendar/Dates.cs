@@ -118,7 +118,7 @@ public sealed class Dates : Domain<DateOnly>
     /// These dates as serial numbers in <paramref name="system"/>, a spreadsheet's <c>double</c>s:
     /// <c>Dates().InSerials(Serial.Excel1900)</c>. Each is a date's serial, but also, about as
     /// often as one calendar edge, a serial no real date gives, such as Excel 1900's 0 and
-    /// fictitious 60, where the range reaches them (decision 85). An unsaid lower end starts at the
+    /// fictitious 60, where the range reaches them. An unsaid lower end starts at the
     /// system's first day.
     /// </summary>
     /// <param name="system">The serial system.</param>

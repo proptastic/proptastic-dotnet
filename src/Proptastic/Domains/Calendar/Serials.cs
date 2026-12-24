@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Proptastic;
 
-/// <summary>A system of spreadsheet serial dates: a date and time as a number of days (decision 85).</summary>
+/// <summary>A system of spreadsheet serial dates: a date and time as a number of days.</summary>
 public enum Serial
 {
     /// <summary>
