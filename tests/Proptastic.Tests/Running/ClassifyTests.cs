@@ -26,7 +26,7 @@ public class ClassifyTests
         {
             property();
         }
-        return @out.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        return @out.ToString().ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static void Classified() =>
@@ -107,6 +107,6 @@ public class ClassifyTests
                 },
                 "Slow");
         }
-        Assert.Equal($"proptastic: Slow passed 1 of 1,000 tries before its budget of 1ms ran out{Environment.NewLine}", error.ToString());
+        Assert.Equal("proptastic: Slow passed 1 of 1,000 tries before its budget of 1ms ran out\n", error.ToString().ReplaceLineEndings("\n"));
     }
 }
