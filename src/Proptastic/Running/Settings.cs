@@ -27,14 +27,20 @@ internal static class Settings
 
     /// <summary>
     /// Runs what follows, until the scope is disposed, with <paramref name="settings"/> over the
-    /// environment's, as Java's system properties win over its variables, without changing the
-    /// process's environment: each async flow has its own, so tests running at once can each
-    /// name their own folders.
+    /// scope's own and the environment's, as Java's system properties win over its variables,
+    /// without changing the process's environment: each async flow has its own, so tests running
+    /// at once can each name their own folders, and a scope inside another keeps what it doesn't
+    /// say over.
     /// </summary>
     internal static IDisposable Within(IReadOnlyDictionary<string, string> settings)
     {
         var outer = Scoped.Value;
-        Scoped.Value = settings;
+        var layered = outer is null ? new Dictionary<string, string>() : new Dictionary<string, string>(outer);
+        foreach (var (variable, value) in settings)
+        {
+            layered[variable] = value;
+        }
+        Scoped.Value = layered;
         return new Restore(() => Scoped.Value = outer);
     }
 
