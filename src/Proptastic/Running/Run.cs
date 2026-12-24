@@ -53,6 +53,18 @@ internal sealed record Shrinking(Failed Failed, int Steps, bool Flaky)
     internal bool Shrank { get; init; } = !Flaky;
 }
 
+/// <summary>What a run's tries are drawn from and told to, and its budget, with the clock it's spent on.</summary>
+internal sealed record Trial(Inputs Inputs, Seed Seed, (Keeping? Keeping, Telling Telling) Files, (TimeSpan? Budget, Stopwatch Clock) Spending)
+{
+    internal Keeping? Keeping => Files.Keeping;
+
+    internal Telling Telling => Files.Telling;
+
+    internal TimeSpan? Budget => Spending.Budget;
+
+    internal Stopwatch Clock => Spending.Clock;
+}
+
 /// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved.</summary>
 internal sealed record Found(int? Try, Seed Seed)
 {
@@ -70,7 +82,7 @@ internal sealed record Found(int? Try, Seed Seed)
 /// One run of a property: its examples, then its random tries from a stream keyed on the test's
 /// name, and on a failure, the shrink and the failure as every edition prints it.
 /// </summary>
-internal sealed class Run(Asked asked)
+internal sealed partial class Run(Asked asked)
 {
     /// <summary>The most a filter may reject for each try asked for before the run gives up.</summary>
     private const int DiscardsPerTry = 10;
@@ -86,12 +98,21 @@ internal sealed class Run(Asked asked)
         "flaky: the same input passed and failed, so the result depends on more than the input:\n"
         + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
 
+    /// <summary>What <see cref="Properties.Classify"/> counted over the run's tries.</summary>
+    private readonly Classified classified = new();
+
+    /// <summary>The best-scoring tries so far, for <see cref="Properties.Target(double)"/>: set once the run knows its seed.</summary>
+    private Targeting targeting = new(0);
+
+    /// <summary>What the words inside the check said of the last try run.</summary>
+    private Trying lastTry = new();
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
         Setting.CheckAll();
         var keeping = Keeping.For(asked);
-        var telling = new Telling(asked, keeping);
+        var telling = new Telling(asked, keeping, classified);
         ExamplesPass(telling);
         var (seed, seeded) = Seeded();
         var tries = Settings.Tries(asked.Tries);
@@ -99,19 +120,38 @@ internal sealed class Run(Asked asked)
         telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
-        var limit = Limit(tries, inputs.Entries);
-        var count = new Count();
-        var clock = Stopwatch.StartNew();
-        while (count.Tried < limit)
+        targeting = new Targeting(seed.Value);
+        var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
+        var count = new Count { Limit = Limit(tries, inputs.Entries) };
+        TryUpToLimit(count, trial);
+        var incomplete = Covered(count, tries, trial);
+        PrintStatistics(count);
+        count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
+        telling.Passed(seed, count, incomplete);
+    }
+
+    /// <summary>Tries until the count reaches its limit, or the budget runs out first.</summary>
+    private void TryUpToLimit(Count count, Trial trial)
+    {
+        while (count.Tried < count.Limit)
         {
-            if (count.Tried + count.Discarded > 0 && budget is { } most && clock.Elapsed >= most)
+            if (count.Tried + count.Discarded > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
             {
-                RanOut(count, limit, most);
-                break;
+                RanOut(count, most);
+                return;
             }
-            Try(inputs, count, limit, (seed, keeping, telling));
+            Try(count, trial);
         }
-        telling.Passed(seed, count);
+    }
+
+    /// <summary>A pass's <c>Classify</c> table, when <c>PROPTASTIC_STATISTICS</c> asks and there is one.</summary>
+    private void PrintStatistics(Count count)
+    {
+        if (classified.Counts.Count > 0 && Setting.Statistics.On())
+        {
+            Printed.Out.WriteLine(Statistics.Passed(asked.Test, count.Tried, count.Discarded));
+            Printed.Out.WriteLine(Statistics.Table(classified.Counts, Math.Max(1, count.Tried)));
+        }
     }
 
     /// <summary>
@@ -125,32 +165,37 @@ internal sealed class Run(Asked asked)
         : entries;
 
     /// <summary>The budget ran out before the tries did: the run is judged on the tries it made, and says so (decision 131).</summary>
-    private void RanOut(Count count, int limit, TimeSpan budget)
+    private void RanOut(Count count, TimeSpan budget)
     {
         count.Budget = Durations.Said(budget);
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
-        Console.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(limit, "try", "tries")} before its budget of {count.Budget} ran out");
+        Printed.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
 
-    /// <summary>One try from <paramref name="inputs"/>, counted; it throws where the property fails.</summary>
-    private void Try(Inputs inputs, Count count, int limit, (Seed Seed, Keeping? Keeping, Telling Telling) run)
+    /// <summary>One try from the run's inputs, counted; it throws where the property fails.</summary>
+    private void Try(Count count, Trial run)
     {
-        var source = inputs.Next();
+        var inputs = run.Inputs;
+        var targeted = targeting.Started && !inputs.EntryLeft && count.Tried + 1 > count.Limit / 4;
+        var source = inputs.Next(targeted ? targeting.Next() : null);
         var outcome = Tried(source);
         if (source.Rejected is not null)
         {
             count.Discarded++;
-            GiveUpPast(count.Discarded, limit, (count.Tried, source.Rejected));
+            GiveUpPast(count.Discarded, count.Limit, (count.Tried, source.Rejected));
             return;
         }
         count.Tried++;
         count.Entries += inputs.FromEntry ? 1 : 0;
+        classified.Add(lastTry);
+        Require(lastTry);
+        targeting.Scored(lastTry.Targets, source.Typed.Choices);
         if (outcome is { } failed)
         {
             var found = new Found(count.Tried, run.Seed);
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
-        count.Random += inputs.FromEntry ? 0 : 1;
+        count.Random += inputs.FromEntry || inputs.Targeted ? 0 : 1;
     }
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
@@ -246,9 +291,10 @@ internal sealed class Run(Asked asked)
 
     private Exception? Attempt(object?[] values)
     {
+        lastTry = new Trying();
         try
         {
-            asked.Body(values);
+            lastTry.During(() => asked.Body(values));
             return null;
         }
         catch (Exception thrown) when (thrown is not PropertyFailedException)
@@ -305,9 +351,13 @@ internal sealed class Run(Asked asked)
         {
             facts.Add(new Fact("rerun", rerun));
         }
-        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width());
+        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
         return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
+
+    /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
+    private string StatisticsOf(Found found) =>
+        classified.Counts.Count == 0 ? "" : "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, found.Try ?? 0));
 
     /// <summary>
     /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved

@@ -21,6 +21,12 @@ internal sealed class Count
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
 
+    /// <summary>Each <c>Target</c> label's best score, where any try scored; else null.</summary>
+    internal IReadOnlyList<KeyValuePair<string, double>>? Targets { get; set; }
+
+    /// <summary>The most tries the run makes now: those asked for, doubled while a <c>Require</c> share is unsure.</summary>
+    internal int Limit { get; set; }
+
     /// <summary>The budget, as a run says it, where it ran out before the tries did; else null.</summary>
     internal string? Budget { get; set; }
 }
@@ -36,7 +42,7 @@ internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, 
 /// the manifest, and its event, <c>property-passed</c> or <c>property-failed</c>, each as its
 /// schema has it.
 /// </summary>
-internal sealed class Telling(Asked asked, Keeping? keeping)
+internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classified = null)
 {
     /// <summary>The run's stamp: 16 hex digits drawn once in a test process, the same in every event it writes.</summary>
     private static readonly string Stamp = ((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)).ToString("x16", CultureInfo.InvariantCulture);
@@ -71,7 +77,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     }
 
     /// <summary>The property passed: its tries, its corpus entries, and how sure the random ones make it.</summary>
-    internal void Passed(Seed seed, Count count)
+    internal void Passed(Seed seed, Count count, IReadOnlyList<Unsure> incomplete)
     {
         var @event = Head("property-passed");
         @event["tries"] = count.Tried;
@@ -79,11 +85,28 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
+        if (incomplete.Count > 0)
+        {
+            @event["incomplete"] = new JsonArray([.. incomplete.Select(label => (JsonNode?)new JsonObject
+            {
+                ["label"] = label.Label,
+                ["held"] = label.Held,
+                ["tries"] = label.Tries,
+                ["needs"] = label.Asked,
+                ["leans"] = label.Leans,
+                ["chance"] = label.Chance,
+                ["certainty"] = Settings.Certainty(),
+            })]);
+        }
+        if (count.Targets is { } targets)
+        {
+            @event["targets"] = new JsonObject(targets.Select(target => KeyValuePair.Create(target.Key, (JsonNode?)target.Value)));
+        }
         if (count.Budget is { } budget)
         {
             @event["budget"] = budget;
         }
-        @event["statistics"] = new JsonObject();
+        @event["statistics"] = Statistics();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
         {
@@ -111,7 +134,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
         @event["rerun"] = found.Said.Rerun;
         @event["location"] = null;
-        @event["statistics"] = new JsonObject();
+        @event["statistics"] = Statistics();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         keeping?.Event(@event);
     }
@@ -142,6 +165,9 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["rendered"] = said.Rendered;
         return @event;
     }
+
+    /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
+    private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
 
     private JsonObject Head(string reason) => new()
     {
