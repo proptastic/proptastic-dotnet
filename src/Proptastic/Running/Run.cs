@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -38,7 +39,11 @@ internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Except
 /// What became of a failure before it's reported: the failure to report, the steps shrinking
 /// took to it, and whether it was flaky, passing when it ran again, and so wasn't shrunk.
 /// </summary>
-internal sealed record Shrinking(Failed Failed, int Steps, bool Flaky);
+internal sealed record Shrinking(Failed Failed, int Steps, bool Flaky)
+{
+    /// <summary>Whether the shrinker ran on it: not where it was flaky, nor with shrinking off.</summary>
+    internal bool Shrank { get; init; } = !Flaky;
+}
 
 /// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved.</summary>
 internal sealed record Found(int? Try, Seed Seed)
@@ -73,22 +78,47 @@ internal sealed class Run(Asked asked)
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
+        Setting.CheckAll();
         var keeping = Keeping.For(asked);
         var telling = new Telling(asked, keeping);
         ExamplesPass(telling);
         var (seed, seeded) = Seeded();
-        var tries = Settings.TriesSaid() ?? asked.Tries ?? Settings.TriesByDefault;
-        telling.Manifest(seed, seeded, tries);
+        var tries = Settings.Tries(asked.Tries);
+        var budget = Settings.Budget();
+        telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
-        // Corpus entries are among the tries, as in the local profile; with none asked for, every entry runs.
-        var limit = tries > 0 ? tries : inputs.Entries;
+        var limit = Limit(tries, inputs.Entries);
         var count = new Count();
+        var clock = Stopwatch.StartNew();
         while (count.Tried < limit)
         {
+            if (count.Tried + count.Discarded > 0 && budget is { } most && clock.Elapsed >= most)
+            {
+                RanOut(count, limit, most);
+                break;
+            }
             Try(inputs, count, limit, (seed, keeping, telling));
         }
         telling.Passed(seed, count);
+    }
+
+    /// <summary>
+    /// How many tries a run of <paramref name="tries"/> makes over a corpus of
+    /// <paramref name="entries"/>: in the <c>pr</c> profile every entry, then the tries; else the
+    /// entries are among the tries, and with none asked for, every entry runs (decision 208).
+    /// </summary>
+    private static int Limit(int tries, int entries) =>
+        !Settings.EntriesCounted() ? entries + tries
+        : tries > 0 ? tries
+        : entries;
+
+    /// <summary>The budget ran out before the tries did: the run is judged on the tries it made, and says so (decision 131).</summary>
+    private void RanOut(Count count, int limit, TimeSpan budget)
+    {
+        count.Budget = Durations.Said(budget);
+        var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
+        Console.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
 
     /// <summary>One try from <paramref name="inputs"/>, counted; it throws where the property fails.</summary>
@@ -211,13 +241,18 @@ internal sealed class Run(Asked asked)
     /// <summary>
     /// <paramref name="found"/> replayed once, then the smallest failure the shrinker finds from
     /// it that fails the same way, and the smaller inputs it found on its way. One that passes
-    /// when it runs again is flaky and isn't shrunk, as shrinking would chase noise (decision 18).
+    /// when it runs again is flaky and isn't shrunk, as shrinking would chase noise (decision 18);
+    /// with <c>PROPTASTIC_SHRINK=false</c>, none is.
     /// </summary>
     private Shrinking Shrunk(Failed found)
     {
         if (Tried(Source.Spanned(found.Drawn.Choices)) is not { } again)
         {
             return new Shrinking(found, 0, Flaky: true);
+        }
+        if (!Settings.Shrinks())
+        {
+            return new Shrinking(found, 0, Flaky: false) { Shrank = false };
         }
         Ran RanOn(Source source) =>
             Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
@@ -231,7 +266,7 @@ internal sealed class Run(Asked asked)
         var failed = shrinking.Failed;
         var header = $"{asked.Test} {found.How(shrinking.Flaky)} (seed {found.Seed})";
         var counterexample = Counterexample(failed.Values, explained.Elided);
-        var facts = new List<Fact> { new(shrinking.Flaky ? "counterexample" : "shrunk counterexample", counterexample) };
+        var facts = new List<Fact> { new(shrinking.Shrank ? "shrunk counterexample" : "counterexample", counterexample) };
         var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
         if (explained.Free.Count > 0)
         {
