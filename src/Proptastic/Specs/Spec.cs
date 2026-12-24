@@ -8,6 +8,7 @@ using Proptastic.Files;
 using Proptastic.Modelling;
 using Proptastic.Running;
 using Proptastic.Specs;
+using Proptastic.Stateful;
 
 namespace Proptastic;
 
@@ -92,7 +93,7 @@ public sealed partial record StatefulProperty<TState>
             throw new ArgumentException(refusal);
         }
         Setting.CheckAll();
-        SpecFollowing<TState> following;
+        ISpecRoute<TState> following;
         try
         {
             following = Route(spec, Projects.Of(file, Path.GetDirectoryName(tests.Location) ?? "") ?? Directory.GetCurrentDirectory());
@@ -104,15 +105,33 @@ public sealed partial record StatefulProperty<TState>
         new Run(Asked(tests, (test, file, line), steps with { Watching = following.Watching }) with { Following = following }).Check();
     }
 
-    /// <summary>One property's runs following <paramref name="spec"/> by its graph, the test project's folder <paramref name="root"/>; it throws a <see cref="ModelFailure"/> where it can't be followed.</summary>
-    internal SpecFollowing<TState> Route(Spec<TState> spec, string root)
+    /// <summary>
+    /// One property's runs following <paramref name="spec"/>, the test project's folder
+    /// <paramref name="root"/>: by its graph when it has one; with none, but its module and config
+    /// beside where it goes, by TLC traces (decision 110). It throws a <see cref="ModelFailure"/>
+    /// where it can't be followed.
+    /// </summary>
+    internal ISpecRoute<TState> Route(Spec<TState> spec, string root)
     {
         var file = spec.Graph is { } graph ? Path.GetFullPath(Path.Combine(root, graph)) : Path.Combine(root, Setting.Models.Said() ?? "models", "tla", spec.Name + ".dot");
-        var read = Graph.Read(spec.Name, file);
-        SpecActions.Refuse(unreachable, spec.Name, read.Actions);
         var files = new SpecFiles(spec.Name, Path.GetDirectoryName(file)!);
         var tlc = Setting.Tlc.Said() is { } jar ? Tlc.At(Path.GetFullPath(Path.Combine(root, jar))) : null;
         var invariants = new Invariants(new SpecConfig(files), tlc, Setting.Mutant.Said() is not null);
+        if (!File.Exists(file) && File.Exists(files.Config) && File.Exists(files.Module))
+        {
+            var traced = new TracedSpec(files, File.ReadAllText(files.Module));
+            SpecActions.Refuse(unreachable, spec.Name, traced.Followed.Actions);
+            return new SpecTraces<TState>(spec, traced, (files.Version(file), invariants), unreachable);
+        }
+        var read = Graph.Read(spec.Name, file);
+        SpecActions.Refuse(unreachable, spec.Name, read.Actions);
         return new SpecFollowing<TState>(spec, read, (files.Version(file), invariants), unreachable);
     }
+}
+
+/// <summary>How one property's runs follow a spec: checked as they go, by its graph, or by TLC once they ran, by TLC traces (decision 110).</summary>
+internal interface ISpecRoute<TState> : IFollowed
+{
+    /// <summary>What watches the steps for it.</summary>
+    Watching<TState> Watching { get; }
 }

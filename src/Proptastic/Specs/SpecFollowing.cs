@@ -27,6 +27,9 @@ internal sealed class SpecStep
 
     internal IReadOnlyList<Tla>? Plain { get; }
 
+    /// <summary>The step's <c>last</c> as TLA+ data, <c>&lt;&lt;"Reserve", "A"&gt;&gt;</c>: an argument with no plain kind as a failure shows it, which TLC can't be given.</summary>
+    internal Tla Last => new Specs.Tla.Seq([new Specs.Tla.Text(Action), .. Plain ?? [.. Shown.Select(shown => (Tla)new Specs.Tla.Other(shown))]]);
+
     /// <summary>Its arguments as a failure shows them.</summary>
     internal IReadOnlyList<string> Shown { get; }
 
@@ -60,7 +63,7 @@ internal sealed class SpecStep
 }
 
 /// <summary>One property's runs following a spec by its graph (decision 34): the spec, and what they reached of it.</summary>
-internal sealed class SpecFollowing<TState> : IFollowed
+internal sealed class SpecFollowing<TState> : ISpecRoute<TState>
 {
     private readonly Spec<TState> spec;
     private readonly Graph graph;
@@ -93,7 +96,7 @@ internal sealed class SpecFollowing<TState> : IFollowed
     private string Named => $"spec {spec.Name} {actions.Version}";
 
     /// <summary>What watches the steps for it.</summary>
-    internal Watching<TState> Watching => new(Started, Stepped);
+    public Watching<TState> Watching => new(Started, Stepped);
 
     /// <summary>A run starting from <paramref name="state"/>: it must be one of the spec's initial states, unless it's outside the model.</summary>
     private void Started(TState state)
