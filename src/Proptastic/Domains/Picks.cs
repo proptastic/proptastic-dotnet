@@ -18,7 +18,16 @@ internal sealed class Elements<T>(IReadOnlyList<T> values) : Domain<T>
         values.Count == 0 ? "proptastic: Elements(…) needs at least one value" : null;
 
     /// <summary>The value at the index a choice picks, each index as likely at random.</summary>
-    public override T Draw(Source source) => values[(int)source.Even((ulong)(values.Count - 1))];
+    public override T Draw(Source source)
+    {
+        if (values.Count == 0)
+        {
+            // refused: the try stops on the refusal, so the value drawn is never seen
+            source.Stop(Refusal!);
+            return default!;
+        }
+        return values[(int)source.Even((ulong)(values.Count - 1))];
+    }
 }
 
 /// <summary>A domain weighing <c>Weight</c> in a <c>OneOf</c>: made by <c>Weighted(…)</c>.</summary>
@@ -41,6 +50,12 @@ internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
     /// <summary>A value from the part a pick up to the total weight falls in, by each part's weight.</summary>
     public override T Draw(Source source)
     {
+        if (parts.Count == 0)
+        {
+            // refused: the try stops on the refusal, so the value drawn is never seen
+            source.Stop(Refusal!);
+            return default!;
+        }
         var variant = source.Open(Label.Variant);
         var pick = source.Even(parts.Aggregate(0UL, (total, part) => total + WeightOf(part)) - 1);
         var at = 0;
