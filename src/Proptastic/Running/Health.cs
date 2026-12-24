@@ -17,7 +17,7 @@ namespace Proptastic.Running;
 internal sealed class Health(IReadOnlyDictionary<string, string> allowed)
 {
     /// <summary>The checks, by the names <c>Allow</c> takes.</summary>
-    internal static readonly IReadOnlyList<string> Checks = ["filter", "large", "slow", "nondeterministic"];
+    internal static readonly IReadOnlyList<string> Checks = ["filter", "large", "slow", Determinism.Check];
 
     /// <summary>How many random draws the checks look at.</summary>
     internal const int Window = 100;

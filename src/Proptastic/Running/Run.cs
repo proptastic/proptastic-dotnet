@@ -118,6 +118,11 @@ internal sealed partial class Run(Asked asked)
 
     private Health health = new(new Dictionary<string, string>());
 
+    private readonly Determinism determinism = new();
+
+    /// <summary>Whether the run's budget ran out, after which nothing runs again.</summary>
+    private bool ranOut;
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
@@ -138,6 +143,7 @@ internal sealed partial class Run(Asked asked)
         TryUpToLimit(count, trial);
         Judged(seed);
         var incomplete = Covered(count, tries, trial);
+        determinism.AfterTries(AgainFor(seed));
         PrintPassed(count, inputs);
         PrintStatistics(count);
         count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
@@ -206,6 +212,7 @@ internal sealed partial class Run(Asked asked)
     private void RanOut(Count count, TimeSpan budget)
     {
         count.Budget = Durations.Said(budget);
+        ranOut = true;
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
         Printed.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
@@ -238,7 +245,17 @@ internal sealed partial class Run(Asked asked)
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
+        determinism.Passed(count.Tried, source.Typed.Choices);
     }
+
+    /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>
+    private Again AgainFor(Seed seed) =>
+        new(
+            asked.Test,
+            !asked.Allowed.ContainsKey(Determinism.Check) && !ranOut,
+            choices => Tried(Source.Spanned(choices))?.Thrown,
+            (first, second) => Fault.Of(first, asked.Tests).Same(Fault.Of(second, asked.Tests)),
+            (seed, RerunFacts(seed)));
 
     /// <summary>
     /// A random draw counted for the health checks, judged once their window is full, or the tries
@@ -304,7 +321,7 @@ internal sealed partial class Run(Asked asked)
     private PropertyFailedException Reporting(
         Failed failed, Found found, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
     {
-        var shrinking = Shrunk(failed);
+        var shrinking = Shrunk(failed, AgainFor(found.Seed));
         var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
         var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
@@ -386,7 +403,7 @@ internal sealed partial class Run(Asked asked)
     /// when it runs again is flaky and isn't shrunk, as shrinking would chase noise (decision 18);
     /// with <c>PROPTASTIC_SHRINK=false</c>, none is.
     /// </summary>
-    private Shrinking Shrunk(Failed found)
+    private Shrinking Shrunk(Failed found, Again rerunning)
     {
         if (Tried(Source.Spanned(found.Drawn.Choices)) is not { } again)
         {
@@ -396,8 +413,12 @@ internal sealed partial class Run(Asked asked)
         {
             return new Shrinking(found, 0, Flaky: false) { Shrank = false };
         }
-        Ran RanOn(Source source) =>
-            Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        Ran RanOn(Source source)
+        {
+            var tried = Tried(source);
+            determinism.Candidate(source.Typed.Choices, tried?.Thrown, rerunning);
+            return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        }
         var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);

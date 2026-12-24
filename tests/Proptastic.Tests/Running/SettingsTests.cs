@@ -44,7 +44,7 @@ public class SettingsTests
     {
         var ran = 0;
         var property = ForAll(Integers().AtLeast(0).AtMost(1000)).Seed(1);
-        (tries is { } asked ? property.Tries(asked) : property).Check(number => ran++, Test);
+        (tries is { } asked ? property.Tries(asked) : property).Allow("nondeterministic", "counts its checks").Check(number => ran++, Test);
         return ran;
     }
 
