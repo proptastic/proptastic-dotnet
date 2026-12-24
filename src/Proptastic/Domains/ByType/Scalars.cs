@@ -7,8 +7,10 @@ namespace Proptastic;
 /// <summary>
 /// The domain <c>Any&lt;T&gt;()</c> draws each scalar type from (decision 84): every integer width,
 /// <see cref="float"/> and <see cref="double"/>, <see cref="bool"/>, <see cref="string"/>,
-/// <see cref="Rune"/> and <see cref="char"/>, each from its own word, so a record's property draws
-/// what the word would.
+/// <see cref="Rune"/> and <see cref="char"/>, <see cref="decimal"/>, <see cref="Guid"/>, and the
+/// date and time types, each from its own word, so a record's property draws what the word would.
+/// A <see cref="TimeSpan"/> is a length of time, as <c>Durations()</c> draws one: an offset from
+/// UTC is a <see cref="TimeSpan"/> too, so <c>Offsets()</c> is given with <c>With</c>.
 /// </summary>
 internal static class Scalars
 {
@@ -38,6 +40,13 @@ internal static class Scalars
         [typeof(string)] = () => Boxed(Properties.Strings()),
         [typeof(Rune)] = () => Boxed(Runes),
         [typeof(char)] = () => Boxed(Units),
+        [typeof(decimal)] = () => Boxed(Properties.Decimals()),
+        [typeof(Guid)] = () => Boxed(Properties.Uuids()),
+        [typeof(DateOnly)] = () => Boxed(Properties.Dates()),
+        [typeof(TimeOnly)] = () => Boxed(Properties.Times()),
+        [typeof(DateTime)] = () => Boxed(Properties.DateTimes()),
+        [typeof(DateTimeOffset)] = () => Boxed(Properties.Instants()),
+        [typeof(TimeSpan)] = () => Boxed(Properties.Durations()),
     };
 
     /// <summary>The domain of <paramref name="type"/>, a scalar; null for any other type.</summary>

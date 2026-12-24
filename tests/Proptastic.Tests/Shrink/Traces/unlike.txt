@@ -1,0 +1,7 @@
+[500, -497] passes
+[0, -501] passes
+[-499, -501] passes
+[-499, 502] passes
+[-500, 0] passes
+[-501, 0] passes
+ends at [500, 501] after 178 runs, 0 steps
