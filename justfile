@@ -45,6 +45,12 @@ test *args:
 hooks:
     sh .githooks/test-commit-msg
 
+# Packs every package into a scratch folder and checks each holds what NuGet's readers expect:
+# author, licence, URLs, README, tags, SourceLink and symbols; it never publishes
+[group('check')]
+package:
+    sh scripts/package.sh
+
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
 [group('check')]
 check: lint hooks test

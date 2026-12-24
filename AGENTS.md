@@ -20,7 +20,14 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just package       # pack each package and check what NuGet shows of it
 ```
+
+What every package says on NuGet is `src/Directory.Build.props`'s: the project, never a person, as
+its author, the licence, the docs and repository URLs, the README, tags, SourceLink and a symbols
+package. A link in README.md is absolute, as NuGet shows it apart from the repository. `just
+package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
+release's.
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the

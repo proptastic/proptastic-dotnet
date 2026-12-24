@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/proptastic/proptastic-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/proptastic/proptastic-dotnet/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-docs.proptastic.io-blue)](https://docs.proptastic.io/)
-[![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
+[![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE)
 
 An example-based test checks the inputs you thought of, and the bug is often in one you didn't.
 A property says what must hold for every input, and proptastic draws input after input, shrinks a
@@ -63,8 +63,9 @@ The C# edition is being built to the contract, and isn't released yet. It draws 
 width, doubles and floats, booleans, strings, lists, sets, maps and records, shrinks a failure as
 every edition does, choice for choice, and prints it as the contract's recorded cases do, byte for
 byte. [Editions](https://docs.proptastic.io/editions/) says how far each edition has come, and
-[CHANGELOG.md](CHANGELOG.md) will say what each release changed; the changes waiting for the next
-are in [changes/](changes/).
+[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) will say what
+each release changed; the changes waiting for the next are in
+[changes/](https://github.com/proptastic/proptastic-dotnet/tree/main/changes/).
 
 ## What a run keeps
 
@@ -94,15 +95,20 @@ is looked for under each folder above the test assembly. A relative `PROPTASTIC_
 
 ## Contributing
 
-Issues and pull requests are welcome. `just start-here` says what the repository is and where
-things are, the build's commands are [just](https://just.systems) recipes (`just --list`), and
-`just check` runs everything a pull request needs to pass: you need the .NET 10 SDK and just.
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, set up and make a change.
-[AGENTS.md](AGENTS.md) has the conventions the code is held to, and [contract/](contract/) pins
-proptastic's contract, the vocabulary and what a failure prints in a form a test checks, for every
-edition. To report a vulnerability, see [SECURITY.md](SECURITY.md). Everyone taking part agrees to
-the [Code of Conduct](CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. `just start-here` says what the repository is and where things
+are, the build's commands are [just](https://just.systems) recipes (`just --list`), and `just check`
+runs everything a pull request needs to pass: you need the .NET 10 SDK and just.
+[CONTRIBUTING.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CONTRIBUTING.md) says
+how to report a bug, set up and make a change.
+[AGENTS.md](https://github.com/proptastic/proptastic-dotnet/blob/main/AGENTS.md) has the conventions
+the code is held to, and
+[contract/](https://github.com/proptastic/proptastic-dotnet/tree/main/contract/) pins proptastic's
+contract, the vocabulary and what a failure prints in a form a test checks, for every edition. To
+report a vulnerability, see
+[SECURITY.md](https://github.com/proptastic/proptastic-dotnet/blob/main/SECURITY.md). Everyone
+taking part agrees to the [Code of
+Conduct](https://github.com/proptastic/proptastic-dotnet/blob/main/CODE_OF_CONDUCT.md).
 
 ## Licence
 
-[Apache License 2.0](LICENSE).
+[Apache License 2.0](https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE).
