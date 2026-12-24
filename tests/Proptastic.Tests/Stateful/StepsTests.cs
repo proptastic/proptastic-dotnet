@@ -223,6 +223,19 @@ public class StepsTests
     }
 
     [Fact]
+    public void A_step_whose_assumption_doesnt_hold_isnt_taken()
+    {
+        var taken = new List<long>();
+        ForAll(Steps(() => new Purse()).Step("pay", Cents(), (purse, cents) =>
+        {
+            Assume(cents % 2 != 0);
+            taken.Add(cents);
+        })).Tries(50).Seed(1).Check();
+        Assert.NotEmpty(taken);
+        Assert.All(taken, cents => Assert.Equal(1, cents % 2));
+    }
+
+    [Fact]
     public void A_run_counts_as_a_try_and_starts_a_new_state()
     {
         var starts = 0;
@@ -232,7 +245,7 @@ public class StepsTests
             return new Purse();
         })
             .Step("pay", Cents(), (purse, cents) => purse.Cents += cents);
-        ForAll(counted).Tries(20).Seed(1).Check();
+        ForAll(counted).Tries(20).Seed(1).Allow("nondeterministic", "counts its runs, which that check runs again").Check();
         Assert.Equal(20, starts);
     }
 

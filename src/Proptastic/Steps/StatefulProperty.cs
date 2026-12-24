@@ -41,12 +41,13 @@ public sealed record Step(string Name, IReadOnlyList<object?> Arguments);
 /// method returns a new property.
 /// </summary>
 /// <typeparam name="TState">The state the steps are taken on.</typeparam>
-public sealed record StatefulProperty<TState>
+public sealed partial record StatefulProperty<TState>
 {
     private readonly Steps<TState> steps;
     private ImmutableList<Script<TState>> examples = [];
     private Seed? seed;
     private int? tries;
+    private ImmutableDictionary<string, string> allowed = ImmutableDictionary<string, string>.Empty;
 
     /// <summary>Why it can't run: a mistake in its steps or in a pin, the first said.</summary>
     private string? refusal;
@@ -65,6 +66,13 @@ public sealed record StatefulProperty<TState>
 
     /// <summary>The seed the random tries are drawn from: a new one each run unless said. <c>PROPTASTIC_SEED</c> wins over it.</summary>
     public StatefulProperty<TState> Seed(ulong value) => this with { seed = new Seed(value) };
+
+    /// <summary>
+    /// A health check that's fine for this test, and why: <c>.Allow("nondeterministic", "a step
+    /// reads the clock")</c>. The check isn't made, as on any property.
+    /// </summary>
+    public StatefulProperty<TState> Allow(string check, string why) =>
+        this with { allowed = allowed.SetItem(Health.Named(check), why) };
 
     /// <summary>
     /// Steps to take, in order, before the random tries: each <c>Step("deposit", "alice", 1L)</c>,
@@ -117,10 +125,10 @@ public sealed record StatefulProperty<TState>
         {
             throw new ArgumentException(refusal);
         }
-        new Run(Asked(tests, (test, file, line))).Check();
+        new Run(Asked(tests, (test, file, line), steps)).Check();
     }
 
-    private Asked Asked(Assembly tests, (string Test, string File, int Line) at)
+    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)
     {
         var domain = new StepsDomain<TState>(steps);
         var asItGoes = steps.AsItGoes;
@@ -135,7 +143,8 @@ public sealed record StatefulProperty<TState>
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
-            domain.Shape);
+            domain.Shape)
+        { Allowed = allowed, Hinted = false };
     }
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>

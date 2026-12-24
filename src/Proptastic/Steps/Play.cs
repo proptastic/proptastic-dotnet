@@ -13,15 +13,21 @@ namespace Proptastic.Stateful;
 /// </summary>
 internal sealed class Traced(string lead, Trace trace, Exception? own = null) : Exception(lead, own)
 {
+    private string? lead;
+
     internal Trace Trace => trace;
+
+    /// <summary>What leads the failure once it's shown: its message, then what a spec says only then, which runs TLC once.</summary>
+    internal string Lead => lead ??= Message + (trace.More?.Invoke() ?? "");
 
     /// <summary>
     /// What keys the bug, so shrinking keeps it: the name of the invariant that broke; or, for a
     /// step's own failure, that failure's own fault.
     /// </summary>
     internal Fault Keyed(Assembly tests) =>
-        trace.Threads?.Key is { } key ? new Fault(typeof(Traced), key, "")
+        trace.Threads?.Key is { } threads ? new Fault(typeof(Traced), threads, "")
         : trace.Invariant is { } invariant ? new Fault(typeof(Traced), "invariant " + invariant, "")
+        : trace.Key is { } key ? new Fault(typeof(Traced), key, "")
         : InnerException is { } own and not HandleTypes and not Empty ? Fault.Of(own, tests)
         : new Fault(typeof(Traced), null, Fault.ShapeOf(Message));
 }
@@ -110,6 +116,7 @@ internal static class Play
         var pool = new Pool();
         var taken = new List<Said>();
         var upcoming = new Upcoming<TState>(script, steps);
+        Watched(steps, state, taken, watching => watching.Start(state));
         Holding(steps, state, taken);
         while (upcoming.Next(state, pool) is { } reached)
         {
@@ -118,7 +125,32 @@ internal static class Play
                 continue;
             }
             taken.Add(drawn.Said.Keeping(kept));
+            Watched(steps, state, taken, watching => watching.Step(state, taken, drawn));
             Holding(steps, state, taken);
+        }
+        Watched(steps, state, taken, watching => watching.End());
+    }
+
+    /// <summary>
+    /// What <paramref name="check"/> says of the run so far, <paramref name="taken"/> reaching
+    /// <paramref name="state"/>, from what watches the steps, as a spec they follow does: when the
+    /// run left it, the run ends, its failure keyed on the spec.
+    /// </summary>
+    private static void Watched<TState>(Steps<TState> steps, TState state, List<Said> taken, Action<Watching<TState>> check)
+    {
+        if (steps.Watching is not { } watching)
+        {
+            return;
+        }
+        try
+        {
+            check(watching);
+        }
+        catch (Left left)
+        {
+            var through = left.Through ?? (taken.ToList(), Trace.StateText(state));
+            var trace = new Trace(through.Taken, through.State, Ending.Spec) { Key = left.Key, More = left.More };
+            throw new Traced(left.Message, trace);
         }
     }
 
@@ -145,7 +177,7 @@ internal static class Play
     }
 
     /// <summary>Whether <paramref name="thrown"/> skips the step: a handle that isn't live, or an assumption that doesn't hold.</summary>
-    private static bool Skips(Exception thrown) => thrown is NotLive;
+    private static bool Skips(Exception thrown) => thrown is NotLive or Rejection;
 
     /// <summary>Each invariant, after <paramref name="taken"/>: the first that doesn't hold ends the run.</summary>
     private static void Holding<TState>(Steps<TState> steps, TState state, List<Said> taken)

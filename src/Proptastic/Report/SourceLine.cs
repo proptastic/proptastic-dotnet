@@ -1,0 +1,185 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Proptastic.Report;
+
+/// <summary>
+/// The line a failure leads with (decision 191): <c>↳ Assert.Equal(2, sorted.Count)   SortTests.cs:20</c>,
+/// the statement of the test's own source the check failed at, read from the file the test's
+/// symbols name, and its file and line. None where the frame or the file can't be found: never an
+/// error.
+/// </summary>
+internal static class SourceLine
+{
+    /// <summary>The most lines a statement is read across before it ends in <c> …</c>.</summary>
+    private const int MostLines = 8;
+
+    /// <summary>
+    /// The line for <paramref name="thrown"/>, where its stack has a frame in
+    /// <paramref name="test"/>, the test's class, or one nested in it, whose file can be read; else
+    /// null. It fits <paramref name="width"/>, a longer statement cut with <c>…</c>.
+    /// </summary>
+    internal static string? Of(Exception thrown, Type? test, int width)
+    {
+        if (test is null || Frame(thrown, test) is not { } frame || Statement(frame) is not { } statement)
+        {
+            return null;
+        }
+        var place = $"   {Path.GetFileName(frame.GetFileName())}:{frame.GetFileLineNumber()}";
+        var room = width - 2 - place.Length;
+        var shown = statement.Length <= room ? statement : statement[..Math.Max(0, room - 1)].TrimEnd() + "…";
+        return "↳ " + shown + place;
+    }
+
+    /// <summary>The stack's highest frame in <paramref name="test"/> or a class nested in it, with a file and a line.</summary>
+    private static StackFrame? Frame(Exception thrown, Type test) =>
+        new StackTrace(thrown, fNeedFileInfo: true).GetFrames()
+            .FirstOrDefault(frame => frame.GetMethod()?.DeclaringType is { } type && Within(type, test)
+                && frame.GetFileName() is not null && frame.GetFileLineNumber() > 0);
+
+    private static bool Within(Type type, Type test)
+    {
+        for (Type? at = type; at is not null; at = at.DeclaringType)
+        {
+            if (at == test || (at.IsGenericType && test.IsGenericType && at.GetGenericTypeDefinition() == test.GetGenericTypeDefinition()))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The statement at <paramref name="frame"/>, read from its column until its brackets close, joined onto one line; null where the file can't be read.</summary>
+    private static string? Statement(StackFrame frame)
+    {
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(frame.GetFileName()!);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+        var at = frame.GetFileLineNumber() - 1;
+        if (at >= lines.Length)
+        {
+            return null;
+        }
+        var column = Math.Clamp(frame.GetFileColumnNumber() - 1, 0, lines[at].Length);
+        var statement = Read(lines, at, column);
+        return statement.Length == 0 ? null : Escaping.Visible(statement);
+    }
+
+    /// <summary>The statement from <paramref name="column"/> of line <paramref name="at"/>: until its brackets close and it ends, without comments or a closing <c>;</c>.</summary>
+    private static string Read(string[] lines, int at, int column)
+    {
+        var read = new Reading();
+        for (var count = 0; count < MostLines && at + count < lines.Length; count++)
+        {
+            var line = lines[at + count];
+            var part = read.Line(count == 0 ? line[column..] : line);
+            read.Join(part.Trim());
+            if (read.Ended || read.Depth == 0)
+            {
+                return read.Text;
+            }
+        }
+        return read.Text + " …";
+    }
+
+    /// <summary>A statement as it's read: its text so far, how deep in brackets it is, and whether it's ended.</summary>
+    private sealed class Reading
+    {
+        private readonly StringBuilder text = new();
+        private bool inComment;
+
+        internal int Depth { get; private set; }
+
+        internal bool Ended { get; private set; }
+
+        internal string Text => text.ToString();
+
+        internal void Join(string part)
+        {
+            if (part.Length > 0)
+            {
+                text.Append(text.Length > 0 && !part.StartsWith('.') ? " " : "").Append(part);
+            }
+        }
+
+        /// <summary>What of <paramref name="line"/> belongs to the statement, the brackets counted.</summary>
+        internal string Line(string line)
+        {
+            var kept = new StringBuilder();
+            quote = null;
+            for (var index = 0; index < line.Length && !Ended; index++)
+            {
+                var pair = (line[index], index + 1 < line.Length ? line[index + 1] : '\0');
+                var taken = inComment ? Commented(pair) : quote is not null ? Quoted(pair, kept) : Code(pair, kept);
+                if (taken < 0)
+                {
+                    break; // a comment to the line's end
+                }
+                index += taken;
+            }
+            return kept.ToString();
+        }
+
+        private char? quote;
+
+        /// <summary>Inside a <c>/* … */</c>: how many characters past this one its close takes.</summary>
+        private int Commented((char This, char Next) pair)
+        {
+            if (pair is ('*', '/'))
+            {
+                inComment = false;
+                return 1;
+            }
+            return 0;
+        }
+
+        /// <summary>Inside a string or a character: kept, an escape with what it escapes.</summary>
+        private int Quoted((char This, char Next) pair, StringBuilder kept)
+        {
+            kept.Append(pair.This);
+            if (pair.This == '\\' && pair.Next != '\0')
+            {
+                kept.Append(pair.Next);
+                return 1;
+            }
+            quote = pair.This == quote ? null : quote;
+            return 0;
+        }
+
+        /// <summary>Code: a comment's start, a quote's, a bracket counted, or the statement's end.</summary>
+        private int Code((char This, char Next) pair, StringBuilder kept)
+        {
+            switch (pair)
+            {
+                case ('/', '/'):
+                    return -1;
+                case ('/', '*'):
+                    inComment = true;
+                    return 1;
+                case ('"' or '\'', _):
+                    quote = pair.This;
+                    break;
+                case ('(' or '[' or '{', _):
+                    Depth++;
+                    break;
+                case (')' or ']' or '}' or ';' or ',', _) when Depth == 0:
+                    Ended = true;
+                    return 0;
+                case (')' or ']' or '}', _):
+                    Depth--;
+                    break;
+            }
+            kept.Append(pair.This);
+            return 0;
+        }
+    }
+}

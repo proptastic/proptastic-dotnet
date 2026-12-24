@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Proptastic.Running;
@@ -31,6 +33,36 @@ internal sealed record Identity(Type Type, string Method)
 
     /// <summary>The property as an event names it: <c>AccountTests#A_transfer_keeps_the_total</c>.</summary>
     internal string Named => $"{Class}#{Method}";
+
+    /// <summary>
+    /// The name the test's framework shows it by, where the code gives one (decision 180): xUnit's
+    /// <c>[Fact(DisplayName = "…")]</c> or <c>[Theory(…)]</c>, MSTest's
+    /// <c>[TestMethod(DisplayName = "…")]</c>, NUnit's <c>[Test(Description = "…")]</c>, each read
+    /// by its attribute's name, so proptastic needs none of them; null where there's none, or it's
+    /// blank.
+    /// </summary>
+    internal string? DisplayName =>
+        Type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)
+            .Where(candidate => candidate.Name == Method)
+            .SelectMany(candidate => candidate.GetCustomAttributes(inherit: true))
+            .Select(Shown)
+            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
+
+    /// <summary>The name <paramref name="attribute"/> gives a test to be shown by, where it's one that does.</summary>
+    private static string? Shown(object attribute) =>
+        (Frameworks.TryGetValue(attribute.GetType().Name, out var property) || Frameworks.TryGetValue(attribute.GetType().BaseType?.Name ?? "", out property))
+            ? attribute.GetType().GetProperty(property)?.GetValue(attribute) as string
+            : null;
+
+    /// <summary>Each test attribute that gives a name to be shown by, and its property that holds it.</summary>
+    private static readonly Dictionary<string, string> Frameworks = new(StringComparer.Ordinal)
+    {
+        ["FactAttribute"] = "DisplayName",
+        ["TheoryAttribute"] = "DisplayName",
+        ["TestMethodAttribute"] = "DisplayName",
+        ["DataTestMethodAttribute"] = "DisplayName",
+        ["TestAttribute"] = "Description",
+    };
 
     /// <summary>
     /// The method's full name as test filters take it: <c>Bank.AccountTests.A_transfer_keeps_the_total</c>,

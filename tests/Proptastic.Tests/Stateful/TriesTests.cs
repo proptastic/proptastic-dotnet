@@ -17,7 +17,7 @@ public class TriesTests
         {
             starts++;
             return new Purse();
-        }).Seed(1).Check();
+        }).Seed(1).Allow("nondeterministic", "counts its runs, which that check runs again").Check();
         return starts;
     }
 

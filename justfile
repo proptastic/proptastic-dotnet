@@ -48,6 +48,13 @@ test *args:
 hooks:
     sh .githooks/test-commit-msg
 
+# Runs the failing property under each test framework in samples/frameworks, writing what
+# `dotnet test` printed to its output.txt and running its rerun line; `just frameworks check`
+# fails if any of it changed
+[group('docs')]
+frameworks *args:
+    sh scripts/frameworks.sh "$@"
+
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
 [group('check')]
 check: lint hooks test
