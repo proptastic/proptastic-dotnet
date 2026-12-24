@@ -32,6 +32,19 @@ public class FailureTests
     }
 
     [Fact]
+    public void A_double_prints_as_java_writes_it_and_pins_as_csharp_does()
+    {
+        var infinite = Failure(() => ForAll(Doubles()).Seed(1).Check(number => Assert.False(double.IsInfinity(number))));
+        Assert.Equal(
+            ["  shrunk counterexample: number = Infinity", "                 pin it: .Example(double.PositiveInfinity)"],
+            infinite.Split('\n')[1..]);
+        var small = Failure(() => ForAll(Floats().AtLeast(0.5f)).Seed(1).Check(number => Assert.True(number < 0.5f)));
+        Assert.Equal(
+            ["  shrunk counterexample: number = 1.0", "                 pin it: .Example(1.0f)"],
+            small.Split('\n')[1..]);
+    }
+
+    [Fact]
     public void A_pinned_example_runs_before_the_random_tries()
     {
         var tried = new List<int>();

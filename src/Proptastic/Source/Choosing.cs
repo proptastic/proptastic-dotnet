@@ -53,6 +53,23 @@ public sealed partial class Source
     }
 
     /// <summary>
+    /// A choice in 0 to <paramref name="bound"/> drawn as <see cref="Even"/> draws one, but at
+    /// random one of <paramref name="likely"/>, each at most the bound, with chance
+    /// <paramref name="chance"/>: a range's ends, where bugs live.
+    /// </summary>
+    internal ulong EvenOr(ulong bound, IReadOnlyList<ulong> likely, double chance)
+    {
+        if (!afresh)
+        {
+            return Record(Replayed(bound), bound);
+        }
+        var value = random.Unit() < chance
+            ? likely[(int)random.UpTo((ulong)(likely.Count - 1))]
+            : random.UpTo(bound);
+        return Record(value, bound);
+    }
+
+    /// <summary>
     /// A choice in 0 to <paramref name="bound"/> drawn as <see cref="Choice"/> draws one, but at
     /// random one of <paramref name="likely"/>, each at most the bound, with chance
     /// <paramref name="chance"/>: a character's edges.
