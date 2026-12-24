@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
 using Proptastic.Random;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Shrink;
 
