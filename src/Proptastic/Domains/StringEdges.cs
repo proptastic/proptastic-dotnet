@@ -48,6 +48,9 @@ internal static class StringEdges
         "1\ufe0f\u20e3",
     ];
 
+    /// <summary>The ends of the high and low surrogates, edges after every other where a string draws lone surrogates (decision 163).</summary>
+    internal static readonly int[] SurrogateEnds = [0xD800, 0xDBFF, 0xDC00, 0xDFFF];
+
     /// <summary>The contract's <c>strings.whitespace</c>.</summary>
     internal static readonly Rune[] Whitespace = Runes(
         "\t", "\n", "\u000b", "\u000c", "\r", "\u001c", "\u001d", "\u001e", "\u001f", " ", "\u0085",
@@ -73,16 +76,23 @@ internal sealed class CodePoints
     /// <summary>How often a string's first character leans to a formula's trigger.</summary>
     private const double TriggerChance = 1.0 / 8;
 
-    internal static readonly CodePoints All = new([]);
+    internal static readonly CodePoints All = new([], false);
+
+    /// <summary>Every scalar, then the surrogates, each alone: what <c>LoneSurrogates()</c> draws from (decision 163).</summary>
+    internal static readonly CodePoints WithSurrogates = new([], true);
+
+    private readonly bool surrogates;
 
     private readonly List<ulong> edges;
     private readonly List<ulong> triggers;
     private readonly List<List<ulong>> inStrings;
 
-    private CodePoints(List<ulong> skipped)
+    private CodePoints(List<ulong> skipped, bool surrogates)
     {
         Skipped = skipped;
-        edges = StringOrder.PlacesLeft(StringEdges.Singles, skipped);
+        this.surrogates = surrogates;
+        var lone = surrogates ? StringOrder.PlacesLeft(StringEdges.SurrogateEnds, skipped) : [];
+        edges = [.. StringOrder.PlacesLeft(StringEdges.Singles, skipped), .. lone];
         triggers = StringOrder.PlacesLeft(StringEdges.FormulaTriggers, skipped);
         var clusters = StringEdges.GraphemeClusters
             .Select(cluster => cluster.EnumerateRunes().ToList())
@@ -90,20 +100,30 @@ internal sealed class CodePoints
             .Where(cluster => cluster.Places.Count == cluster.Count)
             .Select(cluster => cluster.Places);
         inStrings = [.. Singles(StringEdges.Singles.Take(StringEdges.ClustersAt)), .. clusters,
-            .. Singles(StringEdges.Singles.Skip(StringEdges.ClustersAt))];
+            .. Singles(StringEdges.Singles.Skip(StringEdges.ClustersAt)), .. lone.Select(place => new List<ulong> { place })];
     }
 
     /// <summary>The places left out, in order.</summary>
     internal List<ulong> Skipped { get; }
 
-    private ulong Bound => StringOrder.Bound - (ulong)Skipped.Count;
+    private ulong Bound => StringOrder.Bound + (surrogates ? StringOrder.SurrogateCount : 0) - (ulong)Skipped.Count;
 
-    /// <summary>A scalar, an edge one try in four at random.</summary>
-    internal Rune Scalar(Source source) =>
-        StringOrder.ScalarAt(PlaceAt(source.ChoiceOr(Bound, edges, EdgeChance)));
+    /// <summary>A character's code point, an edge one try in four at random.</summary>
+    internal int Scalar(Source source) =>
+        StringOrder.PointAt(PlaceAt(source.ChoiceOr(Bound, edges, EdgeChance)));
 
-    /// <summary>A scalar by its plain choice, with no edge: what a lean writes ahead.</summary>
-    internal Rune Plain(Source source) => StringOrder.ScalarAt(PlaceAt(source.Choice(Bound)));
+    /// <summary>
+    /// A character of the Basic Multilingual Plane, one <see cref="char"/>, in strings' order, an
+    /// edge of the plane one try in four: Java's <c>any(char.class)</c>, choice for choice.
+    /// </summary>
+    internal char Unit(Source source)
+    {
+        var last = StringOrder.PlaceOf(new Rune(0xFFFF));
+        return (char)StringOrder.ScalarAt(source.ChoiceOr(last, [.. edges.Where(edge => edge <= last)], EdgeChance)).Value;
+    }
+
+    /// <summary>A character's code point by its plain choice, with no edge: what a lean writes ahead.</summary>
+    internal int Plain(Source source) => StringOrder.PointAt(PlaceAt(source.Choice(Bound)));
 
     /// <summary>
     /// At random, one try in four, writes an edge ahead as the plain choices that draw it: a
@@ -140,7 +160,7 @@ internal sealed class CodePoints
 
     /// <summary>These scalars without <paramref name="leftOut"/>.</summary>
     internal CodePoints Without(IEnumerable<Rune> leftOut) =>
-        new([.. Skipped.Concat(leftOut.Select(StringOrder.PlaceOf)).Distinct().Order()]);
+        new([.. Skipped.Concat(leftOut.Select(StringOrder.PlaceOf)).Distinct().Order()], surrogates);
 
     /// <summary>The place in strings' order of the index drawn, the left-out places stepped over.</summary>
     private ulong PlaceAt(ulong index)
