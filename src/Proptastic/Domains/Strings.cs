@@ -78,7 +78,8 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings AverageLength(double average) => Respecified(spec with { Sizing = spec.Sizing.Averaging(average) });
 
-    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest (decision 96).</summary>
+    // From, NonBlank and SingleLine are decision 96's.
+    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest.</summary>
     /// <param name="alphabets">The alphabets, one after another.</param>
     /// <returns>The strings.</returns>
     public Strings From(params string[] alphabets)
@@ -90,11 +91,11 @@ public sealed class Strings : Domain<string>
             : Respecified(spec with { Alphabet = alphabet });
     }
 
-    /// <summary>Strings with at least one character outside <c>strings.whitespace</c>, built so, never filtered (decision 96).</summary>
+    /// <summary>Strings with at least one character outside the contract's <c>strings.whitespace</c>: a string drawn all whitespace has one place drawn again from the rest, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
-    /// <summary>Strings with no line break, left out by index, never filtered (decision 96).</summary>
+    /// <summary>Strings with no line break, as the contract's <c>strings.lineBreaks</c> lists them: they're left out of the alphabet, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
 
