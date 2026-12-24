@@ -41,4 +41,16 @@ jobs:
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: just@1.59.0
+      # The contract's models as a program, pinned by its checksum in contract/serve: in CI on Linux
+      # the tests that compare with it fail without it, so there they never skip. There's no serve
+      # for Windows or Intel Macs, so elsewhere they're reported skipped.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Linux'
+        with:
+          path: ~/.cache/proptastic-contract
+          key: serve-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('contract/serve/SHA256SUMS') }}
+      - if: runner.os == 'Linux'
+        run: |
+          serve=$(sh scripts/fetch-serve.sh contract/serve/SHA256SUMS)
+          echo "PROPTASTIC_TEST_SERVE=$serve" >> "$GITHUB_ENV"
       - run: just ci
