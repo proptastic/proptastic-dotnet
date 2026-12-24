@@ -7,11 +7,11 @@ namespace Proptastic;
 /// <summary>
 /// Calendar dates, as <see cref="DateOnly"/>: made by <c>Dates()</c>. From 1 January 1900 to 31
 /// December 2100 unless bounded, any bound <see cref="DateOnly"/> holds taken. About one try in five
-/// is a calendar edge (decision 80): a leap day, a month end, the ISO week-year's seam, a quarter
+/// is a calendar edge: a leap day, a month end, the ISO week-year's seam, a quarter
 /// end, where 32-bit seconds turn, and after <see cref="Excluding(DayOfWeek[])"/> or
 /// <see cref="On"/> the days a business calendar turns on. A counterexample shrinks toward Monday
 /// 1 January 2001, or the allowed day nearest it. Days left out are drawn by construction, never by
-/// filter (decision 79): no try is discarded and no shrink lands on a day left out.
+/// filter: no try is discarded and no shrink lands on a day left out.
 /// </summary>
 public sealed class Dates : Domain<DateOnly>
 {
