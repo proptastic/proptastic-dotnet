@@ -27,6 +27,8 @@ public class AnyTests
 
     public record struct Point(int X, int Y);
 
+    public record Booking(DateOnly Day, TimeOnly At, DateTime Local, DateTimeOffset Booked, TimeSpan Hold, decimal Price, Guid Id);
+
     public record Tagged(string? Note, int? Count, HashSet<string> Tags, Dictionary<string, int> Counts, IReadOnlyList<Point> Path);
 
     public record Node(int Value, List<Node> Children);
@@ -175,5 +177,58 @@ public class AnyTests
         Assert.All(drawn.Where(each => each.Source.Rejected is null), each => Assert.True(each.Positive.Amount > 0));
         Assert.Contains(drawn, each => each.Source.Rejected is not null);
         Assert.Contains(drawn, each => each.Source.Rejected is null);
+    }
+
+    /// <summary>Each value <paramref name="domain"/> draws from the first tries' seeds, as <paramref name="word"/> draws from the same seeds.</summary>
+    private static void DrawsAsItsWord<T>(Domain<T> domain, Domain<T> word) => Assert.Equal(Drawn(word, 200), Drawn(domain, 200));
+
+    [Fact]
+    public void Each_date_time_decimal_and_guid_type_draws_as_its_word()
+    {
+        DrawsAsItsWord(Any<decimal>(), Decimals());
+        DrawsAsItsWord(Any<Guid>(), Uuids());
+        DrawsAsItsWord(Any<DateOnly>(), Dates());
+        DrawsAsItsWord(Any<TimeOnly>(), Times());
+        DrawsAsItsWord(Any<DateTime>(), DateTimes());
+        DrawsAsItsWord(Any<DateTimeOffset>(), Instants());
+        DrawsAsItsWord(Any<TimeSpan>(), Durations());
+    }
+
+    [Fact]
+    public void A_record_of_them_draws_each_and_pins()
+    {
+        var bookings = Drawn(Any<Booking>());
+        Assert.Contains(bookings, booking => booking.Day.Year < 2000);
+        Assert.Contains(bookings, booking => booking.At != TimeOnly.MinValue);
+        Assert.Contains(bookings, booking => booking.Booked.Offset == TimeSpan.Zero && booking.Booked.Year > 2001);
+        Assert.Contains(bookings, booking => booking.Hold < TimeSpan.Zero);
+        Assert.Contains(bookings, booking => booking.Price != 0m);
+        Assert.Contains(bookings, booking => booking.Id == Guid.Empty);
+        Assert.Contains(bookings, booking => booking.Id.Version == 4);
+        var failure = Failure(Any<Booking>());
+        Assert.Contains(
+            """
+                .Example(new Booking(
+                    new DateOnly(2001, 1, 1),
+                    new TimeOnly(0, 0),
+                    new DateTime(2001, 1, 1, 0, 0, 0),
+                    new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                    TimeSpan.Zero,
+                    0m,
+                    Guid.Parse("00000000-0000-4000-8000-000000000000")
+                ))
+            """,
+            failure,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_reaches_a_date_and_gives_a_length_of_time_the_offsets()
+    {
+        var weekdays = Drawn(Any<Booking>().With(booking => booking.Day, Dates().Excluding(DayOfWeek.Saturday, DayOfWeek.Sunday)));
+        Assert.DoesNotContain(weekdays, booking => booking.Day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+        var offsets = Drawn(Any<Booking>().With(booking => booking.Hold, Offsets()));
+        Assert.All(offsets, booking => Assert.InRange(booking.Hold, TimeSpan.FromHours(-18), TimeSpan.FromHours(18)));
+        Assert.All(offsets, booking => Assert.Equal(0, booking.Hold.Ticks % TimeSpan.TicksPerMinute));
     }
 }
