@@ -1,6 +1,5 @@
 using System;
 using NodaTime;
-using Proptastic.Report;
 
 namespace Proptastic;
 
@@ -26,12 +25,8 @@ namespace Proptastic;
 /// </summary>
 public static class Regions
 {
-    /// <summary>Lets the core print zones and zoned values, and name the tz database a failure drew from.</summary>
-    static Regions()
-    {
-        Spelling.Include(typeof(Regions).Assembly);
-        TzDatabase.Version = Tzdb;
-    }
+    /// <summary>Lets the core name the tz database a failure drew from.</summary>
+    static Regions() => TzDatabase.Version = Tzdb;
 
     /// <summary>
     /// The version of the tz database the zones' rules come from, <c>2026f</c>: NodaTime's bundled
