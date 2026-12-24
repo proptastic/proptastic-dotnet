@@ -64,7 +64,7 @@ internal sealed partial class Run
         var facts = labels.Select(label =>
             new Fact("too rare", Coverage.Told(label, classified.Counts.GetValueOrDefault(label), ran, required[label]))).ToList();
         facts.AddRange(RerunFact(seed));
-        var header = $"{asked.Test} covered too little in {ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
+        var header = $"{asked.Shown} covered too little in {ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
         return Block.Of(header, facts, [Coverage.Hint], Settings.Width()) + "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, ran));
     }
 
@@ -74,7 +74,7 @@ internal sealed partial class Run
         var fails = Settings.IncompleteFails();
         var facts = Coverage.Incomplete(labels, run.Certainty).Concat(RerunFact(seed)).ToList();
         var how = fails ? "failed: its coverage is" : "passed, but its coverage is";
-        var header = $"{asked.Test} {how} incomplete after {run.Ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
+        var header = $"{asked.Shown} {how} incomplete after {run.Ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
         var block = Block.Of(header, facts, fails ? [Coverage.Settle] : [Coverage.Settle, Coverage.ToFail], Settings.Width());
         if (fails)
         {

@@ -33,6 +33,13 @@ internal sealed record Asked(
     /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// The test's name as a failure's header shows it: with the name its framework shows it by,
+    /// where the code gives one, quoted after it, <c>Keeps_size ("sorting keeps every element")</c>
+    /// (decision 180).
+    /// </summary>
+    internal string Shown => Identity?.DisplayName is { } display ? $"{Test} ({Escaping.Quoted(display)})" : Test;
+
     /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
     internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
 }
@@ -163,7 +170,7 @@ internal sealed partial class Run(Asked asked)
     }
 
     /// <summary>Every value the draws can take, for <c>.Exhaustively()</c>; refused where there are too many.</summary>
-    private List<Choice[]> Every() => Exhaustive.Every(asked.Draw, Exhaustive.Most) ?? throw new ArgumentException(Exhaustive.TooMany(asked.Test));
+    private List<Choice[]> Every() => Exhaustive.Every(asked.Draw, Exhaustive.Most) ?? throw new ArgumentException(Exhaustive.TooMany(asked.Shown));
 
     /// <summary>
     /// What a pass says before its statistics: that it ran every value, or, for a random pass over
@@ -178,11 +185,11 @@ internal sealed partial class Run(Asked asked)
         }
         if (inputs.Every is not null)
         {
-            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded)));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Shown, count.Tried, count.Discarded)));
         }
         else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
         {
-            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Test, count.Tried, every.Count)));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Shown, count.Tried, every.Count)));
         }
     }
 
@@ -191,7 +198,7 @@ internal sealed partial class Run(Asked asked)
     {
         if (classified.Counts.Count > 0 && Setting.Statistics.On())
         {
-            Printed.Out.WriteLine(Statistics.Passed(asked.Test, count.Tried, count.Discarded));
+            Printed.Out.WriteLine(Statistics.Passed(asked.Shown, count.Tried, count.Discarded));
             Printed.Out.WriteLine(Statistics.Table(classified.Counts, Math.Max(1, count.Tried)));
         }
     }
@@ -212,7 +219,7 @@ internal sealed partial class Run(Asked asked)
         count.Budget = Durations.Said(budget);
         ranOut = true;
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
-        Printed.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
+        Printed.Error.WriteLine($"proptastic: {asked.Shown} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
 
     /// <summary>One try from the run's inputs, counted; it throws where the property fails.</summary>
@@ -249,7 +256,7 @@ internal sealed partial class Run(Asked asked)
     /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>
     private Again AgainFor(Seed seed) =>
         new(
-            asked.Test,
+            asked.Shown,
             !asked.Allowed.ContainsKey(Determinism.Check) && !ranOut,
             choices => Tried(Source.Spanned(choices))?.Thrown,
             (first, second) => Fault.Of(first, asked.Tests).Same(Fault.Of(second, asked.Tests)),
@@ -274,13 +281,13 @@ internal sealed partial class Run(Asked asked)
     {
         var failed = health.Judge();
         var rerun = RerunFacts(seed);
-        if (health.Slowly(asked.Test, seed, rerun) is { } slowly)
+        if (health.Slowly(asked.Shown, seed, rerun) is { } slowly)
         {
             Printed.Error.WriteLine(slowly);
         }
         if (failed.Count > 0)
         {
-            throw new InvalidOperationException(Health.Failure($"{asked.Test} failed a health check (seed {seed})", failed, rerun));
+            throw new InvalidOperationException(Health.Failure($"{asked.Shown} failed a health check (seed {seed})", failed, rerun));
         }
     }
 
@@ -336,7 +343,7 @@ internal sealed partial class Run(Asked asked)
             var example = asked.Examples[place];
             if (Attempt(example) is { } thrown and not Rejection)
             {
-                var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
+                var header = $"{asked.Shown} failed on example {place + 1} of {asked.Examples.Count}";
                 var counterexample = Counterexample(example);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
@@ -353,7 +360,7 @@ internal sealed partial class Run(Asked asked)
             var advice = last.By == Rejection.Assumed
                 ? $"{Rejection.Assumed} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
                 : $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.";
-            throw new PropertyFailedException($"proptastic: {asked.Test} gave up after {Counted(last.Tried + discarded, "try", "tries")}: " + advice);
+            throw new PropertyFailedException($"proptastic: {asked.Shown} gave up after {Counted(last.Tried + discarded, "try", "tries")}: " + advice);
         }
     }
 
@@ -427,7 +434,7 @@ internal sealed partial class Run(Asked asked)
     private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)
     {
         var failed = shrinking.Failed;
-        var header = $"{asked.Test} {found.How(shrinking.Flaky)} (seed {found.Seed})";
+        var header = $"{asked.Shown} {found.How(shrinking.Flaky)} (seed {found.Seed})";
         var counterexample = Counterexample(failed.Values, explained.Elided);
         var facts = new List<Fact> { new(shrinking.Shrank ? "shrunk counterexample" : "counterexample", counterexample) };
         var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
