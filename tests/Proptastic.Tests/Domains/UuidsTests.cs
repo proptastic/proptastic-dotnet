@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Proptastic.Choices;
 using Proptastic.Report;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -73,6 +74,7 @@ public class UuidsTests
     {
         for (ulong seed = 1; seed <= 20; seed++)
         {
+            using var own = OwnFoldersAttribute.Fresh();
             var said = Assert.Throws<PropertyFailedException>(() =>
                 ForAll(Uuids()).Seed(seed).Check(id => Assert.Fail("fails for any UUID"))).Message;
             Assert.Contains("counterexample: id = 00000000-0000-4000-8000-000000000000\n", said, StringComparison.Ordinal);
