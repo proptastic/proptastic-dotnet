@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The C# code proptastic's docs show, compiled and run, and what it prints: each snippet a page
+    or the README shows, and each failure it shows, captured from a real run (docs/README.md).
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A test's name says what it checks, and a page's code is a reader's, so neither needs a doc comment. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../Sorting/Sorting.csproj" />
+    <ProjectReference Include="../SortingFixed/SortingFixed.csproj" Aliases="Fixed" />
+  </ItemGroup>
+</Project>
