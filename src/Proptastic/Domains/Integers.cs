@@ -103,7 +103,7 @@ public sealed class Integers<T> : Domain<T>
     /// </summary>
     /// <param name="values">The values left out.</param>
     /// <returns>The domain without them.</returns>
-    public Integers<T> Excluding(params T[] values) =>
+    public override Integers<T> Excluding(params T[] values) =>
         new(min, max, [.. excluded, .. values],
             (basis, $"{written}.Excluding({string.Join(", ", values.Select(Shown))})"), refusal);
 
