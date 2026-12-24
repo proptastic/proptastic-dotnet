@@ -62,11 +62,56 @@ internal sealed partial class Shrinker
         return new Shrunk(shrinker.Current, shrinker.Steps, shrinker.Runs);
     }
 
+    /// <summary>
+    /// The smallest failing choices found from <paramref name="start"/> within
+    /// <paramref name="budget"/> runs of <paramref name="test"/>, as a property shrinks: the
+    /// numbers ranked along the way (decision 203), and the property's draws brought together
+    /// after the round in which each <see cref="RelatedEvery"/> runs have gone by, and once it's
+    /// stuck (decision 193); then shrunk again from there while that makes them simpler. The
+    /// contract's traces follow <see cref="Shrink"/>, which this adds to, outside the shared
+    /// passes.
+    /// </summary>
+    internal static Shrunk ShrinkRelated(Typed start, Func<Choice[], Ran> test, int budget = Budget)
+    {
+        var shrunk = new Shrunk(start, 0, 0);
+        int steps;
+        do
+        {
+            var shrinker = new Shrinker(shrunk.Choices, budget - shrunk.Runs, test);
+            shrinker.RunRelating();
+            shrunk = shrunk.Then(new Shrunk(shrinker.Current, shrinker.Steps, shrinker.Runs));
+            steps = shrunk.Steps;
+            shrunk = shrunk.Then(Related(shrunk.Choices, test, budget - shrunk.Runs));
+        }
+        // Once the budget is spent, nothing runs, so nothing takes a step.
+        while (shrunk.Steps != steps);
+        return shrunk;
+    }
+
     /// <summary>Round after round, until one makes no progress or the budget is spent.</summary>
     internal void Run()
     {
         while (Round())
         {
+        }
+    }
+
+    /// <summary>
+    /// <see cref="Run"/>, the numbers ranked before the first round and after each (decision 203),
+    /// and the draws brought together each <see cref="RelatedEvery"/> runs (decision 193).
+    /// </summary>
+    internal void RunRelating()
+    {
+        var next = RelatedEvery;
+        Renumber();
+        while (Round())
+        {
+            Renumber();
+            if (Runs >= next)
+            {
+                Absorb(Related(Current, test, budget - Runs));
+                next = Runs + RelatedEvery;
+            }
         }
     }
 

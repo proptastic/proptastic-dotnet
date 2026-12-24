@@ -17,7 +17,7 @@ internal sealed record Asked(
     Func<Source, object?[]> Draw,
     Action<object?[]> Body,
     IReadOnlyList<string?> Names,
-    IReadOnlyList<object?[]> Examples,
+    IReadOnlyList<Example> Examples,
     Seed? Seed,
     int? Tries,
     Assembly Tests,
@@ -132,12 +132,13 @@ internal sealed class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            if (Attempt(example) is { } thrown)
+            if (Attempt(example.Values) is { } thrown)
             {
-                var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
-                var counterexample = Counterexample(example);
+                var via = example.Via is { } text ? $" (via {Escaping.Quoted(text)})" : "";
+                var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}{via}";
+                var counterexample = Counterexample(example.Values);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], Settings.Width());
-                telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
+                telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
                 throw new PropertyFailedException(rendered, thrown);
             }
         }
@@ -189,7 +190,7 @@ internal sealed class Run(Asked asked)
         {
             return (found, 0);
         }
-        var result = Shrinker.Shrink(again.Drawn, candidate =>
+        var result = Shrinker.ShrinkRelated(again.Drawn, candidate =>
         {
             var source = Source.Spanned(candidate);
             var tried = Tried(source);
@@ -209,7 +210,7 @@ internal sealed class Run(Asked asked)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
         }
-        var pin = Pin(failed.Values);
+        var pin = Pin(failed.Values, failed.Drawn.Choices);
         if (pin is not null)
         {
             facts.Add(new Fact("pin it", pin));
@@ -264,10 +265,15 @@ internal sealed class Run(Asked asked)
     /// <summary>Each draw as a failure prints it, drawn again from <paramref name="choices"/>, as the check may change what it's handed.</summary>
     private List<Spelled> Forms(IReadOnlyList<Choice> choices) => [.. asked.Draw(Source.Replay(choices)).Select(Shown.Of)];
 
-    /// <summary>The line that runs this input first, written in C#, each value named where there are more than one.</summary>
-    private string? Pin(object?[] values)
+    /// <summary>
+    /// The line that runs this input first, written in C#, each value named where there are more
+    /// than one; each value a <c>WrittenAs(…)</c> said the form of, as drawn again from <paramref name="choices"/>, in that form.
+    /// </summary>
+    private string? Pin(object?[] values, IReadOnlyList<Choice> choices)
     {
-        var written = values.Select(Shown.Written).ToList();
+        var noting = Source.Noting(choices);
+        asked.Draw(noting);
+        var written = Shown.Written(values, noting.Notes);
         if (written.Any(value => value is null))
         {
             return null;
