@@ -140,7 +140,9 @@ internal sealed partial class Run(Asked asked)
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
-        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
+        var entries = Entries(keeping);
+        Matrix(keeping, entries);
+        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
         health = new Health(asked.Allowed);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
@@ -150,6 +152,7 @@ internal sealed partial class Run(Asked asked)
         var incomplete = Covered(count, tries, trial);
         determinism.AfterTries(AgainFor(seed));
         PrintPassed(count, inputs);
+        Log(count.Budget is null ? "passed" : "budget", count, "-", (keeping, entries));
         PrintStatistics(count);
         count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
         telling.Passed(seed, count, incomplete);
@@ -246,6 +249,7 @@ internal sealed partial class Run(Asked asked)
         targeting.Scored(lastTry.Targets, source.Typed.Choices);
         if (outcome is { } failed)
         {
+            Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
             var found = new Found(count.Tried, run.Seed);
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }

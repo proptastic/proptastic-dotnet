@@ -89,6 +89,9 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
             return Files.Corpus.Entries(corpus.Folder);
         }) ?? [];
 
+    /// <summary>Whether <paramref name="entry"/> was found under other domains than the property's now, so its choices may draw another input.</summary>
+    internal bool Stale(Entry entry) => corpus is not null && entry.Domain != Files.Corpus.Fingerprint(corpus.Shape);
+
     /// <summary>Adds a failing input to the corpus, with <paramref name="input"/> as the failure shows it, when failing inputs are recorded.</summary>
     internal void Record(ChoiceSequence choices, Func<string> input)
     {
