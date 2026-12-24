@@ -22,7 +22,7 @@ internal static class Rerun
             return null;
         }
         var tries = Settings.TriesSaid();
-        if (Environment.GetEnvironmentVariable("PROPTASTIC_COMMANDS") == "proptastic")
+        if (Settings.Said("PROPTASTIC_COMMANDS") == "proptastic")
         {
             return $"proptastic run --only={Quoted(identity.Id)} --seed={seed}" + (tries is { } count ? $" --tries={count}" : "");
         }

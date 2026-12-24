@@ -44,6 +44,8 @@ internal sealed class Run(Asked asked)
     internal void Check()
     {
         ExamplesPass();
+        var keeping = Keeping.For(asked);
+        SavedPasses(keeping);
         var seed = asked.Seed ?? Settings.SeedSaid() ?? new Seed((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63));
         var tries = Settings.TriesSaid() ?? asked.Tries ?? Settings.TriesByDefault;
         var stream = new SplitMix64(Streams.StreamSeed(seed, asked.Test));
@@ -61,11 +63,35 @@ internal sealed class Run(Asked asked)
             tried++;
             if (outcome is { } failed)
             {
-                var shrunk = Shrunk(failed);
-                var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
-                throw Reported(shrunk, (tried, seed), smaller ? WhatMattered(shrunk, seed) : Explained.Nothing);
+                throw Found(failed, ($"failed after {Counted(tried, "try", "tries")}", seed), keeping);
             }
         }
+    }
+
+    /// <summary>The counterexample the last run saved, first: it fails the property again, or it goes.</summary>
+    private void SavedPasses(Keeping? keeping)
+    {
+        if (keeping?.Saved() is not { } saved)
+        {
+            return;
+        }
+        if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
+        {
+            throw Found(failed, ("failed on its saved counterexample", saved.Seed), keeping);
+        }
+        keeping.Passed();
+    }
+
+    /// <summary>
+    /// A failure, shrunk, saved to replay first next time, and reported, its header saying
+    /// <paramref name="run"/>'s how and seed.
+    /// </summary>
+    private PropertyFailedException Found(Failed failed, (string How, Seed Seed) run, Keeping? keeping)
+    {
+        var shrunk = Shrunk(failed);
+        keeping?.Save(run.Seed, new ChoiceSequence(shrunk.Drawn.Choices));
+        var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
+        return Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
     }
 
     private void ExamplesPass()
@@ -138,9 +164,9 @@ internal sealed class Run(Asked asked)
         return smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found;
     }
 
-    private PropertyFailedException Reported(Failed failed, (int Tries, Seed Seed) run, Explained explained)
+    private PropertyFailedException Reported(Failed failed, (string How, Seed Seed) run, Explained explained)
     {
-        var header = $"{asked.Test} failed after {Counted(run.Tries, "try", "tries")} (seed {run.Seed})";
+        var header = $"{asked.Test} {run.How} (seed {run.Seed})";
         var facts = new List<Fact> { new("shrunk counterexample", Counterexample(failed.Values, explained.Elided)) };
         if (explained.Free.Count > 0)
         {
