@@ -53,6 +53,18 @@ public sealed class Bytes : Sized<byte[], Bytes>
     internal override Bytes Resized(Sizing sizing) => new(sizing);
 
     /// <summary>
+    /// The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded, unless
+    /// <c>UrlSafe()</c> or <c>Unpadded()</c> says. Each draw is the encoding of the bytes drawn, so
+    /// shrinking shrinks the bytes and the text stays canonical.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public InBase64 InBase64() => new(this, new Base64());
+
+    /// <summary>The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.</summary>
+    /// <returns>The text.</returns>
+    public InHex InHex() => new(this);
+
+    /// <summary>
     /// In a byte string's span: whether it's an edge, then the edge or each byte in its own span,
     /// from its flag where it has one. An edge says the choices the plain path draws it from, so it
     /// shrinks as the same bytes drawn plainly would.

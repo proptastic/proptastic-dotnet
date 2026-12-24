@@ -77,7 +77,7 @@ public sealed class ZonedDateTimes : Domain<ZonedDateTime>
         }
         source.DrewRegionZone();
         var edges = EdgesOf(zone);
-        var zoneChoices = source.Since(zoneMark);
+        List<ulong> zoneChoices = [.. source.Since(zoneMark).Select(choice => choice.Value)];
         if (edges.Length > 0 && source.Edge(Calendar.EdgeShare))
         {
             var at = edges[(int)source.Even((ulong)edges.Length - 1)];

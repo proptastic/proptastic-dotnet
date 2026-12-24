@@ -18,8 +18,8 @@ internal static class TzDatabase
     /// that fails again under another, as a zone's rules, and so the value its choices draw, may
     /// differ; empty where it was saved under this one, or says none.
     /// </summary>
-    internal static string OtherThan(string? saved) =>
+    internal static string? OtherThan(string? saved) =>
         saved is not null && Version is { } now && saved != now
-            ? $"\n! saved under tzdb {saved}, replayed under {now}: a zone's rules may have changed, and with them the value its choices draw"
-            : "";
+            ? $"saved under tzdb {saved}, replayed under {now}: a zone's rules may have changed, and with them the value its choices draw"
+            : null;
 }

@@ -119,7 +119,7 @@ public class ZonesRunTests
         Assert.DoesNotContain("! saved under", Run(), StringComparison.Ordinal);
         File.WriteAllText(file, text.Replace($"tzdb={Tzdb}", "tzdb=1999z", StringComparison.Ordinal));
         Assert.Contains(
-            $"\n! saved under tzdb 1999z, replayed under {Tzdb}: a zone's rules may have changed, and with them the value its choices draw",
+            $"\n  ! saved under tzdb 1999z, replayed under {Tzdb}: a zone's rules may have changed, and with them the value its choices draw",
             Run(),
             StringComparison.Ordinal);
     }

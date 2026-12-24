@@ -47,13 +47,16 @@ public sealed class Strings : Domain<string>
     public override string Draw(Source source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        var depth = source.Sizing();
         var span = source.Open(Label.String);
         var text = new StringBuilder();
-        foreach (var point in Scalars(source))
+        var points = Scalars(source);
+        foreach (var point in points)
         {
             text.Append(point is >= 0xD800 and <= 0xDFFF ? ((char)point).ToString() : char.ConvertFromUtf32(point));
         }
         source.Close(span);
+        source.Sized(depth, Label.String, points.Count);
         return text.ToString();
     }
 
@@ -96,6 +99,26 @@ public sealed class Strings : Domain<string>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
     /// <summary>
+    /// Strings a regular expression matches in full, read as .NET reads it:
+    /// <c>Strings().Matching(@"[A-Z]{3}-\d{4}")</c>. Literals and escapes, <c>.</c>, classes,
+    /// the shorthands <c>\d \w \s</c> and their capitals, groups, alternation and quantifiers
+    /// draw; a part that limits a match without drawing a character (a lookaround, a back
+    /// reference, a boundary, a flag, a class subtraction, a Unicode property) is refused, naming
+    /// it. A counterexample shrinks to the first alternative, the fewest repeats and the plainest
+    /// characters: <c>"AAA-0000"</c>. Call it on <c>Strings()</c> alone, as the expression sets
+    /// the length and the characters.
+    /// </summary>
+    /// <param name="regex">The expression.</param>
+    /// <returns>The strings it matches.</returns>
+    public Domain<string> Matching(string regex)
+    {
+        ArgumentNullException.ThrowIfNull(regex);
+        return spec == Properties.Strings().spec && refusal is null
+            ? new Matching(regex)
+            : throw new ArgumentException("proptastic: Matching() sets a string's length and characters itself: call it on Strings() alone.");
+    }
+
+    /// <summary>
     /// Strings that may hold half a surrogate pair alone, as a cut, a <c>char</c> loop or a lenient
     /// decoder leaves one: the 2,048 surrogates, 0xD800 to 0xDFFF, join strings' order after every
     /// other character, and 0xD800, 0xDBFF, 0xDC00 and 0xDFFF join the edges, after every other. A
@@ -132,7 +155,34 @@ public sealed class Strings : Domain<string>
         {
             text[(int)source.Choice((ulong)(text.Count - 1))] = solid.Draw(source);
         }
+        if (source.Hint is { } hint && CaseSwapped(text, hint) is { } swapped)
+        {
+            source.TookHint();
+            return swapped;
+        }
         return text;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> with one letter's case swapped, where a law's near draw hints
+    /// (decision 171): of its letters in the contract's table whose other case this domain draws,
+    /// counted from the start, the one at <paramref name="hint"/> mod their count. Null where
+    /// there's no such letter.
+    /// </summary>
+    internal List<int>? CaseSwapped(List<int> text, ulong hint)
+    {
+        List<(int At, int Other)> swaps = [.. text
+            .Select((code, at) => (At: at, Other: CasePairs.OtherCase(code)))
+            .Where(each => each.Other is { } other && letters.Holds(other))
+            .Select(each => (each.At, each.Other!.Value))];
+        if (swaps.Count == 0)
+        {
+            return null;
+        }
+        var (place, swapped) = swaps[(int)(hint % (ulong)swaps.Count)];
+        List<int> changed = [.. text];
+        changed[place] = swapped;
+        return changed;
     }
 
     /// <summary>One character, in an element's span from its flag, a lean written ahead first where it draws from every scalar.</summary>
@@ -184,6 +234,9 @@ internal sealed class Repertoire
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
+
+    /// <summary>Whether the code point <paramref name="code"/> is one of these: in the alphabet, or not left out.</summary>
+    internal bool Holds(int code) => All is { } all ? all.Holds(code) : alphabet!.Any(scalar => scalar.Value == code);
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
     internal int Draw(Source source) =>

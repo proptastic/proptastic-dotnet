@@ -1,0 +1,25 @@
+[2, 3] passes
+[3, 3] passes
+[3, 3] passes
+[-3, 3] passes
+[4, 3] passes
+[3, 1] passes
+[4, 2] passes
+[-2, 0] passes
+[-3, -1] passes
+[-4, -2] passes
+[0, 0] passes
+[1, 0] passes
+[-1, 0] passes
+[1, 7] passes
+[3, 5] passes
+[4, 4] passes
+[0, -7] passes
+[-2, -5] passes
+[-3, -4] passes
+[-4, -3] passes
+[0, -3] passes
+[-4, 4] passes
+[-2, 0] passes
+[-3, 0] passes
+ends at [5, 3] after 44 runs, 0 steps

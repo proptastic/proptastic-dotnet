@@ -20,13 +20,16 @@ internal sealed class Count
 
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
+
+    /// <summary>The budget, as a run says it, where it ran out before the tries did; else null.</summary>
+    internal string? Budget { get; set; }
 }
 
 /// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
 internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
 
 /// <summary>A failure on an input the run found, for its event.</summary>
-internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps) Shrink, Said Said);
+internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps, bool Flaky) Shrink, Said Said);
 
 /// <summary>
 /// What a run leaves for the CLI beside its message (decisions 29 and 61): the property's line in
@@ -42,7 +45,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     private readonly Stopwatch clock = Stopwatch.StartNew();
 
     /// <summary>Records the property in the manifest, its fields in the contract's order, once its examples passed.</summary>
-    internal void Manifest(Seed seed, string seeded, int tries)
+    internal void Manifest(Seed seed, string seeded, int tries, TimeSpan? budget)
     {
         if (keeping is null || asked.Identity is not { } identity)
         {
@@ -59,7 +62,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
             ["seed"] = seed.ToString(),
             ["seeded"] = seeded,
             ["tries"] = tries,
-            ["budget"] = null,
+            ["budget"] = budget is { } most ? Durations.Said(most) : null,
             ["profile"] = Settings.Profile(),
             ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
@@ -76,6 +79,10 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
+        if (count.Budget is { } budget)
+        {
+            @event["budget"] = budget;
+        }
         @event["statistics"] = new JsonObject();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
@@ -93,7 +100,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
     internal void Failed(Finding found)
     {
-        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, found.Shrink.Shrunk);
+        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, (found.Shrink.Shrunk, found.Shrink.Flaky));
         @event["id"] = found.Id;
         @event["tries"] = found.Count.Tries;
         @event["discarded"] = found.Count.Discarded;
@@ -112,16 +119,16 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>
     internal void ExampleFailed(int example, (object?[] Values, Exception Thrown) failed, Said said)
     {
-        var @event = Failure(failed, said, shrunk: false);
+        var @event = Failure(failed, said, (Shrunk: false, Flaky: false));
         @event["example"] = example;
         keeping?.Event(@event);
     }
 
-    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, bool shrunk)
+    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, (bool Shrunk, bool Flaky) shrink)
     {
         var @event = Head("property-failed");
-        @event["shrunk"] = shrunk;
-        @event["flaky"] = false;
+        @event["shrunk"] = shrink.Shrunk;
+        @event["flaky"] = shrink.Flaky;
         @event["counterexample"] = new JsonObject
         {
             ["text"] = said.Counterexample,
