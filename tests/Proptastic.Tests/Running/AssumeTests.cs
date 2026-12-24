@@ -48,7 +48,7 @@ public class AssumeTests
     public void A_run_that_rejects_nearly_every_try_gives_up_naming_Assume()
     {
         var failure = Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Seed(1).Tries(10).Check(number => Assume(number == 7), "Seven")).Message;
+            () => ForAll(Integers()).Seed(1).Tries(10).Allow("filter", "this is the run that gives up").Check(number => Assume(number == 7), "Seven")).Message;
         Assert.Equal(
             "proptastic: Seven gave up after 101 tries: Assume rejected 101 of them. Draw values it holds for, or loosen it.",
             failure);

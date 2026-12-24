@@ -30,6 +30,9 @@ internal sealed record Asked(
     /// <summary>Whether the property runs every value its draws can take, once each, in place of random tries: <c>.Exhaustively()</c>.</summary>
     internal bool Exhaustively { get; init; }
 
+    /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
+    internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
     internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
 }
@@ -110,6 +113,11 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What the words inside the check said of the last try run.</summary>
     private Trying lastTry = new();
 
+    /// <summary>What drawing the last try's values took, for the health checks.</summary>
+    private DrawClock lastDrawing = DrawClock.Start().Stop();
+
+    private Health health = new(new Dictionary<string, string>());
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
@@ -124,9 +132,11 @@ internal sealed partial class Run(Asked asked)
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
+        health = new Health(asked.Allowed);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
+        Judged(seed);
         var incomplete = Covered(count, tries, trial);
         PrintPassed(count, inputs);
         PrintStatistics(count);
@@ -207,6 +217,10 @@ internal sealed partial class Run(Asked asked)
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
         var source = inputs.Next(targeted ? targeting.Next() : null);
         var outcome = Tried(source);
+        if (inputs.By == By.Random)
+        {
+            Healthy(source, run.Seed);
+        }
         if (source.Rejected is not null)
         {
             count.Discarded++;
@@ -225,6 +239,39 @@ internal sealed partial class Run(Asked asked)
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
     }
+
+    /// <summary>
+    /// A random draw counted for the health checks, judged once their window is full, or the tries
+    /// are done: the run fails on any it fails, as the same seed draws the same again, and a slow
+    /// one only warns (decision 46).
+    /// </summary>
+    private void Healthy(Source source, Seed seed)
+    {
+        health.Count(source.Typed.Choices.Length, source.Rejected is not null, lastDrawing);
+        if (health.Full)
+        {
+            Judged(seed);
+        }
+    }
+
+    /// <summary>The health checks judged, once: a window not yet full is judged at the end of the tries, if it has 20 draws.</summary>
+    private void Judged(Seed seed)
+    {
+        var failed = health.Judge();
+        var rerun = RerunFacts(seed);
+        if (health.Slowly(asked.Test, seed, rerun) is { } slowly)
+        {
+            Printed.Error.WriteLine(slowly);
+        }
+        if (failed.Count > 0)
+        {
+            throw new InvalidOperationException(Health.Failure($"{asked.Test} failed a health check (seed {seed})", failed, rerun));
+        }
+    }
+
+    /// <summary>The rerun line for <paramref name="seed"/>, as a fact, where the chain set no seed of its own.</summary>
+    private List<Fact> RerunFacts(Seed seed) =>
+        asked.Seed is null && Rerun.Line(asked.Identity, seed, Hosts.Of(asked.Tests)) is { } line ? [new Fact("rerun", line)] : [];
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
     private (Seed Seed, string Seeded) Seeded() =>
@@ -300,7 +347,9 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What drawing from <paramref name="source"/> and running the body came to: the failure, if it failed.</summary>
     private Failed? Tried(Source source)
     {
+        var drawing = DrawClock.Start();
         var values = asked.Draw(source);
+        lastDrawing = drawing.Stop();
         if (source.Refusal is { } refusal)
         {
             throw new ArgumentException(refusal);
