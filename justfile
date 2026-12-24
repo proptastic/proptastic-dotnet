@@ -27,11 +27,14 @@ build:
 # Formats the code
 [group('check')]
 fmt:
+    dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
 lint:
+    # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
+    dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
     dotnet build Proptastic.slnx --no-incremental -m:12
 
