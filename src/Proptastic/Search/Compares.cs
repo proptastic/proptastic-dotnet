@@ -11,7 +11,8 @@ namespace Proptastic.Search;
 /// one of two values the code worked out keeps both. A comparison whose sides are equal keeps
 /// nothing, as it waits for nothing. The string calls do what the call they replace did. Off a
 /// search nothing is kept. Only code rewritten for coverage calls it: it isn't the API, and may
-/// change in any release.
+/// change in any release. Each is named for what it stands in for, as Java's are: <c>Icmp</c> and
+/// <c>Lcmp</c> for a comparison of two ints or longs, with <c>Constant</c> where one is a constant.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class Compares
@@ -27,7 +28,7 @@ public static class Compares
     private static int texts;
 
     /// <summary>Two ints the code worked out, about to be compared.</summary>
-    public static void Ints(int left, int right)
+    public static void Icmp(int left, int right)
     {
         if (keeping && left != right)
         {
@@ -36,7 +37,7 @@ public static class Compares
     }
 
     /// <summary>An int about to be compared with the constant <paramref name="constant"/>: the constant kept alone.</summary>
-    public static void IntConstant(int left, int constant)
+    public static void IcmpConstant(int left, int constant)
     {
         if (keeping && left != constant)
         {
@@ -45,7 +46,7 @@ public static class Compares
     }
 
     /// <summary>Two longs the code worked out, about to be compared.</summary>
-    public static void Longs(long left, long right)
+    public static void Lcmp(long left, long right)
     {
         if (keeping && left != right)
         {
@@ -54,7 +55,7 @@ public static class Compares
     }
 
     /// <summary>A long about to be compared with the constant <paramref name="constant"/>: the constant kept alone.</summary>
-    public static void LongConstant(long left, long constant)
+    public static void LcmpConstant(long left, long constant)
     {
         if (keeping && left != constant)
         {
@@ -62,19 +63,19 @@ public static class Compares
         }
     }
 
-    /// <summary>In place of <c>text == other</c> and <c>string.Equals(text, other)</c>.</summary>
-    public static bool TextEquals(string? text, string? other)
+    /// <summary>In place of <c>text == other</c> and <c>string.Equals(text, other)</c>, <c>string.op_Equality</c> in the IL.</summary>
+    public static bool Equality(string? text, string? other)
     {
         var equal = string.Equals(text, other, StringComparison.Ordinal);
         Text(equal, other);
         return equal;
     }
 
-    /// <summary>In place of <c>text != other</c>.</summary>
-    public static bool TextDiffers(string? text, string? other) => !TextEquals(text, other);
+    /// <summary>In place of <c>text != other</c>, <c>string.op_Inequality</c> in the IL.</summary>
+    public static bool Inequality(string? text, string? other) => !Equality(text, other);
 
     /// <summary>In place of <c>text.Equals(other)</c>, which throws where <paramref name="text"/> is null, as it did.</summary>
-    public static bool TextEqualsItself(string text, string? other)
+    public static bool Equals(string text, string? other)
     {
         var equal = text.Equals(other, StringComparison.Ordinal);
         Text(equal, other);

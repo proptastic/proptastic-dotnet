@@ -33,7 +33,7 @@ internal sealed class Comparisons
     internal Comparisons(ModuleDefinition module, TypeDefinition compares)
     {
         this.module = module;
-        calls = compares.Methods.Where(method => method.IsPublic && method.IsStatic)
+        calls = compares.Methods.Where(method => method.IsPublic && method.IsStatic && method.Parameters.All(parameter => parameter.ParameterType.MetadataType != MetadataType.Object))
             .ToDictionary(method => method.Name, method => module.ImportReference(method));
     }
 
@@ -66,7 +66,7 @@ internal sealed class Comparisons
             Il.Before(body, constant, [
                 Instruction.Create(OpCodes.Dup),
                 Pushing(constant),
-                Instruction.Create(OpCodes.Call, calls[wide ? "LongConstant" : "IntConstant"]),
+                Instruction.Create(OpCodes.Call, calls[wide ? "LcmpConstant" : "IcmpConstant"]),
             ]);
             return 1;
         }
@@ -80,7 +80,7 @@ internal sealed class Comparisons
             Instruction.Create(OpCodes.Stloc, aside),
             Instruction.Create(OpCodes.Dup),
             Instruction.Create(OpCodes.Ldloc, aside),
-            Instruction.Create(OpCodes.Call, calls[width == 64 ? "Longs" : "Ints"]),
+            Instruction.Create(OpCodes.Call, calls[width == 64 ? "Lcmp" : "Icmp"]),
             Instruction.Create(OpCodes.Ldloc, aside),
         ]);
         return 1;
@@ -103,9 +103,9 @@ internal sealed class Comparisons
         }
         var instead = (called.Name, called.HasThis, called.Parameters.Count) switch
         {
-            ("op_Equality", false, 2) or ("Equals", false, 2) => "TextEquals",
-            ("op_Inequality", false, 2) => "TextDiffers",
-            ("Equals", true, 1) => "TextEqualsItself",
+            ("op_Equality", false, 2) or ("Equals", false, 2) => "Equality",
+            ("op_Inequality", false, 2) => "Inequality",
+            ("Equals", true, 1) => "Equals",
             _ => null,
         };
         if (instead is null)
