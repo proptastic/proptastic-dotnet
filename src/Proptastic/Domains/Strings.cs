@@ -16,8 +16,8 @@ public sealed class Strings : Domain<string>
     private readonly Spec spec;
     private readonly int least;
     private readonly double more;
-    private readonly Letters letters;
-    private readonly Letters solid;
+    private readonly Repertoire letters;
+    private readonly Repertoire solid;
     private readonly string? refusal;
 
     /// <summary>What a string domain was told: its lengths, alphabet, and whether it's non-blank or one line.</summary>
@@ -26,7 +26,7 @@ public sealed class Strings : Domain<string>
     internal Strings(Spec spec, string? refusal)
     {
         this.spec = spec;
-        var all = spec.Alphabet is { } alphabet ? Letters.FromAlphabet(alphabet) : Letters.FromAll(CodePoints.All);
+        var all = spec.Alphabet is { } alphabet ? Repertoire.FromAlphabet(alphabet) : Repertoire.FromAll(CodePoints.All);
         letters = spec.SingleLine ? all.Without(StringEdges.LineBreaks) : all;
         solid = letters.Without(StringEdges.Whitespace);
         least = Math.Max(spec.Sizing.Least, spec.NonBlank ? 1 : 0);
@@ -78,7 +78,8 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings AverageLength(double average) => Respecified(spec with { Sizing = spec.Sizing.Averaging(average) });
 
-    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest (decision 96).</summary>
+    // From, NonBlank and SingleLine are decision 96's.
+    /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest.</summary>
     /// <param name="alphabets">The alphabets, one after another.</param>
     /// <returns>The strings.</returns>
     public Strings From(params string[] alphabets)
@@ -90,11 +91,11 @@ public sealed class Strings : Domain<string>
             : Respecified(spec with { Alphabet = alphabet });
     }
 
-    /// <summary>Strings with at least one character outside <c>strings.whitespace</c>, built so, never filtered (decision 96).</summary>
+    /// <summary>Strings with at least one character outside the contract's <c>strings.whitespace</c>: a string drawn all whitespace has one place drawn again from the rest, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
-    /// <summary>Strings with no line break, left out by index, never filtered (decision 96).</summary>
+    /// <summary>Strings with no line break, as the contract's <c>strings.lineBreaks</c> lists them: they're left out of the alphabet, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
 
@@ -152,11 +153,11 @@ public sealed class Strings : Domain<string>
 }
 
 /// <summary>What a string draws its characters from: an alphabet of its own, or every scalar.</summary>
-internal sealed class Letters
+internal sealed class Repertoire
 {
     private readonly IReadOnlyList<Rune>? alphabet;
 
-    private Letters(IReadOnlyList<Rune>? alphabet, CodePoints? all)
+    private Repertoire(IReadOnlyList<Rune>? alphabet, CodePoints? all)
     {
         this.alphabet = alphabet;
         All = all;
@@ -165,11 +166,11 @@ internal sealed class Letters
     /// <summary>Every scalar but those left out, where the string has no alphabet of its own.</summary>
     internal CodePoints? All { get; }
 
-    internal static Letters FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
+    internal static Repertoire FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
 
-    internal static Letters FromAll(CodePoints all) => new(null, all);
+    internal static Repertoire FromAll(CodePoints all) => new(null, all);
 
-    internal Letters Without(IReadOnlyList<Rune> leftOut) =>
+    internal Repertoire Without(IReadOnlyList<Rune> leftOut) =>
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
