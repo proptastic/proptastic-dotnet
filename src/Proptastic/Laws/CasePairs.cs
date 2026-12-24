@@ -4,7 +4,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 
 namespace Proptastic;
 
@@ -309,5 +308,5 @@ internal static class CasePairs
                 int.Parse(pair[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
 
     /// <summary>The other case of <paramref name="letter"/>, by the table; null where it has none.</summary>
-    internal static Rune? OtherCase(Rune letter) => Others.TryGetValue(letter.Value, out var other) ? new Rune(other) : null;
+    internal static int? OtherCase(int letter) => Others.TryGetValue(letter, out var other) ? other : null;
 }
