@@ -72,7 +72,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             ["profile"] = Settings.Profile(),
             ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
-            ["displayName"] = null,
+            ["displayName"] = identity.DisplayName,
         });
     }
 
@@ -169,13 +169,21 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
     /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
     private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
 
-    private JsonObject Head(string reason) => new()
+    private JsonObject Head(string reason)
     {
-        ["schema"] = Events.Schema,
-        ["edition"] = "csharp",
-        ["reason"] = reason,
-        ["property"] = asked.Identity?.Named ?? asked.Test,
-        ["run"] = Stamp,
-        ["started"] = started,
-    };
+        var head = new JsonObject
+        {
+            ["schema"] = Events.Schema,
+            ["edition"] = "csharp",
+            ["reason"] = reason,
+            ["property"] = asked.Identity?.Named ?? asked.Test,
+        };
+        if (asked.Identity?.DisplayName is { } display)
+        {
+            head["displayName"] = display; // after property, and only where there's one (decision 180)
+        }
+        head["run"] = Stamp;
+        head["started"] = started;
+        return head;
+    }
 }
