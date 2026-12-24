@@ -130,24 +130,66 @@ public sealed record ThreadedProperty<TState>
     /// compiler gives it, and the file and line.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public void Check([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    public void Check([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
+        Checked(Assembly.GetCallingAssembly(), (test, file, line), null);
+
+    /// <summary>
+    /// Runs it now, as <c>Check()</c> does, and checks each step's answer against a model too:
+    /// some order of the steps, one at a time on a state <paramref name="model"/> gives, must end
+    /// every step as it ended on the code. The model is a plain version of the state's class, with
+    /// no locks, as only one thread uses it: a class the code derives from, or one both derive
+    /// from. It finds what the threads can't: a step that's wrong on one thread as well. Only the
+    /// steps' answers are compared with the model's, so a step has to <c>Record(…)</c> what it saw.
+    /// A race is said as a race, and a failure only the model shows says it isn't one.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// class Tickets
+    /// {
+    ///     protected int sold;
+    ///
+    ///     public virtual int Sell() => ++sold;
+    /// }
+    ///
+    /// sealed class Booth : Tickets
+    /// {
+    ///     private readonly Proptastic.Sync.Lock guard = Lock("booth");
+    ///
+    ///     public override int Sell()
+    ///     {
+    ///         using (guard.EnterScope()) return base.Sell();
+    ///     }
+    /// }
+    ///
+    /// var booth = Steps&lt;Tickets&gt;(() => new Booth()).Step("sell", tickets => Record(tickets.Sell()));
+    /// ForAll(booth).Threads(2).Follows(() => new Tickets());
+    /// </code>
+    /// </example>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Follows(Func<TState> model, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        var tests = Assembly.GetCallingAssembly();
+        ArgumentNullException.ThrowIfNull(model);
+        Checked(Assembly.GetCallingAssembly(), (test, file, line), steps.On(model));
+    }
+
+    /// <summary>Runs it, its tests in <paramref name="tests"/>, each schedule's answers <paramref name="model"/>'s too where there's one.</summary>
+    private void Checked(Assembly tests, (string Test, string File, int Line) at, Steps<TState>? model)
+    {
         if (refusal is not null)
         {
             throw new ArgumentException(refusal);
         }
-        var searched = new Searched(count, [.. steps.Invariants.Select(invariant => invariant.Name)]);
-        new Run(Asked(tests, (test, file, line), searched)).Check();
+        var searched = new Searched(count, [.. steps.Invariants.Select(invariant => invariant.Name)], model is not null);
+        new Run(Asked(tests, at, searched, model)).Check();
     }
 
-    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Searched searched)
+    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Searched searched, Steps<TState>? model)
     {
         var domain = new ThreadsDomain<TState>(steps, count);
         return new(
             at.Test,
             source => [source.Draw(domain, Label.Draw)],
-            values => OnThreads.Play(steps, (Threaded<TState>)values[0]!, searched),
+            values => OnThreads.Play(steps, (Threaded<TState>)values[0]!, searched, model),
             [null],
             [.. examples.Select(example => new object?[] { example })],
             seed,
