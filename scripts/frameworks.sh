@@ -30,11 +30,11 @@ trap 'rm -rf "$scratch"' EXIT
 # without the time it took, carriage returns, trailing spaces or the paths of this clone. MSTest writes the inner
 # exception's message after the outer one's on its last line (" ---> …"), which is cut there.
 failure() {
-  awk '
+  sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$1" | awk '
     !on && /^failed / { on = 1; sub(/ \([0-9.]+m?s\)$/, "") }
     on && /^  from \// { next }
     on { sub(/\r$/, ""); sub(/ ---> .*$/, ""); sub(/[ \t]+$/, ""); print }
-    on && /rerun: / { exit }' "$1"
+    on && /rerun: / { exit }'
 }
 
 # The command a rerun line says, without the seed: it must run the one test.
@@ -47,11 +47,16 @@ for project in $projects; do
   log=$scratch/$project.log
   (cd "$dir" && dotnet build -m:6 --nologo -v quiet >/dev/null)
   (cd "$dir" && PROPTASTIC_DIR=$scratch/$project PROPTASTIC_CORPUS=off PROPTASTIC_SEED=$seed \
-    dotnet test --no-build >"$log" 2>&1) && {
+    dotnet test --no-build --no-ansi --no-progress >"$log" 2>&1) && {
     echo "$project: the property passed; it should fail" >&2
     exit 1
   }
   failure "$log" >"$dir/output.txt"
+  if [ ! -s "$dir/output.txt" ]; then
+    echo "$project: no failure found in what dotnet test printed:" >&2
+    cat "$log" >&2
+    exit 1
+  fi
   command=$(rerun "$log")
   case $command in "dotnet test "*) ;; *)
     echo "$project: no rerun line to run" >&2
