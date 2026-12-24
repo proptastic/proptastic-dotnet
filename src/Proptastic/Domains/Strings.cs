@@ -16,8 +16,8 @@ public sealed class Strings : Domain<string>
     private readonly Spec spec;
     private readonly int least;
     private readonly double more;
-    private readonly Letters letters;
-    private readonly Letters solid;
+    private readonly Repertoire letters;
+    private readonly Repertoire solid;
     private readonly string? refusal;
 
     /// <summary>What a string domain was told: its lengths, alphabet, and whether it's non-blank or one line.</summary>
@@ -26,7 +26,7 @@ public sealed class Strings : Domain<string>
     internal Strings(Spec spec, string? refusal)
     {
         this.spec = spec;
-        var all = spec.Alphabet is { } alphabet ? Letters.FromAlphabet(alphabet) : Letters.FromAll(CodePoints.All);
+        var all = spec.Alphabet is { } alphabet ? Repertoire.FromAlphabet(alphabet) : Repertoire.FromAll(CodePoints.All);
         letters = spec.SingleLine ? all.Without(StringEdges.LineBreaks) : all;
         solid = letters.Without(StringEdges.Whitespace);
         least = Math.Max(spec.Sizing.Least, spec.NonBlank ? 1 : 0);
@@ -152,11 +152,11 @@ public sealed class Strings : Domain<string>
 }
 
 /// <summary>What a string draws its characters from: an alphabet of its own, or every scalar.</summary>
-internal sealed class Letters
+internal sealed class Repertoire
 {
     private readonly IReadOnlyList<Rune>? alphabet;
 
-    private Letters(IReadOnlyList<Rune>? alphabet, CodePoints? all)
+    private Repertoire(IReadOnlyList<Rune>? alphabet, CodePoints? all)
     {
         this.alphabet = alphabet;
         All = all;
@@ -165,11 +165,11 @@ internal sealed class Letters
     /// <summary>Every scalar but those left out, where the string has no alphabet of its own.</summary>
     internal CodePoints? All { get; }
 
-    internal static Letters FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
+    internal static Repertoire FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
 
-    internal static Letters FromAll(CodePoints all) => new(null, all);
+    internal static Repertoire FromAll(CodePoints all) => new(null, all);
 
-    internal Letters Without(IReadOnlyList<Rune> leftOut) =>
+    internal Repertoire Without(IReadOnlyList<Rune> leftOut) =>
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
