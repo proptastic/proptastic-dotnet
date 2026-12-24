@@ -34,7 +34,7 @@ public class RequireTests
     private static int EveryEleventh(string test)
     {
         var tries = 0;
-        ForAll(Integers().AtLeast(0).AtMost(1)).Seed(0x5eed).Check(flag => Require(10, ++tries % 11 == 0, "one in eleven"), test);
+        ForAll(Integers().AtLeast(0).AtMost(1)).Seed(0x5eed).Allow("nondeterministic", "counts its checks").Check(flag => Require(10, ++tries % 11 == 0, "one in eleven"), test);
         return tries;
     }
 
@@ -42,7 +42,7 @@ public class RequireTests
     public void A_share_at_least_the_one_asked_for_passes()
     {
         var tries = 0;
-        ForAll(Integers().AtLeast(1).AtMost(4)).Seed(0x5eed).Check(number =>
+        ForAll(Integers().AtLeast(1).AtMost(4)).Seed(0x5eed).Allow("nondeterministic", "counts its checks").Check(number =>
         {
             tries++;
             Require(10, number == 2, "two");
@@ -101,7 +101,7 @@ public class RequireTests
     {
         using var said = With("PROPTASTIC_CERTAINTY", "0.05");
         var tries = 0;
-        ForAll(Integers().AtLeast(0).AtMost(1)).Seed(0x5eed).Check(flag => Require(10, ++tries % 5 == 0, "one in five"));
+        ForAll(Integers().AtLeast(0).AtMost(1)).Seed(0x5eed).Allow("nondeterministic", "counts its checks").Check(flag => Require(10, ++tries % 5 == 0, "one in five"));
         Assert.Equal(100, tries);
     }
 
