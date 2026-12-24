@@ -9,6 +9,7 @@ using Proptastic.Explain;
 using Proptastic.Files;
 using Proptastic.Random;
 using Proptastic.Report;
+using Proptastic.Search;
 using Proptastic.Stateful;
 
 namespace Proptastic.Running;
@@ -139,22 +140,28 @@ internal sealed partial class Run(Asked asked)
     internal void Check()
     {
         Setting.CheckAll();
+        var armed = Armed.Taken(SearchedId);
         var keeping = Keeping.For(asked);
         // first, so a property that fails on an example or a saved counterexample is rekeyed too
         keeping?.Rekey(Decodes);
         var telling = new Telling(asked, keeping, classified);
-        ExamplesPass(telling);
-        var (seed, seeded) = Seeded();
+        Before(armed, () => ExamplesPass(telling));
+        var (seed, seeded) = armed is { } searching ? (searching.Seed, "setting") : Seeded();
         var tries = Settings.Tries(asked.Tries);
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
-        SavedPasses(keeping, telling);
+        Before(armed, () => SavedPasses(keeping, telling));
         var entries = Entries(keeping);
         Matrix(keeping, entries);
         var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
         health = new Health(asked.Allowed);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
+        if (armed is not null)
+        {
+            Search(armed, trial);
+            return;
+        }
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
         JudgedLater(trial);
@@ -384,6 +391,7 @@ internal sealed partial class Run(Asked asked)
         var explained = smaller && shrunk.Thrown is not Traced ? WhatMattered(shrunk, found.Seed) : Explained.Nothing;
         var (thrown, said) = Reported(shrinking, found, explained);
         files.Telling.Failed(new Finding(shrunk, id, found.Seed, count, (smaller, shrinking.Steps, shrinking.Flaky), said));
+        (reported, foundId) = (true, files.Keeping is null ? null : id);
         return thrown;
     }
 
