@@ -25,7 +25,7 @@ public class ExhaustivelyTests
     public void Every_pair_runs_once_simplest_first()
     {
         var seen = new List<string>();
-        ForAll(Booleans(), Elements("a", "b", "c")).Exhaustively().Check((flag, letter) => seen.Add(flag + letter));
+        ForAll(Booleans(), Elements("a", "b", "c")).Exhaustively().Allow("nondeterministic", "counts its checks").Check((flag, letter) => seen.Add(flag + letter));
         Assert.Equal(6, seen.Distinct().Count());
         Assert.Equal(6, seen.Count);
         Assert.Equal("Falsea", seen[0]);
@@ -35,7 +35,7 @@ public class ExhaustivelyTests
     public void A_bounded_number_is_each_number_in_its_range()
     {
         var seen = new List<int>();
-        ForAll(Integers().AtLeast(1).AtMost(50)).Exhaustively().Check(seen.Add);
+        ForAll(Integers().AtLeast(1).AtMost(50)).Exhaustively().Allow("nondeterministic", "counts its checks").Check(seen.Add);
         Assert.Equal(Enumerable.Range(1, 50), seen.Order());
     }
 
@@ -58,7 +58,7 @@ public class ExhaustivelyTests
     public void The_most_is_one_hundred_thousand_values()
     {
         var ran = 0;
-        ForAll(Integers().AtLeast(1).AtMost(100_000)).Exhaustively().Check(number => ran++);
+        ForAll(Integers().AtLeast(1).AtMost(100_000)).Exhaustively().Allow("nondeterministic", "counts its checks").Check(number => ran++);
         Assert.Equal(100_000, ran);
         Assert.Throws<ArgumentException>(() => ForAll(Integers().AtLeast(1).AtMost(100_001)).Exhaustively().Check(number => { }));
     }
@@ -68,7 +68,7 @@ public class ExhaustivelyTests
     {
         Assert.Throws<ArgumentException>(() => ForAll(Sets(Integers())).Exhaustively().Check(set => { }));
         var tried = 0;
-        ForAll(Sets(Integers())).Tries(40_000).Seed(0x5eed).Check(set => tried++);
+        ForAll(Sets(Integers())).Tries(40_000).Seed(0x5eed).Allow("nondeterministic", "counts its checks").Check(set => tried++);
         Assert.Equal(40_000, tried);
     }
 
@@ -84,7 +84,7 @@ public class ExhaustivelyTests
     public void The_simplest_comes_first()
     {
         var seen = new List<(int, bool)>();
-        ForAll(Integers().AtLeast(-2).AtMost(2), Booleans()).Exhaustively().Check((number, flag) => seen.Add((number, flag)));
+        ForAll(Integers().AtLeast(-2).AtMost(2), Booleans()).Exhaustively().Allow("nondeterministic", "counts its checks").Check((number, flag) => seen.Add((number, flag)));
         Assert.Equal((0, false), seen[0]);
         Assert.Equal(10, seen.Count);
     }

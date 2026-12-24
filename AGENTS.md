@@ -52,6 +52,16 @@ which fails them without one; elsewhere they're reported skipped:
 export PROPTASTIC_TEST_SERVE="$(sh scripts/fetch-serve.sh contract/serve/SHA256SUMS)"
 ```
 
+The C# the docs show is in `docs/`, a test project and the libraries it tests, `just test` runs
+with the rest. A page or the README shows a region of its code, `// snippet: name` to
+`// end snippet`, and a failure only as `dotnet test` printed it: each property that fails on
+purpose is marked `[FailsOnPurpose]`, skipped in a plain run, and its page's test runs it alone,
+in a `dotnet test` of its own, and holds what it printed to `docs/output/<page>/<name>.txt`.
+`docs/csharp.json` is every snippet and capture, which proptastic's site pins at a commit. Each
+C# block of the README follows a marker, `<!-- snippet: a b -->` or `<!-- capture: … -->`, and
+`ReadmeTests` holds it to what it names. A change to what a failure prints fails those tests
+until `just docs-output` writes them again: read the diff.
+
 ## Code conventions
 
 Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:

@@ -19,7 +19,7 @@ public class AssumeTests
     public void A_rejected_try_is_discarded_and_the_tries_go_on()
     {
         var checkedOdd = 0;
-        ForAll(Integers()).Seed(1).Tries(50).Check(
+        ForAll(Integers()).Seed(1).Tries(50).Allow("nondeterministic", "counts its checks").Check(
             number =>
             {
                 Assume(number % 2 != 0);
@@ -48,7 +48,7 @@ public class AssumeTests
     public void A_run_that_rejects_nearly_every_try_gives_up_naming_Assume()
     {
         var failure = Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Seed(1).Tries(10).Check(number => Assume(number == 7), "Seven")).Message;
+            () => ForAll(Integers()).Seed(1).Tries(10).Allow("filter", "this is the run that gives up").Check(number => Assume(number == 7), "Seven")).Message;
         Assert.Equal(
             "proptastic: Seven gave up after 101 tries: Assume rejected 101 of them. Draw values it holds for, or loosen it.",
             failure);
@@ -58,7 +58,7 @@ public class AssumeTests
     public void A_pinned_example_it_rejects_is_skipped()
     {
         var ran = 0;
-        ForAll(Integers()).Example(0).Seed(1).Tries(3).Check(
+        ForAll(Integers()).Example(0).Seed(1).Tries(3).Allow("nondeterministic", "counts its checks").Check(
             number =>
             {
                 Assume(number != 0);
