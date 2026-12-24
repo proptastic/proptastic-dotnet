@@ -75,6 +75,9 @@ internal sealed record Whole
         return At(Past(source.Wide(Bound, near, Widths())));
     }
 
+    /// <summary>One number's key, each index as likely as another, as a calendar's offsets are drawn.</summary>
+    internal UInt128 Evenly(Source source) => At(Past(source.Even((ulong)Bound)));
+
     /// <summary>
     /// The indices, as drawn, of the widths in range that are neither end nor left out, in the
     /// contract's order: none unless <see cref="WithWidths"/> asked for them.
