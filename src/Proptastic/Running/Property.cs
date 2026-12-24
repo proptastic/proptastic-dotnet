@@ -21,6 +21,7 @@ public sealed record Property<T>
     private IReadOnlyList<T> examples = [];
     private Seed? seed;
     private int? tries;
+    private string? id;
 
     internal Property(Domain<T> domain) => this.domain = domain;
 
@@ -32,6 +33,13 @@ public sealed record Property<T>
 
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T> Tries(int count) => this with { tries = count };
+
+    /// <summary>
+    /// The key of the property's corpus, in place of its test's class and name, so renaming or
+    /// moving the test keeps its entries: letters, digits, <c>.</c>, <c>_</c> and <c>-</c>, as a
+    /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
+    /// </summary>
+    public Property<T> Id(string name) => this with { id = Keys.Checked(name) };
 
     /// <summary>
     /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
@@ -73,7 +81,8 @@ public sealed record Property<T>
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
             Identity.Of(at.Test),
             (at.File, at.Line),
-            domain.Shape);
+            domain.Shape,
+            id);
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -87,6 +96,7 @@ public sealed record Property<T1, T2>
     private IReadOnlyList<(T1, T2)> examples = [];
     private Seed? seed;
     private int? tries;
+    private string? id;
 
     internal Property(Domain<T1> first, Domain<T2> second) => (this.first, this.second) = (first, second);
 
@@ -98,6 +108,13 @@ public sealed record Property<T1, T2>
 
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
     public Property<T1, T2> Tries(int count) => this with { tries = count };
+
+    /// <summary>
+    /// The key of the property's corpus, in place of its test's class and name, so renaming or
+    /// moving the test keeps its entries: letters, digits, <c>.</c>, <c>_</c> and <c>-</c>, as a
+    /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
+    /// </summary>
+    public Property<T1, T2> Id(string name) => this with { id = Keys.Checked(name) };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -126,7 +143,18 @@ public sealed record Property<T1, T2>
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
             Identity.Of(at.Test),
             (at.File, at.Line),
-            first.Shape + "," + second.Shape);
+            first.Shape + "," + second.Shape,
+            id);
+}
+
+/// <summary>What a property's <c>Id</c> takes.</summary>
+internal static class Keys
+{
+    /// <summary><paramref name="name"/>, where it's letters, digits, <c>.</c>, <c>_</c> and <c>-</c>; refused where it isn't.</summary>
+    internal static string Checked(string name) =>
+        name is { Length: > 0 } && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-')
+            ? name
+            : throw new ArgumentException($"an id is letters, digits, '.', '_' and '-', as a folder's name is: {name}", nameof(name));
 }
 
 /// <summary>

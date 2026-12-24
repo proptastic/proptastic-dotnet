@@ -35,7 +35,7 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         var project = Projects.Of(asked.At.Path ?? "", assembly);
         var folder = Folders.Kept(assembly, project);
         var corpus = Folders.Corpus(project, folder) is { } root
-            ? new PropertyCorpus(Files.Corpus.Folder(root, identity.Id), identity.Id, asked.Shape, Settings.Records())
+            ? new PropertyCorpus(Files.Corpus.Folder(root, asked.CorpusKey!), asked.CorpusKey!, asked.Shape, Settings.Records())
             : null;
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
