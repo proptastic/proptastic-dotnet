@@ -203,15 +203,27 @@ internal sealed partial class Run(Asked asked)
         }
     }
 
-    /// <summary>A pass's <c>Classify</c> table, when <c>PROPTASTIC_STATISTICS</c> asks and there is one.</summary>
+    /// <summary>A pass's <c>Classify</c> and <c>sizes</c> tables, when <c>PROPTASTIC_STATISTICS</c> asks and there is either.</summary>
     private void PrintStatistics(Count count)
     {
-        if (classified.Counts.Count > 0 && Setting.Statistics.On())
+        if ((classified.Counts.Count == 0 && classified.Sizes.IsEmpty) || !Setting.Statistics.On())
         {
-            Printed.Out.WriteLine(Statistics.Passed(asked.Shown, count.Tried, count.Discarded));
+            return;
+        }
+        Printed.Out.WriteLine(Statistics.Passed(asked.Shown, count.Tried, count.Discarded));
+        if (classified.Counts.Count > 0)
+        {
             Printed.Out.WriteLine(Statistics.Table(classified.Counts, Math.Max(1, count.Tried)));
         }
+        if (!classified.Sizes.IsEmpty)
+        {
+            Printed.Out.WriteLine(Statistics.Sizes(classified.Sizes.Rows(asked.Names)));
+        }
     }
+
+    /// <summary>The <c>sizes</c> table under a <c>Classify</c> one, a blank line before it; nothing where no sized value was drawn.</summary>
+    private string SizesTable() =>
+        classified.Sizes.IsEmpty ? "" : "\n\n" + Statistics.Sizes(classified.Sizes.Rows(asked.Names));
 
     /// <summary>
     /// How many tries a run of <paramref name="tries"/> makes over a corpus of
@@ -238,6 +250,7 @@ internal sealed partial class Run(Asked asked)
         var inputs = run.Inputs;
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
         var source = inputs.Next(targeted ? targeting.Next() : null);
+        source.Sizes = [];
         var outcome = Tried(source);
         if (inputs.By == By.Random)
         {
@@ -252,6 +265,7 @@ internal sealed partial class Run(Asked asked)
         count.Tried++;
         count.Entries += inputs.FromEntry ? 1 : 0;
         classified.Add(lastTry);
+        classified.Sizes.Add(source.Sizes);
         Require(lastTry);
         targeting.Scored(lastTry.Targets, source.Typed.Choices);
         if (outcome is { } failed)
@@ -486,7 +500,7 @@ internal sealed partial class Run(Asked asked)
 
     /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
     private string StatisticsOf(Found found) =>
-        classified.Counts.Count == 0 ? "" : "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, found.Try ?? 0));
+        classified.Counts.Count == 0 ? "" : "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, found.Try ?? 0)) + SizesTable();
 
     /// <summary>The <c>!</c> lines a failure ends with: a flaky input, then the first draw it names that has no name (decision 189).</summary>
     private List<string> Warnings(bool flaky, Explained explained)
