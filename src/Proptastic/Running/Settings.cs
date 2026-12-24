@@ -27,14 +27,20 @@ internal static class Settings
 
     /// <summary>
     /// Runs what follows, until the scope is disposed, with <paramref name="settings"/> over the
-    /// environment's, as Java's system properties win over its variables, without changing the
-    /// process's environment: each async flow has its own, so tests running at once can each
-    /// name their own folders.
+    /// scope's own and the environment's, as Java's system properties win over its variables,
+    /// without changing the process's environment: each async flow has its own, so tests running
+    /// at once can each name their own folders, and a scope inside another keeps what it doesn't
+    /// say over.
     /// </summary>
     internal static IDisposable Within(IReadOnlyDictionary<string, string> settings)
     {
         var outer = Scoped.Value;
-        Scoped.Value = settings;
+        var layered = outer is null ? new Dictionary<string, string>() : new Dictionary<string, string>(outer);
+        foreach (var (variable, value) in settings)
+        {
+            layered[variable] = value;
+        }
+        Scoped.Value = layered;
         return new Restore(() => Scoped.Value = outer);
     }
 
@@ -101,6 +107,9 @@ internal static class Settings
     /// <summary>How often <c>Require</c> may call a share wrongly: <c>PROPTASTIC_CERTAINTY</c>, else one in a billion.</summary>
     internal static double Certainty() =>
         Setting.Certainty.Checked() is { } said ? double.Parse(said, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture) : CertaintyByDefault;
+
+    /// <summary>Whether <c>PROPTASTIC_NUMBERS=decimal</c> writes every whole number in decimal, not by a bound's name or in hex (decision 206).</summary>
+    internal static bool NumbersInDecimal() => Setting.Numbers.Checked() == "decimal";
 
     /// <summary>Whether a <c>Require</c> share still unsure at the cap fails the property: <c>PROPTASTIC_INCOMPLETE=fail</c>.</summary>
     internal static bool IncompleteFails() => Setting.Incomplete.Checked() == "fail";

@@ -30,6 +30,9 @@ internal sealed record Asked(
     /// <summary>Whether the property runs every value its draws can take, once each, in place of random tries: <c>.Exhaustively()</c>.</summary>
     internal bool Exhaustively { get; init; }
 
+    /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
+    internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
     internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
 }
@@ -110,6 +113,16 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What the words inside the check said of the last try run.</summary>
     private Trying lastTry = new();
 
+    /// <summary>What drawing the last try's values took, for the health checks.</summary>
+    private DrawClock lastDrawing = DrawClock.Start().Stop();
+
+    private Health health = new(new Dictionary<string, string>());
+
+    private readonly Determinism determinism = new();
+
+    /// <summary>Whether the run's budget ran out, after which nothing runs again.</summary>
+    private bool ranOut;
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
@@ -124,10 +137,13 @@ internal sealed partial class Run(Asked asked)
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
+        health = new Health(asked.Allowed);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
+        Judged(seed);
         var incomplete = Covered(count, tries, trial);
+        determinism.AfterTries(AgainFor(seed));
         PrintPassed(count, inputs);
         PrintStatistics(count);
         count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
@@ -164,11 +180,11 @@ internal sealed partial class Run(Asked asked)
         }
         if (inputs.Every is not null)
         {
-            Printed.Out.WriteLine(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded)));
         }
         else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
         {
-            Printed.Out.WriteLine(Exhaustive.Hint(asked.Test, count.Tried, every.Count));
+            Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Test, count.Tried, every.Count)));
         }
     }
 
@@ -196,6 +212,7 @@ internal sealed partial class Run(Asked asked)
     private void RanOut(Count count, TimeSpan budget)
     {
         count.Budget = Durations.Said(budget);
+        ranOut = true;
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
         Printed.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
@@ -207,6 +224,10 @@ internal sealed partial class Run(Asked asked)
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
         var source = inputs.Next(targeted ? targeting.Next() : null);
         var outcome = Tried(source);
+        if (inputs.By == By.Random)
+        {
+            Healthy(source, run.Seed);
+        }
         if (source.Rejected is not null)
         {
             count.Discarded++;
@@ -224,7 +245,50 @@ internal sealed partial class Run(Asked asked)
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
+        determinism.Passed(count.Tried, source.Typed.Choices);
     }
+
+    /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>
+    private Again AgainFor(Seed seed) =>
+        new(
+            asked.Test,
+            !asked.Allowed.ContainsKey(Determinism.Check) && !ranOut,
+            choices => Tried(Source.Spanned(choices))?.Thrown,
+            (first, second) => Fault.Of(first, asked.Tests).Same(Fault.Of(second, asked.Tests)),
+            (seed, RerunFacts(seed)));
+
+    /// <summary>
+    /// A random draw counted for the health checks, judged once their window is full, or the tries
+    /// are done: the run fails on any it fails, as the same seed draws the same again, and a slow
+    /// one only warns (decision 46).
+    /// </summary>
+    private void Healthy(Source source, Seed seed)
+    {
+        health.Count(source.Typed.Choices.Length, source.Rejected is not null, lastDrawing);
+        if (health.Full)
+        {
+            Judged(seed);
+        }
+    }
+
+    /// <summary>The health checks judged, once: a window not yet full is judged at the end of the tries, if it has 20 draws.</summary>
+    private void Judged(Seed seed)
+    {
+        var failed = health.Judge();
+        var rerun = RerunFacts(seed);
+        if (health.Slowly(asked.Test, seed, rerun) is { } slowly)
+        {
+            Printed.Error.WriteLine(slowly);
+        }
+        if (failed.Count > 0)
+        {
+            throw new InvalidOperationException(Health.Failure($"{asked.Test} failed a health check (seed {seed})", failed, rerun));
+        }
+    }
+
+    /// <summary>The rerun line for <paramref name="seed"/>, as a fact, where the chain set no seed of its own.</summary>
+    private List<Fact> RerunFacts(Seed seed) =>
+        asked.Seed is null && Rerun.Line(asked.Identity, seed, Hosts.Of(asked.Tests)) is { } line ? [new Fact("rerun", line)] : [];
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
     private (Seed Seed, string Seeded) Seeded() =>
@@ -257,7 +321,7 @@ internal sealed partial class Run(Asked asked)
     private PropertyFailedException Reporting(
         Failed failed, Found found, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
     {
-        var shrinking = Shrunk(failed);
+        var shrinking = Shrunk(failed, AgainFor(found.Seed));
         var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
         var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
@@ -280,7 +344,7 @@ internal sealed partial class Run(Asked asked)
                 var counterexample = Counterexample(example.Values);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(rendered, thrown);
+                throw new PropertyFailedException(Colour.Painted(rendered), thrown);
             }
         }
     }
@@ -300,7 +364,9 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What drawing from <paramref name="source"/> and running the body came to: the failure, if it failed.</summary>
     private Failed? Tried(Source source)
     {
+        var drawing = DrawClock.Start();
         var values = asked.Draw(source);
+        lastDrawing = drawing.Stop();
         if (source.Refusal is { } refusal)
         {
             throw new ArgumentException(refusal);
@@ -337,7 +403,7 @@ internal sealed partial class Run(Asked asked)
     /// when it runs again is flaky and isn't shrunk, as shrinking would chase noise (decision 18);
     /// with <c>PROPTASTIC_SHRINK=false</c>, none is.
     /// </summary>
-    private Shrinking Shrunk(Failed found)
+    private Shrinking Shrunk(Failed found, Again rerunning)
     {
         if (Tried(Source.Spanned(found.Drawn.Choices)) is not { } again)
         {
@@ -347,8 +413,12 @@ internal sealed partial class Run(Asked asked)
         {
             return new Shrinking(found, 0, Flaky: false) { Shrank = false };
         }
-        Ran RanOn(Source source) =>
-            Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        Ran RanOn(Source source)
+        {
+            var tried = Tried(source);
+            determinism.Candidate(source.Typed.Choices, tried?.Thrown, rerunning);
+            return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        }
         var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);
@@ -380,7 +450,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("rerun", rerun));
         }
         var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
+        return (new PropertyFailedException(Colour.Painted(rendered), failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
 
     /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>

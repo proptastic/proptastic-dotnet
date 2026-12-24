@@ -103,7 +103,7 @@ public class FailureTests
     public async Task An_async_check_that_holds_completes()
     {
         var tried = 0;
-        await ForAll(Integers()).Tries(20).CheckAsync(async number =>
+        await ForAll(Integers()).Tries(20).Allow("nondeterministic", "counts its checks").CheckAsync(async number =>
         {
             await Task.Yield();
             Interlocked.Increment(ref tried);

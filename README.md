@@ -17,20 +17,45 @@ The [docs](https://docs.proptastic.io/) are the place to start, for every editio
 
 ## A property in C#
 
+<!-- snippet: quickstart-test quickstart-property -->
 ```csharp
+using Xunit;
 using static Proptastic.Properties;
+using static Sorting.Sorter;
 
-[Fact]
-public void SortKeepsSize()
+namespace Sorting.Tests;
+
+public class SortTests
 {
-    ForAll(Lists(Integers()))
-        .Example([0, 0])
-        .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
+    [Fact]
+    public void SortsThreeNumbers() => Assert.Equal([1, 2, 3], Sort([3, 1, 2]));
+
+    [Fact]
+    public void SortKeepsSize()
+    {
+        var ints = Lists(Integers());
+        ForAll(ints).Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
+    }
 }
+```
+
+`dotnet test` fails it, with the list made as small as it goes and the line that pins it:
+
+<!-- capture: docs/output/quickstart/first.txt -->
+```text
+failed Sorting.Tests.SortTests.SortKeepsSize
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: xs = [0, 0]
+                   pin it: .Example([0, 0])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   1
 ```
 
 A check that awaits is awaited in turn:
 
+<!-- snippet: readme-async -->
 ```csharp
 [Fact]
 public async Task SavedOrdersLoad()

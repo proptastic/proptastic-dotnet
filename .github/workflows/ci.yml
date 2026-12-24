@@ -63,3 +63,8 @@ jobs:
       # packed and checked, never pushed, on Linux only, as it's the same on each
       - if: runner.os == 'Linux'
         run: just package
+      # the API reference, built with docfx from the /// doc comments, a warning failing it (the
+      # contract's D6); built, never published here, on Linux only, as it's the same on each
+      - name: API reference (docfx, warnings as errors)
+        if: runner.os == 'Linux'
+        run: just docs

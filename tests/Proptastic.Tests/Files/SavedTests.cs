@@ -44,7 +44,7 @@ public class SavedTests
     {
         Failure(100, 0x5eed);
         var tried = new List<int>();
-        ForAll(Integers()).Seed(1).Tries(3).Check(tried.Add, "A_failure_is_replayed");
+        ForAll(Integers()).Seed(1).Tries(3).Allow("nondeterministic", "counts its checks").Check(tried.Add, "A_failure_is_replayed");
         Assert.Empty(SavedFiles());
         Assert.Equal(4, tried.Count);
         Assert.Equal(100, tried[0]);

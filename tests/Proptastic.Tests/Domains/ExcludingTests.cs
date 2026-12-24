@@ -61,6 +61,7 @@ public class ExcludingTests
         var thrown = Assert.ThrowsAny<Exception>(() =>
             ForAll(Integers().AtLeast(0).AtMost(7).Map(number => number).Excluding(1, 2, 3, 4, 5, 6, 7, 0))
                 .Seed(0x5eed)
+                .Allow("filter", "the test is of giving up, which the health check would come before")
                 .Check(number => { }));
         Assert.Contains("rejected 1,001 of them", thrown.Message, StringComparison.Ordinal);
     }

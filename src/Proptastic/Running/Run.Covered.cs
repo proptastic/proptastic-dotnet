@@ -80,7 +80,7 @@ internal sealed partial class Run
         {
             throw new PropertyFailedException(block + "\n\n" + Statistics.Table(classified.Counts, run.Ran));
         }
-        Printed.Out.WriteLine(block);
+        Printed.Out.WriteLine(Colour.Painted(block));
     }
 
     /// <summary>The <c>rerun</c> fact for <paramref name="seed"/>, where there's a line for it.</summary>

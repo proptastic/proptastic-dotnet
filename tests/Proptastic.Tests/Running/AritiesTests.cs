@@ -33,12 +33,15 @@ public class AritiesTests
         var seen = new List<int>();
         ForAll(Integers().AtLeast(3).AtMost(3), Integers().AtLeast(4).AtMost(4), Integers().AtLeast(5).AtMost(5))
             .Tries(1)
+            .Allow("nondeterministic", "counts its checks")
             .Check((three, four, five) => seen.AddRange([three, four, five]));
         ForAll(Booleans(), Integers().AtLeast(4).AtMost(4), Strings().OfLength(0), Integers().AtLeast(7).AtMost(7))
             .Tries(1)
+            .Allow("nondeterministic", "counts its checks")
             .Check((_, four, empty, seven) => seen.AddRange([four, empty.Length, seven]));
         ForAll(Integers().AtLeast(1).AtMost(1), Integers().AtLeast(2).AtMost(2), Integers().AtLeast(3).AtMost(3), Integers().AtLeast(4).AtMost(4), Integers().AtLeast(5).AtMost(5))
             .Tries(1)
+            .Allow("nondeterministic", "counts its checks")
             .Check((one, two, three, four, five) => seen.AddRange([one, two, three, four, five]));
         Assert.Equal([3, 4, 5, 4, 0, 7, 1, 2, 3, 4, 5], seen);
     }
@@ -59,7 +62,7 @@ public class AritiesTests
     public void Examples_run_first_in_order_and_dont_count_as_tries()
     {
         var seen = new List<int>();
-        ForAll(Integers()).Examples([9, 8, 7]).Example(6).Tries(2).Seed(3).Check(seen.Add);
+        ForAll(Integers()).Examples([9, 8, 7]).Example(6).Tries(2).Seed(3).Allow("nondeterministic", "counts its checks").Check(seen.Add);
         Assert.Equal(6, seen.Count);
         Assert.Equal([9, 8, 7, 6], seen[..4]);
     }
