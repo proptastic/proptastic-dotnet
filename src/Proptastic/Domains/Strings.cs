@@ -152,7 +152,34 @@ public sealed class Strings : Domain<string>
         {
             text[(int)source.Choice((ulong)(text.Count - 1))] = solid.Draw(source);
         }
+        if (source.Hint is { } hint && CaseSwapped(text, hint) is { } swapped)
+        {
+            source.TookHint();
+            return swapped;
+        }
         return text;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> with one letter's case swapped, where a law's near draw hints
+    /// (decision 171): of its letters in the contract's table whose other case this domain draws,
+    /// counted from the start, the one at <paramref name="hint"/> mod their count. Null where
+    /// there's no such letter.
+    /// </summary>
+    internal List<int>? CaseSwapped(List<int> text, ulong hint)
+    {
+        List<(int At, int Other)> swaps = [.. text
+            .Select((code, at) => (At: at, Other: CasePairs.OtherCase(code)))
+            .Where(each => each.Other is { } other && letters.Holds(other))
+            .Select(each => (each.At, each.Other!.Value))];
+        if (swaps.Count == 0)
+        {
+            return null;
+        }
+        var (place, swapped) = swaps[(int)(hint % (ulong)swaps.Count)];
+        List<int> changed = [.. text];
+        changed[place] = swapped;
+        return changed;
     }
 
     /// <summary>One character, in an element's span from its flag, a lean written ahead first where it draws from every scalar.</summary>
@@ -204,6 +231,9 @@ internal sealed class Repertoire
         All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
 
     internal bool IsEmpty => alphabet is { Count: 0 };
+
+    /// <summary>Whether the code point <paramref name="code"/> is one of these: in the alphabet, or not left out.</summary>
+    internal bool Holds(int code) => All is { } all ? all.Holds(code) : alphabet!.Any(scalar => scalar.Value == code);
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
     internal int Draw(Source source) =>
