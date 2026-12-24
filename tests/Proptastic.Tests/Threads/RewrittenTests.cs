@@ -128,6 +128,17 @@ public sealed class RewrittenTests
             StringComparison.Ordinal);
 
     [Fact]
+    public void A_plain_field_read_then_written_in_the_code_under_test_is_a_race_named_where_it_paused() =>
+        Assert.Matches(
+            @"paused before it writes Ledger\.count at Ledger\.cs:\d+",
+            ThreadsTests.Failure(
+                ForAll(Steps(() => new SwitchedSample.Ledger()).Step("bump", ledger => Record(ledger.Bump())))
+                    .Threads(2)
+                    .Example(Thread(Step("bump")), Thread(Step("bump")))
+                    .Tries(0),
+                "PlainField"));
+
+    [Fact]
     public void A_plain_lock_and_interlocked_hold_on_every_schedule()
     {
         ForAll(Steps(() => new PlainCounter()).Step("hit", counter => Record(counter.Guarded()))).Threads(2).Tries(20).Check();

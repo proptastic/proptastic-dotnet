@@ -159,6 +159,12 @@
       "proptastic.sync": {
         "type": "Project"
       },
+      "switchedsample": {
+        "type": "Project",
+        "dependencies": {
+          "Proptastic.Sync": "[1.0.0, )"
+        }
+      },
       "Microsoft.CodeAnalysis.Analyzers": {
         "type": "CentralTransitive",
         "requested": "[3.11.0, )",

@@ -135,9 +135,18 @@ internal sealed class SwitchPoints
             ?? throw new InvalidOperationException($"{sync.FileName} has no {Sync}.Points: a Proptastic.Sync before the build step rewrote plain code");
     }
 
-    /// <summary>Rewrites every method of <paramref name="module"/> with a body: how many places it rewrote. A module already rewritten is left as it is, and counts none.</summary>
-    internal int Rewrite(ModuleDefinition module)
+    /// <summary>Whether the module it rewrites now is the code under test, whose fields get points too: not the tests'.</summary>
+    private bool fields;
+
+    /// <summary>
+    /// Rewrites every method of <paramref name="module"/> with a body: how many places it rewrote.
+    /// The code under test, <paramref name="underTest"/>, gets a point before each read and write of
+    /// a field threads may share, too, as the scope of Java's agent does; the tests themselves, the
+    /// steps and what they hold, don't. A module already rewritten is left as it is, and counts none.
+    /// </summary>
+    internal int Rewrite(ModuleDefinition module, bool underTest)
     {
+        fields = underTest;
         if (Marked(module))
         {
             return 0;
@@ -178,9 +187,53 @@ internal sealed class SwitchPoints
             Il.Before(body, instruction, Said(module, $"{verb} {field.DeclaringType.Name}.{field.Name}", "Point"));
             return true;
         }
+        if (FieldAt(module, body, instruction, where))
+        {
+            return true;
+        }
         return instruction.OpCode.Code is (Code.Call or Code.Callvirt or Code.Newobj) && instruction.Operand is MethodReference called
             && Call(module, body, instruction, called, where);
     }
+
+    /// <summary>In the code under test, a point before <paramref name="instruction"/> where it reads or writes a field threads may share, <c>writes Counter.count at Counter.cs:12</c>: whether it was one.</summary>
+    private bool FieldAt(ModuleDefinition module, MethodBody body, Instruction instruction, Where where)
+    {
+        if (!fields || Shared(body.Method, instruction) is not { } shared)
+        {
+            return false;
+        }
+        var verb = instruction.OpCode.Code is Code.Stfld or Code.Stsfld ? "writes" : "reads";
+        Il.Before(body, instruction, Said(module, $"{verb} {shared.DeclaringType.Name}.{Plain(shared.Name)} {where.At(instruction)}", "Point"));
+        return true;
+    }
+
+    /// <summary>
+    /// The field <paramref name="instruction"/> reads or writes, where it's state threads may
+    /// share, as Java's agent puts a point before each such read and write: a field of a class of
+    /// this assembly, or a local a lambda captured, neither readonly nor a constant, read or written
+    /// outside its own type's constructor, with no <c>volatile.</c> before it, which has its point
+    /// already. Not a field of a struct, which a thread holds a copy of, nor of the state machine
+    /// the compiler writes for an async method or an iterator, nor its cache of lambdas.
+    /// </summary>
+    private static FieldDefinition? Shared(MethodDefinition method, Instruction instruction)
+    {
+        var field = instruction.OpCode.Code is Code.Ldfld or Code.Stfld or Code.Ldsfld or Code.Stsfld && instruction.Previous?.OpCode != OpCodes.Volatile
+            ? instruction.Operand as FieldDefinition
+            : null;
+        return field is null || field.IsInitOnly || field.IsLiteral || Unshared(method, field.DeclaringType) ? null : field;
+    }
+
+    /// <summary>Whether no two threads share <paramref name="type"/>'s fields as <paramref name="method"/> reaches them: in its own constructor, a struct's, or a state machine's.</summary>
+    private static bool Unshared(MethodDefinition method, TypeDefinition type) =>
+        (method.IsConstructor && method.DeclaringType == type) || type.IsValueType || Machine(type);
+
+    /// <summary>Whether <paramref name="type"/> is one the compiler writes that no two threads share: an async method's or an iterator's state machine, <c>&lt;Read&gt;d__3</c>, or the cache of a class's lambdas, <c>&lt;&gt;c</c>.</summary>
+    private static bool Machine(TypeDefinition type) =>
+        type.Name == "<>c" || (type.Name.StartsWith('<') && type.Name.Contains(">d__", StringComparison.Ordinal));
+
+    /// <summary>A field's name as written: a property's backing field, <c>&lt;Count&gt;k__BackingField</c>, as its property, <c>Count</c>; a captured local, <c>count</c>.</summary>
+    private static string Plain(string field) =>
+        field.StartsWith('<') && field.IndexOf('>', StringComparison.Ordinal) is var end and > 1 ? field[1..end] : field;
 
     /// <summary>Rewrites the call <paramref name="instruction"/> of <paramref name="called"/> where it's one of these: whether it was.</summary>
     private bool Call(ModuleDefinition module, MethodBody body, Instruction instruction, MethodReference called, Where where)
