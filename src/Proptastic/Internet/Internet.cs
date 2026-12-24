@@ -87,7 +87,8 @@ public static class Internet
     /// domain, <c>com</c>, <c>org</c>, <c>net</c>, <c>io</c>, <c>dev</c> or the reserved
     /// <c>example</c>, at most 253 characters, lower case. Edges include a 63-character label, a
     /// label of digits only and an internationalized name's <c>xn--</c> form. A counterexample
-    /// shrinks toward <c>"a.com"</c>.
+    /// shrinks toward <c>"a.com"</c>. Where a namespace named <c>Domains</c> is in scope, a project's
+    /// own folder say, C# finds the namespace first: <c>Internet.Domains()</c> always works.
     /// </summary>
     /// <example>
     /// <code language="csharp">
