@@ -155,8 +155,8 @@ internal sealed class CodePoints
         source.Write(choices);
     }
 
-    /// <summary>Whether <paramref name="scalar"/> is one of these, not left out.</summary>
-    internal bool Holds(Rune scalar) => Skipped.BinarySearch(StringOrder.PlaceOf(scalar)) < 0;
+    /// <summary>Whether the code point <paramref name="code"/> is one of these, not left out.</summary>
+    internal bool Holds(int code) => Skipped.BinarySearch(StringOrder.PlaceOf(code)) < 0;
 
     /// <summary>These scalars without <paramref name="leftOut"/>.</summary>
     internal CodePoints Without(IEnumerable<Rune> leftOut) =>

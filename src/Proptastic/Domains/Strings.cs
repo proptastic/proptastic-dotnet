@@ -166,10 +166,10 @@ public sealed class Strings : Domain<string>
     /// counted from the start, the one at <paramref name="hint"/> mod their count. Null where
     /// there's no such letter.
     /// </summary>
-    internal List<Rune>? CaseSwapped(List<Rune> text, ulong hint)
+    internal List<int>? CaseSwapped(List<int> text, ulong hint)
     {
-        List<(int At, Rune Other)> swaps = [.. text
-            .Select((scalar, at) => (At: at, Other: CasePairs.OtherCase(scalar)))
+        List<(int At, int Other)> swaps = [.. text
+            .Select((code, at) => (At: at, Other: CasePairs.OtherCase(code)))
             .Where(each => each.Other is { } other && letters.Holds(other))
             .Select(each => (each.At, each.Other!.Value))];
         if (swaps.Count == 0)
@@ -177,7 +177,7 @@ public sealed class Strings : Domain<string>
             return null;
         }
         var (place, swapped) = swaps[(int)(hint % (ulong)swaps.Count)];
-        List<Rune> changed = [.. text];
+        List<int> changed = [.. text];
         changed[place] = swapped;
         return changed;
     }
@@ -232,8 +232,8 @@ internal sealed class Repertoire
 
     internal bool IsEmpty => alphabet is { Count: 0 };
 
-    /// <summary>Whether <paramref name="scalar"/> is one of these: in the alphabet, or not left out.</summary>
-    internal bool Holds(Rune scalar) => All is { } all ? all.Holds(scalar) : alphabet!.Contains(scalar);
+    /// <summary>Whether the code point <paramref name="code"/> is one of these: in the alphabet, or not left out.</summary>
+    internal bool Holds(int code) => All is { } all ? all.Holds(code) : alphabet!.Any(scalar => scalar.Value == code);
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
     internal int Draw(Source source) =>
