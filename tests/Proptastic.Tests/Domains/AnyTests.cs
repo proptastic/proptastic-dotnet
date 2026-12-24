@@ -71,7 +71,9 @@ public class AnyTests
         Assert.Contains(trades, trade => trade.Side == Side.Sell);
         Assert.Contains(trades, trade => trade.Quantity == int.MinValue);
         Assert.Contains(trades, trade => trade.Sku.Length > 0);
-        Assert.Contains("counterexample: Trade { Sku = \"\", Quantity = 0, Side = Buy }\n", Failure(Any<Trade>()), StringComparison.Ordinal);
+        var failure = Failure(Any<Trade>());
+        Assert.Contains("counterexample: Trade { Sku = \"\", Quantity = 0, Side = Buy }\n", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new Trade(\"\", 0, Side.Buy))", failure, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,7 +85,9 @@ public class AnyTests
         Assert.DoesNotContain(packets, packet => char.IsSurrogate(packet.Code));
         Assert.Contains(packets, packet => !packet.Letter.IsBmp);
         Assert.Contains(packets, packet => packet.Body.Length > 0);
-        Assert.Contains("Packet { Flags = 0, Port = 0, Code = 'a', Letter = a, Ratio = 0.0, Body = [], Id = 0 }\n", Failure(Any<Packet>()), StringComparison.Ordinal);
+        var failure = Failure(Any<Packet>());
+        Assert.Contains("Packet { Flags = 0, Port = 0, Code = 'a', Letter = 'a', Ratio = 0.0, Body = [], Id = 0 }\n", failure, StringComparison.Ordinal);
+        Assert.Contains(".Example(new Packet((sbyte)0, (short)0, 'a', new Rune('a'), 0.0f, [], 0UL))", failure, StringComparison.Ordinal);
     }
 
     [Fact]
