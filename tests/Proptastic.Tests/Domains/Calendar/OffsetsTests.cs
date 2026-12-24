@@ -8,10 +8,7 @@ using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Domains.Calendar;
 
-/// <summary>
-/// <c>Offsets()</c>, held to what Java's edition draws from the same choices, as Rust's tests are,
-/// within the ±14:00 a <see cref="DateTimeOffset"/> takes (N2).
-/// </summary>
+/// <summary><c>Offsets()</c>, held to what Java's edition draws from the same choices, as Rust's tests are.</summary>
 public class OffsetsTests
 {
     private static (TimeSpan Offset, string Choices) Replayed(string choices)
@@ -31,11 +28,11 @@ public class OffsetsTests
     {
         (string Choices, string Wanted)[] goldens =
         [
-            ("", "Z"), ("0 1", "+00:01"), ("0 2", "-00:01"), ("0 1080", "-09:00"), ("0 1680", "-14:00"), ("1 0", "Z"), ("1 1", "-03:30"),
-            ("1 2", "+05:30"), ("1 7", "+14:00"), ($"0 {ulong.MaxValue}", "-14:00"),
+            ("", "Z"), ("0 1", "+00:01"), ("0 2", "-00:01"), ("0 1080", "-09:00"), ("0 2160", "-18:00"), ("1 0", "Z"), ("1 1", "-03:30"),
+            ("1 2", "+05:30"), ("1 9", "-18:00"), ($"0 {ulong.MaxValue}", "-18:00"),
         ];
         Assert.All(goldens, golden => Assert.Equal(golden.Wanted, Written(Replayed(golden.Choices).Offset)));
-        Assert.Equal("0/0 0/1680", Replayed("").Choices);
+        Assert.Equal("0/0 0/2160", Replayed("").Choices);
     }
 
     [Fact]
@@ -44,21 +41,20 @@ public class OffsetsTests
         Assert.Equal([0UL, 659], Offsets().PlainChoices(new TimeSpan(5, 30, 0)));
         Assert.Equal([0UL, 2], Offsets().PlainChoices(TimeSpan.FromMinutes(-1)));
         Assert.Null(Offsets().PlainChoices(TimeSpan.FromSeconds(30)));
-        Assert.Null(Offsets().PlainChoices(TimeSpan.FromHours(15)));
-        var source = Source.Replay([new(1, 1), new(2, 7)]);
+        Assert.Null(Offsets().PlainChoices(TimeSpan.FromHours(19)));
+        var source = Source.Replay([new(1, 1), new(2, 9)]);
         source.Draw(Offsets());
-        Assert.Equal("0/0 659/1680", new ChoiceSequence(source.Typed.Plain!).Text);
+        Assert.Equal("0/0 659/2160", new ChoiceSequence(source.Typed.Plain!).Text);
     }
 
     [Fact]
-    public void Each_is_whole_minutes_a_date_time_offset_takes_and_an_edge_about_one_try_in_five()
+    public void Each_is_whole_minutes_within_18_hours_and_an_edge_about_one_try_in_five()
     {
         var drawn = Enumerable.Range(0, 40_000).Select(draw => Source.Random(0x5eed + (ulong)draw).Draw(Offsets())).ToList();
-        Assert.All(drawn, offset => Assert.True(offset.Ticks % TimeSpan.TicksPerMinute == 0 && offset.Duration() <= TimeSpan.FromHours(14)));
+        Assert.All(drawn, offset => Assert.True(offset.Ticks % TimeSpan.TicksPerMinute == 0 && offset.Duration() <= TimeSpan.FromHours(18)));
         var edges = Proptastic.Offsets.EdgeOffsets.ToHashSet();
         Assert.InRange(100.0 * drawn.Count(edges.Contains) / drawn.Count, 19.0, 21.0);
-        Assert.Contains(TimeSpan.FromHours(-14), drawn);
-        Assert.All(drawn, offset => _ = new DateTimeOffset(2001, 1, 1, 0, 0, 0, offset));
+        Assert.Contains(drawn, offset => offset > TimeSpan.FromHours(14));
     }
 
     [Fact]
