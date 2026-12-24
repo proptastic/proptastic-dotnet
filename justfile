@@ -1,0 +1,54 @@
+# The build's verbs, one word each, the same as proptastic-swift's and proptastic-rs's where they
+# have them: `just` lists them. A recipe is one line over dotnet or a script, so the words outlive
+# the tools beneath. They need the .NET 10 SDK on the PATH (global.json).
+
+set minimum-version := "1.59.0"
+set default-list
+# A recipe's arguments reach its commands as "$@", each as it was typed.
+set positional-arguments
+export DOTNET_CLI_TELEMETRY_OPTOUT := "1"
+export DOTNET_NOLOGO := "1"
+
+# Turns on the commit message hook
+[group('setup')]
+setup:
+    git config core.hooksPath .githooks
+
+# Says what this repository is, how to try it and where things are
+[group('setup')]
+start-here:
+    @cat .github/start-here.txt
+
+# Compiles the library and its tests, every warning an error
+[group('build')]
+build:
+    dotnet build Proptastic.slnx -m:12
+
+# Formats the code
+[group('check')]
+fmt:
+    dotnet format Proptastic.slnx
+
+# Checks the format and every analyzer, as errors, without the tests
+[group('check')]
+lint:
+    dotnet format Proptastic.slnx --verify-no-changes
+    dotnet build Proptastic.slnx --no-incremental -m:12
+
+# Runs the tests, or those the arguments pick: just test --filter-class '*SeedTests'
+[group('check')]
+test *args:
+    dotnet test --solution Proptastic.slnx "$@"
+
+# Checks the commit hooks against their own cases
+[group('check')]
+hooks:
+    sh .githooks/test-commit-msg
+
+# Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
+[group('check')]
+check: lint hooks test
+
+# What CI runs on every pull request
+[group('ci')]
+ci: check

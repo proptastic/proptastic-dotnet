@@ -1,0 +1,91 @@
+# Working on proptastic-dotnet
+
+proptastic-dotnet is property-based testing for C#, one edition of a library with one vocabulary
+across Java, Rust, Swift and .NET: `ForAll(Lists(Integers())).Example([0, 0]).Check(xs => …)`,
+inside a plain test method. proptastic/proptastic's VOCABULARY.md is the vocabulary and the rules
+for what a failure prints; its `contract/v1.json`, pinned here in `contract/`, holds the same
+words, decisions and recorded cases in a form a test can check. This file is the conventions the
+code is held to, and why. They're proptastic's and mutastic's, so a habit learned in one
+repository holds in the others.
+
+Use `just <verb>`: `just --list` shows them. Run `just check` before a pull request; `just ci` is
+what CI runs. Call `dotnet` directly only when no recipe exists.
+
+## Build
+
+```sh
+just setup         # once per clone: the commit message hook
+just start-here    # what the repository is, how to try it and where things are
+just check         # format, analyzers, the hooks' cases and the tests
+just fmt           # format the code
+just lint          # the format and analyzers, without the tests
+just test --filter-class '*ChoicesTests'  # one class's tests
+```
+
+The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
+2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the
+Microsoft Testing Platform. CI runs on Linux, Windows and macOS, as a failure must print the same
+on each.
+
+## Code conventions
+
+Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:
+that is the spec, not taste.
+
+1. Every warning fails the build (`TreatWarningsAsErrors`, the `latest-recommended` analyzers and
+   the code style enforced in the build). A warning nobody acts on hides the next one.
+2. One formatter, pinned with the SDK. Layout is not a conversation.
+3. A snippet must stand alone. Code is read without its usings or its file: in a review, a chat,
+   an article. Prefer the form that survives being torn out.
+4. Limits are set where the code already is, then held. A limit above the code is one you have
+   already failed.
+5. When something exceeds a limit, split it and name the pieces. Don't raise the bar, and never
+   lower a floor (coverage, mutation score) to make a build pass: fix what moved it.
+6. A check earns its place by finding something worth fixing.
+7. When you reject a rule, write the reason beside the rule. A `#pragma warning disable` or
+   `[SuppressMessage]` carries a comment above it saying why the rule is wrong there.
+8. Name and structure carefully; let the formatter handle whitespace.
+9. Boundaries are asserted in tests, not described in comments.
+10. A test that skips when its inputs are missing has checked nothing. Let the everyday task
+    skip, saying so; make CI run one that fails.
+11. A line should read as a sentence. Name locals for what they hold, in words: no single
+    letters but a loop index. A lambda's parameters are words too, and in a check they're what
+    the failure prints (`xs = [0, 0]`), so name them as the reader should see them. Use `var`
+    when the right-hand side names the type.
+12. Name what you'd otherwise repeat or imply. A LINQ chain of three or more steps inside a bigger
+    method becomes a private method named for what it returns.
+13. Say what the collection is. `Contains` followed by `Add` means a `HashSet`.
+14. Name every regex group, including the ones nothing reads back. Never read a group by number.
+15. One concern per type.
+16. Methods fit a screen: 25 lines, a cyclomatic complexity of 10 (CA1502, set in
+    `CodeMetricsConfig.txt`), and 4 parameters. Past 4 parameters is a type waiting to be named.
+    The one exception is the fluent vocabulary's typed arities (`ForAll` and every `Property`:
+    one parameter per draw, each of its own type, which `params` would lose).
+17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
+    null is meant.
+18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42
+    characters, imperative and lower case; a blank line; then a body wrapped at 72 that says why.
+    The diff already says what. The types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`,
+    `build`, `ci`, `chore` and `revert`. `.githooks/commit-msg` checks each message (`just setup`
+    turns it on), and CI checks every new commit. A pull request's title becomes its squash
+    merge's subject with " (#N)" added, so it keeps to 42 too. Brian merges, with
+    `.githooks/merge-pr <number> [body-file]`, never `gh pr merge` by hand.
+
+## proptastic's own rules
+
+- **Clean-room.** No other property-testing library's code is read, copied or run to write
+  proptastic: not FsCheck, CsCheck, Hedgehog or any other. Words and ideas come from
+  VOCABULARY.md and its design notes, and from proptastic's own editions, which are ours.
+- **One vocabulary.** A public name is the same word in every edition, cased as C# cases it,
+  `ForAll`, `AtLeast`. A name that differs is a registered difference in the contract, with the
+  reason.
+- **The failure message is a contract.** mutastic parses it: the counterexample on the line two
+  spaces in, the stacked form, the `0x` seed. The contract's recorded cases hold it byte for byte.
+- **A seed draws the same inputs.** The random stream is keyed on the test method's name, never
+  its class, so mutastic's renamed copies of a test draw what the original drew.
+- **The same choices draw the same values, and shrink the same way, in every edition.** The
+  contract's `shrinks.traces` hold the shrinker to every other edition's, candidate for candidate.
+- **Escape what can't be seen.** Values and pin lines escape control, format and bidi
+  characters, so a drawn string can't hide or reorder what a person or an agent reads.
+- **Brian's alone:** the API's names, making a release, tags, NuGet publishing, rulesets and
+  required checks, and secrets.

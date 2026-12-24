@@ -1,0 +1,18 @@
+proptastic-dotnet: proptastic for C#
+
+The C# library: properties inside a plain test method (xUnit, NUnit,
+MSTest), a failure shrunk to the smallest input that fails, and a seed to
+replay it, to proptastic's contract. Not released yet.
+
+Try it:
+  just setup          turn on the commit hook
+  just check          the format, every analyzer and the tests
+
+Where things are:
+  src/Proptastic/          the library
+  tests/Proptastic.Tests/  its tests, the contract's among them
+  contract/                the copy of proptastic's contract, and its pin
+  scripts/                 what the recipes run
+
+Read next: README.md, AGENTS.md
+All verbs: just

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Proptastic</RootNamespace>
+    <PackageId>Proptastic</PackageId>
+    <Description>Property-based testing for .NET: say what must hold for every input, and proptastic finds the input where it doesn't.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Proptastic.Tests" />
+  </ItemGroup>
+</Project>

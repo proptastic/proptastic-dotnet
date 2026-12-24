@@ -1,0 +1,46 @@
+# The code's style, which `dotnet format` applies and the build checks (EnforceCodeStyleInBuild):
+# that is the spec, not taste. The SDK global.json pins carries the formatter.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,targets,csproj,slnx,xml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+max_line_length = 100
+file_scoped_namespace_declarations = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_for_built_in_types = false:none
+csharp_style_var_elsewhere = false:none
+csharp_prefer_braces = true:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_readonly_field = true:warning
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+csharp_new_line_before_open_brace = all
+# Unused usings, and the formatter's whitespace, fail the build as any warning does.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0055.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+# Methods fit a screen: a cyclomatic complexity of 10 (AGENTS.md, rule 16); CodeMetricsConfig.txt
+# sets the threshold.
+dotnet_diagnostic.CA1502.severity = warning
+
+[tests/**.cs]
+# A test's name is a sentence with underscores, which the naming rule would refuse.
+dotnet_diagnostic.CA1707.severity = none
