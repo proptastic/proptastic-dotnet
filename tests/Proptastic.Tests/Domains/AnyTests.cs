@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using Proptastic.Tests.Isolation;
 using Xunit;
@@ -191,6 +192,7 @@ public class AnyTests
     {
         DrawsAsItsWord(Any<decimal>(), Decimals());
         DrawsAsItsWord(Any<Guid>(), Uuids());
+        DrawsAsItsWord(Any<BigInteger>(), BigIntegers());
         DrawsAsItsWord(Any<DateOnly>(), Dates());
         DrawsAsItsWord(Any<TimeOnly>(), Times());
         DrawsAsItsWord(Any<DateTime>(), DateTimes());
