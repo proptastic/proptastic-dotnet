@@ -86,6 +86,7 @@ public class RerunTests
         Assert.Equal(
             Host.MSTestOnTestingPlatform,
             Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "Microsoft.VisualStudio.TestPlatform.TestFramework" }));
+        Assert.Equal(Host.MSTestOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "MSTest.TestFramework" }));
         Assert.Equal(Host.Unknown, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "TUnit.Core" }));
         Assert.Equal(Host.Unknown, Hosts.Of("ReSharperTestRunner", entryIsTests: false, new HashSet<string> { "nunit.framework" }));
     }
