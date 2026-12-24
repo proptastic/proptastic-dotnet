@@ -22,9 +22,9 @@ public class AritiesTests
     {
         var failure = Failure(() => ForAll(Integers(), Integers(), Integers(), Integers(), Integers(), Integers())
             .Seed(1)
-            .Check((a, b, c, d, e, f) => Assert.True(a + b + c + d + e + f < 10)));
-        Assert.Equal("  shrunk counterexample: a = 0, b = 0, c = 0, d = 0, e = 0, f = 10", failure[1]);
-        Assert.Contains(".Example(/* a */ 0, /* b */ 0, /* c */ 0, /* d */ 0, /* e */ 0, /* f */ 10)", string.Join("\n", failure), StringComparison.Ordinal);
+            .Check((a, b, c, d, e, f) => Assert.False(a >= 1 && b >= 2 && c >= 3 && d >= 4 && e >= 5 && f >= 6)));
+        Assert.Equal("  shrunk counterexample: a = 1, b = 2, c = 3, d = 4, e = 5, f = 6", failure[1]);
+        Assert.Contains(".Example(/* a */ 1, /* b */ 2, /* c */ 3, /* d */ 4, /* e */ 5, /* f */ 6)", string.Join("\n", failure), StringComparison.Ordinal);
     }
 
     [Fact]
