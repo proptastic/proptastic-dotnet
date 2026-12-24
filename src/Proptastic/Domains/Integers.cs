@@ -43,6 +43,16 @@ public sealed class Integers<T> : Domain<T>
         this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
     }
 
+    /// <summary>These integers, <paramref name="whole"/> drawing them: the same numbers, drawn otherwise.</summary>
+    private Integers(Integers<T> integers, Whole whole)
+    {
+        (min, max, excluded, basis, written, refusal) = (integers.min, integers.max, integers.excluded, integers.basis, integers.written, integers.refusal);
+        this.whole = whole;
+    }
+
+    /// <summary>These integers, the random draw not leaning to the widths among them: for a domain that draws an integer as a part, such as a decimal's unscaled value.</summary>
+    internal Integers<T> WithoutWidths() => new(this, whole.WithWidths(false));
+
     internal override string? Refusal => refusal;
 
     internal override string Shape =>
