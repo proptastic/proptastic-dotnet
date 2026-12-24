@@ -15,7 +15,7 @@ namespace Proptastic;
 // Property is the vocabulary's word in every edition; that it's a keyword in Visual Basic matters
 // less than one word across editions, and VB can still name it in brackets.
 [SuppressMessage("Naming", "CA1716", Justification = "The vocabulary's word")]
-public sealed record Property<T>
+public sealed partial record Property<T>
 {
     private readonly Domain<T> domain;
     private IReadOnlyList<T> examples = [];
@@ -44,6 +44,7 @@ public sealed record Property<T>
     public void Check(Action<T> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
+        OneValue(".Check(…)");
         new Run(Asked(check, values => check((T)values[0]!), (test, file, line))).Check();
     }
 
@@ -57,6 +58,7 @@ public sealed record Property<T>
     public Task CheckAsync(Func<T, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
+        OneValue(".CheckAsync(…)");
         var asked = Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
