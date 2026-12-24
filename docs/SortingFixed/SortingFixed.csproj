@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The quickstart's library as its last step fixes it: the same namespace and class as Sorting's,
+    so the page shows the file a reader edits, and the docs' tests reach it by an alias.
+  -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <RootNamespace>Sorting</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -40,10 +40,34 @@ lint:
 test *args:
     dotnet test --solution Proptastic.slnx "$@"
 
+# Writes the docs' captures and docs/csharp.json again, from a run: read the diff
+[group('check')]
+docs-output:
+    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs
+
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:
     sh .githooks/test-commit-msg
+
+# Runs the failing property under each test framework in samples/frameworks, writing what
+# `dotnet test` printed to its output.txt and running its rerun line; `just frameworks check`
+# fails if any of it changed
+[group('docs')]
+frameworks *args:
+    sh scripts/frameworks.sh "$@"
+
+# Packs every package into a scratch folder and checks each holds what NuGet's readers expect:
+# author, licence, URLs, README, tags, SourceLink and symbols; it never publishes
+[group('check')]
+package:
+    sh scripts/package.sh
+
+# Builds the API reference from the /// doc comments with docfx into artifacts/reference,
+# failing on any warning; it builds only, publishing is a release's
+[group('docs')]
+docs:
+    sh scripts/docs.sh
 
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
 [group('check')]
@@ -52,3 +76,13 @@ check: lint hooks test
 # What CI runs on every pull request
 [group('ci')]
 ci: check
+
+# Prints the next release's changelog section, as it would read
+[group('release')]
+changelog-preview *args:
+    sh scripts/changelog.sh preview "$@"
+
+# Checks the changelog's entries, and that only a release edits CHANGELOG.md
+[group('release')]
+changelog-check *args:
+    sh scripts/changelog.sh check "$@"
