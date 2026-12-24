@@ -47,6 +47,14 @@ public class IdTests
         Assert.Equal("id.pairs", (string)line["key"]!);
     }
 
+    [Fact]
+    public void Every_arity_takes_an_id_through_its_chain()
+    {
+        ForAll(Integers(), Integers(), Integers(), Integers(), Integers(), Integers()).Id("sixes").Tries(1).Check((a, b, c, d, e, f) => { }, "Sixes");
+        var line = JsonNode.Parse(File.ReadAllText(Path.Combine(Kept, "properties.json")))!["properties"]![0]!;
+        Assert.Equal("id.sixes", (string)line["key"]!);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("a b")]
