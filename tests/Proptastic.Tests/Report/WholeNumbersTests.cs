@@ -1,0 +1,64 @@
+using System;
+using Proptastic.Report;
+using Xunit;
+
+namespace Proptastic.Tests.Report;
+
+/// <summary>
+/// Decision 188 as the C# edition writes it: the 29 lines proptastic-contract#2 proposes for the
+/// model's corpus. Once a contract release has C#, the serve comparison holds every form.
+/// </summary>
+public class WholeNumbersTests
+{
+    public static TheoryData<object, string, string> Corpus => new()
+    {
+        { 50, "50", "50" },
+        { 50L, "50", "50L" },
+        { 50U, "50", "50U" },
+        { 50UL, "50", "50UL" },
+        { (byte)255, "255", "(byte)255" },
+        { (sbyte)-128, "-128", "(sbyte)-128" },
+        { (short)-32768, "-32768", "(short)-32768" },
+        { (ushort)65535, "65535", "(ushort)65535" },
+        { (nint)(-5), "-5", "(nint)(-5)" },
+        { (nuint)7, "7", "(nuint)7" },
+        { int.MaxValue, "int.MaxValue", "int.MaxValue" },
+        { int.MinValue + 1, "int.MinValue + 1", "int.MinValue + 1" },
+        { 2147483547, "2147483547", "2147483547" },
+        { long.MinValue + 2, "long.MinValue + 2", "long.MinValue + 2" },
+        { ulong.MaxValue, "ulong.MaxValue", "ulong.MaxValue" },
+        { nint.MaxValue - 2, "nint.MaxValue - 2", "nint.MaxValue - 2" },
+        { nuint.MaxValue - 99, "nuint.MaxValue - 99", "nuint.MaxValue - 99" },
+        { uint.MaxValue, "uint.MaxValue", "uint.MaxValue" },
+        { 4294967295UL, "0xFFFF_FFFF", "0xFFFF_FFFFUL" },
+        { -131072L, "-0x2_0000", "-0x2_0000L" },
+        { 131073, "0x2_0001", "0x2_0001" },
+        { (nint)(-131072), "-0x2_0000", "(nint)(-0x2_0000)" },
+        { unchecked((nuint)4294967296), "0x1_0000_0000", "unchecked((nuint)0x1_0000_0000)" },
+        { 2147483648U, "0x8000_0000", "0x8000_0000U" },
+        { (nint)0x7FFF_FFFF, "0x7FFF_FFFF", "(nint)0x7FFF_FFFF" },
+        { unchecked((nint)0x8000_0000), "0x8000_0000", "unchecked((nint)0x8000_0000)" },
+        { (nint)(-0x8000_0000), "-0x8000_0000", "(nint)(-0x8000_0000)" },
+        { unchecked((nint)(-0x8000_0001)), "-0x8000_0001", "unchecked((nint)(-0x8000_0001))" },
+        { (nuint)0xFFFF_FFFF, "0xFFFF_FFFF", "(nuint)0xFFFF_FFFF" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Corpus))]
+    public void Each_number_is_shown_and_pinned_as_the_proposal_says(object number, string shown, string source)
+    {
+        Assert.Equal((shown, source), WholeNumbers.Of(number));
+    }
+
+    [Fact]
+    public void A_128_bit_number_is_pinned_by_parsing_as_csharp_has_no_literal_for_one()
+    {
+        Assert.Equal(("0x1_0000_0000_0000_0000", "Int128.Parse(\"0x10000000000000000\")"), WholeNumbers.Of((Int128)1 << 64));
+    }
+
+    [Fact]
+    public void The_least_of_a_signed_type_far_from_its_bound_is_in_hex()
+    {
+        Assert.Equal(("-0x8000_0000", "-0x8000_0000L"), WholeNumbers.Of((long)int.MinValue));
+    }
+}

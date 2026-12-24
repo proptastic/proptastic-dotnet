@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+using static Proptastic.Proptastic;
+using static Proptastic.Tests.Contract.Contract;
+
+namespace Proptastic.Tests.Report;
+
+/// <summary>
+/// The contract's conformance scenarios: each as a C# property, its failure masked as the contract
+/// masks it, printing what every edition prints.
+/// </summary>
+public partial class ConformanceTests
+{
+    private static readonly string[] Masks = ["test", "tries", "seed", "names", "pin", "facts"];
+
+    private static readonly Dictionary<string, Action> Scenarios = new()
+    {
+        ["C1"] = () => ForAll(Lists(Integers())).Seed(1).Check(xs => Assert.Equal(xs.Count, xs.Distinct().Count())),
+        ["C2"] = () => ForAll(Integers()).Seed(1).Check(number => Assert.True(number < 100)),
+        ["C3"] = () => ForAll(Strings()).Seed(1).Check(text => Assert.True(text.Length < 3)),
+        ["C4"] = () => ForAll(Booleans()).Seed(1).Check(flag => Assert.False(flag)),
+        ["C5"] = () => ForAll(Integers()).Example(5).Seed(1).Check(number => Assert.NotEqual(5, number)),
+        ["C6"] = () => ForAll(Lists(Integers())).Seed(1).Check(xs => Assert.True(xs.Aggregate(0, (sum, x) => unchecked(sum + x)) < 100)),
+    };
+
+    /// <summary>The scenarios whose domains or facts the C# edition doesn't have yet: doubles, floats, and decision 192's holes.</summary>
+    private static readonly string[] NotYet = ["C7", "C8", "C9", "C10"];
+
+    [Fact]
+    public void The_masks_are_the_contracts()
+    {
+        Assert.Equal(Masks, Section("conformance", "masks").AsArray().Select(mask => (string)mask!["mask"]!));
+    }
+
+    [Fact]
+    public void Each_scenario_is_a_csharp_property_or_said_not_yet()
+    {
+        var ids = Section("conformance", "scenarios").AsArray().Select(scenario => (string)scenario!["id"]!);
+        Assert.Equal(ids.Order(), Scenarios.Keys.Concat(NotYet).Order());
+    }
+
+    [Fact]
+    public void Each_scenario_reports_what_the_contract_says()
+    {
+        foreach (var scenario in Section("conformance", "scenarios").AsArray())
+        {
+            var id = (string)scenario!["id"]!;
+            if (Scenarios.TryGetValue(id, out var property))
+            {
+                var failure = Assert.Throws<PropertyFailedException>(property);
+                var expected = scenario["report"]!.AsArray().Select(line => (string)line!);
+                Assert.Equal((id, string.Join('\n', expected)), (id, string.Join('\n', Masked(failure.Message))));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_masks_leave_what_every_edition_shares()
+    {
+        var report = """
+            Sorting_keeps_size failed after 1,024 tries (seed 0x5eed)
+              shrunk counterexample: xs = [0, 0], limit = 3
+                             pin it: .Example([0, 0], 3)
+                          failed at: SortTests.cs:4
+                              rerun: PROPTASTIC_SEED=0x5eed dotnet test
+            """;
+        Assert.Equal(
+            ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [0, 0], 3", "                 pin it: <pin>"],
+            Masked(report));
+    }
+
+    private static List<string> Masked(string report) =>
+        [.. report.Split('\n').Where(line => !Facts().IsMatch(line)).Select(MaskedLine)];
+
+    private static string MaskedLine(string line)
+    {
+        var header = Tries().Replace(Test().Replace(line, "<test> failed ", 1), " failed after <tries> ", 1);
+        var unnamed = DrawNames().Replace(SeedIn().Replace(header, "(seed <seed>)", 1), match => match.Groups["before"].Value);
+        return Pin().Replace(unnamed, match => match.Groups["key"].Value + "<pin>", 1);
+    }
+
+    [GeneratedRegex("^ *(?<key>rerun|failed at|saved): .*$")]
+    private static partial Regex Facts();
+
+    [GeneratedRegex("^(?<test>\\S+) failed ")]
+    private static partial Regex Test();
+
+    [GeneratedRegex(" failed after (?<tries>1 try|[\\d,]+ tries) ")]
+    private static partial Regex Tries();
+
+    [GeneratedRegex("\\(seed (?<seed>0x[0-9a-f]+)\\)")]
+    private static partial Regex SeedIn();
+
+    [GeneratedRegex("(?<before>counterexample: |, )(?<name>[a-z][A-Za-z0-9_]*) = ")]
+    private static partial Regex DrawNames();
+
+    [GeneratedRegex("^(?<key> *pin it: ).*$")]
+    private static partial Regex Pin();
+}
