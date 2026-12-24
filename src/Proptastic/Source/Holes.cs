@@ -13,12 +13,11 @@ namespace Proptastic;
 /// </summary>
 internal sealed record Hole(int From, int To, Label Label, int Depth, ulong? Seed);
 
-/// <summary>
-/// A replay with parts drawn afresh: each part a span the replay opens, its choices drawn at
-/// random in place of the ones it read, the replay going on after them as before. So the explain
-/// phase can ask whether a draw, or a part of a value, mattered (decisions 60 and 192), with
-/// everything else held as shrinking left it, however many choices the part drawn afresh takes.
-/// </summary>
+// A replay with parts drawn afresh: each part a span the replay opens, its choices drawn at
+// random in place of the ones it read, the replay going on after them as before. So the explain
+// phase can ask whether a draw, or a part of a value, mattered (decisions 60 and 192), with
+// everything else held as shrinking left it, however many choices the part drawn afresh takes.
+// A plain comment, as the public reference shows the type's own summary, in Source.cs.
 public sealed partial class Source
 {
     /// <summary>The parts still to draw afresh.</summary>
