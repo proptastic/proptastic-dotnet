@@ -151,7 +151,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void However_short_the_budget_a_failing_check_fails()
+    public void A_check_that_always_fails_fails_under_a_spent_budget()
     {
         using var said = With(("PROPTASTIC_BUDGET", "1ms"));
         Assert.Throws<PropertyFailedException>(() => ForAll(Integers()).Seed(1).Check(
@@ -164,7 +164,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void A_discarded_first_try_under_a_spent_budget_still_runs_a_real_one()
+    public void A_discarded_first_try_is_not_the_one_that_is_left()
     {
         using var said = With(("PROPTASTIC_BUDGET", "1ms"));
         var calls = 0;
