@@ -18,7 +18,7 @@ public class SpansContractTests
     private static readonly Dictionary<string, Func<Source, object?>> Domains = new()
     {
         ["lists(integers())"] = Drawing(Lists(Integers())),
-        ["lists(integers()).ofSize(atLeast(1))"] = Drawing(Lists(Integers()).OfSize(atLeast: 1)),
+        ["lists(integers()).ofSize(atLeast(1))"] = Drawing(Lists(Integers()).OfSize(AtLeast(1))),
         ["lists(lists(integers()))"] = Drawing(Lists(Lists(Integers()))),
         ["sets(integers())"] = Drawing(Sets(Integers())),
         ["maps(integers(), strings())"] = Drawing(Maps(Integers(), Strings())),
