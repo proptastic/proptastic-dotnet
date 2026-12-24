@@ -50,6 +50,12 @@ docs-output:
 hooks:
     sh .githooks/test-commit-msg
 
+# Packs every package into a scratch folder and checks each holds what NuGet's readers expect:
+# author, licence, URLs, README, tags, SourceLink and symbols; it never publishes
+[group('check')]
+package:
+    sh scripts/package.sh
+
 # Builds the API reference from the /// doc comments with docfx into artifacts/reference,
 # failing on any warning; it builds only, publishing is a release's
 [group('docs')]
