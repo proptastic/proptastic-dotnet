@@ -72,8 +72,10 @@ public class CoverTests
         (code, _, refused) = Run([]);
         Assert.Equal(1, code);
         Assert.StartsWith("proptastic-cover: name the build's folder", refused, StringComparison.Ordinal);
-        File.Delete(Path.Combine(folder, "Proptastic.dll"));
-        (code, _, refused) = Run([folder, "Sample.Tests"]);
+        // A folder of its own: the check loaded the first's library, which Windows keeps open.
+        var without = Build();
+        File.Delete(Path.Combine(without, "Proptastic.dll"));
+        (code, _, refused) = Run([without, "Sample.Tests"]);
         Assert.Equal(1, code);
         Assert.Contains("has no Proptastic.dll", refused, StringComparison.Ordinal);
     }
