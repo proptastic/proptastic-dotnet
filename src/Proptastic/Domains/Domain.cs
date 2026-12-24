@@ -76,6 +76,21 @@ public abstract class Domain<T>
     public Domain<T> Edges(params T[] values) => new Edges<T>(this, values);
 
     /// <summary>
+    /// This domain, its values written in a failure's <c>pin it</c> line as <paramref name="form"/>
+    /// writes them, for a type C# has no literal for: <c>Moneys().WrittenAs(amount =&gt;
+    /// $"Money.Parse(\"{amount}\")")</c>. A list, record or map holding one pins too. The
+    /// counterexample line shows the value as before, and it draws exactly as this domain does. A
+    /// form that throws leaves the value with no source form.
+    /// </summary>
+    /// <param name="form">The C# that makes a value.</param>
+    /// <returns>The domain, written as said.</returns>
+    public Domain<T> WrittenAs(Func<T, string> form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return new WrittenAs<T>(this, form);
+    }
+
+    /// <summary>
     /// This domain, its draw named <paramref name="label"/> wherever a failure names a draw: the
     /// counterexample line, <c>amount = 100</c>, and the pin's block comments. It draws as this
     /// domain does, from the same choices.
