@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Proptastic;
+
+/// <summary><c>false</c> and <c>true</c>, each as likely, <c>false</c> the simpler: made by <c>Booleans()</c>.</summary>
+internal sealed class Booleans : Domain<bool>
+{
+    /// <summary><c>false</c> from a choice of 0, <c>true</c> from 1.</summary>
+    public override bool Draw(Source source) => source.Flag(0.5);
+}
+
+/// <summary>One of the values given, each as likely, the first the simplest: made by <c>Elements(…)</c>.</summary>
+internal sealed class Elements<T>(IReadOnlyList<T> values) : Domain<T>
+{
+    internal override string? Refusal =>
+        values.Count == 0 ? "proptastic: Elements(…) needs at least one value" : null;
+
+    /// <summary>The value at the index a choice picks, each index as likely at random.</summary>
+    public override T Draw(Source source) => values[(int)source.Even((ulong)(values.Count - 1))];
+}
+
+/// <summary>A domain weighing <c>Weight</c> in a <c>OneOf</c>: made by <c>Weighted(…)</c>.</summary>
+internal sealed class Weighted<T>(int weight, Domain<T> domain) : Domain<T>
+{
+    internal ulong Weight => (ulong)Math.Max(weight, 1);
+
+    internal override string? Refusal =>
+        weight < 1 ? $"proptastic: Weighted(…) needs a weight of 1 or more, not {weight}" : domain.Refusal;
+
+    public override T Draw(Source source) => source.Draw(domain);
+}
+
+/// <summary>A value from one of several domains, each as likely unless weighted, the first the simplest: made by <c>OneOf(…)</c>.</summary>
+internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
+{
+    internal override string? Refusal =>
+        parts.Count == 0 ? "proptastic: OneOf(…) needs at least one domain" : parts.Select(part => part.Refusal).FirstOrDefault(refusal => refusal is not null);
+
+    /// <summary>A value from the part a pick up to the total weight falls in, by each part's weight.</summary>
+    public override T Draw(Source source)
+    {
+        var variant = source.Open(Label.Variant);
+        var pick = source.Even(parts.Aggregate(0UL, (total, part) => total + WeightOf(part)) - 1);
+        var at = 0;
+        while (pick >= WeightOf(parts[at]))
+        {
+            pick -= WeightOf(parts[at]);
+            at++;
+        }
+        var value = source.Draw(parts[at]);
+        source.Close(variant);
+        return value;
+    }
+
+    private static ulong WeightOf(Domain<T> part) => part is Weighted<T> weighted ? weighted.Weight : 1;
+}

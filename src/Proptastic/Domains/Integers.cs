@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Numerics;
+
+namespace Proptastic;
+
+/// <summary>
+/// Integers of type <typeparamref name="T"/> in a range: made by <c>Integers()</c>. A choice of 0
+/// draws the number nearest 0, then they go outwards, the positive before the negative: so a
+/// counterexample shrinks toward 0, or the bound nearest it. Both ends are drawn often, and so are
+/// the widths where narrowing and overflow break.
+/// </summary>
+/// <typeparam name="T">The integer type.</typeparam>
+public sealed class Integers<T> : Domain<T>
+    where T : IBinaryInteger<T>, IMinMaxValue<T>
+{
+    private readonly T min;
+    private readonly T max;
+    private readonly IReadOnlyList<T> excluded;
+    private readonly Whole whole;
+    private readonly string basis;
+    private readonly string written;
+    private readonly string? refusal;
+
+    internal Integers(string basis)
+        : this(T.MinValue, T.MaxValue, [], (basis, basis), null)
+    {
+    }
+
+    /// <summary>
+    /// The integers from <paramref name="min"/> to <paramref name="max"/> but those
+    /// <paramref name="excluded"/>, written as the call it started from and all that was said.
+    /// </summary>
+    private Integers(T min, T max, IReadOnlyList<T> excluded, (string Basis, string Said) written, string? refusal)
+    {
+        (this.min, this.max, this.excluded) = (min, max, excluded);
+        (basis, this.written) = written;
+        var all = new Whole(Key(min), Key(max), Key(T.Zero)).WithWidths(true);
+        var left = all.Without(excluded.Select(Key));
+        whole = left ?? all;
+        this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
+    }
+
+    internal override string? Refusal => refusal;
+
+    /// <summary>The integer at the index the choices give.</summary>
+    /// <param name="source">The try's choices.</param>
+    /// <returns>The integer.</returns>
+    public override T Draw(Source source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return FromKey(whole.Draw(source));
+    }
+
+    /// <summary>The choices that draw the value: its index among the numbers left; null outside them.</summary>
+    internal override IReadOnlyList<ulong>? PlainChoices(T value) => whole.ChoicesOf(Key(value));
+
+    /// <summary><paramref name="bound"/> or more.</summary>
+    /// <param name="bound">The least value.</param>
+    /// <returns>The bounded domain.</returns>
+    public Integers<T> AtLeast(T bound) => Bounded($"AtLeast({Shown(bound)})", bound, max);
+
+    /// <summary><paramref name="bound"/> or less.</summary>
+    /// <param name="bound">The most value.</param>
+    /// <returns>The bounded domain.</returns>
+    public Integers<T> AtMost(T bound) => Bounded($"AtMost({Shown(bound)})", min, bound);
+
+    /// <summary>More than <paramref name="bound"/>.</summary>
+    /// <param name="bound">The value every one drawn is above.</param>
+    /// <returns>The bounded domain.</returns>
+    public Integers<T> GreaterThan(T bound) =>
+        bound == T.MaxValue
+            ? Beyond($"GreaterThan({Shown(bound)})", "greater than", bound)
+            : Bounded($"GreaterThan({Shown(bound)})", bound + T.One, max);
+
+    /// <summary>Less than <paramref name="bound"/>.</summary>
+    /// <param name="bound">The value every one drawn is below.</param>
+    /// <returns>The bounded domain.</returns>
+    public Integers<T> LessThan(T bound) =>
+        bound == T.MinValue
+            ? Beyond($"LessThan({Shown(bound)})", "less than", bound)
+            : Bounded($"LessThan({Shown(bound)})", min, bound - T.One);
+
+    /// <summary>
+    /// This domain without <paramref name="values"/>, each stepped over by its index, so the rest
+    /// are drawn in the same order and a shrink never lands on one. Refused if none is left.
+    /// </summary>
+    /// <param name="values">The values left out.</param>
+    /// <returns>The domain without them.</returns>
+    public Integers<T> Excluding(params T[] values) =>
+        new(min, max, [.. excluded, .. values],
+            (basis, $"{written}.Excluding({string.Join(", ", values.Select(Shown))})"), refusal);
+
+    private Integers<T> Bounded(string word, T least, T most)
+    {
+        var said = $"{written}.{word}";
+        if (refusal is null && least <= most)
+        {
+            return new Integers<T>(least, most, excluded, (basis, said), null);
+        }
+        var noValues = $"proptastic: {said} has no values, because {Shown(least)} is above {Shown(most)}.\n"
+            + $"Swap the bounds, or drop one:\n  {basis}.AtLeast({Shown(most)}).AtMost({Shown(least)})";
+        return new Integers<T>(min, max, excluded, (basis, said), refusal ?? noValues);
+    }
+
+    private Integers<T> Beyond(string word, string relation, T bound)
+    {
+        var said = $"{written}.{word}";
+        var none = $"proptastic: {said} has no values, because no {typeof(T).Name} is {relation} {Shown(bound)}.";
+        return new Integers<T>(min, max, excluded, (basis, said), refusal ?? none);
+    }
+
+    private static string Shown(T value) => value.ToString(null, CultureInfo.InvariantCulture);
+
+    private static bool IsSigned => T.IsNegative(T.MinValue);
+
+    /// <summary>An unsigned 128-bit image of the integer that keeps its order: a signed one's top bit flipped, so the least is key 0.</summary>
+    internal static UInt128 Key(T value) =>
+        IsSigned ? (UInt128)Int128.CreateTruncating(value) ^ Whole.SignBit : UInt128.CreateTruncating(value);
+
+    /// <summary>The integer keyed <paramref name="key"/>.</summary>
+    internal static T FromKey(UInt128 key) =>
+        IsSigned ? T.CreateTruncating((Int128)(key ^ Whole.SignBit)) : T.CreateTruncating(key);
+}
