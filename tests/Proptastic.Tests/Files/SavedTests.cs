@@ -16,7 +16,7 @@ public class SavedTests
 
     private static string Failure(int limit, ulong seed) =>
         Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Seed(seed).Check(number => Assert.True(number < limit), "A_failure_is_replayed")).Message;
+            () => ForAll(Integers()).Seed(seed).Check(number => Assert.True(number < limit), "A_failure_is_replayed")).Report();
 
     [Fact]
     public void A_failure_is_saved_and_replayed_first_by_the_next_run()

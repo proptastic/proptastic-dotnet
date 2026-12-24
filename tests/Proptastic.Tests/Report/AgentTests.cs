@@ -41,7 +41,8 @@ public partial class AgentTests
         var open = Open().Match(message[2]);
         Assert.True(open.Success, message[2]);
         Assert.Equal($"<<end proptastic-data {open.Groups["token"].Value}>>", message[^1]);
-        Assert.StartsWith("Small failed after ", message[3], StringComparison.Ordinal);
+        Assert.StartsWith("↳ Assert.True(number < 100)   AgentTests.cs:", message[3], StringComparison.Ordinal);
+        Assert.StartsWith("Small failed after ", message[5], StringComparison.Ordinal);
         Assert.Equal("number = 100", message.Select(line => Mutastic().Match(line)).First(line => line.Success).Groups["input"].Value);
     }
 
@@ -63,5 +64,5 @@ public partial class AgentTests
 
     [Fact]
     public void Off_the_failure_is_as_it_was() =>
-        Assert.StartsWith("Small failed after ", Failure(() => ForAll(Integers()).Seed(1).Check(number => Assert.True(number < 100), "Small"))[0], StringComparison.Ordinal);
+        Assert.StartsWith("↳ Assert.True(number < 100)", Failure(() => ForAll(Integers()).Seed(1).Check(number => Assert.True(number < 100), "Small"))[0], StringComparison.Ordinal);
 }
