@@ -17,6 +17,20 @@ public static partial class Properties
     /// <param name="leaf">The values with no branches.</param>
     /// <param name="inner">The domain of a value made of branches, from the domain of each branch.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// public abstract record Expr;
+    /// public sealed record Num(int Value) : Expr;
+    /// public sealed record Add(Expr Left, Expr Right) : Expr;
+    ///
+    /// static int Depth(Expr expr) =>
+    ///     expr is Add add ? 1 + Math.Max(Depth(add.Left), Depth(add.Right)) : 0;
+    /// var exprs = Recursive(
+    ///     Integers().Map(n => (Expr)new Num(n)),
+    ///     inner => Domain(inner, inner, (left, right) => (Expr)new Add(left, right)));
+    /// ForAll(exprs).Check(expr => Assert.InRange(Depth(expr), 0, 5));
+    /// </code>
+    /// </example>
     public static Domain<T> Recursive<T>(Domain<T> leaf, Func<Domain<T>, Domain<T>> inner) => Recursion.Of(leaf, inner);
 
     /// <summary>

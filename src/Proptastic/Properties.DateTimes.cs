@@ -9,6 +9,14 @@ public static partial class Properties
     /// 2001-01-01T00:00.
     /// </summary>
     /// <returns>The date-times.</returns>
+    /// <example>
+    /// <code>
+    /// var invariant = CultureInfo.InvariantCulture;
+    /// var kept = DateTimeStyles.RoundtripKind;
+    /// ForAll(DateTimes())
+    ///     .Check(at => Assert.Equal(at, DateTime.Parse(at.ToString("O"), invariant, kept)));
+    /// </code>
+    /// </example>
     public static DateTimes DateTimes() => Proptastic.DateTimes.All();
 
     /// <summary>
@@ -16,5 +24,11 @@ public static partial class Properties
     /// failure shrinks toward 2001-01-01T00:00:00Z.
     /// </summary>
     /// <returns>The instants.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Instants())
+    ///     .Check(at => Assert.Equal(TimeSpan.Zero, at.Offset));
+    /// </code>
+    /// </example>
     public static Instants Instants() => Proptastic.Instants.All();
 }

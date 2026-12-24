@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Writes each example in the library's doc comments as a test of Proptastic.Docs, which builds it
+    before compiling (the contract's D9): the examples are read from the documentation files the
+    compiler writes, never by hand, so an example can't drift from what runs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

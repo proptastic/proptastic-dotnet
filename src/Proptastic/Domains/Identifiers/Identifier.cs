@@ -163,6 +163,14 @@ public sealed class Identifiers : Domain<string>
     /// the first character to the next one.
     /// </summary>
     /// <returns>The mistyped identifiers.</returns>
+    /// <example>
+    /// <code>
+    /// static bool Luhn(string number) => number.Reverse()
+    ///     .Select((digit, at) => (digit - '0') * (at % 2 == 1 ? 2 : 1))
+    ///     .Sum(value => value > 9 ? value - 9 : value) % 10 == 0;
+    /// ForAll(LuhnNumbers().Mistyped()).Check(number => Assert.False(Luhn(number)));
+    /// </code>
+    /// </example>
     public Identifiers Mistyped() => new(identifier, true);
 
     /// <summary>A body, then its check; then, mistyped, one character changed.</summary>

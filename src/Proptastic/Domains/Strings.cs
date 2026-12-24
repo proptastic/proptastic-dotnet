@@ -63,6 +63,12 @@ public sealed class Strings : Domain<string>
     /// <summary>Exactly <paramref name="count"/> characters.</summary>
     /// <param name="count">The length.</param>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().From(Digits).OfLength(4))
+    ///     .Check(pin => Assert.Equal(4, pin.Length));
+    /// </code>
+    /// </example>
     public Strings OfLength(int count) => Lengths(count, count, $"OfLength({count})");
 
     /// <summary>From <paramref name="atLeast"/> to <paramref name="atMost"/> characters, either left out.</summary>
@@ -90,12 +96,24 @@ public sealed class Strings : Domain<string>
     /// <summary>About <paramref name="average"/> characters on average, within the bounds.</summary>
     /// <param name="average">The average length.</param>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().AverageLength(50))
+    ///     .Check(text => Assert.Equal(text, string.Join(' ', text.Split(' '))));
+    /// </code>
+    /// </example>
     public Strings AverageLength(double average) => Respecified(spec with { Sizing = spec.Sizing.Averaging(average) });
 
     // From, NonBlank and SingleLine are decision 96's.
     /// <summary>The characters of <paramref name="alphabets"/> only, each as likely, the first the simplest.</summary>
     /// <param name="alphabets">The alphabets, one after another.</param>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().From(Lowercase, Digits))
+    ///     .Check(text => Assert.True(text.All(char.IsAsciiLetterOrDigit)));
+    /// </code>
+    /// </example>
     public Strings From(params string[] alphabets)
     {
         ArgumentNullException.ThrowIfNull(alphabets);
@@ -107,6 +125,12 @@ public sealed class Strings : Domain<string>
 
     /// <summary>Strings with at least one character outside the contract's <c>strings.whitespace</c>: a string drawn all whitespace has one place drawn again from the rest, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().NonBlank())
+    ///     .Check(text => Assert.False(string.IsNullOrWhiteSpace(text)));
+    /// </code>
+    /// </example>
     public Strings NonBlank() => Respecified(spec with { NonBlank = true });
 
     /// <summary>
@@ -121,6 +145,12 @@ public sealed class Strings : Domain<string>
     /// </summary>
     /// <param name="regex">The expression.</param>
     /// <returns>The strings it matches.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().Matching("[A-Z]{3}-[0-9]{4}"))
+    ///     .Check(code => Assert.Matches("^[A-Z]{3}-[0-9]{4}$", code));
+    /// </code>
+    /// </example>
     public Domain<string> Matching(string regex)
     {
         ArgumentNullException.ThrowIfNull(regex);
@@ -137,10 +167,22 @@ public sealed class Strings : Domain<string>
     /// <c>Strings()</c> never draws one without it. An alphabet given with <c>From</c> is drawn as it is.
     /// </summary>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().LoneSurrogates())
+    ///     .Check(text => Assert.Equal(text, new string(text.ToCharArray())));
+    /// </code>
+    /// </example>
     public Strings LoneSurrogates() => Respecified(spec with { LoneSurrogates = true });
 
     /// <summary>Strings with no line break, as the contract's <c>strings.lineBreaks</c> lists them: they're left out of the alphabet, so none is filtered out.</summary>
     /// <returns>The strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings().SingleLine())
+    ///     .Check(line => Assert.DoesNotContain('\n', line));
+    /// </code>
+    /// </example>
     public Strings SingleLine() => Respecified(spec with { SingleLine = true });
 
     private Strings Lengths(int? lower, int? upper, string written) =>

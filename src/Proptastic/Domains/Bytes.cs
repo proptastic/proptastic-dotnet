@@ -58,10 +58,22 @@ public sealed class Bytes : Sized<byte[], Bytes>
     /// shrinking shrinks the bytes and the text stays canonical.
     /// </summary>
     /// <returns>The text.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Bytes().InBase64()).Check(text =>
+    ///     Assert.Equal(text, Convert.ToBase64String(Convert.FromBase64String(text))));
+    /// </code>
+    /// </example>
     public InBase64 InBase64() => new(this, new Base64());
 
     /// <summary>The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.</summary>
     /// <returns>The text.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Bytes().InHex()).Check(hex =>
+    ///     Assert.Equal(hex, Convert.ToHexString(Convert.FromHexString(hex)), ignoreCase: true));
+    /// </code>
+    /// </example>
     public InHex InHex() => new(this);
 
     /// <summary>
