@@ -38,7 +38,7 @@ internal sealed partial class Run
             return [];
         }
         var certainty = Settings.Certainty();
-        var judge = new Coverage(required, certainty, exact: false);
+        var judge = new Coverage(required, certainty, exact: trial.Inputs.Every is not null);
         var most = count.Limit * Coverage.More;
         var verdict = judge.Look(classified.Counts, count.Tried);
         while (verdict.Unsure.Count > 0 && verdict.TooRare.Count == 0 && count.Limit < most && tries > 0 && count.Budget is null)

@@ -62,6 +62,13 @@ public sealed partial record Property<T>
     public Property<T> Id(string name) => this with { chain = chain.Keyed(name) };
 
     /// <summary>
+    /// Every value the draws can take, once each, in place of random tries, so a pass has checked
+    /// them all: <c>ForAll(Integers().AtLeast(1).AtMost(12), Booleans()).Exhaustively()</c>. Draws
+    /// with more than 100,000 are refused; the seed draws nothing.
+    /// </summary>
+    public Property<T> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
+
+    /// <summary>
     /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
     /// entries, then the random tries. It throws a <see cref="PropertyFailedException"/> on the
     /// first that fails, after shrinking it. The test's name, <paramref name="test"/>, keys the

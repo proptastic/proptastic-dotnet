@@ -13,7 +13,7 @@ internal sealed record Drawing(Func<Source, object?> Draw, string? Name, string 
     internal static Drawing Of<T>(Domain<T> domain) => new(source => source.Draw(domain, Label.Draw), domain.Name, domain.Shape);
 }
 
-/// <summary>What a property's chain says before its check, the same at every arity: its examples, seed, tries and corpus id.</summary>
+/// <summary>What a property's chain says before its check, the same at every arity: its examples, seed, tries, corpus id and how it tries.</summary>
 internal sealed record Chain(IReadOnlyList<Drawing> Draws)
 {
     /// <summary>The examples, in the order written.</summary>
@@ -27,6 +27,9 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
 
     /// <summary>The key of the property's corpus the chain says with <c>.Id(…)</c>, in place of its test's id.</summary>
     internal string? Id { get; init; }
+
+    /// <summary>Whether the chain says <c>.Exhaustively()</c>: every value the draws can take, in place of random tries.</summary>
+    internal bool Exhaustively { get; init; }
 
     internal static Chain Of(params Drawing[] draws) => new(draws);
 
@@ -59,7 +62,8 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
             Identity.Of(at.Test),
             (at.File, at.Line),
             string.Join(",", Draws.Select(drawing => drawing.Shape)),
-            Id);
+            Id)
+        { Exhaustively = Exhaustively };
 }
 
 /// <summary>What a property's <c>Id</c> takes.</summary>

@@ -41,6 +41,9 @@ public sealed record Property<T1, T2>
     /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
     public Property<T1, T2> Id(string name) => this with { chain = chain.Keyed(name) };
 
+    /// <summary>Every value the draws can take, once each, in place of random tries, as <see cref="Property{T}.Exhaustively"/> says it.</summary>
+    public Property<T1, T2> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -89,6 +92,9 @@ public sealed record Property<T1, T2, T3>
 
     /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
     public Property<T1, T2, T3> Id(string name) => this with { chain = chain.Keyed(name) };
+
+    /// <summary>Every value the draws can take, once each, in place of random tries, as <see cref="Property{T}.Exhaustively"/> says it.</summary>
+    public Property<T1, T2, T3> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -139,6 +145,9 @@ public sealed record Property<T1, T2, T3, T4>
     /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
     public Property<T1, T2, T3, T4> Id(string name) => this with { chain = chain.Keyed(name) };
 
+    /// <summary>Every value the draws can take, once each, in place of random tries, as <see cref="Property{T}.Exhaustively"/> says it.</summary>
+    public Property<T1, T2, T3, T4> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -188,6 +197,9 @@ public sealed record Property<T1, T2, T3, T4, T5>
     /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
     public Property<T1, T2, T3, T4, T5> Id(string name) => this with { chain = chain.Keyed(name) };
 
+    /// <summary>Every value the draws can take, once each, in place of random tries, as <see cref="Property{T}.Exhaustively"/> says it.</summary>
+    public Property<T1, T2, T3, T4, T5> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
+
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4, T5> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
@@ -236,6 +248,9 @@ public sealed record Property<T1, T2, T3, T4, T5, T6>
 
     /// <summary>The key of the property's corpus, in place of its test's class and name, as <see cref="Property{T}.Id(string)"/> says it.</summary>
     public Property<T1, T2, T3, T4, T5, T6> Id(string name) => this with { chain = chain.Keyed(name) };
+
+    /// <summary>Every value the draws can take, once each, in place of random tries, as <see cref="Property{T}.Exhaustively"/> says it.</summary>
+    public Property<T1, T2, T3, T4, T5, T6> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2, T3, T4, T5, T6> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

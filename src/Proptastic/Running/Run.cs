@@ -27,6 +27,9 @@ internal sealed record Asked(
     string Shape = "",
     string? Key = null)
 {
+    /// <summary>Whether the property runs every value its draws can take, once each, in place of random tries: <c>.Exhaustively()</c>.</summary>
+    internal bool Exhaustively { get; init; }
+
     /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
     internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
 }
@@ -119,12 +122,13 @@ internal sealed partial class Run(Asked asked)
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
-        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
+        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
-        var count = new Count { Limit = Limit(tries, inputs.Entries) };
+        var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
         var incomplete = Covered(count, tries, trial);
+        PrintPassed(count, inputs);
         PrintStatistics(count);
         count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
         telling.Passed(seed, count, incomplete);
@@ -141,6 +145,30 @@ internal sealed partial class Run(Asked asked)
                 return;
             }
             Try(count, trial);
+        }
+    }
+
+    /// <summary>Every value the draws can take, for <c>.Exhaustively()</c>; refused where there are too many.</summary>
+    private List<Choice[]> Every() => Exhaustive.Every(asked.Draw, Exhaustive.Most) ?? throw new ArgumentException(Exhaustive.TooMany(asked.Test));
+
+    /// <summary>
+    /// What a pass says before its statistics: that it ran every value, or, for a random pass over
+    /// draws with no more ways to go than it tried, how to check them all (decision 47); nothing
+    /// when its budget ran out first, as it then tried fewer than it meant to.
+    /// </summary>
+    private void PrintPassed(Count count, Inputs inputs)
+    {
+        if (count.Budget is not null)
+        {
+            return;
+        }
+        if (inputs.Every is not null)
+        {
+            Printed.Out.WriteLine(Exhaustive.Passed(asked.Test, count.Tried, count.Discarded));
+        }
+        else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
+        {
+            Printed.Out.WriteLine(Exhaustive.Hint(asked.Test, count.Tried, every.Count));
         }
     }
 
@@ -176,7 +204,7 @@ internal sealed partial class Run(Asked asked)
     private void Try(Count count, Trial run)
     {
         var inputs = run.Inputs;
-        var targeted = targeting.Started && !inputs.EntryLeft && count.Tried + 1 > count.Limit / 4;
+        var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
         var source = inputs.Next(targeted ? targeting.Next() : null);
         var outcome = Tried(source);
         if (source.Rejected is not null)
@@ -195,7 +223,7 @@ internal sealed partial class Run(Asked asked)
             var found = new Found(count.Tried, run.Seed);
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
-        count.Random += inputs.FromEntry || inputs.Targeted ? 0 : 1;
+        count.Random += inputs.By == By.Random ? 1 : 0;
     }
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
