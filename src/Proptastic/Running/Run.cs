@@ -17,7 +17,7 @@ internal sealed record Asked(
     Func<Source, object?[]> Draw,
     Action<object?[]> Body,
     IReadOnlyList<string?> Names,
-    IReadOnlyList<object?[]> Examples,
+    IReadOnlyList<Example> Examples,
     Seed? Seed,
     int? Tries,
     Assembly Tests,
@@ -139,12 +139,13 @@ internal sealed class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            if (Attempt(example) is { } thrown)
+            if (Attempt(example.Values) is { } thrown)
             {
-                var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
-                var counterexample = Counterexample(example);
+                var via = example.Via is { } text ? $" (via {Escaping.Quoted(text)})" : "";
+                var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}{via}";
+                var counterexample = Counterexample(example.Values);
                 var rendered = Block.Of(header, [new("counterexample", counterexample)], Settings.Width());
-                telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
+                telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
                 throw new PropertyFailedException(rendered, thrown);
             }
         }
