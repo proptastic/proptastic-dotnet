@@ -25,6 +25,14 @@ public class TestClassTests
     }
 
     [Fact]
+    public void The_manifest_and_events_name_a_generic_class_as_its_id_does()
+    {
+        var ints = new Identity(typeof(Box<int>), "Keeps");
+        Assert.Equal("Proptastic.Tests.Report.Box`1[Int32]", ints.ClassName);
+        Assert.Equal("Box`1[Int32]#Keeps", ints.Named);
+    }
+
+    [Fact]
     public void A_generic_class_is_filtered_as_nunit_names_it()
     {
         Assert.Equal(

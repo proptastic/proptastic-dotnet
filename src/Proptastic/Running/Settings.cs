@@ -52,7 +52,18 @@ internal static class Settings
     {
         "true" => true,
         "false" => false,
-        _ => string.Equals(Said("PROPTASTIC_PROFILE")?.Trim(), "nightly", StringComparison.OrdinalIgnoreCase),
+        _ => Profile() == "nightly",
+    };
+
+    /// <summary>Whether <c>PROPTASTIC_EVENTS</c> leaves events on: each property's event and its manifest line, off on a mutant's run.</summary>
+    internal static bool Events() => !"false".Equals(Said("PROPTASTIC_EVENTS")?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The profile, <c>PROPTASTIC_PROFILE</c>: <c>local</c>, <c>pr</c> or <c>nightly</c>, <c>local</c> unless it says one of them.</summary>
+    internal static string Profile() => Said("PROPTASTIC_PROFILE")?.Trim().ToLowerInvariant() switch
+    {
+        "pr" => "pr",
+        "nightly" => "nightly",
+        _ => "local",
     };
 
     /// <summary>The tries a property makes when nothing says.</summary>

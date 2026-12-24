@@ -21,7 +21,16 @@ internal sealed record Identity(Type Type, string Method)
     /// after a <c>+</c>, a generic class's type arguments in brackets, <c>Bank.Box`1[Int32]#Keeps</c>.
     /// A space, comma or parenthesis, which only another language's names could hold, is a <c>_</c>.
     /// </summary>
-    internal string Id => string.Join('_', $"{Spelled(Type, full: true)}#{Method}".Split(JavaOnly));
+    internal string Id => Plain($"{Spelled(Type, full: true)}#{Method}");
+
+    /// <summary>The test's class as the manifest's <c>class</c> names it: the id's part before its <c>#</c>, <c>Bank.Box`1[Int32]</c>.</summary>
+    internal string ClassName => Plain(Spelled(Type, full: true));
+
+    /// <summary>The test's class without its namespace, the outermost first, as an event's <c>property</c> names it (decision 180): <c>AccountTests+Transfers</c>, <c>Box`1[Int32]</c>.</summary>
+    internal string Class => Type.Namespace is { Length: > 0 } space ? ClassName[(space.Length + 1)..] : ClassName;
+
+    /// <summary>The property as an event names it: <c>AccountTests#A_transfer_keeps_the_total</c>.</summary>
+    internal string Named => $"{Class}#{Method}";
 
     /// <summary>
     /// The method's full name as test filters take it: <c>Bank.AccountTests.A_transfer_keeps_the_total</c>,
@@ -90,6 +99,9 @@ internal sealed record Identity(Type Type, string Method)
         var arguments = type.GenericTypeArguments.Select(argument => Filtered(argument, full: false));
         return name[..name.LastIndexOf('`')] + "<" + string.Join(',', arguments) + ">";
     }
+
+    /// <summary><paramref name="text"/> with each space, comma or parenthesis as a <c>_</c>.</summary>
+    private static string Plain(string text) => string.Join('_', text.Split(JavaOnly));
 
     private static string Name(Type type, bool full) => full ? type.FullName ?? type.Name : type.Name;
 }

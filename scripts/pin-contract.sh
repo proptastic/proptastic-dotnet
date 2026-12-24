@@ -1,7 +1,8 @@
 #!/bin/sh
 # Pins proptastic's contract, contract/v1.json in proptastic/proptastic, at a commit: copies the
 # file as it is at that commit to contract/v1.json here, and writes contract/pin.json with the
-# commit, its committer date and the copy's SHA-256. The C# edition has no bindings in the
+# commit, its committer date and the copy's SHA-256, beside the schemas of the files the library
+# writes. The C# edition has no bindings in the
 # contract yet, so the scripts that check an edition's adoption aren't copied until it does. tests/Proptastic.Tests/Contract reads the contract, and its
 # pin test checks the copy is the file the pin names.
 #
@@ -27,6 +28,12 @@ sum() {
   fi
 }
 fetch "$path" contract/v1.json
+# The schemas of the files the library writes, byte for byte: the tests hold each copy to the
+# SHA-256 the contract's schemas section gives it, and what the library writes to the copy.
+for schema in events manifest; do
+  mkdir -p "contract/schemas/$schema"
+  fetch "contract/schemas/$schema/v1.json" "contract/schemas/$schema/v1.json"
+done
 printf '{\n  "repository": "https://github.com/%s",\n  "path": "%s",\n  "commit": "%s",\n  "date": "%s",\n  "sha256": "%s"\n}\n' \
   "$repo" "$path" "$commit" "$date" "$(sum contract/v1.json)" > contract/pin.json
 echo "pin-contract: $path at ${commit%"${commit#???????}"} ($date)"

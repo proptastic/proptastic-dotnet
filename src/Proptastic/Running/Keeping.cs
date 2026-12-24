@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Nodes;
 using Proptastic.Choices;
 using Proptastic.Files;
 
@@ -17,6 +18,12 @@ namespace Proptastic.Running;
 /// </summary>
 internal sealed class Keeping(string folder, string property, bool replay, PropertyCorpus? corpus)
 {
+    /// <summary>Whether the property writes its event and its manifest line: <c>PROPTASTIC_EVENTS</c>.</summary>
+    private bool events = true;
+
+    /// <summary>The test project's folder, where it was found.</summary>
+    private string? project;
+
     /// <summary>What the property <paramref name="asked"/> keeps; null where it has no id to keep it under.</summary>
     internal static Keeping? For(Asked asked)
     {
@@ -25,12 +32,52 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
             return null;
         }
         var assembly = Folders.AssemblyFolder(asked.Tests);
-        var project = Projects.Of(asked.File, assembly);
+        var project = Projects.Of(asked.At.Path ?? "", assembly);
         var folder = Folders.Kept(assembly, project);
         var corpus = Folders.Corpus(project, folder) is { } root
             ? new PropertyCorpus(Files.Corpus.Folder(root, identity.Id), identity.Id, asked.Shape, Settings.Records())
             : null;
-        return new Keeping(folder, identity.Id, Settings.Replays(), corpus);
+        return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
+    }
+
+    /// <summary>
+    /// Where <paramref name="at"/> is, as the manifest's <c>at</c> says it: the file from the
+    /// project's folder, <c>/</c> between folders, and the line; null where the project or the
+    /// line isn't known.
+    /// </summary>
+    internal (string Path, int Line)? Place((string Path, int Line) at)
+    {
+        if (project is null || at.Line < 1 || Projects.OnDisk(at.Path, project) is not { } file)
+        {
+            return null;
+        }
+        return (Path.GetRelativePath(project, file).Replace('\\', '/'), at.Line);
+    }
+
+    /// <summary>Records the property's line in the manifest, when events are on.</summary>
+    internal void Manifest(JsonObject line)
+    {
+        if (events)
+        {
+            Quietly(() =>
+            {
+                Files.Manifest.Record(folder, line);
+                return true;
+            });
+        }
+    }
+
+    /// <summary>Writes the property's event, over its last, when events are on.</summary>
+    internal void Event(JsonObject @event)
+    {
+        if (events)
+        {
+            Quietly(() =>
+            {
+                Events.Write(folder, property, @event);
+                return true;
+            });
+        }
     }
 
     /// <summary>The corpus's entries, fewer choices first, once its folder says its property; none without a corpus.</summary>
@@ -58,14 +105,10 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
     /// <summary>The counterexample the last run saved, to replay first; null when there's none, or replay is off.</summary>
     internal Saved? Saved() => replay ? Quietly(() => Counterexamples.Read(folder, property)) : null;
 
-    /// <summary>Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next time.</summary>
-    internal void Save(Seed seed, ChoiceSequence choices)
-    {
-        if (replay)
-        {
-            Quietly(() => Counterexamples.Save(folder, property, seed, choices));
-        }
-    }
+    /// <summary>Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next time; the id it was saved under, or would have been.</summary>
+    internal string Save(Seed seed, ChoiceSequence choices) =>
+        (replay ? Quietly(() => Counterexamples.Save(folder, property, seed, choices)) : null)
+        ?? Counterexamples.Id(property, choices.Text);
 
     /// <summary>Deletes the saved counterexample, which passed.</summary>
     internal void Passed() => Quietly<object?>(() =>
