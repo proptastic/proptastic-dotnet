@@ -21,6 +21,9 @@ public sealed class DateTimes : Domain<DateTime>
 
     internal override string Shape => stamps.Said;
 
+    /// <summary>The date-times it draws from, and how: what <c>.InZones(…)</c> places in zones.</summary>
+    internal Stamps Stamps => stamps;
+
     /// <summary>These, <paramref name="at"/> or later.</summary>
     /// <param name="at">The earliest.</param>
     /// <returns>The date-times.</returns>
