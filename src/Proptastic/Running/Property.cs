@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -23,6 +24,7 @@ public sealed record Property<T>
     private int? tries;
     private string? id;
     private bool exhaustively;
+    private ImmutableDictionary<string, string> allowed = ImmutableDictionary<string, string>.Empty;
 
     internal Property(Domain<T> domain) => this.domain = domain;
 
@@ -48,6 +50,14 @@ public sealed record Property<T>
     /// with more than 100,000 are refused; the seed draws nothing.
     /// </summary>
     public Property<T> Exhaustively() => this with { exhaustively = true };
+
+    /// <summary>
+    /// A health check that's fine for this property, and why: <c>.Allow("filter", "most strings
+    /// aren't dates")</c>. The check isn't made. The checks are <c>filter</c>, <c>large</c>,
+    /// <c>slow</c> and <c>nondeterministic</c>.
+    /// </summary>
+    public Property<T> Allow(string check, string why) =>
+        this with { allowed = allowed.SetItem(Health.Named(check), why) };
 
     /// <summary>
     /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
@@ -91,7 +101,7 @@ public sealed record Property<T>
             (at.File, at.Line),
             domain.Shape,
             id)
-        { Exhaustively = exhaustively };
+        { Exhaustively = exhaustively, Allowed = allowed };
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -107,6 +117,7 @@ public sealed record Property<T1, T2>
     private int? tries;
     private string? id;
     private bool exhaustively;
+    private ImmutableDictionary<string, string> allowed = ImmutableDictionary<string, string>.Empty;
 
     internal Property(Domain<T1> first, Domain<T2> second) => (this.first, this.second) = (first, second);
 
@@ -132,6 +143,14 @@ public sealed record Property<T1, T2>
     /// with more than 100,000 are refused; the seed draws nothing.
     /// </summary>
     public Property<T1, T2> Exhaustively() => this with { exhaustively = true };
+
+    /// <summary>
+    /// A health check that's fine for this property, and why: <c>.Allow("filter", "most strings
+    /// aren't dates")</c>. The check isn't made. The checks are <c>filter</c>, <c>large</c>,
+    /// <c>slow</c> and <c>nondeterministic</c>.
+    /// </summary>
+    public Property<T1, T2> Allow(string check, string why) =>
+        this with { allowed = allowed.SetItem(Health.Named(check), why) };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -162,7 +181,7 @@ public sealed record Property<T1, T2>
             (at.File, at.Line),
             first.Shape + "," + second.Shape,
             id)
-        { Exhaustively = exhaustively };
+        { Exhaustively = exhaustively, Allowed = allowed };
 }
 
 /// <summary>What a property's <c>Id</c> takes.</summary>
