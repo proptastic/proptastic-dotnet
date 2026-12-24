@@ -45,6 +45,12 @@ test *args:
 hooks:
     sh .githooks/test-commit-msg
 
+# Builds the API reference from the /// doc comments with docfx into artifacts/reference,
+# failing on any warning; it builds only, publishing is a release's
+[group('docs')]
+docs:
+    sh scripts/docs.sh
+
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
 [group('check')]
 check: lint hooks test
