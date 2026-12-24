@@ -1,3 +1,4 @@
+using System;
 using Proptastic.Choices;
 using Xunit;
 using static Proptastic.Properties;
@@ -87,6 +88,36 @@ public class AgainTests
         var source = Source.Replay([]);
         var first = new Again<int>(Digits, null);
         Assert.Equal((0, 0, "0/9 0/1 0/1 0/9"), (source.Draw(first), source.Draw(new Again<int>(Digits, first)), source.Choices.Text));
+    }
+
+    [Fact]
+    public void A_later_draws_plain_choices_are_its_domains_after_two_unset_flags()
+    {
+        var first = new Again<int>(Digits, null);
+        Assert.Equal(("5", "0 0 5"), (string.Join(' ', first.PlainChoices(5)!), string.Join(' ', new Again<int>(Digits, first).PlainChoices(5)!)));
+    }
+
+    private sealed record Pair(int Number, string Text);
+
+    /// <summary>A domain made from others draws its leaves from the same source, so its first leaf with a neighbour takes the hint.</summary>
+    [Fact]
+    public void A_domain_made_from_others_passes_the_hint_to_its_leaves()
+    {
+        var letters = Strings().From("aA").OfLength(1);
+        Domain<object>[] made =
+        [
+            letters.Map(text => (object)$"<{text}>"),
+            Domain(Digits, letters, (number, text) => (object)new Pair(number, text)),
+            Digits.FlatMap(_ => letters).Map(text => (object)text),
+            OneOf(letters, letters).Map(text => (object)text),
+            letters.Filter(_ => true).Map(text => (object)text),
+        ];
+        foreach (var domain in made)
+        {
+            var plain = Source.Replay([]).Draw(domain);
+            var near = Source.Hinted(new Drawn([], [0]));
+            Assert.Equal((domain.Shape, plain.ToString()!.Replace("a", "A", StringComparison.Ordinal).Replace("PAir", "Pair", StringComparison.Ordinal), true), (domain.Shape, near.Draw(domain).ToString(), near.TookEveryHint));
+        }
     }
 
     [Fact]

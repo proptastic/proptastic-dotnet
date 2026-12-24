@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace Proptastic;
@@ -38,6 +39,10 @@ internal sealed class Again<T>(Domain<T> domain, Again<T>? before) : Domain<T>
     internal override string? Refusal => domain.Refusal;
 
     internal override string Shape => before is null ? domain.Shape : $"again({domain.Shape})";
+
+    /// <summary>The domain's own plain choices, after two unset flags where there's a draw before: drawn on its own.</summary>
+    internal override IReadOnlyList<ulong>? PlainChoices(T value) =>
+        domain.PlainChoices(value) is not { } own || before is null ? domain.PlainChoices(value) : [0, 0, .. own];
 
     public override T Draw(Source source)
     {
