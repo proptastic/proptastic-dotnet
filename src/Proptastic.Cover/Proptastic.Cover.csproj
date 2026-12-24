@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Proptastic.Cover</RootNamespace>
+    <AssemblyName>proptastic-cover</AssemblyName>
+    <!-- A tool fuzz runs, shipped inside the Proptastic package's tools folder: never a package of its own. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+</Project>

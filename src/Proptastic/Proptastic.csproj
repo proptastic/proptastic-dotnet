@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic.Tests" />
+    <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
   </ItemGroup>
   <!-- The step builder ships inside the package, where the compiler finds analyzers, so a test
        project that references Proptastic gets [StepBuilder] with nothing more. -->

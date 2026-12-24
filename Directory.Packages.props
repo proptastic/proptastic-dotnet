@@ -4,6 +4,10 @@
     <!-- The step builder's: the oldest Roslyn with what it uses, which every .NET 10 SDK loads. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <!-- proptastic-cover's, which rewrites the code under test for fuzz's coverage: a tool's
+         dependency, shipped in the package's tools folder, never one a test project gets.
+         Pinned exactly, as a rewrite that changes changes what every search counts. -->
+    <PackageVersion Include="Mono.Cecil" Version="[0.11.6]" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
