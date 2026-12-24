@@ -26,7 +26,7 @@ internal sealed class Count
 internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
 
 /// <summary>A failure on an input the run found, for its event.</summary>
-internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps) Shrink, Said Said);
+internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps, bool Flaky) Shrink, Said Said);
 
 /// <summary>
 /// What a run leaves for the CLI beside its message (decisions 29 and 61): the property's line in
@@ -93,7 +93,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
     internal void Failed(Finding found)
     {
-        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, found.Shrink.Shrunk);
+        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, (found.Shrink.Shrunk, found.Shrink.Flaky));
         @event["id"] = found.Id;
         @event["tries"] = found.Count.Tries;
         @event["discarded"] = found.Count.Discarded;
@@ -112,16 +112,16 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>
     internal void ExampleFailed(int example, (object?[] Values, Exception Thrown) failed, Said said)
     {
-        var @event = Failure(failed, said, shrunk: false);
+        var @event = Failure(failed, said, (Shrunk: false, Flaky: false));
         @event["example"] = example;
         keeping?.Event(@event);
     }
 
-    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, bool shrunk)
+    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, (bool Shrunk, bool Flaky) shrink)
     {
         var @event = Head("property-failed");
-        @event["shrunk"] = shrunk;
-        @event["flaky"] = false;
+        @event["shrunk"] = shrink.Shrunk;
+        @event["flaky"] = shrink.Flaky;
         @event["counterexample"] = new JsonObject
         {
             ["text"] = said.Counterexample,
