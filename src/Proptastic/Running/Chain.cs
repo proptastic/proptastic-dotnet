@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace Proptastic.Running;
@@ -31,10 +32,16 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
     /// <summary>Whether the chain says <c>.Exhaustively()</c>: every value the draws can take, in place of random tries.</summary>
     internal bool Exhaustively { get; init; }
 
+    /// <summary>The health checks the chain says are fine, each with why.</summary>
+    internal ImmutableDictionary<string, string> Allowed { get; init; } = ImmutableDictionary<string, string>.Empty;
+
     internal static Chain Of(params Drawing[] draws) => new(draws);
 
     /// <summary>The chain with <paramref name="name"/> as its corpus's key, refused where a folder's name couldn't hold it.</summary>
     internal Chain Keyed(string name) => this with { Id = Keys.Checked(name) };
+
+    /// <summary>The chain with the health check <paramref name="check"/> said to be fine, for <paramref name="why"/>; refused where it's no check.</summary>
+    internal Chain Allowing(string check, string why) => this with { Allowed = Allowed.SetItem(Health.Named(check), why) };
 
     /// <summary>The chain with one more example.</summary>
     internal Chain Example(params object?[] values) => this with { Examples = [.. Examples, new Example(values)] };
@@ -63,7 +70,7 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
             (at.File, at.Line),
             string.Join(",", Draws.Select(drawing => drawing.Shape)),
             Id)
-        { Exhaustively = Exhaustively };
+        { Exhaustively = Exhaustively, Allowed = Allowed };
 }
 
 /// <summary>What a property's <c>Id</c> takes.</summary>

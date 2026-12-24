@@ -187,10 +187,12 @@ internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, (string 
                 value = source.Draw(domain, Label.Attempt);
                 attempts++;
             }
-            if (!keep(value))
+            var kept = keep(value);
+            if (!kept)
             {
                 source.Reject(said.By);
             }
+            Running.DrawClock.Filtered(attempts, kept);
             return value;
         }
         finally
