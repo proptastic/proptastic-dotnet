@@ -134,7 +134,7 @@ internal sealed class Run(Asked asked)
         if (source.Rejected is not null)
         {
             count.Discarded++;
-            GiveUpPast(count.Discarded, limit, count.Tried);
+            GiveUpPast(count.Discarded, limit, (count.Tried, source.Rejected));
             return;
         }
         count.Tried++;
@@ -193,7 +193,7 @@ internal sealed class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            if (Attempt(example) is { } thrown)
+            if (Attempt(example) is { } thrown and not Rejection)
             {
                 var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
                 var counterexample = Counterexample(example);
@@ -204,13 +204,15 @@ internal sealed class Run(Asked asked)
         }
     }
 
-    private void GiveUpPast(int discarded, int tries, int tried)
+    /// <summary>Gives up once more tries were rejected than 10 for each asked for, naming what rejected the last, a filter or <c>Assume</c>.</summary>
+    private void GiveUpPast(int discarded, int tries, (int Tried, string? By) last)
     {
         if (discarded > tries * DiscardsPerTry)
         {
-            throw new PropertyFailedException(
-                $"proptastic: {asked.Test} gave up after {Counted(tried + discarded, "try", "tries")}: "
-                + $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.");
+            var advice = last.By == Rejection.Assumed
+                ? $"{Rejection.Assumed} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
+                : $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.";
+            throw new PropertyFailedException($"proptastic: {asked.Test} gave up after {Counted(last.Tried + discarded, "try", "tries")}: " + advice);
         }
     }
 
@@ -222,7 +224,12 @@ internal sealed class Run(Asked asked)
         {
             throw new ArgumentException(refusal);
         }
-        if (source.Rejected is not null || Attempt(values) is not { } thrown)
+        var thrown = source.Rejected is null ? Attempt(values) : null;
+        if (thrown is Rejection rejection)
+        {
+            source.Reject(rejection.By);
+        }
+        if (thrown is null or Rejection)
         {
             return null;
         }
@@ -336,7 +343,12 @@ internal sealed class Run(Asked asked)
         {
             return Outcome.Rejected;
         }
-        if (Attempt(values) is not { } thrown || !Fault.Of(thrown, asked.Tests).Same(fault))
+        var thrown = Attempt(values);
+        if (thrown is Rejection)
+        {
+            return Outcome.Rejected;
+        }
+        if (thrown is null || !Fault.Of(thrown, asked.Tests).Same(fault))
         {
             return Outcome.Passed;
         }
