@@ -112,6 +112,10 @@ public sealed partial class Source
         {
             limbs = WideIndices.AtRandom(ref random, bound, near, widths);
         }
+        else if (branches is not null)
+        {
+            limbs = BranchLimbs(bound);
+        }
         else
         {
             limbs = [.. Enumerable.Range(0, bound.Length)
@@ -127,6 +131,23 @@ public sealed partial class Source
             onBound = onBound && kept[place] == bound[place];
         }
         return kept;
+    }
+
+    /// <summary>
+    /// The next limbs of a wide draw up to <paramref name="bound"/> from the tree of branches read
+    /// back, each asked for up to its own bound: the bound's limb there while every one before it
+    /// is the bound's, else any.
+    /// </summary>
+    private ulong[] BranchLimbs(ulong[] bound)
+    {
+        var onBound = true;
+        var limbs = new ulong[bound.Length];
+        for (var place = 0; place < bound.Length; place++)
+        {
+            limbs[place] = branches!.Next(onBound ? bound[place] : ulong.MaxValue);
+            onBound = onBound && limbs[place] == bound[place];
+        }
+        return limbs;
     }
 
     /// <summary>
@@ -162,6 +183,10 @@ public sealed partial class Source
     /// <summary>The next replayed value, clamped to <paramref name="bound"/>; 0 once the choices run out. Moves past it.</summary>
     private ulong Replayed(ulong bound)
     {
+        if (branches is not null)
+        {
+            return branches.Next(bound);
+        }
         if (next >= replayed.Count)
         {
             return 0;
