@@ -21,6 +21,9 @@ internal sealed class Count
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
 
+    /// <summary>Each <c>Target</c> label's best score, where any try scored; else null.</summary>
+    internal IReadOnlyList<KeyValuePair<string, double>>? Targets { get; set; }
+
     /// <summary>The most tries the run makes now: those asked for, doubled while a <c>Require</c> share is unsure.</summary>
     internal int Limit { get; set; }
 
@@ -94,6 +97,10 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
                 ["chance"] = label.Chance,
                 ["certainty"] = Settings.Certainty(),
             })]);
+        }
+        if (count.Targets is { } targets)
+        {
+            @event["targets"] = new JsonObject(targets.Select(target => KeyValuePair.Create(target.Key, (JsonNode?)target.Value)));
         }
         if (count.Budget is { } budget)
         {
