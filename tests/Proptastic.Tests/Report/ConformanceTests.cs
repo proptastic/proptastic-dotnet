@@ -33,10 +33,13 @@ public partial class ConformanceTests
             .Example([2.4414062E-4f, 1.0E-5f, 1.4E-45f, 1.6777216E7f])
             .Seed(1)
             .Check(numbers => Assert.Empty(numbers)),
+        ["C10"] = () => ForAll(Lists(Integers().AtLeast(0).AtMost(100)).OfSize(5))
+            .Seed(1)
+            .Check(waits => Assert.True(waits.Sum() < 9)),
     };
 
-    /// <summary>The scenarios whose facts the C# edition doesn't have yet: decision 192's holes.</summary>
-    private static readonly string[] NotYet = ["C10"];
+    /// <summary>The scenarios the C# edition doesn't run yet: none.</summary>
+    private static readonly string[] NotYet = [];
 
     [Fact]
     public void The_masks_are_the_contracts()
