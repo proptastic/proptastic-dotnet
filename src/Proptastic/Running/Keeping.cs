@@ -108,9 +108,13 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
     /// <summary>The counterexample the last run saved, to replay first; null when there's none, or replay is off.</summary>
     internal Saved? Saved() => replay ? Quietly(() => Counterexamples.Read(folder, property)) : null;
 
-    /// <summary>Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next time; the id it was saved under, or would have been.</summary>
-    internal string Save(Seed seed, ChoiceSequence choices) =>
-        (replay ? Quietly(() => Counterexamples.Save(folder, property, seed, choices)) : null)
+    /// <summary>
+    /// Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next
+    /// time, with <paramref name="tzdb"/> where it drew a value in a region zone; the id it was
+    /// saved under, or would have been.
+    /// </summary>
+    internal string Save(Seed seed, ChoiceSequence choices, string? tzdb = null) =>
+        (replay ? Quietly(() => Counterexamples.Save(folder, property, (seed, choices), tzdb)) : null)
         ?? Counterexamples.Id(property, choices.Text);
 
     /// <summary>Deletes the saved counterexample, which passed.</summary>
