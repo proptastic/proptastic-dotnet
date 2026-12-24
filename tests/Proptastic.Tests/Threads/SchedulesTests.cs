@@ -67,9 +67,22 @@ public class SchedulesTests
     public void A_run_plays_every_schedule_within_the_bound_up_to_1_000(int threads, int steps, int played, string bounds)
     {
         var plain = Steps(() => new Tally()).Step("add", tally => tally.Count++);
-        var searched = new Searched();
+        var searched = new Searched(threads, []);
         Assert.Equal(played, OnThreads.Play(plain, Adds(plain, threads, steps), searched));
         Assert.Equal(bounds, searched.Bounds);
+    }
+
+    [Fact]
+    public void A_pass_says_what_it_searched_and_checked()
+    {
+        var searched = new Searched(2, ["never overdrawn"]);
+        searched.Add(new Bound(2, 4));
+        searched.Add(new Bound(2, 6));
+        searched.Add(new Bound(1, 1000));
+        Assert.Equal(
+            "passed on 2 threads, 3 runs (every schedule with up to 2 preemptions on 2 runs, up to 1 on 1 run: 1,010) · no deadlock"
+            + " · held \"never overdrawn\" · each fits an order of its steps, one at a time",
+            searched.Claim());
     }
 
     [Fact]
@@ -165,5 +178,42 @@ public class SchedulesTests
         Assert.Equal(0, again.Choose(2, preempts: true));
         Assert.True(again.Next());
         Assert.Null(again.Choose(3, preempts: true));
+    }
+
+    [Fact]
+    public void The_search_gives_up_past_its_budget()
+    {
+        var recorded = Steps(() => new Tally()).Step("add", tally => Record(tally.Add()));
+        var run = Adds(recorded, 2, 1);
+        var answer = new Took(Ended.Answered, Answer.Of(1));
+        var result = new Scheduled<Tally>(new Tally { Count = 1 }, new Pool())
+        {
+            Calls = [new Call(0, 1, 0, answer) { End = 3 }, new Call(1, 1, 1, answer) { End = 2 }],
+        };
+        Assert.NotNull(new Linearizer<Tally>(recorded, run, result).Check());
+        var thrown = Assert.Throws<Unsearchable>(() => new Linearizer<Tally>(recorded, run, result) { Budget = 1 }.Check());
+        Assert.Equal("too many orders of the threads' steps to search: fewer threads or steps would do", thrown.Message);
+    }
+
+    [Fact]
+    public void Steps_that_didn_t_overlap_are_ordered_as_they_ran()
+    {
+        var recorded = Steps(() => new Tally()).Step("add", tally => Record(tally.Add()));
+        var run = Adds(recorded, 2, 1);
+        var (one, two) = (new Took(Ended.Answered, Answer.Of(1)), new Took(Ended.Answered, Answer.Of(2)));
+        var result = new Scheduled<Tally>(new Tally { Count = 2 }, new Pool())
+        {
+            Calls = [new Call(0, 1, 0, two) { End = 1 }, new Call(1, 1, 2, one) { End = 3 }],
+        };
+        var linearizer = new Linearizer<Tally>(recorded, run, result);
+        Assert.Equal(
+            """
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: add() → 2
+                              thread 2: add() → 1
+              one at a time:  add() → 1
+              no two of the threads' steps overlapped
+            """,
+            NoOrder.Of(linearizer)?.Message);
     }
 }

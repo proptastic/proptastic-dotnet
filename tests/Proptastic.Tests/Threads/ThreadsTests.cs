@@ -22,6 +22,20 @@ public sealed class Tally
     public override string ToString() => $"Tally({Count})";
 }
 
+/// <summary>A counter compared by its count, as a record is, so the steps one at a time must leave the count the threads left.</summary>
+public sealed record Tallied
+{
+    public int Count { get; set; }
+
+    /// <summary>Adds one, unguarded.</summary>
+    public void Add()
+    {
+        var read = Count;
+        Switch.Here(); // the tallied's point
+        Count = read + 1;
+    }
+}
+
 /// <summary>A counter that guards its add with a lock of proptastic's.</summary>
 public sealed class GuardedTally
 {
@@ -77,7 +91,9 @@ public sealed class Account
 /// <summary>What steps on threads fail with and print (decisions 39, 40, 109 and 111).</summary>
 public class ThreadsTests
 {
-    /// <summary>Where the account's withdraw has its point, as a preemption there names it.</summary>
+    /// <summary>Where each state's add or withdraw has its point, as a preemption there names it.</summary>
+    private static readonly int TallyPoint = LineOf("// the tally's point");
+    private static readonly int TalliedPoint = LineOf("// the tallied's point");
     private static readonly int AccountPoint = LineOf("// the account's point");
 
     /// <summary>The line of this file that holds <paramref name="marker"/>, from 1.</summary>
@@ -86,6 +102,33 @@ public class ThreadsTests
 
     internal static string Failure<TState>(ThreadedProperty<TState> property, string test) =>
         Assert.Throws<PropertyFailedException>(() => property.Seed(0x5eed).Check(test)).Message;
+
+    [Fact]
+    public void Answers_no_order_gives_fail_and_say_what_the_threads_saw()
+    {
+        var tally = Steps(() => new Tally()).Step("add", tally => Record(tally.Add()));
+        Assert.Equal(
+            $$"""
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: add() → 1
+                              thread 2: add() → 1
+              one at a time:  add() → 1, then add() → 2
+              thread 1's add() → 1 began before thread 2's add() and ended after it
+
+            Lost failed after 2 tries (seed 0x5eed)
+              shrunk steps:
+                thread 1                                           thread 2
+                1. add()
+                     paused before it reaches ThreadsTests.cs:{{TallyPoint}}
+                                                                   1. add()
+                                                                      → 1
+                   → 1
+              pin it:
+                .Example(Thread(Step("add")), Thread(Step("add")))
+                // typed pins come from [StepBuilder]
+            """,
+            Failure(ForAll(tally).Threads(2), "Lost"));
+    }
 
     [Fact]
     public void Locks_taken_in_opposite_orders_deadlock_and_say_who_holds_what()
@@ -184,6 +227,38 @@ public class ThreadsTests
     }
 
     [Fact]
+    public void A_step_that_throws_is_an_ending_the_steps_one_at_a_time_must_give()
+    {
+        var account = Steps(() => new Account())
+            .Step("withdraw", Integers<long>().AtLeast(1).AtMost(100), (account, amount) =>
+            {
+                if (!account.Withdraw(amount))
+                {
+                    throw new InvalidOperationException($"{amount} is too much");
+                }
+            });
+        var pinned = ForAll(account).Threads(2)
+            .Example(Thread(Step("withdraw", 60L)), Thread(Step("withdraw", 60L)))
+            .Tries(0);
+        Assert.Equal(
+            $$"""
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: withdraw(60)
+                              thread 2: withdraw(60)
+              one at a time:  withdraw(60), then withdraw(60) → threw InvalidOperationException: 60 is too much
+              thread 1's withdraw(60) began before thread 2's withdraw(60) and ended after it
+
+            Threw failed on example 1 of 1
+              steps:
+                thread 1                                           thread 2
+                1. withdraw(60)
+                     paused before it reaches ThreadsTests.cs:{{AccountPoint}}
+                                                                   1. withdraw(60)
+            """,
+            Failure(pinned, "Threw"));
+    }
+
+    [Fact]
     public void A_guarded_counter_passes()
     {
         var tally = Steps(() => new GuardedTally()).Step("add", tally => Record(tally.Add()));
@@ -206,5 +281,29 @@ public class ThreadsTests
                 1. nap()
             """,
             Failure(pinned, "Stuck"));
+    }
+
+    [Fact]
+    public void A_state_compared_by_its_type_must_end_as_the_threads_left_it()
+    {
+        var tallied = Steps(() => new Tallied()).Step("add", tallied => tallied.Add());
+        var pinned = ForAll(tallied).Threads(2).Example(Thread(Step("add")), Thread(Step("add"))).Tries(0);
+        Assert.Equal(
+            $$"""
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:          thread 1: add()
+                                 thread 2: add()
+              one at a time:     add(), then add(), and the state ends as Tallied { Count = 2 }
+              the threads left:  Tallied { Count = 1 }
+              thread 1's add() began before thread 2's add() and ended after it
+            
+            Left failed on example 1 of 1
+              steps:
+                thread 1                                           thread 2
+                1. add()
+                     paused before it reaches ThreadsTests.cs:{{TalliedPoint}}
+                                                                   1. add()
+            """,
+            Failure(pinned, "Left"));
     }
 }
