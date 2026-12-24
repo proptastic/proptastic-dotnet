@@ -63,6 +63,14 @@ public class TimesTests
     }
 
     [Fact]
+    public void Swapped_bounds_are_refused_saying_each_as_it_was_given()
+    {
+        Assert.Equal(
+            "proptastic: Times().AtLeast(10:00).AtMost(09:00) has no values, because 10:00 is after 09:00.\nSwap the bounds, or drop one.",
+            Assert.Throws<ArgumentException>(() => Times().AtLeast(new TimeOnly(10, 0)).AtMost(new TimeOnly(9, 0))).Message);
+    }
+
+    [Fact]
     public void A_step_must_divide_a_day()
     {
         Assert.Equal(

@@ -27,6 +27,9 @@ internal readonly record struct Time(ulong Nanos) : IComparable<Time>
     /// <summary>The last nanosecond of <paramref name="time"/>'s tick, what an upper bound at it reaches.</summary>
     internal static Time Through(TimeOnly time) => new((ulong)time.Ticks * Tick + Tick - 1);
 
+    /// <summary>The first nanosecond of this one's tick, as a bound is said.</summary>
+    internal Time Floored => new(Nanos - Nanos % Tick);
+
     /// <summary>The time of day this nanosecond floors to.</summary>
     internal TimeOnly ToTimeOnly() => new((long)(Nanos / Tick));
 
@@ -90,7 +93,7 @@ internal sealed class Clock : Domain<Time>
         (low, high) = bounds;
         if (low > high)
         {
-            throw new ArgumentException($"proptastic: {said} has no values, because {low} is after {high}.\nSwap the bounds, or drop one.");
+            throw new ArgumentException($"proptastic: {said} has no values, because {low.Floored} is after {high.Floored}.\nSwap the bounds, or drop one.");
         }
         if (grid is null)
         {
