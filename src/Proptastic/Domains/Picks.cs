@@ -14,12 +14,21 @@ internal sealed class Booleans : Domain<bool>
 }
 
 /// <summary>One of the values given, each as likely, the first the simplest: made by <c>Elements(…)</c>.</summary>
-internal sealed class Elements<T>(IReadOnlyList<T> values) : Domain<T>
+internal sealed class Elements<T>(IReadOnlyList<T> values, string? refusal = null) : Domain<T>
 {
     internal override string? Refusal =>
-        values.Count == 0 ? "proptastic: Elements(…) needs at least one value" : null;
+        refusal ?? (values.Count == 0 ? "proptastic: Elements(…) needs at least one value" : null);
 
     internal override string Shape => $"Elements({values.Count})";
+
+    /// <summary>The values without every copy of <paramref name="excluded"/>, so the rest keep their order and none is drawn. Refused if none is left.</summary>
+    public override Domain<T> Excluding(params T[] excluded)
+    {
+        ArgumentNullException.ThrowIfNull(excluded);
+        var left = values.Where(value => !excluded.Contains(value)).ToList();
+        var emptied = values.Count > 0 && left.Count == 0 ? "proptastic: Elements(…).Excluding(…) leaves no value to draw" : null;
+        return new Elements<T>(left, refusal ?? emptied);
+    }
 
     /// <summary>The value at the index a choice picks, each index as likely at random.</summary>
     public override T Draw(Source source)
