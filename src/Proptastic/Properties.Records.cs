@@ -1,0 +1,72 @@
+using System;
+
+namespace Proptastic;
+
+// Booleans, picks among values and domains, and domains of your own: records and combinators.
+public static partial class Properties
+{
+    /// <summary><c>false</c> and <c>true</c>, each as likely, <c>false</c> the simpler.</summary>
+    /// <returns>The booleans.</returns>
+    public static Domain<bool> Booleans() => new Booleans();
+
+    /// <summary>One of <paramref name="values"/>, each as likely, the first the simplest.</summary>
+    /// <typeparam name="T">What each value is.</typeparam>
+    /// <param name="values">The values.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Elements<T>(params T[] values) => new Elements<T>(values);
+
+    /// <summary>A value from one of <paramref name="domains"/>, each as likely unless weighted, the first the simplest.</summary>
+    /// <typeparam name="T">What each domain draws.</typeparam>
+    /// <param name="domains">The domains.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> OneOf<T>(params Domain<T>[] domains) => new OneOf<T>(domains);
+
+    /// <summary><paramref name="domain"/>, weighing <paramref name="weight"/> in a <c>OneOf</c>.</summary>
+    /// <typeparam name="T">What the domain draws.</typeparam>
+    /// <param name="weight">Its weight, 1 or more.</param>
+    /// <param name="domain">The domain.</param>
+    /// <returns>The weighted domain.</returns>
+    public static Domain<T> Weighted<T>(int weight, Domain<T> domain) => new Weighted<T>(weight, domain);
+
+    /// <summary>Your own domain: each value drawn from the <see cref="Source"/> the function is handed, in the order written.</summary>
+    /// <typeparam name="T">What it draws.</typeparam>
+    /// <param name="body">How to draw a value.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<T>(Func<Source, T> body) => new Made<T>(body);
+
+    /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="TB">The second field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="second">The second field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, TB, T>(Domain<TA> first, Domain<TB> second, Func<TA, TB, T> make) =>
+        Record(source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field)), first.Refusal ?? second.Refusal);
+
+    /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="TB">The second field.</typeparam>
+    /// <typeparam name="TC">The third field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="second">The second field's domain.</param>
+    /// <param name="third">The third field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, TB, TC, T>(Domain<TA> first, Domain<TB> second, Domain<TC> third, Func<TA, TB, TC, T> make) =>
+        Record(
+            source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field), source.Draw(third, Label.Field)),
+            first.Refusal ?? second.Refusal ?? third.Refusal);
+
+    /// <summary>A record: what <paramref name="fields"/> draws, in a record's span.</summary>
+    private static Made<T> Record<T>(Func<Source, T> fields, string? refusal) =>
+        new(source =>
+        {
+            var record = source.Open(Label.Record);
+            var value = fields(source);
+            source.Close(record);
+            return value;
+        }, refusal);
+}
