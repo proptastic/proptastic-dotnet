@@ -50,6 +50,22 @@ public sealed class DateTimes : Domain<DateTime>
     /// <returns>The date-times.</returns>
     public DateTimes Every(TimeSpan step) => new(stamps.Every(step));
 
+    /// <summary>
+    /// These dates and times as serial numbers in <paramref name="system"/>, a day and its
+    /// fraction: <c>DateTimes().InSerials(Serial.OleAutomation)</c>. As <c>Dates().InSerials</c>
+    /// draws them, with times whose fractions are edges too: 0, 0.5, a millisecond, and under half
+    /// a millisecond before 1.
+    /// </summary>
+    /// <param name="system">The serial system.</param>
+    /// <returns>The serials.</returns>
+    public Domain<double> InSerials(Serial system)
+    {
+        var drawn = stamps.Drawn.Bounds;
+        var range = Serials.Range(stamps.Said, drawn, stamps.Low is not null, system);
+        var from = range.Low == drawn.Min ? stamps : new Stamps(stamps.Said, new Stamp(range.Low, new Time(0)), stamps.High, stamps.Grid);
+        return new InSerials(stamps.Said, from.Drawn, system, range, true);
+    }
+
     /// <summary>A day with its edges, then a time on it, floored to its tick.</summary>
     public override DateTime Draw(Source source) => new(stamps.Drawn.Draw(source).Ticks, DateTimeKind.Unspecified);
 
