@@ -53,7 +53,7 @@ public class CorpusRunTests
         Corpus.Add(Folder, ChoiceSequence.Parse("7/1000"), "number = 7", "f");
         Corpus.Add(Folder, ChoiceSequence.Parse("3/1000"), "number = 3", "f");
         var tried = new List<int>();
-        Numbers().Tries(0).Check(tried.Add, Test);
+        Numbers().Tries(0).Allow("nondeterministic", "counts its checks").Check(tried.Add, Test);
         Assert.Equal([3, 7], tried);
     }
 
