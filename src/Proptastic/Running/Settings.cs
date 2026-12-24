@@ -108,6 +108,9 @@ internal static class Settings
     internal static double Certainty() =>
         Setting.Certainty.Checked() is { } said ? double.Parse(said, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture) : CertaintyByDefault;
 
+    /// <summary>Whether <c>PROPTASTIC_NUMBERS=decimal</c> writes every whole number in decimal, not by a bound's name or in hex (decision 206).</summary>
+    internal static bool NumbersInDecimal() => Setting.Numbers.Checked() == "decimal";
+
     /// <summary>Whether a <c>Require</c> share still unsure at the cap fails the property: <c>PROPTASTIC_INCOMPLETE=fail</c>.</summary>
     internal static bool IncompleteFails() => Setting.Incomplete.Checked() == "fail";
 
