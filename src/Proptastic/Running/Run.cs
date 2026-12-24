@@ -19,7 +19,8 @@ internal sealed record Asked(
     IReadOnlyList<object?[]> Examples,
     Seed? Seed,
     int? Tries,
-    Assembly Tests);
+    Assembly Tests,
+    Identity? Identity = null);
 
 /// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
 internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?> Elided)
@@ -148,6 +149,10 @@ internal sealed class Run(Asked asked)
         if (Pin(failed.Values) is { } pin)
         {
             facts.Add(new Fact("pin it", pin));
+        }
+        if (asked.Seed is null && Rerun.Line(asked.Identity, run.Seed, Hosts.Of(asked.Tests)) is { } rerun)
+        {
+            facts.Add(new Fact("rerun", rerun));
         }
         var unnamed = Draws.Unnamed(explained.Free, asked.Names) is { } draw
             ? $"\n! {draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")"
