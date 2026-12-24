@@ -189,12 +189,9 @@ internal sealed class Run(Asked asked)
         {
             return (found, 0);
         }
-        var result = Shrinker.ShrinkRelated(again.Drawn, candidate =>
-        {
-            var source = Source.Spanned(candidate);
-            var tried = Tried(source);
-            return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
-        });
+        Ran RanOn(Source source) =>
+            Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return (smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps);
     }
