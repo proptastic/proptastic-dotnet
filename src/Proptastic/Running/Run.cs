@@ -22,7 +22,7 @@ internal sealed record Asked(
     int? Tries,
     Assembly Tests,
     Identity? Identity = null,
-    string File = "",
+    (string Path, int Line) At = default,
     string Shape = "");
 
 /// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
@@ -49,40 +49,55 @@ internal sealed class Run(Asked asked)
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
-        ExamplesPass();
         var keeping = Keeping.For(asked);
-        SavedPasses(keeping);
-        var seed = asked.Seed ?? Settings.SeedSaid() ?? Fresh();
-        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
+        var telling = new Telling(asked, keeping);
+        ExamplesPass(telling);
+        var (seed, seeded) = Seeded();
         var tries = Settings.TriesSaid() ?? asked.Tries ?? Settings.TriesByDefault;
+        telling.Manifest(seed, seeded, tries);
+        SavedPasses(keeping, telling);
+        var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
         // Corpus entries are among the tries, as in the local profile; with none asked for, every entry runs.
         var limit = tries > 0 ? tries : inputs.Entries;
-        var (tried, discarded) = (0, 0);
-        while (tried < limit)
+        var count = new Count();
+        while (count.Tried < limit)
         {
-            var source = inputs.Next();
-            var outcome = Tried(source);
-            if (source.Rejected is not null)
-            {
-                discarded++;
-                GiveUpPast(discarded, limit, tried);
-                continue;
-            }
-            tried++;
-            if (outcome is { } failed)
-            {
-                throw Found(failed, ($"failed after {Counted(tried, "try", "tries")}", seed), keeping);
-            }
+            Try(inputs, count, limit, (seed, keeping, telling));
         }
+        telling.Passed(seed, count);
     }
 
-    /// <summary>A seed drawn afresh, for a run nothing gives one.</summary>
-    private static Seed Fresh() => new((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63));
+    /// <summary>One try from <paramref name="inputs"/>, counted; it throws where the property fails.</summary>
+    private void Try(Inputs inputs, Count count, int limit, (Seed Seed, Keeping? Keeping, Telling Telling) run)
+    {
+        var source = inputs.Next();
+        var outcome = Tried(source);
+        if (source.Rejected is not null)
+        {
+            count.Discarded++;
+            GiveUpPast(count.Discarded, limit, count.Tried);
+            return;
+        }
+        count.Tried++;
+        count.Entries += inputs.FromEntry ? 1 : 0;
+        if (outcome is { } failed)
+        {
+            var how = ($"failed after {Counted(count.Tried, "try", "tries")}", run.Seed);
+            throw Found(failed, how, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
+        }
+        count.Random += inputs.FromEntry ? 0 : 1;
+    }
+
+    /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
+    private (Seed Seed, string Seeded) Seeded() =>
+        asked.Seed is { } chain ? (chain, "chain")
+        : Settings.SeedSaid() is { } said ? (said, "setting")
+        : (new Seed((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)), "random");
 
     private static IReadOnlyList<Entry> Entries(Keeping? keeping) => keeping?.Entries() ?? [];
 
     /// <summary>The counterexample the last run saved, first: it fails the property again, or it goes.</summary>
-    private void SavedPasses(Keeping? keeping)
+    private void SavedPasses(Keeping? keeping, Telling telling)
     {
         if (keeping?.Saved() is not { } saved)
         {
@@ -90,25 +105,29 @@ internal sealed class Run(Asked asked)
         }
         if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
         {
-            throw Found(failed, ("failed on its saved counterexample", saved.Seed), keeping);
+            throw Found(failed, ("failed on its saved counterexample", saved.Seed), (keeping, telling), (0, 0, false));
         }
         keeping.Passed();
     }
 
     /// <summary>
-    /// A failure, shrunk, saved to replay first next time, and reported, its header saying
-    /// <paramref name="run"/>'s how and seed.
+    /// A failure, shrunk, saved to replay first next time, reported, its header saying
+    /// <paramref name="run"/>'s how and seed, and told in its event.
     /// </summary>
-    private PropertyFailedException Found(Failed failed, (string How, Seed Seed) run, Keeping? keeping)
+    private PropertyFailedException Found(
+        Failed failed, (string How, Seed Seed) run, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
     {
-        var shrunk = Shrunk(failed);
-        keeping?.Save(run.Seed, new ChoiceSequence(shrunk.Drawn.Choices));
-        keeping?.Record(new ChoiceSequence(shrunk.Drawn.Choices), () => Counterexample(shrunk.Values, width: Unbroken));
+        var (shrunk, steps) = Shrunk(failed);
+        var choices = new ChoiceSequence(shrunk.Drawn.Choices);
+        var id = files.Keeping?.Save(run.Seed, choices) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
+        files.Keeping?.Record(choices, () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
-        return Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
+        var (thrown, said) = Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
+        files.Telling.Failed(new Finding(shrunk, id, run.Seed, count, (smaller, steps), said));
+        return thrown;
     }
 
-    private void ExamplesPass()
+    private void ExamplesPass(Telling telling)
     {
         for (var place = 0; place < asked.Examples.Count; place++)
         {
@@ -116,8 +135,10 @@ internal sealed class Run(Asked asked)
             if (Attempt(example) is { } thrown)
             {
                 var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}";
-                var facts = new List<Fact> { new("counterexample", Counterexample(example)) };
-                throw new PropertyFailedException(Block.Of(header, facts, Settings.Width()), thrown);
+                var counterexample = Counterexample(example);
+                var rendered = Block.Of(header, [new("counterexample", counterexample)], Settings.Width());
+                telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
+                throw new PropertyFailedException(rendered, thrown);
             }
         }
     }
@@ -160,13 +181,13 @@ internal sealed class Run(Asked asked)
         }
     }
 
-    /// <summary>The smallest failure the shrinker finds from <paramref name="found"/> that fails the same way.</summary>
-    private Failed Shrunk(Failed found)
+    /// <summary>The smallest failure the shrinker finds from <paramref name="found"/> that fails the same way, and the smaller inputs it found on its way.</summary>
+    private (Failed Failed, int Steps) Shrunk(Failed found)
     {
         var start = Source.Spanned(found.Drawn.Choices);
         if (Tried(start) is not { } again)
         {
-            return found;
+            return (found, 0);
         }
         var result = Shrinker.Shrink(again.Drawn, candidate =>
         {
@@ -175,29 +196,34 @@ internal sealed class Run(Asked asked)
             return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
         });
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
-        return smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found;
+        return (smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps);
     }
 
-    private PropertyFailedException Reported(Failed failed, (string How, Seed Seed) run, Explained explained)
+    private (PropertyFailedException Thrown, Said Said) Reported(Failed failed, (string How, Seed Seed) run, Explained explained)
     {
         var header = $"{asked.Test} {run.How} (seed {run.Seed})";
-        var facts = new List<Fact> { new("shrunk counterexample", Counterexample(failed.Values, explained.Elided)) };
+        var counterexample = Counterexample(failed.Values, explained.Elided);
+        var facts = new List<Fact> { new("shrunk counterexample", counterexample) };
+        var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
         if (explained.Free.Count > 0)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
         }
-        if (Pin(failed.Values) is { } pin)
+        var pin = Pin(failed.Values);
+        if (pin is not null)
         {
             facts.Add(new Fact("pin it", pin));
         }
-        if (asked.Seed is null && Rerun.Line(asked.Identity, run.Seed, Hosts.Of(asked.Tests)) is { } rerun)
+        var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, run.Seed, Hosts.Of(asked.Tests)) : null;
+        if (rerun is not null)
         {
             facts.Add(new Fact("rerun", rerun));
         }
         var unnamed = Draws.Unnamed(explained.Free, asked.Names) is { } draw
             ? $"\n! {draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")"
             : "";
-        return new PropertyFailedException(Block.Of(header, facts, Settings.Width()) + unnamed, failed.Thrown);
+        var rendered = Block.Of(header, facts, Settings.Width()) + unnamed;
+        return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
     }
 
     private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null, int? width = null)

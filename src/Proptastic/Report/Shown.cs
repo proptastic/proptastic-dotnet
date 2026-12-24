@@ -14,6 +14,27 @@ namespace Proptastic.Report;
 /// </summary>
 internal static class Shown
 {
+    /// <summary>Whether whole numbers are shown in decimal as they are, never named from a bound or in hex: as an event's values hold them.</summary>
+    [ThreadStatic]
+    private static bool inDecimal;
+
+    /// <summary>
+    /// <paramref name="value"/> as a failure prints it, but every whole number in decimal, as it
+    /// is (decision 188): <c>2147483647</c> for <c>int.MaxValue</c>, as an event's values hold it.
+    /// </summary>
+    internal static string Decimal(object? value)
+    {
+        inDecimal = true;
+        try
+        {
+            return Of(value).Flat;
+        }
+        finally
+        {
+            inDecimal = false;
+        }
+    }
+
     /// <summary><paramref name="value"/> as a failure prints it.</summary>
     internal static Spelled Of(object? value) => value switch
     {
@@ -23,7 +44,7 @@ internal static class Shown
         bool flag => new Text(flag ? "true" : "false"),
         double number => new Text(Floating.Shown(number)),
         float number => new Text(Floating.Shown(number)),
-        _ when WholeNumbers.Of(value) is var (shown, _) => new Text(shown),
+        _ when WholeNumbers.Of(value) is var (shown, _) => new Text(inDecimal ? Convert.ToString(value, CultureInfo.InvariantCulture)! : shown),
         ITuple tuple => new Items("(", [.. Elements(tuple).Select(Of)], ")"),
         IDictionary map => new Items("{", [.. Entries(map).Select(entry => new Field(Of(entry.Key).Flat + ": ", Of(entry.Value)))], "}"),
         IEnumerable items when value.GetType().IsArray || IsCollection(value) => new Items("[", [.. Ordered(items, value).Select(Of)], "]"),
