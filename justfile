@@ -50,6 +50,13 @@ docs-output:
 hooks:
     sh .githooks/test-commit-msg
 
+# Runs the failing property under each test framework in samples/frameworks, writing what
+# `dotnet test` printed to its output.txt and running its rerun line; `just frameworks check`
+# fails if any of it changed
+[group('docs')]
+frameworks *args:
+    sh scripts/frameworks.sh "$@"
+
 # Packs every package into a scratch folder and checks each holds what NuGet's readers expect:
 # author, licence, URLs, README, tags, SourceLink and symbols; it never publishes
 [group('check')]
