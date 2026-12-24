@@ -67,7 +67,8 @@ public sealed record Property<T>
             [.. examples.Select(example => new object?[] { example })],
             seed,
             tries,
-            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)));
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
+            Identity.Of(test));
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -117,7 +118,8 @@ public sealed record Property<T1, T2>
             [.. examples.Select(example => new object?[] { example.Item1, example.Item2 })],
             seed,
             tries,
-            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)));
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
+            Identity.Of(test));
 }
 
 /// <summary>
