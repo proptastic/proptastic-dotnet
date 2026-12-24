@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using System.Threading;
+
+namespace Proptastic.Running;
+
+/// <summary>
+/// What the words called inside a check said about the try it's running: each label
+/// <see cref="Properties.Classify"/> gave, and whether it held. The run sets one for each try,
+/// and the words find it through the async flow, so a check that awaits keeps it.
+/// </summary>
+internal sealed class Trying
+{
+    private static readonly AsyncLocal<Trying?> Now = new();
+
+    /// <summary>The try running in this flow; null outside a check.</summary>
+    internal static Trying? Current => Now.Value;
+
+    /// <summary>Each label this try gave, in the order first given, and whether any call for it held.</summary>
+    internal OrderedDictionary<string, bool> Labels { get; } = new();
+
+    /// <summary>Counts this try under <paramref name="label"/> where <paramref name="held"/>, or where any call before did.</summary>
+    internal void Classify(bool held, string label) => Labels[label] = held || (Labels.TryGetValue(label, out var before) && before);
+
+    /// <summary>Runs <paramref name="body"/> as this try, and the try before it after.</summary>
+    internal void During(System.Action body)
+    {
+        var outer = Now.Value;
+        Now.Value = this;
+        try
+        {
+            body();
+        }
+        finally
+        {
+            Now.Value = outer;
+        }
+    }
+}
+
+/// <summary>What <see cref="Properties.Classify"/> counted over a run's tries: each label, in the order first given, and the tries it held on.</summary>
+internal sealed class Classified
+{
+    internal OrderedDictionary<string, int> Counts { get; } = new();
+
+    /// <summary>Counts the labels <paramref name="trying"/> gave.</summary>
+    internal void Add(Trying trying)
+    {
+        foreach (var (label, held) in trying.Labels)
+        {
+            Counts[label] = (Counts.TryGetValue(label, out var before) ? before : 0) + (held ? 1 : 0);
+        }
+    }
+}

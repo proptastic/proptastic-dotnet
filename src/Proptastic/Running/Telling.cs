@@ -36,7 +36,7 @@ internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, 
 /// the manifest, and its event, <c>property-passed</c> or <c>property-failed</c>, each as its
 /// schema has it.
 /// </summary>
-internal sealed class Telling(Asked asked, Keeping? keeping)
+internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classified = null)
 {
     /// <summary>The run's stamp: 16 hex digits drawn once in a test process, the same in every event it writes.</summary>
     private static readonly string Stamp = ((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)).ToString("x16", CultureInfo.InvariantCulture);
@@ -83,7 +83,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         {
             @event["budget"] = budget;
         }
-        @event["statistics"] = new JsonObject();
+        @event["statistics"] = Statistics();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
         {
@@ -111,7 +111,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
         @event["rerun"] = found.Said.Rerun;
         @event["location"] = null;
-        @event["statistics"] = new JsonObject();
+        @event["statistics"] = Statistics();
         @event["durationMs"] = clock.ElapsedMilliseconds;
         keeping?.Event(@event);
     }
@@ -142,6 +142,9 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["rendered"] = said.Rendered;
         return @event;
     }
+
+    /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
+    private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
 
     private JsonObject Head(string reason) => new()
     {
