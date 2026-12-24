@@ -44,7 +44,9 @@ public class SortTests
 <!-- capture: docs/output/quickstart/first.txt -->
 ```text
 failed Sorting.Tests.SortTests.SortKeepsSize
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed after 2 tries (seed 0x5eed)
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:24
+
+  SortKeepsSize failed after 2 tries (seed 0x5eed)
     shrunk counterexample: xs = [0, 0]
                    pin it: .Example([0, 0])
                     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'
