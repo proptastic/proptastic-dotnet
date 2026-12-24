@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Proptastic.Report;
+
+/// <summary>A value as it's printed: text, items between brackets, or a field's prefix and value.</summary>
+internal abstract record Spelled
+{
+    /// <summary>The value on one line.</summary>
+    internal abstract string Flat { get; }
+
+    /// <summary>The value from <paramref name="column"/>, broken over lines where it's wider than <paramref name="width"/>.</summary>
+    internal abstract string Rendered(int column, int indent, int width);
+
+    /// <summary>The width <paramref name="text"/> takes: its code points.</summary>
+    internal static int Width(string text) => text.EnumerateRunes().Count();
+}
+
+/// <summary>A value that's never broken: <c>5</c>, <c>"aaa"</c>.</summary>
+internal sealed record Text(string Value) : Spelled
+{
+    internal override string Flat => Value;
+
+    internal override string Rendered(int column, int indent, int width) => Value;
+}
+
+/// <summary>A field: <c>xs = </c>, then its value.</summary>
+internal sealed record Field(string Prefix, Spelled Value) : Spelled
+{
+    internal override string Flat => Prefix + Value.Flat;
+
+    internal override string Rendered(int column, int indent, int width) =>
+        Prefix + Value.Rendered(column + Width(Prefix), indent, width);
+}
+
+/// <summary>Items between brackets, a comma apart: <c>[0, 0]</c>.</summary>
+internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Close) : Spelled
+{
+    internal override string Flat => Open + string.Join(", ", Each.Select(item => item.Flat)) + Close;
+
+    internal override string Rendered(int column, int indent, int width)
+    {
+        var flat = Flat;
+        if (column + Width(flat) <= width || Each.Count == 0)
+        {
+            return flat;
+        }
+        return Each is [var only] ? Only(only, column, indent, width) : Broken(indent, width);
+    }
+
+    private string Only(Spelled only, int column, int indent, int width) => only switch
+    {
+        Text => Flat,
+        Field => Broken(indent, width),
+        _ => Open + only.Rendered(column + Width(Open), indent, width) + Close,
+    };
+
+    /// <summary>Each item on a line of its own, four spaces in, then the close where the open's line starts.</summary>
+    private string Broken(int indent, int width)
+    {
+        var inner = indent + 4;
+        var pad = new string(' ', inner);
+        var lines = Each.Select(item => "\n" + pad + item.Rendered(inner, inner, width) + ",");
+        return Open + string.Concat(lines) + "\n" + new string(' ', indent) + Close;
+    }
+}
