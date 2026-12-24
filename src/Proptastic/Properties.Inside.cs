@@ -34,4 +34,24 @@ public static partial class Properties
         ArgumentNullException.ThrowIfNull(label);
         Trying.Current?.Classify(condition, label);
     }
+
+    /// <summary>
+    /// Counts this try under <paramref name="label"/> where <paramref name="condition"/> holds, as
+    /// <see cref="Classify"/> does, and asks that at least <paramref name="percent"/> of tries
+    /// hold it: <c>Require(10, basket.Count >= 20, "a full basket")</c>. The run fails only once
+    /// its tries make sure the share is below nine tenths of that, and draws more tries, up to 64
+    /// times as many, while they don't; a label still unsure then is said to be incomplete.
+    /// </summary>
+    /// <param name="percent">The share of tries asked for, above 0 and at most 100.</param>
+    /// <param name="condition">Whether this try counts under the label.</param>
+    /// <param name="label">What the share is of.</param>
+    public static void Require(double percent, bool condition, string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        if (!(percent is > 0 and <= 100))
+        {
+            throw new ArgumentOutOfRangeException(nameof(percent), percent, "Require needs a percent above 0 and at most 100");
+        }
+        Trying.Current?.Require(percent, condition, label);
+    }
 }
