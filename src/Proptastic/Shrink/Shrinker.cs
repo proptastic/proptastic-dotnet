@@ -111,7 +111,8 @@ internal sealed partial class Shrinker
 
     /// <summary>
     /// <see cref="Run"/>, the numbers ranked before the first round and after each (decision 203),
-    /// and the draws brought together each <see cref="RelatedEvery"/> runs (decision 193).
+    /// and the draws brought together (decision 193), then an amount moved from a number to the
+    /// next (decision 212), each <see cref="RelatedEvery"/> runs.
     /// </summary>
     internal void RunRelating()
     {
@@ -123,6 +124,8 @@ internal sealed partial class Shrinker
             if (Runs >= next)
             {
                 Absorb(Related(Current, test, budget - Runs));
+                // Then an amount moved between numbers, from the best that left (decision 212).
+                Absorb(Moved(Current, test, budget - Runs));
                 next = Runs + RelatedEvery;
             }
         }

@@ -24,9 +24,10 @@ internal sealed partial class Shrinker
 
     /// <summary>
     /// How many runs go by between rounds of passes before the property's draws are brought
-    /// together, though the passes aren't stuck: two draws that must stay one apart go down a step
-    /// at a time, a round each, and spend the whole budget on the way, where bringing them
-    /// together takes some 20.
+    /// together, and an amount moved from a number to the next, though the passes aren't stuck:
+    /// two draws that must stay one apart, or whose sum must stay above some limit, go down a
+    /// little each round, and spend the whole budget on the way, where these take some 20 runs,
+    /// or 100.
     /// </summary>
     internal const int RelatedEvery = 500;
 
