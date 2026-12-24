@@ -8,7 +8,7 @@ namespace Proptastic.Docs.Support;
 internal static class Snippets
 {
     /// <summary>The widest a snippet's line may be: what a page's code column shows without scrolling.</summary>
-    internal const int Width = 100;
+    internal const int Width = 80;
 
     private const string Start = "// snippet: ";
     private const string End = "// end snippet";
