@@ -1,6 +1,26 @@
+using System.Text.Json.Nodes;
 using Proptastic.Report;
 
 namespace Proptastic.Running;
+
+/// <summary>What a run follows, a model or a spec: its counts taken on each counted try, judged once the tries pass, and its claim told.</summary>
+internal interface IFollowed
+{
+    /// <summary>Counts the try just run, which the run counted.</summary>
+    void Counted();
+
+    /// <summary>What the run fails with when the tries said less than a pass would claim, saying how to see it again; null when they didn't.</summary>
+    string? Floor(Seed seed, string? rerun);
+
+    /// <summary>What a pass checked, and how sure it is from the <paramref name="random"/> tries it passed.</summary>
+    string Claim(int random);
+
+    /// <summary>What its claim's how sure counts: a model's tries, or a spec's runs.</summary>
+    Unit Unit { get; }
+
+    /// <summary>Writes what a pass's event says of what was followed into <paramref name="event"/>.</summary>
+    void Said(JsonObject @event);
+}
 
 /// <summary>A run that follows a model: once the tries pass, its outcomes judged, then its claim printed.</summary>
 internal sealed partial class Run
@@ -29,6 +49,6 @@ internal sealed partial class Run
         {
             throw new PropertyFailedException(failure);
         }
-        Printed.Out.WriteLine(Colour.Painted(following.Claim() + HowSure.Told(count.Random, Unit.Tries)));
+        Printed.Out.WriteLine(Colour.Painted(following.Claim(count.Random)));
     }
 }

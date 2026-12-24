@@ -64,13 +64,17 @@ internal static partial class LakeVersion
     private static partial Regex LeanVersion();
 
     /// <summary><c>sha256:954f65bb</c>: each of the sources' path from <paramref name="project"/> and its bytes, in path order.</summary>
-    internal static string Hash(string project)
+    internal static string Hash(string project) => Hash(project, Sources(project).Select(source => source.File));
+
+    /// <summary><c>sha256:954f65bb</c>: each of <paramref name="files"/> by its path from <paramref name="root"/> and its bytes, in path order.</summary>
+    internal static string Hash(string root, IEnumerable<string> files)
     {
         var bytes = new List<byte>();
-        foreach (var (path, file) in Sources(project).OrderBy(source => source.Path, StringComparer.Ordinal))
+        var named = files.Select(file => (Path: System.IO.Path.GetRelativePath(root, file).Replace('\\', '/'), File: file));
+        foreach (var (path, file) in named.OrderBy(source => source.Path, StringComparer.Ordinal))
         {
             bytes.AddRange(Encoding.UTF8.GetBytes(path));
-            bytes.AddRange(File.ReadAllBytes(file));
+            bytes.AddRange(System.IO.File.ReadAllBytes(file));
         }
         return "sha256:" + Convert.ToHexStringLower(SHA256.HashData([.. bytes])[..4]);
     }

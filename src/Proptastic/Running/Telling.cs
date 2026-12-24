@@ -116,7 +116,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             @event["howSure"] = new JsonObject
             {
                 ["passed"] = count.Random,
-                ["unit"] = "tries",
+                ["unit"] = asked.Following?.Unit.Json ?? Unit.Tries.Json,
                 ["bound"] = 1 - Math.Pow(0.05, 1.0 / count.Random),
             };
         }
