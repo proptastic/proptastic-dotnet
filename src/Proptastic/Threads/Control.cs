@@ -34,6 +34,9 @@ internal enum Stop
 
     /// <summary>An invariant broke after a step taken first.</summary>
     FirstBroke,
+
+    /// <summary>A spawned thread's code threw where no task holds what it throws.</summary>
+    SpawnFailed,
 }
 
 /// <summary>How a schedule stopped: why, and what it says.</summary>
@@ -126,13 +129,13 @@ internal sealed partial class Control(int threads, Explorer explorer)
     /// <summary>The thread whose turn it is: once the schedule is over, to finish its step.</summary>
     internal int? Running { get; set; }
 
-    internal bool[] Done { get; } = new bool[threads];
+    internal List<bool> Done { get; } = Each<bool>(threads);
 
     /// <summary>The lock each thread waits for, if any.</summary>
-    internal (long Serial, string Name)?[] Waits { get; } = new (long, string)?[threads];
+    internal List<(long Serial, string Name)?> Waits { get; } = Each<(long, string)?>(threads);
 
     /// <summary>Which threads are in the middle of a step.</summary>
-    internal bool[] InStep { get; } = new bool[threads];
+    internal List<bool> InStep { get; } = Each<bool>(threads);
 
     internal Locks Locks { get; } = new();
 
@@ -141,6 +144,9 @@ internal sealed partial class Control(int threads, Explorer explorer)
     internal List<Call> Calls { get; } = [];
 
     internal Explorer Explorer => explorer;
+
+    /// <summary>Each thread's per-thread state, one entry for each of <paramref name="count"/> threads.</summary>
+    private static List<T> Each<T>(int count) => [.. Enumerable.Repeat(default(T)!, count)];
 
     /// <summary>When each step started and returned, in the order things happened.</summary>
     private int clock;
@@ -177,7 +183,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
         }
         if (options.Count == 0)
         {
-            End(Done.All(done => done) ? null : new Stopped(Stop.Deadlock, Deadlock));
+            End(StepsDone ? null : new Stopped(Stop.Deadlock, Deadlock));
             return;
         }
         if (explorer.Choose(options.Count, from is not null) is not { } pick)
@@ -191,15 +197,15 @@ internal sealed partial class Control(int threads, Explorer explorer)
     /// <summary>The threads that could go on, neither done nor waiting for a lock: <paramref name="from"/> first, when it's running and could.</summary>
     private List<int> Options(int? from)
     {
-        var others = Enumerable.Range(0, Done.Length).Where(thread => thread != from && !Done[thread] && Waits[thread] is null && Signal[thread] is null && !Retrying(thread));
+        var others = Enumerable.Range(0, Done.Count).Where(thread => thread != from && !Done[thread] && Waits[thread] is null && Signal[thread] is null && !Retrying(thread));
         return [.. from is { } running ? [running] : System.Array.Empty<int>(), .. others];
     }
 
     /// <summary><c>deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"</c>.</summary>
     internal string Deadlock =>
-        "deadlock: " + string.Join("; ", Enumerable.Range(0, Waits.Length)
+        "deadlock: " + string.Join("; ", Enumerable.Range(0, Waits.Count)
             .Where(thread => Waits[thread] is not null || Signal[thread] is not null || Tries[thread] is not null)
-            .Select(thread => $"thread {thread + 1} holds {Locks.HeldBy(thread)}, " + WaitsFor(thread)));
+            .Select(thread => $"{Name(thread)} holds {Locks.HeldBy(thread)}, " + WaitsFor(thread)));
 
     /// <summary>What <paramref name="thread"/> waits for: <c>waits for "London"</c>, <c>waits on monitor of Box.gate</c>.</summary>
     private string WaitsFor(int thread) =>
@@ -224,7 +230,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
 
     /// <summary>The threads left for good: the stuck one, and those in a step, waiting for good with it.</summary>
     internal HashSet<int> LeftBehind =>
-        Left ? [.. Enumerable.Range(0, InStep.Length).Where(thread => InStep[thread]), .. Running is { } running ? [running] : System.Array.Empty<int>()] : [];
+        Left ? [.. Enumerable.Range(0, InStep.Count).Where(thread => InStep[thread]), .. Running is { } running ? [running] : System.Array.Empty<int>()] : [];
 
     /// <summary>Whether the schedule is over and its threads are out of their steps, or left.</summary>
     internal bool Finished => Over && (Left || !InStep.Contains(true));
@@ -252,7 +258,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
     internal void HandOn(int? thread)
     {
         Moves++;
-        var count = InStep.Length;
+        var count = InStep.Count;
         var start = (thread ?? count - 1) + 1;
         Running = Enumerable.Range(start, count).Select(place => place % count).Cast<int?>().FirstOrDefault(next => InStep[next!.Value]);
     }
@@ -262,7 +268,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
     {
         if (Running is { } running)
         {
-            End(new Stopped(Stop.Stuck, Schedules.StuckMessage(running, wait)));
+            End(new Stopped(Stop.Stuck, Schedules.StuckMessage(Name(running), wait)));
         }
         Left = true;
     }
@@ -347,7 +353,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
         {
             return false;
         }
-        for (var waiting = 0; waiting < Waits.Length; waiting++)
+        for (var waiting = 0; waiting < Waits.Count; waiting++)
         {
             if (Waits[waiting]?.Serial == lockName.Serial)
             {

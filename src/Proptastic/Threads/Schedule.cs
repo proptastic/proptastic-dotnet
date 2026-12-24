@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Proptastic.Sync;
 
 namespace Proptastic.Stateful;
@@ -23,9 +24,9 @@ internal static class Schedules
         return new Restore(() => Shorter.Value = outer);
     }
 
-    /// <summary>The thread at <paramref name="thread"/>, from 0, which didn't come back to a point in <paramref name="wait"/>, said so.</summary>
-    internal static string StuckMessage(int thread, TimeSpan wait) =>
-        $"thread {thread + 1} didn't come back to proptastic in {Shown(wait)}: it's waiting on something proptastic doesn't schedule "
+    /// <summary><paramref name="thread"/>, <c>thread 1</c>, which didn't come back to a point in <paramref name="wait"/>, said so.</summary>
+    internal static string StuckMessage(string thread, TimeSpan wait) =>
+        $"{thread} didn't come back to proptastic in {Shown(wait)}: it's waiting on something proptastic doesn't schedule "
         + "(a wait the build step doesn't know, as a blocking collection's, or code it didn't rewrite), or it never ends. "
         + "It's left running, holding the state, as .NET can't stop a thread";
 
@@ -46,8 +47,11 @@ internal static class Schedules
 /// waits on for its turn. The threads pass a baton: only the one whose turn it is runs, the
 /// others waiting at a point proptastic sees.
 /// </summary>
-internal sealed class Shared(Control control)
+internal sealed class Shared(Control control, Hands hands)
 {
+    /// <summary>The threads its spawned threads run on.</summary>
+    internal Hands Hands => hands;
+
     private readonly object turn = new();
 
     /// <summary>Changes or reads the schedule under its lock, waking every thread waiting on it after.</summary>
@@ -136,6 +140,9 @@ internal sealed class Shared(Control control)
 /// <summary>A thread taking one schedule's steps: the schedule, and which thread it is, from 0. It's the points <c>Proptastic.Sync</c>'s types call on that thread.</summary>
 internal sealed class Worker(Shared shared, int thread) : IPoints
 {
+    /// <summary>What a step that awaits waits for when nothing it awaits is done: <c>waits for what it awaits</c>.</summary>
+    private static readonly LockName WhatItAwaits = new("what it awaits");
+
     /// <summary>What a thread's column says where it went no further than an await, and another thread ran.</summary>
     internal const string AtAnAwait = "paused at an await";
 
@@ -186,6 +193,58 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
 
     public void Point(string at) => Paused("paused before it " + at);
 
+    public string Spawn(Func<Task> work, Action<Action>? host)
+    {
+        var (spawned, name, hand) = shared.Locked(control =>
+        {
+            var hand = host is null ? shared.Hands.Taken(1)[0] : null;
+            var spawned = control.Spawn(thread, hand);
+            return (spawned, control.Name(spawned), hand);
+        });
+        var worker = new Worker(shared, spawned);
+        Action run = () => worker.Spawned(work);
+        if (hand is null)
+        {
+            host!(run);
+        }
+        else
+        {
+            hand.Give(run);
+        }
+        return name;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/>, a spawned thread's, once it's its turn, its awaits going on
+    /// here: then it's done. Work let go as the schedule ends goes no further; what it throws
+    /// otherwise fails the schedule, as no task holds it.
+    /// </summary>
+    private void Spawned(Func<Task> work)
+    {
+        Scheduling.Current = this;
+        try
+        {
+            shared.Within(thread);
+            Awaiting.Run(work);
+            shared.Locked(control => control.SpawnEnded(thread));
+        }
+        catch (Abandoned)
+        {
+            shared.Locked(control => control.SpawnEnded(thread));
+        }
+        // What the spawned code threw is the schedule's failure, whatever it is.
+#pragma warning disable CA1031
+        catch (Exception thrown)
+#pragma warning restore CA1031
+        {
+            shared.Locked(control => control.SpawnFailed(thread, thrown));
+        }
+        finally
+        {
+            Scheduling.Current = null;
+        }
+    }
+
     /// <summary>A point as a step that awaits goes on after an await, which a preemption there names, <c>paused at an await</c>.</summary>
     internal void Resumes() => Paused(AtAnAwait);
 
@@ -232,14 +291,31 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         {
             return attempt();
         }
+        // Once the schedule is over, nothing it schedules will let it: a wait that went on would wait for good.
+        return Retried(name, waiting == Waiting.Timed, attempt) ?? throw new Abandoned();
+    }
+
+    /// <summary>
+    /// Whether a step that awaits has what it awaits, <paramref name="ready"/>, before no thread
+    /// can go on: in the meantime the others run. False once the schedule is over, or no thread
+    /// could go on, when the step waits for it for real, as for a timer or a socket.
+    /// </summary>
+    internal bool Awaits(Func<bool> ready) => !shared.Locked(control => control.Over) && Retried(WhatItAwaits, true, ready) == true;
+
+    /// <summary>
+    /// Tries <paramref name="attempt"/> until it's done, waiting between tries for another thread to
+    /// move: whether it was done, or, <paramref name="timed"/>, the time ran out first. Null once the
+    /// schedule is over.
+    /// </summary>
+    private bool? Retried(LockName name, bool timed, Func<bool> attempt)
+    {
         var again = false;
         while (!attempt())
         {
-            shared.Locked(control => control.TryAgain(name, thread, waiting == Waiting.Timed, again));
-            // Once the schedule is over, nothing it schedules will let it: a wait that went on would wait for good.
+            shared.Locked(control => control.TryAgain(name, thread, timed, again));
             if (!shared.Within(thread))
             {
-                throw new Abandoned();
+                return null;
             }
             if (shared.Locked(control => control.RanOut[thread]))
             {
@@ -362,12 +438,12 @@ internal sealed class Hands(int most)
     }
 
     /// <summary>The threads of a schedule that's over, kept for the next, but those <paramref name="left"/>: a thread that doesn't come back can't be stopped, so it's left running.</summary>
-    internal void Kept(IReadOnlyList<Hand> hands, ISet<int> left)
+    internal void Kept(IReadOnlyList<Hand?> hands, ISet<int> left)
     {
         List<Hand> spare;
         lock (idle)
         {
-            idle.AddRange(hands.Where((_, index) => !left.Contains(index)));
+            idle.AddRange(hands.Where((hand, index) => hand is not null && !left.Contains(index)).Select(hand => hand!));
             spare = idle.Skip(most).ToList();
             idle.RemoveRange(idle.Count - spare.Count, spare.Count);
         }

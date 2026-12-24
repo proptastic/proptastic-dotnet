@@ -17,7 +17,7 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 
     internal List<int> First { get; } = [];
 
-    /// <summary>What its steps ran outside it, as the rewritten code said: <c>Task.Run at Bank.cs:12</c>.</summary>
+    /// <summary>What its steps ran outside it, as the rewritten code said: <c>Parallel.ForAsync at Bank.cs:12</c>.</summary>
     internal IReadOnlyList<string> Outside { get; init; } = [];
 
     /// <summary>The first steps it took, each with the handles it kept, as a failure shows them: <c>var counter1 = open()</c>.</summary>
@@ -88,7 +88,7 @@ internal static class OnThreads
             return scheduled;
         }
         var control = new Control(run.Threads.Count, explorer);
-        var shared = new Shared(control);
+        var shared = new Shared(control, hands);
         var taking = hands.Taken(run.Threads.Count);
         for (var thread = 0; thread < taking.Count; thread++)
         {
@@ -101,7 +101,7 @@ internal static class OnThreads
         // Read while the schedule is held, so a stuck thread that comes back later changes nothing.
         return shared.Locked(held =>
         {
-            hands.Kept(taking, held.LeftBehind);
+            hands.Kept([.. taking, .. held.SpawnedHands], held.LeftBehind);
             return scheduled with { Calls = [.. held.Calls], Events = [.. held.Events], Ended = held.Ended, Outside = [.. held.Outside] };
         });
     }
@@ -264,6 +264,7 @@ internal static class OnThreads
         Stop.Stuck => Traced(ended.Message, "stuck", run, result),
         Stop.Error => Traced(ended.Message, "error", run, result),
         Stop.Failed => Own(ended, $"step {ended.Number} of thread {ended.Thread + 1} failed: {run.Threads[ended.Thread][ended.Number - 1].Said.Shown.Flat}", run, result),
+        Stop.SpawnFailed => Own(ended, $"{ended.Message} threw where no task holds what it throws, which ends a .NET process", run, result),
         Stop.FirstFailed => Own(ended, $"step {ended.Number} of the first steps failed: {run.First[result.First[ended.Number - 1]].Said.Shown.Flat}", run, result),
         _ => Traced(
             $"invariant {Escaping.Quoted(steps.Invariants[ended.Invariant].Name)} broke after step {ended.Number} of the first steps",
@@ -372,7 +373,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
     /// <summary>
     /// <c>passed on 2 threads, 100 runs (…) · no deadlock · held "never overdrawn" · each fits an
     /// order of its steps, one at a time</c>, then what ran outside the schedules, so the pass
-    /// claims nothing of it: <c>· outside the schedules: Task.Run at Bank.cs:12</c>.
+    /// claims nothing of it: <c>· outside the schedules: Parallel.ForAsync at Bank.cs:12</c>.
     /// </summary>
     internal string Claim()
     {

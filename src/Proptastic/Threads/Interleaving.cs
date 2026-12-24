@@ -39,7 +39,8 @@ internal sealed record Interleaving(IReadOnlyList<Move> Events, IReadOnlyList<Sa
             }
         }
         var cells = Cells(raw);
-        var widths = Enumerable.Range(0, Threads.Count).Select(thread => Header(thread).Length).ToArray();
+        var columns = Events.Select(move => move.Thread + 1).Prepend(Threads.Count).Max();
+        var widths = Enumerable.Range(0, columns).Select(thread => Header(thread, Threads.Count).Length).ToArray();
         foreach (var (thread, cell) in cells)
         {
             widths[thread] = System.Math.Max(widths[thread], Width(cell));
@@ -81,12 +82,12 @@ internal sealed record Interleaving(IReadOnlyList<Move> Events, IReadOnlyList<Sa
     /// <summary>Every step it shows, first and on each thread.</summary>
     internal IEnumerable<Said> All => First.Concat(Threads.SelectMany(steps => steps));
 
-    /// <summary><c>thread 1</c>: the header over the column of the thread at <paramref name="thread"/>, from 0.</summary>
-    private static string Header(int thread) => $"thread {thread + 1}";
+    /// <summary><c>thread 1</c>: the header over the column of the thread at <paramref name="thread"/>, from 0; past the <paramref name="steps"/> threads that take steps, one they spawned, <c>spawned 1</c>.</summary>
+    internal static string Header(int thread, int steps) => thread < steps ? $"thread {thread + 1}" : $"spawned {thread - steps + 1}";
 
     /// <summary>Each thread's header over its column, as wide as <paramref name="widths"/> says.</summary>
-    private static string Headers(int[] widths) =>
-        string.Concat(widths.Select((width, thread) => thread + 1 < widths.Length ? Header(thread).PadRight(width) + Gap : Header(thread)));
+    private string Headers(int[] widths) =>
+        string.Concat(widths.Select((width, thread) => thread + 1 < widths.Length ? Header(thread, Threads.Count).PadRight(width) + Gap : Header(thread, Threads.Count)));
 
     /// <summary>
     /// The locks in an interleaving, as few lines as say them (decision 111): a lock taken and let
