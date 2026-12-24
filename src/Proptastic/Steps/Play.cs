@@ -20,7 +20,8 @@ internal sealed class Traced(string lead, Trace trace, Exception? own = null) : 
     /// step's own failure, that failure's own fault.
     /// </summary>
     internal Fault Keyed(Assembly tests) =>
-        trace.Invariant is { } invariant ? new Fault(typeof(Traced), "invariant " + invariant, "")
+        trace.Threads?.Key is { } key ? new Fault(typeof(Traced), key, "")
+        : trace.Invariant is { } invariant ? new Fault(typeof(Traced), "invariant " + invariant, "")
         : InnerException is { } own and not HandleTypes and not Empty ? Fault.Of(own, tests)
         : new Fault(typeof(Traced), null, Fault.ShapeOf(Message));
 }

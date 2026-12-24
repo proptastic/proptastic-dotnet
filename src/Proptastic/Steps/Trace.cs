@@ -59,6 +59,9 @@ internal enum Ending
 /// </summary>
 internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending Ending, string? Invariant = null)
 {
+    /// <summary>Where the steps ran on threads, what they did, in place of the steps one at a time.</summary>
+    internal Interleaving? Threads { get; init; }
+
     /// <summary>What the pin line notes when it names a step by its name: typed pins come from the step builder (the <c>stepBuilder</c> binding, E12).</summary>
     internal const string TypedPins = "typed pins come from [StepBuilder]";
 
@@ -76,6 +79,10 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     /// <summary>The steps numbered, a line each, and the state after the last where there's a text for it: what a failure shows under <c>shrunk steps:</c>.</summary>
     internal string Text(bool raw = false)
     {
+        if (Threads is not null)
+        {
+            return Threads.Text(raw);
+        }
         if (Taken.Count == 0)
         {
             return "(none: it failed at the start)";
@@ -91,6 +98,10 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     /// <summary>The pin line, <c>.Example(Step("deposit", "alice", 1L), …)</c>, to <paramref name="width"/>; null when an argument has no source form.</summary>
     internal string? Pin(int width)
     {
+        if (Threads is not null)
+        {
+            return Threads.Pin(width);
+        }
         var sources = Taken.Select(said => said.Source).ToList();
         if (sources.Any(source => source is null))
         {
@@ -103,9 +114,11 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     /// What the pin line notes: where typed pins come from, when it names a step by its name; else,
     /// when it calls a step builder's pin methods, the <c>using static</c> they need (decision 105).
     /// </summary>
-    internal string Note =>
-        Taken.Any(said => said.ByName) ? TypedPins
-        : Taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
+    internal string Note => Noted(Threads?.All ?? Taken);
+
+    private static string Noted(IEnumerable<Said> taken) =>
+        taken.Any(said => said.ByName) ? TypedPins
+        : taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
         : "";
 
     /// <summary>
