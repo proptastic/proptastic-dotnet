@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -23,7 +24,12 @@ internal sealed record Asked(
     Assembly Tests,
     Identity? Identity = null,
     (string Path, int Line) At = default,
-    string Shape = "");
+    string Shape = "",
+    string? Key = null)
+{
+    /// <summary>The key of the property's corpus: <c>id.</c> and its <c>.Id(…)</c>, else its test's id.</summary>
+    internal string? CorpusKey => Key is { } id ? "id." + id : Identity?.Id;
+}
 
 /// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
 internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?> Elided)
@@ -31,8 +37,34 @@ internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?
     internal static readonly Explained Nothing = new([], []);
 }
 
-/// <summary>A try that failed: its choices, the values drawn from them and its fault.</summary>
-internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown);
+/// <summary>
+/// A try that failed: its choices, the values drawn from them and its fault, and the tz database's
+/// version where it drew a value in a region zone (decision 91).
+/// </summary>
+internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown, string? Tzdb = null);
+
+/// <summary>
+/// What became of a failure before it's reported: the failure to report, the steps shrinking
+/// took to it, and whether it was flaky, passing when it ran again, and so wasn't shrunk.
+/// </summary>
+internal sealed record Shrinking(Failed Failed, int Steps, bool Flaky)
+{
+    /// <summary>Whether the shrinker ran on it: not where it was flaky, nor with shrinking off.</summary>
+    internal bool Shrank { get; init; } = !Flaky;
+}
+
+/// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved.</summary>
+internal sealed record Found(int? Try, Seed Seed)
+{
+    /// <summary>What the header says of it, flaky or not (decisions 18 and 118).</summary>
+    internal string How(bool flaky) => (Try, flaky) switch
+    {
+        (null, false) => "failed on its saved counterexample",
+        (null, true) => "failed on its saved counterexample, then passed when it ran again",
+        (var tried, false) => $"failed after {Run.Counted(tried.Value, "try", "tries")}",
+        (var tried, true) => $"failed on try {tried.Value.ToString("N0", CultureInfo.InvariantCulture)}, then passed when that input ran again",
+    };
+}
 
 /// <summary>
 /// One run of a property: its examples, then its random tries from a stream keyed on the test's
@@ -46,25 +78,58 @@ internal sealed class Run(Asked asked)
     /// <summary>A width no counterexample reaches, so it's written on one line, as a corpus entry keeps it.</summary>
     private const int Unbroken = 1 << 20;
 
+    /// <summary>The tz database the saved counterexample that failed again was saved under, if it says.</summary>
+    private string? savedUnder;
+
+    /// <summary>What a flaky failure warns, on its <c>!</c> lines, as every edition says it.</summary>
+    internal const string FlakyWarning =
+        "flaky: the same input passed and failed, so the result depends on more than the input:\n"
+        + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
+        Setting.CheckAll();
         var keeping = Keeping.For(asked);
         var telling = new Telling(asked, keeping);
         ExamplesPass(telling);
         var (seed, seeded) = Seeded();
-        var tries = Settings.TriesSaid() ?? asked.Tries ?? Settings.TriesByDefault;
-        telling.Manifest(seed, seeded, tries);
+        var tries = Settings.Tries(asked.Tries);
+        var budget = Settings.Budget();
+        telling.Manifest(seed, seeded, tries, budget);
         SavedPasses(keeping, telling);
         var inputs = new Inputs(Entries(keeping), new SplitMix64(Streams.StreamSeed(seed, asked.Test)));
-        // Corpus entries are among the tries, as in the local profile; with none asked for, every entry runs.
-        var limit = tries > 0 ? tries : inputs.Entries;
+        var limit = Limit(tries, inputs.Entries);
         var count = new Count();
+        var clock = Stopwatch.StartNew();
         while (count.Tried < limit)
         {
+            if (count.Tried + count.Discarded > 0 && budget is { } most && clock.Elapsed >= most)
+            {
+                RanOut(count, limit, most);
+                break;
+            }
             Try(inputs, count, limit, (seed, keeping, telling));
         }
         telling.Passed(seed, count);
+    }
+
+    /// <summary>
+    /// How many tries a run of <paramref name="tries"/> makes over a corpus of
+    /// <paramref name="entries"/>: in the <c>pr</c> profile every entry, then the tries; else the
+    /// entries are among the tries, and with none asked for, every entry runs (decision 208).
+    /// </summary>
+    private static int Limit(int tries, int entries) =>
+        !Settings.EntriesCounted() ? entries + tries
+        : tries > 0 ? tries
+        : entries;
+
+    /// <summary>The budget ran out before the tries did: the run is judged on the tries it made, and says so (decision 131).</summary>
+    private void RanOut(Count count, int limit, TimeSpan budget)
+    {
+        count.Budget = Durations.Said(budget);
+        var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
+        Console.Error.WriteLine($"proptastic: {asked.Test} passed {passed} of {Counted(limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }
 
     /// <summary>One try from <paramref name="inputs"/>, counted; it throws where the property fails.</summary>
@@ -82,8 +147,8 @@ internal sealed class Run(Asked asked)
         count.Entries += inputs.FromEntry ? 1 : 0;
         if (outcome is { } failed)
         {
-            var how = ($"failed after {Counted(count.Tried, "try", "tries")}", run.Seed);
-            throw Found(failed, how, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
+            var found = new Found(count.Tried, run.Seed);
+            throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.FromEntry ? 0 : 1;
     }
@@ -105,25 +170,28 @@ internal sealed class Run(Asked asked)
         }
         if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
         {
-            throw Found(failed, ("failed on its saved counterexample", saved.Seed), (keeping, telling), (0, 0, false));
+            savedUnder = saved.Tzdb;
+            throw Reporting(failed, new Found(null, saved.Seed), (keeping, telling), (0, 0, false));
         }
         keeping.Passed();
     }
 
     /// <summary>
-    /// A failure, shrunk, saved to replay first next time, reported, its header saying
-    /// <paramref name="run"/>'s how and seed, and told in its event.
+    /// A failure, replayed once and shrunk, or flaky and not, saved to replay first next time,
+    /// reported, its header saying how and from which seed it was <paramref name="found"/>, and
+    /// told in its event.
     /// </summary>
-    private PropertyFailedException Found(
-        Failed failed, (string How, Seed Seed) run, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
+    private PropertyFailedException Reporting(
+        Failed failed, Found found, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
     {
-        var (shrunk, steps) = Shrunk(failed);
+        var shrinking = Shrunk(failed);
+        var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
-        var id = files.Keeping?.Save(run.Seed, choices) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
+        var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
         files.Keeping?.Record(choices, () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
-        var (thrown, said) = Reported(shrunk, run, smaller ? WhatMattered(shrunk, run.Seed) : Explained.Nothing);
-        files.Telling.Failed(new Finding(shrunk, id, run.Seed, count, (smaller, steps), said));
+        var (thrown, said) = Reported(shrinking, found, smaller ? WhatMattered(shrunk, found.Seed) : Explained.Nothing);
+        files.Telling.Failed(new Finding(shrunk, id, found.Seed, count, (smaller, shrinking.Steps, shrinking.Flaky), said));
         return thrown;
     }
 
@@ -137,7 +205,7 @@ internal sealed class Run(Asked asked)
                 var via = example.Via is { } text ? $" (via {Escaping.Quoted(text)})" : "";
                 var header = $"{asked.Test} failed on example {place + 1} of {asked.Examples.Count}{via}";
                 var counterexample = Counterexample(example.Values);
-                var rendered = Block.Of(header, [new("counterexample", counterexample)], Settings.Width());
+                var rendered = Block.Of(header, [new("counterexample", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
                 throw new PropertyFailedException(rendered, thrown);
             }
@@ -166,7 +234,7 @@ internal sealed class Run(Asked asked)
         {
             return null;
         }
-        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown);
+        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown, source.DrewRegionZones ? TzDatabase.Version : null);
     }
 
     private Exception? Attempt(object?[] values)
@@ -182,46 +250,79 @@ internal sealed class Run(Asked asked)
         }
     }
 
-    /// <summary>The smallest failure the shrinker finds from <paramref name="found"/> that fails the same way, and the smaller inputs it found on its way.</summary>
-    private (Failed Failed, int Steps) Shrunk(Failed found)
+    /// <summary>
+    /// <paramref name="found"/> replayed once, then the smallest failure the shrinker finds from
+    /// it that fails the same way, and the smaller inputs it found on its way. One that passes
+    /// when it runs again is flaky and isn't shrunk, as shrinking would chase noise (decision 18);
+    /// with <c>PROPTASTIC_SHRINK=false</c>, none is.
+    /// </summary>
+    private Shrinking Shrunk(Failed found)
     {
-        var start = Source.Spanned(found.Drawn.Choices);
-        if (Tried(start) is not { } again)
+        if (Tried(Source.Spanned(found.Drawn.Choices)) is not { } again)
         {
-            return (found, 0);
+            return new Shrinking(found, 0, Flaky: true);
+        }
+        if (!Settings.Shrinks())
+        {
+            return new Shrinking(found, 0, Flaky: false) { Shrank = false };
         }
         Ran RanOn(Source source) =>
             Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
         var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
-        return (smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps);
+        return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);
     }
 
-    private (PropertyFailedException Thrown, Said Said) Reported(Failed failed, (string How, Seed Seed) run, Explained explained)
+    private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)
     {
-        var header = $"{asked.Test} {run.How} (seed {run.Seed})";
+        var failed = shrinking.Failed;
+        var header = $"{asked.Test} {found.How(shrinking.Flaky)} (seed {found.Seed})";
         var counterexample = Counterexample(failed.Values, explained.Elided);
-        var facts = new List<Fact> { new("shrunk counterexample", counterexample) };
+        var facts = new List<Fact> { new(shrinking.Shrank ? "shrunk counterexample" : "counterexample", counterexample) };
         var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
         if (explained.Free.Count > 0)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
+        }
+        if (failed.Tzdb is not null)
+        {
+            facts.Add(new Fact("tzdb", failed.Tzdb));
         }
         var pin = Pin(failed.Values, failed.Drawn.Choices);
         if (pin is not null)
         {
             facts.Add(new Fact("pin it", pin));
         }
-        var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, run.Seed, Hosts.Of(asked.Tests)) : null;
+        var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, found.Seed, Hosts.Of(asked.Tests)) : null;
         if (rerun is not null)
         {
             facts.Add(new Fact("rerun", rerun));
         }
-        var unnamed = Draws.Unnamed(explained.Free, asked.Names) is { } draw
-            ? $"\n! {draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")"
-            : "";
-        var rendered = Block.Of(header, facts, Settings.Width()) + unnamed;
+        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width());
         return (new PropertyFailedException(rendered, failed.Thrown), new Said(rendered, counterexample, free, pin, rerun));
+    }
+
+    /// <summary>
+    /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved
+    /// counterexample replayed under another tz database than it was saved under, then the first
+    /// draw it names that has no name (decision 189).
+    /// </summary>
+    private List<string> Warnings(bool flaky, Explained explained)
+    {
+        var warnings = new List<string>();
+        if (flaky)
+        {
+            warnings.Add(FlakyWarning);
+        }
+        if (TzDatabase.OtherThan(savedUnder) is { } otherTzdb)
+        {
+            warnings.Add(otherTzdb);
+        }
+        if (Draws.Unnamed(explained.Free, asked.Names) is { } draw)
+        {
+            warnings.Add($"{draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")");
+        }
+        return warnings;
     }
 
     private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null, int? width = null)
