@@ -57,7 +57,10 @@ public sealed record StatefulProperty<TState>
         refusal = steps.Refused;
     }
 
-    /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
+    /// <summary>
+    /// How many random tries to make: unless said, 500 for each step it can take, and at least
+    /// 1,000, as a bug needs its steps in an order. <c>PROPTASTIC_TRIES</c> wins over it.
+    /// </summary>
     public StatefulProperty<TState> Tries(int count) => this with { tries = count };
 
     /// <summary>The seed the random tries are drawn from: a new one each run unless said. <c>PROPTASTIC_SEED</c> wins over it.</summary>
@@ -117,7 +120,7 @@ public sealed record StatefulProperty<TState>
             [null],
             [.. examples.Select(example => new object?[] { example })],
             seed,
-            tries,
+            tries ?? StatefulTries.ByDefault(steps.Kinds.Count),
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
