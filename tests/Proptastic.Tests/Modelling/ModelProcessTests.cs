@@ -2,12 +2,12 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Running;
 using Xunit;
 using static Proptastic.Properties;
 
-namespace Proptastic.Tests.Models;
+namespace Proptastic.Tests.Modelling;
 
 /// <summary>A command model as a process of its own: started, asked a line at a time, and stopped once the property is done.</summary>
 public class ModelProcessTests

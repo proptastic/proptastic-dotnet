@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Report;
 using Proptastic.Running;
 using Proptastic.Stateful;

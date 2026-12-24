@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using Proptastic.Report;
 using Proptastic.Running;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>An outcome <c>.Unreachable(…)</c> says the draws can't reach, and why.</summary>
 internal sealed record Unreachable(string Outcome, string Reason);

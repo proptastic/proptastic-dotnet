@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using Proptastic.Models;
+using Proptastic.Modelling;
 
-namespace Proptastic.Tests.Models;
+namespace Proptastic.Tests.Modelling;
 
 /// <summary>
 /// A model kept in memory, as a process's lines would reach it: it greets with its hello, then

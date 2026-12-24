@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Text;
 using Proptastic.Report;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>
 /// A JSON value as a model's protocol carries it (decision 33; the <c>modelJson</c> binding, E15):

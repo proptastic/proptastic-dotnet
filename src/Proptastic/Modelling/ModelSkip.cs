@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Proptastic.Running;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>
 /// How a test is skipped whose Lean model can't start (decision 179), as the <c>modelSkip</c>

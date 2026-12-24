@@ -487,7 +487,7 @@ internal sealed partial class Run(Asked asked)
     /// <summary><paramref name="rendered"/> led by the statement of the test's own source <paramref name="thrown"/> was thrown at, where it can be read (decision 191).</summary>
     private string Led(string rendered, Exception thrown) =>
         thrown is Traced traced ? traced.Lead + "\n\n" + rendered
-        : thrown is Models.Unfollowed ? thrown.Message + "\n\n" + rendered
+        : thrown is Modelling.Unfollowed ? thrown.Message + "\n\n" + rendered
         : SourceLine.Of(thrown, asked.Identity?.Type, Settings.Width()) is { } line ? line + "\n\n" + rendered : rendered;
 
     private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)

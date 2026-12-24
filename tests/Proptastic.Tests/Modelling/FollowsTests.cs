@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Running;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
-namespace Proptastic.Tests.Models;
+namespace Proptastic.Tests.Modelling;
 
 /// <summary><c>Follows</c>: each try's answer must be the model's, and a pass says what it followed, how often each outcome came up, and how sure it is (decisions 33, 37 and 77).</summary>
 public class FollowsTests

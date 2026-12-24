@@ -20,7 +20,7 @@ internal sealed partial record Fault(Type Type, string? Place, string Shape)
         {
             return traced.Keyed(tests);
         }
-        if (thrown is Models.Unfollowed { Key: { } key })
+        if (thrown is Modelling.Unfollowed { Key: { } key })
         {
             // every answer the model doesn't give fails from the same place, its message printing both answers
             return new Fault(thrown.GetType(), key, key);

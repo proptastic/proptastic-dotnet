@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Proptastic.Models;
+using Proptastic.Modelling;
 
 namespace Proptastic
 {

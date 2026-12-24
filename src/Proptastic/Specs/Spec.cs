@@ -5,7 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Proptastic.Files;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Running;
 using Proptastic.Specs;
 

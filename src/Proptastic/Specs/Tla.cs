@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Proptastic.Models;
+using Proptastic.Modelling;
 
 namespace Proptastic.Specs;
 
