@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using Proptastic.Choices;
+using Proptastic.Files;
 using Proptastic.Search;
 
 namespace Proptastic.Running;
@@ -12,6 +15,18 @@ namespace Proptastic.Running;
 /// </summary>
 internal sealed partial class Run
 {
+    /// <summary>The most inputs a search keeps for a property unless <c>PROPTASTIC_FUZZ_KEEP</c> says (decision 99).</summary>
+    private const int KeptByDefault = 1000;
+
+    /// <summary>The choices the last try drew, as far as it drew them.</summary>
+    private Choice[] lastDrawn = [];
+
+    /// <summary>Where the last try's draws that can fit a value took their choices, where a guided search asked.</summary>
+    private List<Fit>? lastFits;
+
+    /// <summary>Whether a try keeps where its draws that can fit a value took their choices: a guided search's.</summary>
+    private bool fitting;
+
     /// <summary>Whether the run's failure was found and reported, not a run that gave up.</summary>
     private bool reported;
 
@@ -42,22 +57,16 @@ internal sealed partial class Run
     /// </summary>
     private void Search(Armed armed, Trial trial)
     {
-        armed.Started(asked.Tests);
+        var folder = trial.Keeping?.FuzzFolder;
+        armed.Started(asked.Tests, folder is null ? [] : FuzzKept.Read(folder));
+        fitting = armed.Guide is not null;
         var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
         var said = Stopwatch.StartNew();
         try
         {
             while (count.Tried < count.Limit && !Over(armed, trial, count))
             {
-                Probes.Clear();
-                try
-                {
-                    Try(count, trial);
-                }
-                finally
-                {
-                    armed.Reached.Took();
-                }
+                Searching(armed, count, trial);
                 if (said.Elapsed >= Armed.Every)
                 {
                     armed.Progress(count);
@@ -74,11 +83,42 @@ internal sealed partial class Run
             }
             // A search that finds inside its first second has said no PROGRESS, so it says how far it got.
             armed.Progress(count);
+            Keep(armed, folder, found: true);
             armed.Found(foundId, count);
             throw;
         }
+        Keep(armed, folder, found: false);
         armed.Searched(count);
     }
+
+    /// <summary>Keeps what the guided search kept in <paramref name="folder"/>, for the next search to start from, at most <c>PROPTASTIC_FUZZ_KEEP</c>.</summary>
+    private static void Keep(Armed armed, string? folder, bool found)
+    {
+        if (armed.Guide is { } guide && folder is not null)
+        {
+            FuzzKept.Write(folder, new SearchKept(guide.Kept, guide.FirstReached, found), Setting.FuzzKeep.Number() ?? KeptByDefault);
+        }
+    }
+
+    /// <summary>One input of the search: the guide's, where it's guided, what it compared with and reached taken in.</summary>
+    private void Searching(Armed armed, Count count, Trial trial)
+    {
+        Probes.Clear();
+        Compares.Keep(armed.Guide is not null);
+        try
+        {
+            Try(count, trial, armed.Guide?.Next());
+        }
+        finally
+        {
+            armed.Guide?.Compared(Compares.KeptNumbers, Compares.KeptTexts);
+            Compares.Keep(false);
+        }
+        armed.Guide?.Took(lastDrawn, armed.Reached.Took(), lastFits);
+    }
+
+    /// <summary>A new list of where a try's draws that can fit a value take their choices, where a guided search keeps them; else null.</summary>
+    private List<Fit>? Fits() => fitting ? [] : null;
 
     /// <summary>Whether the search is over before its next try: told to stop, or its budget spent, once a try has run.</summary>
     private static bool Over(Armed armed, Trial trial, Count count) =>

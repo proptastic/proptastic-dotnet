@@ -91,6 +91,21 @@ public static class Shapes
         return lines;
     }
 
+    public static bool Magic(int number) => number == 123_456_789;
+
+    public static bool Wide(long number) => number > 5_000_000_000L;
+
+    public static bool Before(int first, int second) => first < second;
+
+    public static bool Word(string text) => text == "proptastic";
+
+    public static bool NotWord(string text) => text != "other";
+
+    // The one-argument Equals is the call a rewrite replaces, so the sample makes it.
+#pragma warning disable CA1309
+    public static bool Same(string text) => text.Equals("same");
+#pragma warning restore CA1309
+
     public static T First<T>(IReadOnlyList<T> items, T otherwise) => items.Count > 0 ? items[0] : otherwise;
 }
 

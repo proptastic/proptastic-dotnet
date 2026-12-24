@@ -110,8 +110,21 @@ public sealed partial class Source
     {
         ArgumentNullException.ThrowIfNull(domain);
         Refusal ??= domain.Refusal;
-        return domain.Draw(this);
+        if (Fitting is null || domain is not Search.IFitting fitting)
+        {
+            return domain.Draw(this);
+        }
+        var from = Mark;
+        var value = domain.Draw(this);
+        Fitting.Add(new Search.Fit(from, Mark, fitting));
+        return value;
     }
+
+    /// <summary>
+    /// Where each draw of a domain that can fit a value took its choices, where a search asks
+    /// (decision 71); null, and nothing kept, otherwise.
+    /// </summary>
+    internal List<Search.Fit>? Fitting { get; set; }
 
     /// <summary>A value of <paramref name="domain"/> in a span labelled <paramref name="label"/>, from <paramref name="from"/>, the next choice unless said.</summary>
     internal T Draw<T>(Domain<T> domain, Label label, int? from = null)
