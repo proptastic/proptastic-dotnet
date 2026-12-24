@@ -26,11 +26,11 @@ internal static class Schedules
     /// <summary>The thread at <paramref name="thread"/>, from 0, which didn't come back to a point in <paramref name="wait"/>, said so.</summary>
     internal static string StuckMessage(int thread, TimeSpan wait) =>
         $"thread {thread + 1} didn't come back to proptastic in {Shown(wait)}: it's waiting on something proptastic doesn't schedule "
-        + "(a semaphore, an event, another thread or task, or a lock in code the build step didn't rewrite), or it never ends. "
+        + "(a wait the build step doesn't know, as a blocking collection's, or code it didn't rewrite), or it never ends. "
         + "It's left running, holding the state, as .NET can't stop a thread";
 
     /// <summary><c>10 seconds</c>, or <c>300 ms</c> short of a whole second.</summary>
-    private static string Shown(TimeSpan wait) =>
+    internal static string Shown(TimeSpan wait) =>
         wait.Ticks % TimeSpan.TicksPerSecond == 0
             ? $"{(long)wait.TotalSeconds} seconds"
             : ((long)wait.TotalMilliseconds).ToString(CultureInfo.InvariantCulture) + " ms";
@@ -218,10 +218,37 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         }
     }
 
-    public Taken TryLock(LockName name)
+    public Taken TryLock(LockName name, Waiting waiting)
     {
-        Point(shared.Locked(control => "tries to take " + control.Locks.Named(name)));
-        return shared.Locked(control => control.TryTake(name, thread));
+        var taken = Taken.Busy;
+        Until(name, "tries to take", waiting, () => (taken = shared.Locked(control => control.TryTake(name, thread))) != Taken.Busy);
+        return taken;
+    }
+
+    public bool Until(LockName name, string verb, Waiting waiting, Func<bool> attempt)
+    {
+        Point(shared.Locked(control => verb + " " + control.Locks.Named(name)));
+        if (waiting == Waiting.Once)
+        {
+            return attempt();
+        }
+        var again = false;
+        while (!attempt())
+        {
+            shared.Locked(control => control.TryAgain(name, thread, waiting == Waiting.Timed, again));
+            // Once the schedule is over, nothing it schedules will let it: a wait that went on would wait for good.
+            if (!shared.Within(thread))
+            {
+                throw new Abandoned();
+            }
+            if (shared.Locked(control => control.RanOut[thread]))
+            {
+                return false;
+            }
+            again = true;
+        }
+        shared.Locked(control => control.Tries[thread] = null);
+        return true;
     }
 
     public bool Unlock(LockName name) => shared.Locked(control => control.LetGo(name, thread));

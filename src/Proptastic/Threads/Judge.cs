@@ -63,7 +63,10 @@ internal static class OnThreads
                 within++;
                 var result = Schedule(steps, run, explorer, Hands.Shared);
                 searched?.RanOutside(result.Outside);
-                Judged(steps, result, run, model);
+                if (!Guarded.Ran(Hands.Shared, () => Judged(steps, result, run, model), out _))
+                {
+                    throw Traced(AloneStuck, "stuck", run, result);
+                }
             }
             while (explorer.Next());
             full = new Bound(bound, within);
@@ -79,7 +82,7 @@ internal static class OnThreads
     /// </summary>
     internal static Scheduled<TState> Schedule<TState>(Steps<TState> steps, Threaded<TState> run, Explorer explorer, Hands hands)
     {
-        var scheduled = TakenFirst(steps, run);
+        var scheduled = TakenFirst(steps, run, hands);
         if (scheduled.Ended is not null)
         {
             return scheduled;
@@ -103,19 +106,79 @@ internal static class OnThreads
         });
     }
 
-    /// <summary>A new state with the first steps of <paramref name="run"/> taken on it, one at a time on this thread with no point between, each invariant checked after each taken.</summary>
-    private static Scheduled<TState> TakenFirst<TState>(Steps<TState> steps, Threaded<TState> run)
+    /// <summary>What a failure says of a step taken again alone, as the judging takes them, that didn't come back.</summary>
+    private static string AloneStuck =>
+        $"a step taken alone, as proptastic takes the steps one at a time for an order that fits, didn't come back to proptastic in {Schedules.Shown(Schedules.StuckAfter)}: "
+        + "it waits on something only another step gives, or it never ends. It's left running, as .NET can't stop a thread";
+
+    /// <summary>
+    /// A new state with the first steps of <paramref name="run"/> taken on it, on a thread from
+    /// <paramref name="hands"/>, so one that doesn't come back fails the run, stuck, rather than
+    /// hang it: one at a time with no point between, each invariant checked after each taken.
+    /// </summary>
+    private static Scheduled<TState> TakenFirst<TState>(Steps<TState> steps, Threaded<TState> run, Hands hands)
+    {
+        var taking = new Taking();
+        if (Guarded.Ran(hands, () => Alone(steps, run, taking), out var scheduled))
+        {
+            return scheduled;
+        }
+        var stuck = new Scheduled<TState>(default!, new Pool()) { Ended = new Stopped(Stop.Stuck, FirstStuck(run, taking)) };
+        lock (taking)
+        {
+            stuck.FirstSaid.AddRange(taking.Said);
+        }
+        return stuck;
+    }
+
+    /// <summary><c>step 2 of the first steps didn't come back to proptastic in 10 seconds: take()…</c>, or where the state's start didn't, that.</summary>
+    private static string FirstStuck<TState>(Threaded<TState> run, Taking taking)
+    {
+        var wait = Schedules.Shown(Schedules.StuckAfter);
+        lock (taking)
+        {
+            if (taking.Index < 0)
+            {
+                return $"the state's start didn't come back to proptastic in {wait}: it waits on something nothing will give, or it never ends. "
+                    + "It's left running, as .NET can't stop a thread";
+            }
+            return $"step {taking.Said.Count + 1} of the first steps didn't come back to proptastic in {wait}: {run.First[taking.Index].Said.Shown.Flat}. "
+                + "The first steps run one at a time, before the threads', so it waits on something no step will give, or it never ends. "
+                + "It's left running, holding the state, as .NET can't stop a thread";
+        }
+    }
+
+    /// <summary><c>deadlock: step 1 of the first steps, take(), waits for Handover.none, which no step can give, as the first steps run one at a time, before the threads'</c>.</summary>
+    private static string FirstBlocked<TState>(Threaded<TState> run, int index, int number, Sync.Blocked blocked) =>
+        $"deadlock: step {number} of the first steps, {run.First[index].Said.Shown.Flat}, {blocked.Message}, which no step can give, "
+        + "as the first steps run one at a time, before the threads'";
+
+    /// <summary>The first steps of <paramref name="run"/> taken on a new state, one at a time with no point between, each invariant checked after each, saying to <paramref name="taking"/> how far it got.</summary>
+    private static Scheduled<TState> Alone<TState>(Steps<TState> steps, Threaded<TState> run, Taking taking)
     {
         var scheduled = new Scheduled<TState>(steps.Start(), new Pool());
         for (var index = 0; index < run.First.Count; index++)
         {
+            lock (taking)
+            {
+                taking.Index = index;
+            }
             var took = StepsTaken.Took(steps, run.First[index], scheduled.State, scheduled.Pool);
             if (took.Ending == Ended.Skipped)
             {
                 continue;
             }
+            if (took.Thrown is Sync.Blocked blocked)
+            {
+                return scheduled with { Ended = new Stopped(Stop.Deadlock, FirstBlocked(run, index, scheduled.First.Count + 1, blocked)) };
+            }
             scheduled.First.Add(index);
-            scheduled.FirstSaid.Add(run.First[index].Said.Keeping([.. took.Kept]));
+            var said = run.First[index].Said.Keeping([.. took.Kept]);
+            scheduled.FirstSaid.Add(said);
+            lock (taking)
+            {
+                taking.Said.Add(said);
+            }
             var number = scheduled.First.Count;
             var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
             if (took.Ending == Ended.Failed || broken >= 0)
@@ -127,13 +190,21 @@ internal static class OnThreads
         return scheduled;
     }
 
+    /// <summary>How far the first steps got, as a thread that took them says it: the step it's in, by its place among those drawn, -1 in the state's start, and those it took.</summary>
+    private sealed class Taking
+    {
+        internal int Index { get; set; } = -1;
+
+        internal List<Said> Said { get; } = [];
+    }
+
     /// <summary>
     /// Fails, with the interleaving, when the schedule <paramref name="result"/> of
     /// <paramref name="run"/> ended before every thread was done, left the state breaking an
     /// invariant, or gave answers no order of its steps, one at a time, gives: on the code, then on
-    /// <paramref name="model"/> where there's one.
+    /// <paramref name="model"/> where there's one: true, where it doesn't fail.
     /// </summary>
-    internal static void Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run, Steps<TState>? model = null)
+    internal static bool Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run, Steps<TState>? model = null)
     {
         if (result.Ended is { } ended)
         {
@@ -153,6 +224,7 @@ internal static class OnThreads
         {
             Follows(steps, model, result, run);
         }
+        return true;
     }
 
     /// <summary>
