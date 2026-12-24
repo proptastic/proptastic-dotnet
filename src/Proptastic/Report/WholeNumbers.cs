@@ -29,7 +29,7 @@ internal static class WholeNumbers
     /// <summary><paramref name="number"/> as C# writes it to be the type it is: <c>50L</c>, <c>(byte)255</c>.</summary>
     internal static string Source<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        Bound(number) ?? Typed(Hex(number) ?? number.ToString(null, CultureInfo.InvariantCulture), Keyword<T>());
+        Bound(number) ?? Typed(Hex(number) ?? number.ToString(null, CultureInfo.InvariantCulture), Keyword<T>(), Narrow(number));
 
     /// <summary>Whether <paramref name="value"/> is a whole number of a type this prints, and if so, how.</summary>
     internal static (string Shown, string Source)? Of(object value) => value switch
@@ -53,17 +53,32 @@ internal static class WholeNumbers
         where T : IBinaryInteger<T>, IMinMaxValue<T> => (Shown(number), Source(number));
 
     /// <summary>The literal written so C# reads it as the type <paramref name="keyword"/> names.</summary>
-    private static string Typed(string literal, string keyword) => keyword switch
+    private static string Typed(string literal, string keyword, bool narrow) => keyword switch
     {
         "int" => literal,
         "long" => literal + "L",
         "uint" => literal + "U",
         "ulong" => literal + "UL",
-        // nint isn't a keyword, so (nint)-5 would read as a subtraction (CS0075)
-        "nint" or "nuint" when literal.StartsWith('-') => $"({keyword})({literal})",
+        // a constant cast past 32 bits warns it may overflow on a 32-bit runtime (CS8778)
+        "nint" or "nuint" when !narrow => $"unchecked({Cast(literal, keyword)})",
+        "nint" or "nuint" => Cast(literal, keyword),
         "Int128" or "UInt128" => $"{keyword}.Parse(\"{literal.Replace("_", "", StringComparison.Ordinal)}\")",
         _ => $"({keyword}){literal}",
     };
+
+    /// <summary>
+    /// A cast to <paramref name="keyword"/>, a negative literal in brackets: nint isn't a keyword,
+    /// so <c>(nint)-5</c> would read as a subtraction (CS0075).
+    /// </summary>
+    private static string Cast(string literal, string keyword) =>
+        literal.StartsWith('-') ? $"({keyword})({literal})" : $"({keyword}){literal}";
+
+    /// <summary>Whether <paramref name="number"/> is in <c>int</c>'s range, or for an unsigned type, <c>uint</c>'s.</summary>
+    private static bool Narrow<T>(T number)
+        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
+        T.IsNegative(T.MinValue)
+            ? Int128.CreateTruncating(number) >= int.MinValue && Int128.CreateTruncating(number) <= int.MaxValue
+            : UInt128.CreateTruncating(number) <= uint.MaxValue;
 
     private static string? Bound<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T>
