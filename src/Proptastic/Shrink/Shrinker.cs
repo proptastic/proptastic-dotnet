@@ -67,7 +67,8 @@ internal sealed partial class Shrinker
     /// <paramref name="budget"/> runs of <paramref name="test"/>, as a property shrinks: the
     /// numbers ranked along the way (decision 203), and the property's draws brought together
     /// after the round in which each <see cref="RelatedEvery"/> runs have gone by, and once it's
-    /// stuck (decision 193); then shrunk again from there while that makes them simpler. The
+    /// stuck (decision 193); once that's stuck too, two places changed at once (decisions 202, 203
+    /// and 204); then shrunk again from there while any makes them simpler. The
     /// contract's traces follow <see cref="Shrink"/>, which this adds to, outside the shared
     /// passes.
     /// </summary>
@@ -82,6 +83,10 @@ internal sealed partial class Shrinker
             shrunk = shrunk.Then(new Shrunk(shrinker.Current, shrinker.Steps, shrinker.Runs));
             steps = shrunk.Steps;
             shrunk = shrunk.Then(Related(shrunk.Choices, test, budget - shrunk.Runs));
+            if (shrunk.Steps == steps)
+            {
+                shrunk = shrunk.Then(Together(shrunk.Choices, test, budget - shrunk.Runs));
+            }
         }
         // Once the budget is spent, nothing runs, so nothing takes a step.
         while (shrunk.Steps != steps);
