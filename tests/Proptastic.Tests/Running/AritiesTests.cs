@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -9,7 +10,12 @@ namespace Proptastic.Tests.Running;
 /// <summary>A property of up to six draws, and the examples it checks first: <c>Examples</c> and <c>Via</c>.</summary>
 public class AritiesTests
 {
-    private static string[] Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message.Split('\n');
+    /// <summary>What <paramref name="property"/> reports, line by line, run with folders of its own, so it replays nothing another left.</summary>
+    private static string[] Failure(Action property)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.Throws<PropertyFailedException>(property).Message.Split('\n');
+    }
 
     [Fact]
     public void Six_draws_are_each_named_and_pinned_in_order()
