@@ -410,6 +410,7 @@ internal sealed partial class Run(Asked asked)
     private Exception? Attempt(object?[] values)
     {
         lastTry = new Trying();
+        var mark = Frameworks.Mark();
         try
         {
             lastTry.During(() => asked.Body(values));
@@ -417,6 +418,7 @@ internal sealed partial class Run(Asked asked)
         }
         catch (Exception thrown) when (thrown is not PropertyFailedException)
         {
+            Frameworks.ForgetSince(mark);
             return thrown;
         }
     }

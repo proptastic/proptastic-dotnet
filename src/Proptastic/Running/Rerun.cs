@@ -112,7 +112,7 @@ internal static class Hosts
         }
         return loaded.Contains("xunit.v3.core") ? Host.XunitOnTestingPlatform
             : loaded.Contains("nunit.framework") ? Host.NUnitOnTestingPlatform
-            : loaded.Contains("Microsoft.VisualStudio.TestPlatform.TestFramework") ? Host.MSTestOnTestingPlatform
+            : loaded.Contains("MSTest.TestFramework") || loaded.Contains("Microsoft.VisualStudio.TestPlatform.TestFramework") ? Host.MSTestOnTestingPlatform
             : Host.Unknown;
     }
 }
