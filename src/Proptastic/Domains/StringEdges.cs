@@ -112,6 +112,16 @@ internal sealed class CodePoints
     internal int Scalar(Source source) =>
         StringOrder.PointAt(PlaceAt(source.ChoiceOr(Bound, edges, EdgeChance)));
 
+    /// <summary>
+    /// A character of the Basic Multilingual Plane, one <see cref="char"/>, in strings' order, an
+    /// edge of the plane one try in four: Java's <c>any(char.class)</c>, choice for choice.
+    /// </summary>
+    internal char Unit(Source source)
+    {
+        var last = StringOrder.PlaceOf(new Rune(0xFFFF));
+        return (char)StringOrder.ScalarAt(source.ChoiceOr(last, [.. edges.Where(edge => edge <= last)], EdgeChance)).Value;
+    }
+
     /// <summary>A character's code point by its plain choice, with no edge: what a lean writes ahead.</summary>
     internal int Plain(Source source) => StringOrder.PointAt(PlaceAt(source.Choice(Bound)));
 

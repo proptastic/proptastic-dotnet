@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Proptastic.Running;
+
+/// <summary>A pinned example: its values, one for each draw, and where it came from, if said.</summary>
+internal sealed record Example(object?[] Values, string? Via = null);
+
+/// <summary>One draw of a property: how it's drawn, the name its domain gives it, and its shape.</summary>
+internal sealed record Drawing(Func<Source, object?> Draw, string? Name, string Shape)
+{
+    internal static Drawing Of<T>(Domain<T> domain) => new(source => source.Draw(domain, Label.Draw), domain.Name, domain.Shape);
+}
+
+/// <summary>What a property's chain says before its check, the same at every arity: its examples, seed and tries.</summary>
+internal sealed record Chain(IReadOnlyList<Drawing> Draws)
+{
+    /// <summary>The examples, in the order written.</summary>
+    internal IReadOnlyList<Example> Examples { get; init; } = [];
+
+    /// <summary>The seed the chain says, if it says one.</summary>
+    internal Seed? Seed { get; init; }
+
+    /// <summary>The tries the chain says, if it says how many.</summary>
+    internal int? Tries { get; init; }
+
+    internal static Chain Of(params Drawing[] draws) => new(draws);
+
+    /// <summary>The chain with one more example.</summary>
+    internal Chain Example(params object?[] values) => this with { Examples = [.. Examples, new Example(values)] };
+
+    /// <summary>The chain with the example before saying where it came from.</summary>
+    internal Chain Via(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Examples is [.., var last]
+            ? this with { Examples = [.. Examples.Take(Examples.Count - 1), last with { Via = text }] }
+            : throw new InvalidOperationException(".Via(…) says where an example came from: put it after .Example(…)");
+    }
+
+    /// <summary>What the check runs: <paramref name="body"/> over each input the chain draws or was given.</summary>
+    internal Asked Asked(Delegate check, Action<object?[]> body, (string Test, string File, int Line) at) =>
+        new(
+            at.Test,
+            source => [.. Draws.Select(drawing => drawing.Draw(source))],
+            body,
+            Names.Of(check, [.. Draws.Select(drawing => drawing.Name)]),
+            Examples,
+            Seed,
+            Tries,
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
+            Identity.Of(at.Test),
+            (at.File, at.Line),
+            string.Join(",", Draws.Select(drawing => drawing.Shape)));
+}
