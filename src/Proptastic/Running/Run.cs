@@ -161,10 +161,10 @@ internal sealed partial class Run(Asked asked)
     }
 
     /// <summary>
-    /// Tries until the count reaches its limit, or the budget runs out first. However short the
-    /// budget, one try that isn't discarded runs first (decision 213): a run that ran nothing
-    /// would pass having checked nothing. Discarded tries go on past the budget until one runs,
-    /// or the discard limit ends the run as it would anyway.
+    /// Tries until the count reaches its limit, or the budget runs out first. A budget never stops a
+    /// property before a try has run (decision 213): it's read only once a try has run and wasn't
+    /// discarded, a corpus entry's among them, so a pass it cut short tried at least one. Tries
+    /// all discarded go on past the budget until one runs or the run gives up, as without one.
     /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
