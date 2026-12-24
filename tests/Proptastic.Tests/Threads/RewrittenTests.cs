@@ -205,6 +205,7 @@ public sealed class RewrittenTests
         var run = new Threaded<PlainCounter>([], [[StatefulProperty<PlainCounter>.Pinning(steps, [Step("hit")]).Steps![0]]]);
         var searched = new Searched(1, []);
         OnThreads.Play(steps, run, searched);
+        searched.Counted();
         Assert.EndsWith(" · outside the schedules: Parallel.For at RewrittenTests.cs:" + Line("Parallel.For(0, 1, (_, _)"), searched.Claim(), StringComparison.Ordinal);
     }
 

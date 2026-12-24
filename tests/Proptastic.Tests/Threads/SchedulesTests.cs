@@ -64,6 +64,7 @@ public class SchedulesTests
         var plain = Steps(() => new Tally()).Step("add", tally => tally.Count++);
         var searched = new Searched(threads, []);
         Assert.Equal(played, OnThreads.Play(plain, Adds(plain, threads, steps), searched));
+        searched.Counted();
         Assert.Equal(bounds, searched.Bounds);
     }
 
@@ -72,8 +73,11 @@ public class SchedulesTests
     {
         var searched = new Searched(2, ["never overdrawn"]);
         searched.Add(new Bound(2, 4));
+        searched.Counted();
         searched.Add(new Bound(2, 6));
+        searched.Counted();
         searched.Add(new Bound(1, 1000));
+        searched.Counted();
         Assert.Equal(
             "passed on 2 threads, 3 runs (every schedule with up to 2 preemptions on 2 runs, up to 1 on 1 run: 1,010) · no deadlock"
             + " · held \"never overdrawn\" · each fits an order of its steps, one at a time",

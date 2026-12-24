@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Proptastic.Report;
+using Proptastic.Running;
 
 namespace Proptastic.Stateful;
 
@@ -302,16 +304,46 @@ internal static class OnThreads
 /// <param name="count">The threads each run was played on.</param>
 /// <param name="invariants">The invariants the state the threads left held, by name.</param>
 /// <param name="followed">Whether its steps followed a model (decision 209).</param>
-internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false)
+internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false) : IFollowed
 {
     private readonly List<Bound> runs = [];
 
-    /// <summary>One run's search.</summary>
+    /// <summary>What its claim's how sure counts: runs, each a sequence of steps for every thread.</summary>
+    public Unit Unit => Unit.ThreadedRuns;
+
+    /// <summary>Keeps the search of the run just counted.</summary>
+    public void Counted()
+    {
+        lock (runs)
+        {
+            if (pending is { } run)
+            {
+                runs.Add(run);
+                pending = null;
+            }
+        }
+    }
+
+    /// <summary>Never: a pass of steps on threads claims only what its runs searched.</summary>
+    public string? Floor(Seed seed, string? rerun) => null;
+
+    /// <summary>The pass line, then how sure it is from the <paramref name="random"/> runs it passed.</summary>
+    public string Claim(int random) => Claim() + HowSure.Told(random, Unit);
+
+    /// <summary>Nothing: a pass's event says its runs by its unit.</summary>
+    public void Said(JsonObject @event)
+    {
+    }
+
+    /// <summary>The last run's search, until the run counts it: a try run again to check it's deterministic searches nothing the pass claims.</summary>
+    private Bound? pending;
+
+    /// <summary>One run's search, kept once the run counts it.</summary>
     internal void Add(Bound run)
     {
         lock (runs)
         {
-            runs.Add(run);
+            pending = run;
         }
     }
 

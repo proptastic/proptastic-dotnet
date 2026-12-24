@@ -201,7 +201,8 @@ public sealed record ThreadedProperty<TState>
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
-            domain.Shape);
+            domain.Shape)
+        { Following = searched, Hinted = false };
     }
 
     /// <summary>The run <paramref name="parts"/> pin: perhaps a <c>First(…)</c>, then a <c>Thread(…)</c> for each thread; or why not.</summary>
