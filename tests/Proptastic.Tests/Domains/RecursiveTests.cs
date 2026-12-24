@@ -34,7 +34,7 @@ public class RecursiveTests
     }
 
     private static Domain<Expr> Exprs() =>
-        Recursion.Of(Integers().Map(Expr (value) => new Number(value)), inner => Domain(inner, inner, Expr (left, right) => new Add(left, right)));
+        Recursive(Integers().Map(Expr (value) => new Number(value)), inner => Domain(inner, inner, Expr (left, right) => new Add(left, right)));
 
     /// <summary>A node of a red-black tree.</summary>
     private sealed record Node(bool Red, int Key, Node[] Branches)
@@ -59,7 +59,7 @@ public class RecursiveTests
     /// <summary>A red-black tree, or none, up to three black nodes high, as <c>shrinks.recursive</c> in the contract says it's drawn.</summary>
     private static Domain<Node?> Balanced() =>
         Integers().AtLeast(0).AtMost(3).FlatMap(height =>
-            Recursion.From<Told, Node?>(new Told(-1000, 1000, height, false), (told, inner) => Domain(source => Branch(source, told, inner))));
+            Recursive<Told, Node?>(new Told(-1000, 1000, height, false), (told, inner) => Domain(source => Branch(source, told, inner))));
 
     private static Node? Branch(Source source, Told told, Func<Told, Domain<Node?>> inner)
     {
@@ -134,7 +134,7 @@ public class RecursiveTests
     [Fact]
     public void A_list_of_branches_stays_small()
     {
-        var leaves = Recursion.Of(Integers().Map(_ => 1), inner => Lists(inner).Map(each => each.Sum()));
+        var leaves = Recursive(Integers().Map(_ => 1), inner => Lists(inner).Map(each => each.Sum()));
         Assert.InRange(Sampled(leaves, 1_000).Sum(), 5_000, 200_000);
     }
 
@@ -143,8 +143,8 @@ public class RecursiveTests
     {
         var empty = Integers().AtLeast(10).AtMost(1);
         Assert.NotNull(empty.Refusal);
-        Assert.Equal(empty.Refusal, Recursion.Of(empty, inner => inner).Refusal);
-        Assert.Equal(empty.Refusal, Recursion.Of(Integers(), _ => empty).Refusal);
+        Assert.Equal(empty.Refusal, Recursive(empty, inner => inner).Refusal);
+        Assert.Equal(empty.Refusal, Recursive(Integers(), _ => empty).Refusal);
         Assert.Null(Exprs().Refusal);
     }
 
@@ -159,7 +159,7 @@ public class RecursiveTests
 
     /// <summary><paramref name="depth"/> branches, each in the last, and how deep the last is.</summary>
     private static Domain<int> Nested(int depth) =>
-        Recursion.From<int, int>(0, (told, inner) => Domain(source => told == depth ? told : source.Draw(inner(told + 1))));
+        Recursive<int, int>(0, (told, inner) => Domain(source => told == depth ? told : source.Draw(inner(told + 1))));
 
     [Fact]
     public void A_rule_may_go_99_branches_deep_and_no_further()
