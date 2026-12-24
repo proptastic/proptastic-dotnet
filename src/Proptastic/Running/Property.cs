@@ -63,7 +63,7 @@ public sealed record Property<T>
             test,
             source => [source.Draw(domain, Label.Draw)],
             body,
-            Names.Of(check),
+            Names.Of(check, domain.Name),
             [.. examples.Select(example => new object?[] { example })],
             seed,
             tries,
@@ -113,16 +113,21 @@ public sealed record Property<T1, T2>
             test,
             source => [source.Draw(first, Label.Draw), source.Draw(second, Label.Draw)],
             body,
-            Names.Of(check),
+            Names.Of(check, first.Name, second.Name),
             [.. examples.Select(example => new object?[] { example.Item1, example.Item2 })],
             seed,
             tries,
             check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)));
 }
 
-/// <summary>The names a check's parameters give its draws: <c>xs</c> in <c>xs => …</c>.</summary>
+/// <summary>
+/// The names a check's parameters give its draws, <c>xs</c> in <c>xs => …</c>, else the names
+/// their domains were given with <c>Named</c>. A discard, <c>_</c>, names nothing.
+/// </summary>
 internal static class Names
 {
-    internal static IReadOnlyList<string?> Of(Delegate check) =>
-        [.. check.Method.GetParameters().Select(parameter => parameter.Name is { Length: > 0 } name && !name.StartsWith('<') ? name : null)];
+    internal static IReadOnlyList<string?> Of(Delegate check, params string?[] named) =>
+        [.. check.Method.GetParameters().Select((parameter, place) => Read(parameter.Name) ?? named.ElementAtOrDefault(place))];
+
+    private static string? Read(string? name) => name is { Length: > 0 } and not "_" && !name.StartsWith('<') ? name : null;
 }

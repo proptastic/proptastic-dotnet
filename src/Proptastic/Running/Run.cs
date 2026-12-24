@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using Proptastic.Choices;
+using Proptastic.Explain;
 using Proptastic.Random;
 using Proptastic.Report;
 
@@ -18,6 +20,12 @@ internal sealed record Asked(
     Seed? Seed,
     int? Tries,
     Assembly Tests);
+
+/// <summary>What the explain phase said: the draws that didn't matter, and each draw with its parts that didn't left out, null for one with none.</summary>
+internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?> Elided)
+{
+    internal static readonly Explained Nothing = new([], []);
+}
 
 /// <summary>A try that failed: its choices, the values drawn from them and its fault.</summary>
 internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown);
@@ -52,7 +60,9 @@ internal sealed class Run(Asked asked)
             tried++;
             if (outcome is { } failed)
             {
-                throw Reported(Shrunk(failed), tried, seed);
+                var shrunk = Shrunk(failed);
+                var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
+                throw Reported(shrunk, (tried, seed), smaller ? WhatMattered(shrunk, seed) : Explained.Nothing);
             }
         }
     }
@@ -127,23 +137,61 @@ internal sealed class Run(Asked asked)
         return smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found;
     }
 
-    private PropertyFailedException Reported(Failed failed, int tries, Seed seed)
+    private PropertyFailedException Reported(Failed failed, (int Tries, Seed Seed) run, Explained explained)
     {
-        var header = $"{asked.Test} failed after {Counted(tries, "try", "tries")} (seed {seed})";
-        var facts = new List<Fact> { new("shrunk counterexample", Counterexample(failed.Values)) };
+        var header = $"{asked.Test} failed after {Counted(run.Tries, "try", "tries")} (seed {run.Seed})";
+        var facts = new List<Fact> { new("shrunk counterexample", Counterexample(failed.Values, explained.Elided)) };
+        if (explained.Free.Count > 0)
+        {
+            facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
+        }
         if (Pin(failed.Values) is { } pin)
         {
             facts.Add(new Fact("pin it", pin));
         }
-        return new PropertyFailedException(Block.Of(header, facts, Settings.Width()), failed.Thrown);
+        var unnamed = Draws.Unnamed(explained.Free, asked.Names) is { } draw
+            ? $"\n! {draw} has no name: name it in the check's parameters, or name its domain with .Named(\"…\")"
+            : "";
+        return new PropertyFailedException(Block.Of(header, facts, Settings.Width()) + unnamed, failed.Thrown);
     }
 
-    private string Counterexample(object?[] values)
+    private string Counterexample(object?[] values, IReadOnlyList<Spelled?>? elided = null)
     {
-        var draws = values.Select((value, place) =>
-            asked.Names[place] is { } name ? new Field(name + " = ", Shown.Of(value)) : Shown.Of(value));
+        var draws = values.Select((value, place) => (Spelled?)elided?.ElementAtOrDefault(place) ?? Shown.Of(value))
+            .Select((shown, place) => asked.Names[place] is { } name ? new Field(name + " = ", shown) : shown);
         return Block.Counterexample([.. draws], Settings.Width());
     }
+
+    /// <summary>
+    /// What the explain phase says of the shrunk failure <paramref name="shrunk"/>: the draws that
+    /// didn't matter (decisions 60 and 197), and each other draw with the parts that didn't matter
+    /// left out (decision 192).
+    /// </summary>
+    private Explained WhatMattered(Failed shrunk, Seed seed)
+    {
+        var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws());
+        var free = Draws.Free(redrawing, shrunk.Drawn.Spans);
+        var drawn = Forms(shrunk.Drawn.Choices);
+        return new Explained(free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free));
+    }
+
+    /// <summary>How a try on <paramref name="source"/> came out against the shrunk input's <paramref name="fault"/>.</summary>
+    private Outcome CameOut(Source source, Fault fault)
+    {
+        var values = asked.Draw(source);
+        if (source.Rejected is not null)
+        {
+            return Outcome.Rejected;
+        }
+        if (Attempt(values) is not { } thrown || !Fault.Of(thrown, asked.Tests).Same(fault))
+        {
+            return Outcome.Passed;
+        }
+        return new Outcome(Came.Failed, Forms(source.Choices.Choices));
+    }
+
+    /// <summary>Each draw as a failure prints it, drawn again from <paramref name="choices"/>, as the check may change what it's handed.</summary>
+    private List<Spelled> Forms(IReadOnlyList<Choice> choices) => [.. asked.Draw(Source.Replay(choices)).Select(Shown.Of)];
 
     /// <summary>The line that runs this input first, written in C#, each value named where there are more than one.</summary>
     private string? Pin(object?[] values)
