@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 using Proptastic.Report;
 using Proptastic.Tests.Contract;
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Report;
 
@@ -61,6 +61,12 @@ public class BoundNamesTests
     [Fact]
     public void Each_byte_is_the_models() => Followed<byte>("byte");
 
+    [Fact]
+    public void Each_Int128_is_the_models() => Followed<Int128>("Int128");
+
+    [Fact]
+    public void Each_UInt128_is_the_models() => Followed<UInt128>("UInt128");
+
     /// <summary>
     /// The tests above can fail: a mistake in one number, named from 100 away where the rule stops
     /// at 99, is found and shrunk to that number.
@@ -109,6 +115,8 @@ public class BoundNamesTests
         "ushort" => ushort.Parse(value, CultureInfo.InvariantCulture),
         "sbyte" => sbyte.Parse(value, CultureInfo.InvariantCulture),
         "byte" => byte.Parse(value, CultureInfo.InvariantCulture),
+        "Int128" => Int128.Parse(value, CultureInfo.InvariantCulture),
+        "UInt128" => UInt128.Parse(value, CultureInfo.InvariantCulture),
         _ => throw new ArgumentException($"no C# type {type}", nameof(type)),
     };
 }
