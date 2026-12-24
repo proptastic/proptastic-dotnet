@@ -40,16 +40,11 @@ public class SchedulesTests
     }
 
     [Fact]
-    public void Steps_on_threads_share_a_class_and_draw_nothing_from_the_state_yet()
+    public void Steps_on_threads_share_a_class()
     {
         Assert.Equal(
             "proptastic: steps on threads share one state, so it's a class: int is a struct",
             Refusal(ForAll(Steps(() => 0).Step("noop", _ => { })).Threads(2)));
-        var fromState = Steps(() => new Tally())
-            .Step("add", FromState((Tally tally) => Integers().AtLeast(0).AtMost(tally.Count)), (tally, _) => tally.Add());
-        Assert.Equal(
-            "proptastic: steps that draw handles or from the state don't run on threads yet",
-            Refusal(ForAll(fromState).Threads(2)));
     }
 
     /// <summary>A run of <paramref name="tallies"/>' <c>add</c> on each of <paramref name="threads"/> threads, each taken <paramref name="steps"/> times.</summary>

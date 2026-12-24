@@ -29,7 +29,11 @@ internal sealed class Threaded<TState>(IReadOnlyList<DrawnStep<TState>> first, I
 /// the part it's in before it, 0 for the first steps, else its thread's number (decision 109);
 /// each part 2 steps on average and at most 5, a step drawn for a full part not kept. So
 /// shrinking deletes steps, simplifies arguments, and moves a step from its thread to before the
-/// threads by lowering one choice to 0.
+/// threads by lowering one choice to 0. Steps that draw from the state or from handles draw on a
+/// state the first steps are taken on as they're drawn; a thread's are drawn on it too, and not
+/// taken. On it, each step's precondition is checked before its arguments, so a domain can rely
+/// on it: a step whose precondition doesn't hold draws none and isn't placed. A thread's step that
+/// is placed has its precondition checked again on each schedule, on the state it's taken on.
 /// </summary>
 internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Domain<Threaded<TState>>
 {
@@ -47,6 +51,7 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
         try
         {
             var parts = Enumerable.Range(0, count + 1).Select(_ => new List<DrawnStep<TState>>()).ToList();
+            var drawing = steps.AsItGoes ? new FirstDrawing<TState>(steps) : null;
             var mean = Average * (count + 1);
             var another = mean / (mean + 1);
             for (var left = LongestPart * (count + 1); left > 0; left--)
@@ -56,7 +61,7 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
                 {
                     break;
                 }
-                Drawn(source, source.Open(Label.Step, flag), parts);
+                Drawn(source, source.Open(Label.Step, flag), parts, drawing);
             }
             return new Threaded<TState>(parts[0], [.. parts.Skip(1)]);
         }
@@ -66,16 +71,44 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
         }
     }
 
-    /// <summary>One step, its part, pick and arguments in <paramref name="step"/>'s span, kept unless its part is full.</summary>
-    private void Drawn(Source source, int? step, List<List<DrawnStep<TState>>> parts)
+    /// <summary>
+    /// One step, its part, pick and arguments in <paramref name="step"/>'s span, kept unless its
+    /// part is full, or its precondition doesn't hold on <paramref name="drawing"/>'s state; a
+    /// first step kept is taken on it.
+    /// </summary>
+    private void Drawn(Source source, int? step, List<List<DrawnStep<TState>>> parts, FirstDrawing<TState>? drawing)
     {
         var part = (int)source.Choice((ulong)(parts.Count - 1));
-        var pick = (int)source.Choice((ulong)(steps.Kinds.Count - 1));
-        var drawn = steps.Kinds[pick].Draw(source, null);
+        var pick = steps.Kinds[(int)source.Choice((ulong)(steps.Kinds.Count - 1))];
+        var drawn = drawing is null ? pick.Draw(source, null) : drawing.Draw(source, pick);
         source.Close(step);
-        if (parts[part].Count < LongestPart)
+        if (drawn is not null && parts[part].Count < LongestPart)
         {
             parts[part].Add(drawn);
+            if (part == 0)
+            {
+                drawing?.Take(drawn);
+            }
+        }
+    }
+}
+
+/// <summary>The state the first steps of a run on threads are taken on as they're drawn, with their handles, until one fails.</summary>
+internal sealed class FirstDrawing<TState>(Steps<TState> steps)
+{
+    private readonly StepDrawing drawing = new(steps.Start(), new Pool());
+    private bool failed;
+
+    /// <summary><paramref name="kind"/> drawn on the state, its arguments from it; null, drawing none, where its precondition doesn't hold.</summary>
+    internal DrawnStep<TState>? Draw(Source source, Kind<TState> kind) =>
+        kind.Allows((TState)drawing.State!) ? kind.Draw(source, drawing) : null;
+
+    /// <summary>Takes <paramref name="drawn"/> on the state. Once one fails, the steps after it draw on the state it left, and its failure comes up when the run is played.</summary>
+    internal void Take(DrawnStep<TState> drawn)
+    {
+        if (!failed)
+        {
+            failed = StepsTaken.Took(steps, drawn, (TState)drawing.State!, drawing.Pool).Thrown is not null;
         }
     }
 }

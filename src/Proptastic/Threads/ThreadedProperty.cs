@@ -231,6 +231,5 @@ public sealed record ThreadedProperty<TState>
         count is < 1 or > Threaded<TState>.MostThreads ? $"proptastic: .Threads(n) takes 1 to {Threaded<TState>.MostThreads} threads: {count}"
         : examples > 0 ? "proptastic: an example of steps on threads is Thread(…)s, after .Threads(n)"
         : typeof(TState).IsValueType ? $"proptastic: steps on threads share one state, so it's a class: {Types.Named(typeof(TState))} is a struct"
-        : steps.AsItGoes ? "proptastic: steps that draw handles or from the state don't run on threads yet"
         : null;
 }
