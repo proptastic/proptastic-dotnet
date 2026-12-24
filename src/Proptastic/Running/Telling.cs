@@ -57,7 +57,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
             ["class"] = identity.ClassName,
             ["method"] = identity.Method,
             ["signature"] = identity.Method,
-            ["key"] = identity.Id,
+            ["key"] = asked.CorpusKey,
             ["domains"] = asked.Shape,
             ["seed"] = seed.ToString(),
             ["seeded"] = seeded,
