@@ -5,7 +5,7 @@ using Xunit;
 namespace Proptastic.Tests.Report;
 
 /// <summary>
-/// Decision 188 as the C# edition writes it: the 24 lines proptastic-contract#2 proposes for the
+/// Decision 188 as the C# edition writes it: the 29 lines proptastic-contract#2 proposes for the
 /// model's corpus. Once a contract release has C#, the serve comparison holds every form.
 /// </summary>
 public class WholeNumbersTests
@@ -34,8 +34,13 @@ public class WholeNumbersTests
         { -131072L, "-0x2_0000", "-0x2_0000L" },
         { 131073, "0x2_0001", "0x2_0001" },
         { (nint)(-131072), "-0x2_0000", "(nint)(-0x2_0000)" },
-        { unchecked((nuint)4294967296), "0x1_0000_0000", "(nuint)0x1_0000_0000" },
+        { unchecked((nuint)4294967296), "0x1_0000_0000", "unchecked((nuint)0x1_0000_0000)" },
         { 2147483648U, "0x8000_0000", "0x8000_0000U" },
+        { (nint)0x7FFF_FFFF, "0x7FFF_FFFF", "(nint)0x7FFF_FFFF" },
+        { unchecked((nint)0x8000_0000), "0x8000_0000", "unchecked((nint)0x8000_0000)" },
+        { (nint)(-0x8000_0000), "-0x8000_0000", "(nint)(-0x8000_0000)" },
+        { unchecked((nint)(-0x8000_0001)), "-0x8000_0001", "unchecked((nint)(-0x8000_0001))" },
+        { (nuint)0xFFFF_FFFF, "0xFFFF_FFFF", "(nuint)0xFFFF_FFFF" },
     };
 
     [Theory]
