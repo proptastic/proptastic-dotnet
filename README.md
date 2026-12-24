@@ -12,11 +12,10 @@ failure to the smallest input that still fails, prints the line that pins it as 
 gives you the seed that replays it.
 
 This is the C# edition of proptastic, one library with one vocabulary across Java, Rust, Swift and
-now .NET, built to the one contract every edition keeps. It is new: nothing is released yet, and
-the shape below is provisional until its names are decided.
+now .NET, built to the one contract every edition keeps. It is new: nothing is released yet.
 
 ```csharp
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 [Fact]
 public void SortKeepsSize()
@@ -26,6 +25,21 @@ public void SortKeepsSize()
         .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
 }
 ```
+
+A check that awaits is awaited in turn:
+
+```csharp
+[Fact]
+public async Task SavedOrdersLoad()
+{
+    await ForAll(Lists(Integers()))
+        .CheckAsync(async xs => Assert.Equal(xs, await store.RoundTrip(xs)));
+}
+```
+
+A failure is a `PropertyFailedException`, so it fails the test under any test framework: its
+message is the shrunk counterexample and the line that pins it, and its inner exception is what the
+check threw.
 
 ## Building
 

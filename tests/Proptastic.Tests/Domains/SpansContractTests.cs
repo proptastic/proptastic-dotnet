@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 using static Proptastic.Tests.Contract.Contract;
 
 namespace Proptastic.Tests.Domains;

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Proptastic.Report;
 using Xunit;
 
@@ -50,10 +51,33 @@ public class WholeNumbersTests
         Assert.Equal((shown, source), WholeNumbers.Of(number));
     }
 
-    [Fact]
-    public void A_128_bit_number_is_pinned_by_parsing_as_csharp_has_no_literal_for_one()
+    /// <summary>The 14 lines proptastic-contract#2 keeps for Int128 and UInt128, which C# pins by parsing.</summary>
+    public static TheoryData<string, string, string, string> Wide => new()
     {
-        Assert.Equal(("0x1_0000_0000_0000_0000", "Int128.Parse(\"0x10000000000000000\")"), WholeNumbers.Of((Int128)1 << 64));
+        { "Int128", "170141183460469231731687303715884105727", "Int128.MaxValue", "Int128.MaxValue" },
+        { "Int128", "170141183460469231731687303715884105628", "Int128.MaxValue - 99", "Int128.MaxValue - 99" },
+        { "Int128", "170141183460469231731687303715884105627", "170141183460469231731687303715884105627", "Int128.Parse(\"170141183460469231731687303715884105627\")" },
+        { "Int128", "-170141183460469231731687303715884105728", "Int128.MinValue", "Int128.MinValue" },
+        { "Int128", "-170141183460469231731687303715884105727", "Int128.MinValue + 1", "Int128.MinValue + 1" },
+        { "Int128", "18446744073709551616", "0x1_0000_0000_0000_0000", "Int128.Parse(\"18446744073709551616\")" },
+        { "Int128", "-18446744073709551616", "-0x1_0000_0000_0000_0000", "Int128.Parse(\"-18446744073709551616\")" },
+        { "Int128", "-5", "-5", "Int128.Parse(\"-5\")" },
+        { "UInt128", "340282366920938463463374607431768211455", "UInt128.MaxValue", "UInt128.MaxValue" },
+        { "UInt128", "340282366920938463463374607431768211356", "UInt128.MaxValue - 99", "UInt128.MaxValue - 99" },
+        { "UInt128", "340282366920938463463374607431768211355", "340282366920938463463374607431768211355", "UInt128.Parse(\"340282366920938463463374607431768211355\")" },
+        { "UInt128", "18446744073709551617", "0x1_0000_0000_0000_0001", "UInt128.Parse(\"18446744073709551617\")" },
+        { "UInt128", "18446744073709551615", "0xFFFF_FFFF_FFFF_FFFF", "UInt128.Parse(\"18446744073709551615\")" },
+        { "UInt128", "7", "7", "UInt128.Parse(\"7\")" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Wide))]
+    public void Each_128_bit_number_is_shown_and_pinned_as_the_proposal_says(string type, string value, string shown, string source)
+    {
+        object number = type == "Int128"
+            ? Int128.Parse(value, CultureInfo.InvariantCulture)
+            : UInt128.Parse(value, CultureInfo.InvariantCulture);
+        Assert.Equal((shown, source), WholeNumbers.Of(number));
     }
 
     [Fact]

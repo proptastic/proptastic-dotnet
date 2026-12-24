@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 using static Proptastic.Tests.Contract.Contract;
 
 namespace Proptastic.Tests.Report;

@@ -1,5 +1,5 @@
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Domains;
 

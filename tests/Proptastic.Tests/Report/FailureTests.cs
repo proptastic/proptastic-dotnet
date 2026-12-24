@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
-using static Proptastic.Proptastic;
+using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Report;
 
@@ -43,6 +45,52 @@ public class FailureTests
         var failure = Assert.Throws<PropertyFailedException>(
             () => ForAll(Integers()).Seed(1).Check(number => throw new InvalidOperationException("no " + number)));
         Assert.Equal("no 0", Assert.IsType<InvalidOperationException>(failure.InnerException).Message);
+    }
+
+    [Fact]
+    public void A_lambda_that_only_throws_fails_check_before_it_returns()
+    {
+        var returned = false;
+        Assert.Throws<PropertyFailedException>(() =>
+        {
+            ForAll(Integers()).Seed(1).Check(number => throw new InvalidOperationException());
+            returned = true;
+        });
+        Assert.False(returned);
+    }
+
+    [Fact]
+    public async Task An_async_check_fails_as_a_plain_one_does()
+    {
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => ForAll(Lists(Integers())).Seed(1).CheckAsync(async xs =>
+        {
+            await Task.Yield();
+            Assert.Equal(xs.Count, xs.Distinct().Count());
+        }));
+        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Message.Split('\n')[1..]);
+    }
+
+    [Fact]
+    public async Task An_async_check_of_two_draws_names_both()
+    {
+        var failure = await Assert.ThrowsAsync<PropertyFailedException>(() => ForAll(Integers(), Strings()).Seed(1).CheckAsync(async (limit, text) =>
+        {
+            await Task.Delay(0);
+            Assert.True(text.Length <= limit);
+        }));
+        Assert.Contains("limit = -1, text = \"\"", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_async_check_that_holds_completes()
+    {
+        var tried = 0;
+        await ForAll(Integers()).Tries(20).CheckAsync(async number =>
+        {
+            await Task.Yield();
+            Interlocked.Increment(ref tried);
+        });
+        Assert.Equal(20, tried);
     }
 
     [Fact]

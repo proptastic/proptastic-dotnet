@@ -5,10 +5,10 @@ namespace Proptastic;
 
 /// <summary>
 /// The vocabulary: where a property starts, <c>ForAll(…)</c>, and the domains it draws from.
-/// A test brings it in with <c>using static Proptastic.Proptastic;</c>, as Java's
+/// A test brings it in with <c>using static Proptastic.Properties;</c>, as Java's
 /// <c>import static io.proptastic.Proptastic.*</c> does.
 /// </summary>
-public static partial class Proptastic
+public static partial class Properties
 {
     /// <summary>
     /// Every <c>int</c>; bound it with <c>AtLeast</c>, <c>AtMost</c>, <c>GreaterThan</c> and
