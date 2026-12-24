@@ -47,7 +47,7 @@ public class NumbersTests
     {
         using var said = Decimal();
         var failure = Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers<long>()).Seed(1).Check(number => Assert.True(number < long.MaxValue - 5), "Big")).Message;
+            () => ForAll(Integers<long>()).Seed(1).Check(number => Assert.True(number < long.MaxValue - 5), "Big")).Report();
         Assert.Contains("number = 9223372036854775802\n", failure.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("9223372036854775802L", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("MaxValue", failure, StringComparison.Ordinal);

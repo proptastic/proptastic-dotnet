@@ -8,7 +8,7 @@ namespace Proptastic.Tests.Explain;
 /// <summary>Which draws, and which parts of them, mattered to a failure (decisions 60, 192 and 197).</summary>
 public class ExplainTests
 {
-    private static string[] Facts(Action property) => Assert.Throws<PropertyFailedException>(property).Message.Split('\n')[1..];
+    private static string[] Facts(Action property) => Assert.Throws<PropertyFailedException>(property).Report().Split('\n')[1..];
 
     [Fact]
     public void A_draw_that_fails_for_any_value_is_named_and_its_parts_are_kept()

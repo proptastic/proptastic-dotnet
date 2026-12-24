@@ -19,7 +19,7 @@ public class WrittenAsTests
     private static readonly Domain<Money> Moneys =
         Integers<long>().AtLeast(0).Map(cents => new Money(cents));
 
-    private static string[] Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message.Split('\n');
+    private static string[] Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report().Split('\n');
 
     [Fact]
     public void A_value_with_no_literal_has_no_pin_line()

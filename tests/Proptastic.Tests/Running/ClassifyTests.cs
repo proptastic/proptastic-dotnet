@@ -42,7 +42,7 @@ public class ClassifyTests
                 Classify(xs.Count > 5, "longer than 5");
                 Assert.True(xs.Count < 3);
             },
-            "Lists")).Message;
+            "Lists")).Report();
         var table = failure[(failure.IndexOf("\n\n", StringComparison.Ordinal) + 2)..].Split('\n');
         Assert.Equal("  classify         tries", table[0]);
         Assert.Matches("^  empty +[0-9]+ +[0-9]+\\.[0-9]%(  [█▏▎▍▌▋▊▉]+)?$", table[1]);

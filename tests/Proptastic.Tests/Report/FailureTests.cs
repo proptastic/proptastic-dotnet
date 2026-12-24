@@ -12,7 +12,7 @@ namespace Proptastic.Tests.Report;
 /// <summary>What a failure prints: the test's name, the draws' names, the pin line, and nothing on a pass.</summary>
 public class FailureTests
 {
-    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message;
+    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report();
 
     [Fact]
     public void The_header_names_the_test_and_its_seed()
@@ -85,7 +85,7 @@ public class FailureTests
             await Task.Yield();
             Assert.Equal(xs.Count, xs.Distinct().Count());
         }));
-        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Message.Split('\n')[1..]);
+        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Report().Split('\n')[1..]);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class FailureTests
             await Task.Delay(0);
             Assert.True(text.Length <= limit);
         }));
-        Assert.Contains("limit = -1, text = \"\"", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("limit = -1, text = \"\"", failure.Report(), StringComparison.Ordinal);
     }
 
     [Fact]

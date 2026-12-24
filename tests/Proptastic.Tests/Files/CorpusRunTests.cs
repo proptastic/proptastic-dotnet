@@ -26,7 +26,7 @@ public class CorpusRunTests
             [variable] = value,
         });
 
-    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message;
+    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report();
 
     private static Property<int> Numbers() => ForAll(Integers().AtLeast(0).AtMost(1000)).Seed(1);
 
