@@ -219,12 +219,9 @@ internal sealed class Run(Asked asked)
         {
             return new Shrinking(found, 0, Flaky: true);
         }
-        var result = Shrinker.ShrinkRelated(again.Drawn, candidate =>
-        {
-            var source = Source.Spanned(candidate);
-            var tried = Tried(source);
-            return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
-        });
+        Ran RanOn(Source source) =>
+            Tried(source) is { } tried && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
+        var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);
     }
@@ -286,7 +283,7 @@ internal sealed class Run(Asked asked)
         var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws());
         var free = Draws.Free(redrawing, shrunk.Drawn.Spans);
         var drawn = Forms(shrunk.Drawn.Choices);
-        return new Explained(free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free));
+        return new Explained(free, Relations.General(redrawing, asked.Draw, asked.Names, (free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free))));
     }
 
     /// <summary>How a try on <paramref name="source"/> came out against the shrunk input's <paramref name="fault"/>.</summary>
