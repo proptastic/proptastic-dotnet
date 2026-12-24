@@ -72,6 +72,17 @@ public sealed class Strings : Domain<string>
     public Strings OfLength(int? atLeast = null, int? atMost = null) =>
         Lengths(atLeast, atMost, Sizing.Written(atLeast, atMost).Replace("OfSize", "OfLength", StringComparison.Ordinal));
 
+    /// <summary>Within <paramref name="bound"/>: <c>OfLength(AtLeast(1))</c> or <c>OfLength(AtMost(8))</c>.</summary>
+    /// <param name="bound">The least or the most length.</param>
+    /// <returns>The strings.</returns>
+    public Strings OfLength(Bound bound) => OfLength([bound]);
+
+    /// <summary>Within both bounds: <c>OfLength(AtLeast(1), AtMost(8))</c>; where both say one end, the second.</summary>
+    /// <param name="first">The least or the most length.</param>
+    /// <param name="second">The other.</param>
+    /// <returns>The strings.</returns>
+    public Strings OfLength(Bound first, Bound second) => OfLength([first, second]);
+
     /// <summary>At least one character.</summary>
     /// <returns>The strings.</returns>
     public Strings NonEmpty() => Respecified(spec with { Sizing = spec.Sizing.NonEmpty() });
@@ -134,6 +145,16 @@ public sealed class Strings : Domain<string>
 
     private Strings Lengths(int? lower, int? upper, string written) =>
         Respecified(spec with { Sizing = spec.Sizing.Of(lower, upper, written) });
+
+    private Strings OfLength(Bound[] bounds)
+    {
+        foreach (var bound in bounds)
+        {
+            ArgumentNullException.ThrowIfNull(bound);
+        }
+        var (least, most) = Bound.Ends(bounds);
+        return Respecified(spec with { Sizing = spec.Sizing.Of(least, most, Sizing.Written("OfLength", bounds), bounds: true) });
+    }
 
     /// <summary>The characters: the least, then one more for each flag that comes up, to the most.</summary>
     private List<int> Scalars(Source source)
