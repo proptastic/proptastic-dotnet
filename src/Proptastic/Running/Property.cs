@@ -22,6 +22,7 @@ public sealed record Property<T>
     private Seed? seed;
     private int? tries;
     private string? id;
+    private bool exhaustively;
 
     internal Property(Domain<T> domain) => this.domain = domain;
 
@@ -40,6 +41,13 @@ public sealed record Property<T>
     /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
     /// </summary>
     public Property<T> Id(string name) => this with { id = Keys.Checked(name) };
+
+    /// <summary>
+    /// Every value the draws can take, once each, in place of random tries, so a pass has checked
+    /// them all: <c>ForAll(Integers().AtLeast(1).AtMost(12), Booleans()).Exhaustively()</c>. Draws
+    /// with more than 100,000 are refused; the seed draws nothing.
+    /// </summary>
+    public Property<T> Exhaustively() => this with { exhaustively = true };
 
     /// <summary>
     /// Runs the property now: the examples, the counterexample its last run saved, its corpus's
@@ -82,7 +90,8 @@ public sealed record Property<T>
             Identity.Of(at.Test),
             (at.File, at.Line),
             domain.Shape,
-            id);
+            id)
+        { Exhaustively = exhaustively };
 }
 
 /// <summary>A property of two draws: <c>ForAll(Integers(), Strings()).Check((number, text) => …)</c>.</summary>
@@ -97,6 +106,7 @@ public sealed record Property<T1, T2>
     private Seed? seed;
     private int? tries;
     private string? id;
+    private bool exhaustively;
 
     internal Property(Domain<T1> first, Domain<T2> second) => (this.first, this.second) = (first, second);
 
@@ -115,6 +125,13 @@ public sealed record Property<T1, T2>
     /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
     /// </summary>
     public Property<T1, T2> Id(string name) => this with { id = Keys.Checked(name) };
+
+    /// <summary>
+    /// Every value the draws can take, once each, in place of random tries, so a pass has checked
+    /// them all: <c>ForAll(Integers().AtLeast(1).AtMost(12), Booleans()).Exhaustively()</c>. Draws
+    /// with more than 100,000 are refused; the seed draws nothing.
+    /// </summary>
+    public Property<T1, T2> Exhaustively() => this with { exhaustively = true };
 
     /// <summary>Runs the property now, as <see cref="Property{T}.Check(Action{T}, string, string, int)"/> does.</summary>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -144,7 +161,8 @@ public sealed record Property<T1, T2>
             Identity.Of(at.Test),
             (at.File, at.Line),
             first.Shape + "," + second.Shape,
-            id);
+            id)
+        { Exhaustively = exhaustively };
 }
 
 /// <summary>What a property's <c>Id</c> takes.</summary>
