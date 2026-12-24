@@ -261,13 +261,14 @@ internal sealed partial class Run(Asked asked)
     }
 
     /// <summary>One try from the run's inputs, counted; it throws where the property fails.</summary>
-    private void Try(Count count, Trial run)
+    private void Try(Count count, Trial run, Choice[]? guided = null)
     {
         var inputs = run.Inputs;
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
-        var source = inputs.Next(targeted ? targeting.Next() : null);
+        var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
         source.Sizes = [];
         var outcome = Tried(source);
+        lastDrawn = source.Drew.Choices;
         if (inputs.By == By.Random)
         {
             Healthy(source, run.Seed);

@@ -6,8 +6,14 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading.Tasks;
 using Mono.Cecil;
+using Proptastic.Running;
 using Proptastic.Search;
 using Xunit;
+using static Proptastic.Properties;
+
+// Says this assembly has a probe, as a rewritten one does, so a search armed here is guided: its
+// properties hit their probes by hand.
+[assembly: ProbedAttribute(1)]
 
 namespace Proptastic.Cover.Tests;
 
@@ -169,6 +175,66 @@ public class CoverTests
         Assert.NotEmpty(refused.Except(parsed));
         Assert.Equal(3, await (Task<int>)shapes.GetMethod("Later")!.Invoke(null, [345])!);
         Assert.Equal([0, 2, 4], (IEnumerable<int>)shapes.GetMethod("Evens")!.Invoke(null, [5])!);
+    }
+
+    [Fact]
+    public void A_search_of_code_with_probes_keeps_what_reached_further_for_the_next_search()
+    {
+        var folder = Directory.CreateTempSubdirectory("proptastic-guided").FullName;
+        var first = Searched(folder, "1000");
+        Assert.Equal("STARTED\t" + typeof(CoverTests).FullName + "#Guided\t1", first[0]);
+        var searched = first[^1].Split('\t');
+        Assert.Equal("SEARCHED", searched[0]);
+        Assert.Equal("300", searched[1]);
+        var kept = int.Parse(searched[3], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(kept, 2, 300);
+        // each of the four probes passed, of the one the assembly says it has: by hand, not rewritten
+        Assert.Equal("4", searched[4]);
+        var fuzz = Assert.Single(Directory.GetDirectories(Path.Combine(folder, "fuzz")));
+        Assert.Equal(kept, Directory.GetFiles(fuzz, "*.txt").Length);
+        var again = Searched(folder, "1000")[^1].Split('\t');
+        Assert.Equal(("SEARCHED", "4"), (again[0], again[4]));
+        Assert.Equal(kept, Directory.GetFiles(fuzz, "*.txt").Length);
+        var none = Directory.CreateTempSubdirectory("proptastic-guided").FullName;
+        Searched(none, "0");
+        Assert.False(Directory.Exists(Path.Combine(none, "fuzz")));
+    }
+
+    /// <summary>What a guided search of 300 tries said, its files in <paramref name="folder"/>, keeping at most <paramref name="keep"/>.</summary>
+    private static List<string> Searched(string folder, string keep)
+    {
+        var heard = new Heard();
+        var settings = new Dictionary<string, string>
+        {
+            ["PROPTASTIC_DIR"] = Path.Combine(folder, "run"),
+            ["PROPTASTIC_CORPUS"] = Path.Combine(folder, "corpus"),
+            ["PROPTASTIC_TRIES"] = "300",
+            ["PROPTASTIC_FUZZ_KEEP"] = keep,
+            [Arming.Variable] = typeof(CoverTests).FullName + "#Guided",
+            [Arming.SeedVariable] = "0x5eed",
+        };
+        using (Settings.Within(settings))
+        using (Armed.Answering(() => heard))
+        {
+            ForAll(Integers()).Check(
+                number =>
+                {
+                    Probes.Hit(number > 0 ? 1 : 2);
+                    Probes.Hit(number % 3 == 0 ? 3 : 4);
+                },
+                "Guided");
+        }
+        return heard.Lines;
+    }
+
+    /// <summary>The answers a search gave, each line's fields a tab between.</summary>
+    private sealed class Heard : IAnswers
+    {
+        internal List<string> Lines { get; } = [];
+
+        public bool Stopping => false;
+
+        public void Say(params string[] fields) => Lines.Add(string.Join('\t', fields));
     }
 
     /// <summary>The edges <paramref name="run"/> reached.</summary>

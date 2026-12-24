@@ -41,6 +41,9 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
 
+    /// <summary>The folder of the inputs a search of the property keeps.</summary>
+    internal string FuzzFolder => FuzzKept.Folder(Folders.Fuzz(project, folder), property);
+
     /// <summary>
     /// Where <paramref name="at"/> is, as the manifest's <c>at</c> says it: the file from the
     /// project's folder, <c>/</c> between folders, and the line; null where the project or the
