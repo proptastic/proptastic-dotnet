@@ -24,10 +24,19 @@ public partial class ConformanceTests
         ["C4"] = () => ForAll(Booleans()).Seed(1).Check(flag => Assert.False(flag)),
         ["C5"] = () => ForAll(Integers()).Example(5).Seed(1).Check(number => Assert.NotEqual(5, number)),
         ["C6"] = () => ForAll(Lists(Integers())).Seed(1).Check(xs => Assert.True(xs.Aggregate(0, (sum, x) => unchecked(sum + x)) < 100)),
+        ["C7"] = () => ForAll(Doubles()).Seed(1).Check(number => Assert.False(double.IsInfinity(number))),
+        ["C8"] = () => ForAll(Lists(Doubles()))
+            .Example([1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004])
+            .Seed(1)
+            .Check(numbers => Assert.Empty(numbers)),
+        ["C9"] = () => ForAll(Lists(Floats()))
+            .Example([2.4414062E-4f, 1.0E-5f, 1.4E-45f, 1.6777216E7f])
+            .Seed(1)
+            .Check(numbers => Assert.Empty(numbers)),
     };
 
-    /// <summary>The scenarios whose domains or facts the C# edition doesn't have yet: doubles, floats, and decision 192's holes.</summary>
-    private static readonly string[] NotYet = ["C7", "C8", "C9", "C10"];
+    /// <summary>The scenarios whose facts the C# edition doesn't have yet: decision 192's holes.</summary>
+    private static readonly string[] NotYet = ["C10"];
 
     [Fact]
     public void The_masks_are_the_contracts()

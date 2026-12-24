@@ -21,6 +21,8 @@ internal static class Shown
         string text => new Text(Escaping.Quoted(text)),
         char character => new Text(Character(character)),
         bool flag => new Text(flag ? "true" : "false"),
+        double number => new Text(Floating.Shown(number)),
+        float number => new Text(Floating.Shown(number)),
         _ when WholeNumbers.Of(value) is var (shown, _) => new Text(shown),
         ITuple tuple => new Items("(", [.. Elements(tuple).Select(Of)], ")"),
         IDictionary map => new Items("{", [.. Entries(map).Select(entry => new Field(Of(entry.Key).Flat + ": ", Of(entry.Value)))], "}"),
@@ -34,6 +36,8 @@ internal static class Shown
     {
         null => new Text("null"),
         string or char or bool => Of(value),
+        double number => new Text(Floating.Written(number)),
+        float number => new Text(Floating.Written(number)),
         _ when WholeNumbers.Of(value) is var (_, source) => new Text(source),
         ITuple tuple => All(Elements(tuple)) is { } items ? new Items("(", items, ")") : null,
         IDictionary map => Map(map),
