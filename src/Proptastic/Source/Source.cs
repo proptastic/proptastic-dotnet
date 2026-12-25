@@ -25,6 +25,9 @@ public sealed partial class Source
     /// <summary>The choices a replay reads back, each clamped to the bound it's drawn under now, then 0.</summary>
     private IReadOnlyList<Choice> replayed = [];
 
+    /// <summary>Whether it replays <see cref="replayed"/> and nothing else: they name its input.</summary>
+    private bool replaying;
+
     /// <summary>The next of <see cref="replayed"/> to read.</summary>
     private int next;
 
@@ -79,7 +82,7 @@ public sealed partial class Source
     /// entry replays them. A value past the bound it's drawn under now is clamped to that bound,
     /// and every choice past the last is 0, so choices from older domains still draw an input.
     /// </summary>
-    internal static Source Replay(IReadOnlyList<Choice> choices) => new() { replayed = choices };
+    internal static Source Replay(IReadOnlyList<Choice> choices) => new() { replayed = choices, replaying = true };
 
     /// <summary>
     /// Choices read back as <see cref="Replay"/> reads them, keeping each draw's span: what the
@@ -100,6 +103,13 @@ public sealed partial class Source
 
     /// <summary>The choices drawn so far, each with its bound.</summary>
     internal ChoiceSequence Choices => new(drawn);
+
+    /// <summary>
+    /// The choices that draw its input again, read from another thread while this one may still
+    /// be drawing: a replay's, as they draw it again; else those drawn so far, <see cref="Copied"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A choice was drawn as they were copied.</exception>
+    internal ChoiceSequence Naming() => replaying ? new ChoiceSequence(replayed) : Copied();
 
     /// <summary>
     /// The choices drawn so far, copied from another thread while this one may still be drawing:
