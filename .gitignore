@@ -13,5 +13,6 @@ obj/
 /docs/reference/api/*.yml
 /docs/reference/api/.manifest
 
-# The docs' leap-year model, built where their tests start it
+# The docs' models as programs, built where their tests start them
 /docs/Proptastic.Docs/models/leap/
+/docs/Proptastic.Docs/models/desk/

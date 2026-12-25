@@ -1,0 +1,15 @@
+failed Following.CountingTests.TheCounterFollowsItsModel
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "Get() is the model's I" broke after step 4: increment()
+
+  TheCounterFollowsItsModel failed after 8 tries (seed 0x5eed)
+    shrunk steps:
+      1. increment()
+      2. increment()
+      3. increment()
+      4. increment()    ← Get() = 0, model I = 4
+    pin it:
+      .Example(Step("increment"), Step("increment"), Step("increment"), Step("increment"))
+      // typed pins come from [StepBuilder]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Following.CountingTests.TheCounterFollowsItsModel'
+  ---- Proptastic.Stateful.Traced : invariant "Get() is the model's I" broke after step 4: increment()
