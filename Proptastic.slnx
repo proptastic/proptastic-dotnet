@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Proptastic.Generators/Proptastic.Generators.csproj" />
+    <Project Path="src/Proptastic.Cover/Proptastic.Cover.csproj" />
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
     <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
@@ -11,7 +12,9 @@
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CoveredSample/CoveredSample.csproj" />
     <Project Path="tests/LeapModel/LeapModel.csproj" />
+    <Project Path="tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />
   </Folder>
 </Solution>

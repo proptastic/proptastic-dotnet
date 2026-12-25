@@ -40,8 +40,12 @@ internal static partial class Printed
         text.Replace(DocsFolder.Repository + Path.DirectorySeparatorChar, "", StringComparison.Ordinal)
             .Replace(DocsFolder.Repository + "/", "", StringComparison.Ordinal);
 
-    /// <summary>The time a test took, at the end of its <c>failed</c> line.</summary>
-    [GeneratedRegex(@" \((?<taken>[0-9.]+m?s)\)$")]
+    /// <summary>
+    /// The time a test took, at the end of its <c>failed</c> line, as the test platform writes it:
+    /// <c>(374ms)</c>, or past a second <c>(1s 027ms)</c>, and past a minute or an hour with those
+    /// first.
+    /// </summary>
+    [GeneratedRegex(@" \((?<taken>[0-9.]+(?:h|ms|m|s)(?: [0-9.]+(?:h|ms|m|s))*)\)$")]
     private static partial Regex Timed();
 
     /// <summary>A line of a stack trace.</summary>
