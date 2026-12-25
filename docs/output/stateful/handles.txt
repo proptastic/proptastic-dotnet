@@ -1,0 +1,18 @@
+failed Books.HandlesTests.AccountsOpenedAsNeededKeepTheBooks
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
+
+  AccountsOpenedAsNeededKeepTheBooks failed after 2 tries (seed 0x5eed)
+    shrunk steps:
+      1. var account1 = open()
+      2. deposit(account1, 1)
+      3. transfer(account1, account1, 1)    ← holds 2, should hold 1
+    pin it:
+      .Example(
+          Step("open"),
+          Step("deposit", Handle("account", 1), 1L),
+          Step("transfer", Handle("account", 1), Handle("account", 1), 1L)
+      )
+      // typed pins come from [StepBuilder]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Books.HandlesTests.AccountsOpenedAsNeededKeepTheBooks'
+  ---- Proptastic.Stateful.Traced : invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
