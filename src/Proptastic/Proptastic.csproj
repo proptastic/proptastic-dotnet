@@ -20,4 +20,13 @@
     <ProjectReference Include="../Proptastic.Generators/Proptastic.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="../Proptastic.Generators/bin/$(Configuration)/netstandard2.0/Proptastic.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
+  <!-- proptastic-cover ships in the package's tools folder, where proptastic fuzz finds it from a
+       test project's restore, with Mono.Cecil beside it: a test project that references
+       Proptastic gets neither as a reference. -->
+  <ItemGroup>
+    <CoverFile Include="proptastic-cover.dll;proptastic-cover.runtimeconfig.json;proptastic-cover.deps.json" />
+    <CoverFile Include="Mono.Cecil.dll;Mono.Cecil.Mdb.dll;Mono.Cecil.Pdb.dll;Mono.Cecil.Rocks.dll" />
+    <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
+    <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
+  </ItemGroup>
 </Project>
