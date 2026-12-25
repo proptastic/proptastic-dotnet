@@ -58,6 +58,15 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         return (Path.GetRelativePath(project, file).Replace('\\', '/'), at.Line);
     }
 
+    /// <summary>
+    /// Where the chain checked at <paramref name="at"/> starts, as the manifest's <c>at</c> says
+    /// it: <see cref="Place"/>, its line that of the chain's <c>ForAll(</c>.
+    /// </summary>
+    internal (string Path, int Line)? ChainPlace((string Path, int Line) at) =>
+        Place(at) is var (path, line) && project is not null && Projects.OnDisk(at.Path, project) is { } file
+            ? (path, ChainStart.Line(file, line))
+            : null;
+
     /// <summary>Records the property's line in the manifest, when events are on.</summary>
     internal void Manifest(JsonObject line)
     {
