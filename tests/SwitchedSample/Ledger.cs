@@ -43,6 +43,9 @@ public sealed class Ledger : System.IDisposable
         }
     }
 
+    /// <summary>Reads, then writes, a plain field: a race the build step's points before each find.</summary>
+    public int Bump() => ++count;
+
     public int Interlocked() => System.Threading.Interlocked.Increment(ref count);
 
     public int Volatiles()

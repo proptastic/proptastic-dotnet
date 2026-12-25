@@ -128,6 +128,17 @@ public sealed class RewrittenTests
             StringComparison.Ordinal);
 
     [Fact]
+    public void A_plain_field_read_then_written_in_the_code_under_test_is_a_race_named_where_it_paused() =>
+        Assert.Matches(
+            @"paused before it writes Ledger\.count at Ledger\.cs:\d+",
+            ThreadsTests.Failure(
+                ForAll(Steps(() => new SwitchedSample.Ledger()).Step("bump", ledger => Record(ledger.Bump())))
+                    .Threads(2)
+                    .Example(Thread(Step("bump")), Thread(Step("bump")))
+                    .Tries(0),
+                "PlainField"));
+
+    [Fact]
     public void A_plain_lock_and_interlocked_hold_on_every_schedule()
     {
         ForAll(Steps(() => new PlainCounter()).Step("hit", counter => Record(counter.Guarded()))).Threads(2).Tries(20).Check();
@@ -194,6 +205,7 @@ public sealed class RewrittenTests
         var run = new Threaded<PlainCounter>([], [[StatefulProperty<PlainCounter>.Pinning(steps, [Step("hit")]).Steps![0]]]);
         var searched = new Searched(1, []);
         OnThreads.Play(steps, run, searched);
+        searched.Counted();
         Assert.EndsWith(" · outside the schedules: Parallel.For at RewrittenTests.cs:" + Line("Parallel.For(0, 1, (_, _)"), searched.Claim(), StringComparison.Ordinal);
     }
 
