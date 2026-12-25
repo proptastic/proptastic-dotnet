@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Proptastic.Running;
 
 namespace Proptastic.Report;
 
@@ -24,12 +25,21 @@ internal static class WholeNumbers
     /// <summary><paramref name="number"/> as a failure prints it: <c>int.MaxValue - 2</c>, <c>-0x2_0000</c>, <c>50</c>.</summary>
     internal static string Shown<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        Bound(number) ?? Hex(number) ?? number.ToString(null, CultureInfo.InvariantCulture);
+        Named(number) ?? number.ToString(null, CultureInfo.InvariantCulture);
 
     /// <summary><paramref name="number"/> as C# writes it to be the type it is: <c>50L</c>, <c>(byte)255</c>.</summary>
     internal static string Source<T>(T number)
         where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        Bound(number) ?? Typed(Hex(number) ?? Decimal(number), Keyword<T>(), Narrow(number), Decimal(number));
+        (Settings.NumbersInDecimal() ? null : Bound(number))
+        ?? Typed((Settings.NumbersInDecimal() ? null : Hex(number)) ?? Decimal(number), Keyword<T>(), Narrow(number), Decimal(number));
+
+    /// <summary>
+    /// <paramref name="number"/> by its bound's name or in hex, where it's near one; null where
+    /// it isn't, or <c>PROPTASTIC_NUMBERS=decimal</c> asks for every number in decimal (decision 206).
+    /// </summary>
+    private static string? Named<T>(T number)
+        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
+        Settings.NumbersInDecimal() ? null : Bound(number) ?? Hex(number);
 
     /// <summary>Whether <paramref name="value"/> is a whole number of a type this prints, and if so, how.</summary>
     internal static (string Shown, string Source)? Of(object value) => value switch

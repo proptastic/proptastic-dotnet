@@ -19,7 +19,7 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 }
 
 /// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
-internal sealed record Bound(int? Most, int Schedules);
+internal sealed record Explored(int? Most, int Schedules);
 
 /// <summary>Steps played on threads: each run on every schedule within the bound, each schedule judged.</summary>
 internal static class OnThreads
@@ -39,7 +39,7 @@ internal static class OnThreads
     /// </summary>
     internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null)
     {
-        var (schedules, full) = (0, new Bound(null, 0));
+        var (schedules, full) = (0, new Explored(null, 0));
         for (var bound = 0; bound <= MostPreemptions; bound++)
         {
             var explorer = new Explorer(bound);
@@ -48,7 +48,7 @@ internal static class OnThreads
             {
                 if (schedules == MostSchedules)
                 {
-                    searched?.Add(full.Most is null ? new Bound(null, within) : full);
+                    searched?.Add(full.Most is null ? new Explored(null, within) : full);
                     return schedules;
                 }
                 schedules++;
@@ -56,7 +56,7 @@ internal static class OnThreads
                 Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run);
             }
             while (explorer.Next());
-            full = new Bound(bound, within);
+            full = new Explored(bound, within);
         }
         searched?.Add(full);
         return schedules;
@@ -184,10 +184,10 @@ internal static class OnThreads
 /// <param name="invariants">The invariants the state the threads left held, by name.</param>
 internal sealed class Searched(int count, IReadOnlyList<string> invariants)
 {
-    private readonly List<Bound> runs = [];
+    private readonly List<Explored> runs = [];
 
     /// <summary>One run's search.</summary>
-    internal void Add(Bound run)
+    internal void Add(Explored run)
     {
         lock (runs)
         {
@@ -212,7 +212,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants)
     {
         get
         {
-            List<Bound> all;
+            List<Explored> all;
             lock (runs)
             {
                 all = [.. runs];
