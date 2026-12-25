@@ -1,0 +1,8 @@
+failed TestFirst.OneEach.LastPageTests.TheLastPageIsNeverEmpty
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True( beforeTheLast < items, $"{beforeTheLast} before the last page")   PagesTests.cs:101
+
+  TheLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
+    shrunk counterexample: items = 2, perPage = 2
+                   pin it: .Example(/* items */ 2, /* perPage */ 2)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'TestFirst.OneEach.LastPageTests.TheLastPageIsNeverEmpty'
+  ---- 2 before the last page
