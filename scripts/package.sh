@@ -32,9 +32,9 @@ for id in Proptastic Proptastic.Zones Proptastic.FSharp; do
   symbols=${package%.nupkg}.snupkg
   [ -f "$symbols" ] && unzip -l "$symbols" | grep -q "$id.pdb" || fail "$id: no symbols package with $id.pdb"
 done
-# Unity compiles against .NET Standard 2.1, so the library and Sync carry a build for it beside
-# .NET 10's.
-for id in Proptastic Proptastic.Sync; do
+# Unity compiles against .NET Standard 2.1, so the library, Sync and the F# package carry a build
+# for it beside .NET 10's.
+for id in Proptastic Proptastic.Sync Proptastic.FSharp; do
   package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
   for target in net10.0 netstandard2.1; do
     unzip -l "$package" | grep -q " lib/$target/$id.dll\$" || fail "$id: no lib/$target/$id.dll"

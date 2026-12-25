@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Beside the core's own: netstandard2.1 is Unity's profile, where a precompiled F# DLL and
+         FSharp.Core can load though Unity compiles only C#. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
     <RootNamespace>Proptastic.FSharp</RootNamespace>
     <PackageId>Proptastic.FSharp</PackageId>
     <Description>Property-based testing for F#: proptastic's words as functions that pipe, over F# values, and failures and pins written in F#.</Description>
