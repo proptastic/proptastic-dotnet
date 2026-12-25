@@ -1,0 +1,10 @@
+failed HowSure.CalendarTests.CalendarFollowsTheModel
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow model Calendar.IsLeap (command)
+  model Calendar.IsLeap said true, code said false (outcome leap)
+
+  CalendarFollowsTheModel failed after 1,340 tries (seed 0x1)
+    shrunk counterexample: year = 400
+                   pin it: .Example(400)
+                    rerun: PROPTASTIC_SEED=0x1 PROPTASTIC_TRIES=10000 dotnet test --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Calendar.IsLeap (command)
+  model Calendar.IsLeap said true, code said false (outcome leap)
