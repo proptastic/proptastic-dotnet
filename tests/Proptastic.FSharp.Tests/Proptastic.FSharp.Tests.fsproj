@@ -30,6 +30,10 @@
     <BaseIntermediateOutputPath>obj/portable/</BaseIntermediateOutputPath>
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- C# records with required members, which any<'T> draws from F# -->
+    <ProjectReference Include="../RequiredSample/RequiredSample.csproj" />
+  </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />

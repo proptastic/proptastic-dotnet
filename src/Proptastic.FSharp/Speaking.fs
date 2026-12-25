@@ -405,6 +405,11 @@ type internal FSharpDialect(draws: Type list) =
             true
         | NotMine -> false
 
+    /// A C# record as F# makes one: its constructor's arguments, then each member it sets by
+    /// name, <c>new Loaded("a", Level = 1)</c>, as F# sets a <c>required</c> or <c>init</c> member.
+    override _.Made(kind, arguments, initialized) =
+        Items($"new {kind}(", [ yield! arguments; for field in initialized -> field :> Spelled ], ")")
+
     override _.Pin(values, names) =
         match List.ofSeq values with
         | [ only ] -> Forms.applied "|> example" only

@@ -74,3 +74,20 @@ internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Cl
         return Open.TrimEnd() + string.Concat(lines) + "\n" + new string(' ', indent) + Close.TrimStart();
     }
 }
+
+/// <summary>
+/// A constructor's call and the object initializer after it, a space apart, <c>new Loaded("a") { Level = 1 }</c>:
+/// the initializer goes on from where the call ends, though that's over lines.
+/// </summary>
+internal sealed record Initialized(Spelled Made, Items Initializer) : Spelled
+{
+    internal override string Flat => Made.Flat + " " + Initializer.Flat;
+
+    internal override string Rendered(int column, int indent, int width)
+    {
+        var made = Made.Rendered(column, indent, width);
+        var broken = made.LastIndexOf('\n');
+        var end = broken < 0 ? column + Width(made) : Width(made[(broken + 1)..]);
+        return made + " " + Initializer.Rendered(end + 1, indent, width);
+    }
+}

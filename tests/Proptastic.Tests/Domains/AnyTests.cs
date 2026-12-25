@@ -65,19 +65,12 @@ public class AnyTests
         public required int Level { get; init; }
     }
 
-#if !PROPTASTIC_PORTABLE
-    // The portable build's tests see Proptastic.Sync's own SetsRequiredMembersAttribute, for
-    // .NET Standard 2.1, beside .NET 10's, and can't name either
-    public record Restored
+    public record struct Spot
     {
-        [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-        public Restored(string Name, int Level) => (this.Name, this.Level) = (Name, Level);
+        public required int X { get; init; }
 
-        public required string Name { get; init; }
-
-        public required int Level { get; init; }
+        public required int Y { get; init; }
     }
-#endif
 
     public abstract record Expr;
 
@@ -101,6 +94,20 @@ public class AnyTests
     {
         using var own = OwnFoldersAttribute.Fresh();
         return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Check(_ => Assert.Fail("no"))).Message;
+    }
+
+    private static string Failure<T>(Domain<T> domain, Func<T, bool> holds)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Check(value => Assert.True(holds(value)))).Message;
+    }
+
+    private static List<T> Checked<T>(Property<T> property)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        var seen = new List<T>();
+        property.Tries(2).Check(seen.Add);
+        return [.. seen.Take(2)];
     }
 
     private static string Refusal<T>(Domain<T> domain)
@@ -297,16 +304,81 @@ public class AnyTests
         Assert.Contains("Market", Failure(Any<Bid>()), StringComparison.Ordinal);
 
     [Fact]
-    public void A_record_with_required_members_its_constructor_leaves_unset_is_refused_naming_them()
+    public void A_record_draws_its_required_members_as_its_types_say_and_pins_them_in_an_initializer()
     {
+        var saves = Drawn(Any<Saved>());
+        Assert.Contains(saves, saved => saved.Name.Length > 0);
+        Assert.Contains(saves, saved => saved.Level == int.MinValue);
+        Assert.All(saves, saved => Assert.Equal("", saved.Note));
+        var failure = Failure(Any<Saved>());
+        Assert.Contains("counterexample: Saved { Name = \"\", Level = 0, Note = \"\" }\n", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new Saved { Name = \"\", Level = 0, Note = \"\" })", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new Loaded(\"\") { Level = 0 })", Failure(Any<Loaded>()), StringComparison.Ordinal);
+        Assert.Contains(Drawn(Any<Spot>(), 200), spot => spot.X != 0 && spot.Y != 0);
+        Assert.Contains(Drawn(Any<List<Loaded>>(), 200), loaded => loaded.Any(each => each.Level != 0));
+    }
+
+    [Fact]
+    public void A_long_pin_breaks_its_initializer_over_lines_after_the_constructors_call()
+    {
+        var name = new string('a', 100);
+        Assert.Contains(
+            $$"""
+              pin it:
+                .Example(new Loaded("{{name}}") {
+                    Level = 0,
+                })
+            """,
+            Failure(Any<Loaded>().With(loaded => loaded.Name, Elements(name))),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pinned_record_with_required_members_compiles_and_draws_first() =>
         Assert.Equal(
-            "proptastic: Saved has required members, Name, Level, which Any<Saved>() would leave unset: it draws a record through its positional constructor. Draw it with Domain(…, (…) => new Saved { … })",
-            Refusal(Any<Saved>()));
-        Assert.StartsWith("proptastic: Saved has required members, Name, Level,", Refusal(Any<Saved>().With(saved => saved.Level, Integers())), StringComparison.Ordinal);
-        Assert.StartsWith("proptastic: Loaded has required members, Level,", Refusal(Any<List<Loaded>>()), StringComparison.Ordinal);
-#if !PROPTASTIC_PORTABLE
-        Assert.Contains(Drawn(Any<Restored>()), restored => restored.Level != 0);
-#endif
+            [new Saved { Name = "", Level = 0, Note = "" }, new Saved { Name = "a", Level = 1, Note = "" }],
+            Checked(ForAll(Any<Saved>()).Example(new Saved { Name = "", Level = 0, Note = "" }).Example(new Saved { Name = "a", Level = 1, Note = "" })));
+
+    [Fact]
+    public void A_required_member_shrinks_and_its_seed_draws_the_same_every_run()
+    {
+        Assert.Contains(
+            "shrunk counterexample: value = Saved { Name = _, Level = 1, Note = \"\" }\n                 pin it: .Example(new Saved { Name = \"\", Level = 1, Note = \"\" })",
+            Failure(Any<Saved>(), saved => saved.Level <= 0),
+            StringComparison.Ordinal);
+        Assert.Equal(Drawn(Any<Saved>(), 200), Drawn(Any<Saved>(), 200));
+        Assert.Equal(Drawn(Any<RequiredSample.SlotSave>(), 200), Drawn(Any<RequiredSample.SlotSave>(), 200));
+    }
+
+    [Fact]
+    public void With_gives_a_required_member_a_domain_of_its_own()
+    {
+        Assert.All(Drawn(Any<Saved>().With(saved => saved.Level, Integers().AtLeast(1)), 200), saved => Assert.True(saved.Level >= 1));
+        Assert.All(Drawn(Any<Loaded>().With(loaded => loaded.Level, Elements(7)), 200), loaded => Assert.Equal(7, loaded.Level));
+        Assert.All(Drawn(Any<RequiredSample.Save>().With(save => save.Hard, Elements(true)), 200), save => Assert.True(save.Hard));
+    }
+
+    [Fact]
+    public void Required_members_marked_as_a_unity_project_marks_them_are_drawn_a_base_types_too()
+    {
+        var saves = Drawn(Any<RequiredSample.SlotSave>());
+        Assert.Contains(saves, save => save.Name.Length > 0);
+        Assert.Contains(saves, save => save.Level != 0);
+        Assert.Contains(saves, save => save.Hard);
+        Assert.Contains(saves, save => save.Slot != 0);
+        var failure = Failure(Any<RequiredSample.SlotSave>());
+        Assert.Contains("counterexample: SlotSave { Name = \"\", Level = 0, Hard = false, Slot = 0 }\n", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new SlotSave { Name = \"\", Level = 0, Hard = false, Slot = 0 })", failure, StringComparison.Ordinal);
+        _ = ForAll(Any<RequiredSample.SlotSave>()).Example(new RequiredSample.SlotSave { Name = "", Level = 0, Hard = false, Slot = 0 });
+    }
+
+    [Fact]
+    public void A_constructor_that_sets_the_required_members_is_a_constructor_as_any_other()
+    {
+        Assert.Contains(Drawn(Any<RequiredSample.Restored>()), restored => restored.Level != 0);
+        Assert.Contains("pin it: .Example(new Restored(\"\", 0))", Failure(Any<RequiredSample.Restored>()), StringComparison.Ordinal);
+        Assert.All(Drawn(Any<RequiredSample.Fresh>(), 50), fresh => Assert.Equal(new RequiredSample.Fresh(), fresh));
+        Assert.StartsWith("proptastic: Fresh.Level is never drawn", Refusal(Any<RequiredSample.Fresh>().With(fresh => fresh.Level, Integers())), StringComparison.Ordinal);
     }
 
     [Fact]

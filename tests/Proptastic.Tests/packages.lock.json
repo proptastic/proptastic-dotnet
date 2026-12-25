@@ -166,6 +166,9 @@
           "Proptastic": "[1.0.0, )"
         }
       },
+      "requiredsample": {
+        "type": "Project"
+      },
       "switchedsample": {
         "type": "Project",
         "dependencies": {

@@ -167,6 +167,9 @@
       },
       "proptastic.sync": {
         "type": "Project"
+      },
+      "requiredsample": {
+        "type": "Project"
       }
     }
   }

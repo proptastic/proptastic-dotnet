@@ -78,10 +78,10 @@ public sealed class Any<T> : Domain<T>
         return new Any<T>(copy, refusal);
     }
 
-    /// <summary>The property <paramref name="property"/> reads straight off its parameter; null for any other expression.</summary>
+    /// <summary>The property or field <paramref name="property"/> reads straight off its parameter; null for any other expression.</summary>
     private static string? Named<TRecord, TProperty>(Expression<Func<TRecord, TProperty>> property) =>
-        property.Body is MemberExpression { Member: System.Reflection.PropertyInfo read } member && member.Expression == property.Parameters[0]
-            ? read.Name
+        property.Body is MemberExpression { Member: System.Reflection.PropertyInfo or System.Reflection.FieldInfo } member && member.Expression == property.Parameters[0]
+            ? member.Member.Name
             : null;
 
     /// <summary>A value of the type, drawn as its domain draws.</summary>

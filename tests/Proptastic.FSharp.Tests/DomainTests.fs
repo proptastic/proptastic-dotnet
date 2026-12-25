@@ -172,6 +172,35 @@ let ``any shrinks a union toward its first case`` () =
     Assert.Contains("pin it: |> example (Node (Empty, { Name = \"\" }, Empty))", report)
 
 [<Fact>]
+let ``any draws a C# record's required members, and pins them as F# sets them`` () =
+    let saves =
+        [
+            for seed in 1UL .. 200UL ->
+                let save, _, _ = drawn seed (any<RequiredSample.SlotSave>())
+                save
+        ]
+
+    Assert.Contains(saves, fun save -> save.Name.Length > 0 && save.Level <> 0 && save.Slot <> 0)
+    Assert.Contains(saves, fun save -> save.Hard)
+
+    let report =
+        Failures.report (fun () ->
+            forAll (any<RequiredSample.SlotSave>())
+            |> seed 1UL
+            |> check (fun save -> save.Level = 7))
+
+    Assert.Contains("pin it: |> example (new SlotSave(Name = \"\", Level = 0, Hard = false, Slot = 0))", report)
+
+    let seen = ResizeArray()
+
+    forAll (any<RequiredSample.SlotSave>())
+    |> example (new RequiredSample.SlotSave(Name = "", Level = 0, Hard = false, Slot = 0))
+    |> tries 1
+    |> check (fun save -> seen.Add save)
+
+    Assert.Equal(RequiredSample.SlotSave(Name = "", Level = 0, Hard = false, Slot = 0), seen[0])
+
+[<Fact>]
 let ``map, filter and flatMap pipe`` () =
     forAll (
         integers ()
