@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Xunit;
 using static Proptastic.Properties;
@@ -11,7 +12,7 @@ namespace Proptastic.Tests.Threads;
 /// </summary>
 public sealed class Store
 {
-    private readonly System.Runtime.CompilerServices.StrongBox<int> count = new(0);
+    private readonly StrongBox<int> count = new(0);
 
     public int Count
     {
