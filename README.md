@@ -146,9 +146,10 @@ The package carries a Roslyn analyzer, so a few mistakes show at build time, eac
   and why (a generic interface, no step, an overloaded step, a name taken, a generic step, too
   many arguments, …). Each message says what to change.
 - **PT0013**, a warning: a property built and never checked, such as
-  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`. It runs nothing, so its test
-  passes whatever the code does. End the chain with `.Check(…)`; or, if it's meant to be checked
-  later, keep it in a variable or return it, which the analyzer leaves alone. It's a warning, so a
+  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`, or a test that returns one,
+  `[Fact] public Property<int> Sorts() => ForAll(…)`. It runs nothing, so its test passes whatever
+  the code does. End the chain with `.Check(…)`; or, if it's meant to be checked later, keep it in
+  a variable or return it from a method that isn't a test, which the analyzer leaves alone. It's a warning, so a
   project that treats warnings as errors fails to build on it; to silence it in one place, use
   `#pragma warning disable PT0013` with a comment saying why.
 
