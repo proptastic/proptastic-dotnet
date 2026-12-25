@@ -159,6 +159,13 @@
       "proptastic.sync": {
         "type": "Project"
       },
+      "proptastic.zones": {
+        "type": "Project",
+        "dependencies": {
+          "NodaTime": "[3.3.7, 3.3.7]",
+          "Proptastic": "[1.0.0, )"
+        }
+      },
       "switchedsample": {
         "type": "Project",
         "dependencies": {
@@ -170,6 +177,12 @@
         "requested": "[3.11.0, )",
         "resolved": "3.11.0",
         "contentHash": "v/EW3UE8/lbEYHoC2Qq7AR/DnmvpgdtAMndfQNmpuIMx/Mto8L5JnuCfdBYtgvalQOtfNCnxFejxuRrryvUTsg=="
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, 3.3.7]",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       }
     }
   }

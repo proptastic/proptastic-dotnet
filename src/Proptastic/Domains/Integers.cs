@@ -43,6 +43,16 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
         this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
     }
 
+    /// <summary>These integers, <paramref name="whole"/> drawing them: the same numbers, drawn otherwise.</summary>
+    private Integers(Integers<T> integers, Whole whole)
+    {
+        (min, max, excluded, basis, written, refusal) = (integers.min, integers.max, integers.excluded, integers.basis, integers.written, integers.refusal);
+        this.whole = whole;
+    }
+
+    /// <summary>These integers, the random draw not leaning to the widths among them: for a domain that draws an integer as a part, such as a decimal's unscaled value.</summary>
+    internal Integers<T> WithoutWidths() => new(this, whole.WithWidths(false));
+
     internal override string? Refusal => refusal;
 
     internal override string Shape =>
@@ -62,8 +72,8 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     internal override IReadOnlyList<ulong>? PlainChoices(T value) => whole.ChoicesOf(Key(value));
 
     /// <summary>
-    /// The choices that draw <paramref name="number"/>, for a search that saw it compared with
-    /// (decision 71): its index in this domain's order, so an int's 1000 is choice 1999; null
+    /// The choices that draw <paramref name="number"/>, for a search that saw it compared with:
+    /// its index in this domain's order, so an int's 1000 is choice 1999; null
     /// where the type or the range doesn't hold it.
     /// </summary>
     IReadOnlyList<ulong>? Search.IFitting.Fitted(long number)
@@ -115,7 +125,7 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     /// </summary>
     /// <param name="values">The values left out.</param>
     /// <returns>The domain without them.</returns>
-    public Integers<T> Excluding(params T[] values) =>
+    public override Integers<T> Excluding(params T[] values) =>
         new(min, max, [.. excluded, .. values],
             (basis, $"{written}.Excluding({string.Join(", ", values.Select(Shown))})"), refusal);
 

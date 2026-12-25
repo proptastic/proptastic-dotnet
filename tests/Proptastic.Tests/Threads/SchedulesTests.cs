@@ -72,11 +72,11 @@ public class SchedulesTests
     public void A_pass_says_what_it_searched_and_checked()
     {
         var searched = new Searched(2, ["never overdrawn"]);
-        searched.Add(new Bound(2, 4));
+        searched.Add(new Explored(2, 4));
         searched.Counted();
-        searched.Add(new Bound(2, 6));
+        searched.Add(new Explored(2, 6));
         searched.Counted();
-        searched.Add(new Bound(1, 1000));
+        searched.Add(new Explored(1, 1000));
         searched.Counted();
         Assert.Equal(
             "passed on 2 threads, 3 runs (every schedule with up to 2 preemptions on 2 runs, up to 1 on 1 run: 1,010) · no deadlock"

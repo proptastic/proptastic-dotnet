@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
     <ProjectReference Include="../../src/Proptastic.Generators/Proptastic.Generators.csproj" OutputItemType="Analyzer" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
     <!-- built first, and found by its path, as a model a test starts as a process of its own -->
     <ProjectReference Include="../LeapModel/LeapModel.csproj" ReferenceOutputAssembly="false" />
     <!-- code under test the build step rewrites as code under test, with a point at each shared field -->

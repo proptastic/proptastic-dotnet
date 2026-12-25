@@ -27,7 +27,7 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 }
 
 /// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
-internal sealed record Bound(int? Most, int Schedules);
+internal sealed record Explored(int? Most, int Schedules);
 
 /// <summary>Steps played on threads: each run on every schedule within the bound, each schedule judged.</summary>
 internal static class OnThreads
@@ -49,7 +49,7 @@ internal static class OnThreads
     /// </summary>
     internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null, Steps<TState>? model = null)
     {
-        var (schedules, full) = (0, new Bound(null, 0));
+        var (schedules, full) = (0, new Explored(null, 0));
         for (var bound = 0; bound <= MostPreemptions; bound++)
         {
             var explorer = new Explorer(bound);
@@ -58,7 +58,7 @@ internal static class OnThreads
             {
                 if (schedules == MostSchedules)
                 {
-                    searched?.Add(full.Most is null ? new Bound(null, within) : full);
+                    searched?.Add(full.Most is null ? new Explored(null, within) : full);
                     return schedules;
                 }
                 schedules++;
@@ -71,7 +71,7 @@ internal static class OnThreads
                 }
             }
             while (explorer.Next());
-            full = new Bound(bound, within);
+            full = new Explored(bound, within);
         }
         searched?.Add(full);
         return schedules;
@@ -306,7 +306,7 @@ internal static class OnThreads
 /// <param name="followed">Whether its steps followed a model (decision 209).</param>
 internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false) : IFollowed
 {
-    private readonly List<Bound> runs = [];
+    private readonly List<Explored> runs = [];
 
     /// <summary>What its claim's how sure counts: runs, each a sequence of steps for every thread.</summary>
     public Unit Unit => Unit.ThreadedRuns;
@@ -336,10 +336,10 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
     }
 
     /// <summary>The last run's search, until the run counts it: a try run again to check it's deterministic searches nothing the pass claims.</summary>
-    private Bound? pending;
+    private Explored? pending;
 
     /// <summary>One run's search, kept once the run counts it.</summary>
-    internal void Add(Bound run)
+    internal void Add(Explored run)
     {
         lock (runs)
         {
@@ -364,7 +364,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
     {
         get
         {
-            List<Bound> all;
+            List<Explored> all;
             lock (runs)
             {
                 all = [.. runs];

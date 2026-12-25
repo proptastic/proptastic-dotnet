@@ -7,8 +7,11 @@ using Proptastic.Choices;
 
 namespace Proptastic.Files;
 
-/// <summary>A counterexample a property's last run saved: its id, the seed that found it, and the choices that replay it.</summary>
-internal sealed record Saved(string Id, Seed Seed, ChoiceSequence Choices);
+/// <summary>
+/// A counterexample a property's last run saved: its id, the seed that found it, the choices that
+/// replay it, and the tz database's version where it drew a value in a region zone (decision 91).
+/// </summary>
+internal sealed record Saved(string Id, Seed Seed, ChoiceSequence Choices, string? Tzdb = null);
 
 /// <summary>
 /// The counterexamples, <c>counterexamples/&lt;name&gt;.txt</c> in proptastic's folder, the name
@@ -20,6 +23,7 @@ internal sealed record Saved(string Id, Seed Seed, ChoiceSequence Choices);
 /// seed=-6148914691236517206
 /// choices=1/1 0/4294967295 1/1 0/4294967295 0/1
 /// </code>
+/// then <c>tzdb=2026f</c> where it drew a value in a region zone (decision 91).
 /// The id is made once, when the counterexample is first saved, and kept (decisions 52 and 67).
 /// </summary>
 internal static class Counterexamples
@@ -38,11 +42,13 @@ internal static class Counterexamples
     /// <summary>
     /// Saves a counterexample of <paramref name="property"/> over the one saved before, with that
     /// one's id where it holds the same choices, value for value, else a new one; its id.
+    /// <paramref name="tzdb"/> is the tz database's version where it drew a value in a region zone.
     /// </summary>
-    internal static string Save(string folder, string property, Seed seed, ChoiceSequence choices)
+    internal static string Save(string folder, string property, (Seed Seed, ChoiceSequence Choices) found, string? tzdb = null)
     {
+        var (seed, choices) = found;
         var id = IdFor(Read(folder, property), property, choices);
-        Writing.Replace(File(folder, property), Text(id, seed, choices));
+        Writing.Replace(File(folder, property), Text(id, seed, choices, tzdb));
         return id;
     }
 
@@ -55,9 +61,13 @@ internal static class Counterexamples
     /// </summary>
     internal static string Id(string property, string choices) => "c" + FileNames.Hex(property + "\n" + choices, 4);
 
-    /// <summary>The file's text: <c>id=</c>, <c>seed=</c>, written signed, and <c>choices=</c>, each ended by a line feed.</summary>
-    internal static string Text(string id, Seed seed, ChoiceSequence choices) =>
-        $"id={id}\nseed={((long)seed.Value).ToString(CultureInfo.InvariantCulture)}\nchoices={choices}\n";
+    /// <summary>
+    /// The file's text: <c>id=</c>, <c>seed=</c>, written signed, and <c>choices=</c>, then
+    /// <c>tzdb=</c> where there's a <paramref name="tzdb"/>, each ended by a line feed.
+    /// </summary>
+    internal static string Text(string id, Seed seed, ChoiceSequence choices, string? tzdb = null) =>
+        $"id={id}\nseed={((long)seed.Value).ToString(CultureInfo.InvariantCulture)}\nchoices={choices}\n"
+        + (tzdb is null ? "" : $"tzdb={tzdb}\n");
 
     /// <summary>
     /// A counterexample file's text; null where it's refused: an <c>id=</c> that isn't <c>c</c>
@@ -80,7 +90,7 @@ internal static class Counterexamples
         {
             return null;
         }
-        return new Saved(id ?? Id(property, choices.Text), seed.Value, choices);
+        return new Saved(id ?? Id(property, choices.Text), seed.Value, choices, Field(lines, "tzdb="));
     }
 
     /// <summary>Whether <paramref name="id"/> is a counterexample's: <c>c</c> and 8 lower-case hex digits.</summary>

@@ -47,7 +47,6 @@ public sealed partial record StatefulProperty<TState>
     private ImmutableList<Script<TState>> examples = [];
     private Seed? seed;
     private int? tries;
-    private ImmutableDictionary<string, string> allowed = ImmutableDictionary<string, string>.Empty;
 
     /// <summary>Why it can't run: a mistake in its steps or in a pin, the first said.</summary>
     private string? refusal;
@@ -66,13 +65,6 @@ public sealed partial record StatefulProperty<TState>
 
     /// <summary>The seed the random tries are drawn from: a new one each run unless said. <c>PROPTASTIC_SEED</c> wins over it.</summary>
     public StatefulProperty<TState> Seed(ulong value) => this with { seed = new Seed(value) };
-
-    /// <summary>
-    /// A health check that's fine for this test, and why: <c>.Allow("nondeterministic", "a step
-    /// reads the clock")</c>. The check isn't made, as on any property.
-    /// </summary>
-    public StatefulProperty<TState> Allow(string check, string why) =>
-        this with { allowed = allowed.SetItem(Health.Named(check), why) };
 
     /// <summary>
     /// Steps to take, in order, before the random tries: each <c>Step("deposit", "alice", 1L)</c>,
@@ -137,14 +129,13 @@ public sealed partial record StatefulProperty<TState>
             source => [asItGoes ? new Script<TState>(source) : source.Draw(domain, Label.Draw)],
             values => Play.Of(steps, (Script<TState>)values[0]!),
             [null],
-            [.. examples.Select(example => new object?[] { example })],
+            [.. examples.Select(example => new Example([example]))],
             seed,
             tries ?? StatefulTries.ByDefault(steps.Kinds.Count),
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
-            domain.Shape)
-        { Allowed = allowed, Hinted = false };
+            domain.Shape);
     }
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>

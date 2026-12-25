@@ -22,7 +22,7 @@ internal sealed record Whole
     /// <summary>
     /// The widths where narrowing, overflow and doubles break, in the contract's order (decision 149).
     /// </summary>
-    private static readonly Int128[] WidthEdges =
+    internal static readonly Int128[] WidthEdges =
     [
         127, 128, -128, -129, 255, 256, 32_767, 32_768, -32_768, -32_769, 65_535, 65_536,
         2_147_483_647, 2_147_483_648, -2_147_483_648, -2_147_483_649, 4_294_967_295, 4_294_967_296,
@@ -74,6 +74,9 @@ internal sealed record Whole
         (UInt128, double)? near = NearEnd() is { } end ? (end, NearEndChance) : null;
         return At(Past(source.Wide(Bound, near, Widths())));
     }
+
+    /// <summary>One number's key, each index as likely as another, as a calendar's offsets are drawn.</summary>
+    internal UInt128 Evenly(Source source) => At(Past(source.Even((ulong)Bound)));
 
     /// <summary>
     /// The indices, as drawn, of the widths in range that are neither end nor left out, in the
