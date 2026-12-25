@@ -1,0 +1,8 @@
+failed TestFirst.RoundDown.PagesTests.EveryItemHasAPlace
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(places >= items, $"{places} places for {items} items")   PagesTests.cs:124
+
+  EveryItemHasAPlace failed after 1 try (seed 0x5eed)
+    shrunk counterexample: items = 1, perPage = 2
+                   pin it: .Example(/* items */ 1, /* perPage */ 2)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'TestFirst.RoundDown.PagesTests.EveryItemHasAPlace'
+  ---- 0 places for 1 items
