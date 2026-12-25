@@ -32,8 +32,9 @@ internal sealed class Dictionary
     /// <summary>
     /// Counts what an input's comparisons kept. A constant the code compares with comes up input
     /// after input, while the input's own side changes with it, so the most compared are worth most.
+    /// A string not yet written, null, is passed over.
     /// </summary>
-    internal void Add(System.ReadOnlySpan<long> compared, System.ReadOnlySpan<string> said)
+    internal void Add(System.ReadOnlySpan<long> compared, System.ReadOnlySpan<string?> said)
     {
         foreach (var number in compared)
         {
@@ -41,7 +42,10 @@ internal sealed class Dictionary
         }
         foreach (var text in said)
         {
-            Count(texts, text);
+            if (text is not null)
+            {
+                Count(texts, text);
+            }
         }
     }
 
