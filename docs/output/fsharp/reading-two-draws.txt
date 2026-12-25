@@ -1,0 +1,10 @@
+failed Reading.ReadingTests.first takes at most the count
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(List.length (firstOf count xs) <= count)   ReadingTests.fs:18
+
+  first takes at most the count failed after 1 try (seed 0x5eed)
+    shrunk counterexample: xs = [_], count = 0
+                   pin it: |> example ((* xs *) [0], (* count *) 0)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Reading.ReadingTests.first takes at most the count'
+  ---- Assert.True() Failure
+  Expected: True
+  Actual:   False

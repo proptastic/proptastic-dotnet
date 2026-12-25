@@ -19,9 +19,9 @@ internal sealed partial class Run
         {
             if (!required.TryAdd(label, percent) && required[label] != percent)
             {
-                var before = required[label].ToString("R", CultureInfo.InvariantCulture);
+                var before = Floating.RoundTrip(required[label]);
                 throw new ArgumentException(
-                    $"Require asked for \"{label}\" at {before}% and at {percent.ToString("R", CultureInfo.InvariantCulture)}%: one share for each label");
+                    $"Require asked for \"{label}\" at {before}% and at {Floating.RoundTrip(percent)}%: one share for each label");
             }
         }
     }

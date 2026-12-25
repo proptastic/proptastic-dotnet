@@ -42,6 +42,9 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
 
+    /// <summary>proptastic's folder: <c>PROPTASTIC_DIR</c>, else the project's <c>bin/proptastic</c>.</summary>
+    internal string Folder => folder;
+
     /// <summary>The folder of the inputs a search of the property keeps.</summary>
     internal string FuzzFolder => FuzzKept.Folder(Folders.Fuzz(project, folder), property);
 

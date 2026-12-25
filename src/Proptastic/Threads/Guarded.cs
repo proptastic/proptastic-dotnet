@@ -20,6 +20,8 @@ internal static class Guarded
     /// </summary>
     internal static bool Ran<T>(Hands hands, Func<T> body, out T given)
     {
+        // Waited for as long as a schedule is, the body fails as stuck, which says more than a hang.
+        using var untimed = Proptastic.Search.Watch.OwnDeadline();
         var hand = hands.Taken(1)[0];
         var context = ExecutionContext.Capture();
         var back = new ManualResetEventSlim();

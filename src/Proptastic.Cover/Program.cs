@@ -12,10 +12,36 @@ namespace Proptastic.Cover;
 /// own. <c>proptastic-cover threads &lt;folder&gt; &lt;tests&gt;</c> gives the tests and the code
 /// under test switch points instead, saying <c>switched\t&lt;name&gt;\t&lt;places&gt;</c> for each,
 /// where the tests take steps on threads: what Proptastic's targets run after every build.
+/// <c>proptastic-cover unchecked &lt;assembly&gt; [error]</c> says, as the build's warnings, each
+/// test there that returns a property never checked (<see cref="Unchecked"/>), as errors where
+/// <c>error</c>: what the targets run after an F# build.
 /// </summary>
 internal static class Program
 {
-    private static int Main(string[] args)
+    /// <summary>Says each test in <paramref name="assembly"/> that returns a property never checked, and exits 0: a warning never stops a build by its exit.</summary>
+    private static int Warned(string assembly, bool error)
+    {
+        try
+        {
+            foreach (var test in Unchecked.Tests(assembly))
+            {
+                Console.WriteLine(Unchecked.Said(test, error));
+            }
+        }
+        catch (Exception failed) when (failed is System.IO.IOException or BadImageFormatException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"proptastic-cover: {failed.Message}");
+        }
+        return 0;
+    }
+
+    private static int Main(string[] args) =>
+        args.Length is 2 or 3 && args[0] == "unchecked"
+            ? Warned(args[1], error: args.Length == 3 && args[2] == "error")
+            : Rewritten(args);
+
+    /// <summary>Rewrites a build's output folder, for fuzz's coverage or for switch points, as <paramref name="args"/> say.</summary>
+    private static int Rewritten(string[] args)
     {
         if (args.Length < 2)
         {

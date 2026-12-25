@@ -8,8 +8,10 @@ namespace Proptastic.Search;
 /// <summary>
 /// How <c>fuzz</c> arms one property's check to search, through the environment of the test
 /// process it starts, as nothing else reaches into it: <c>PROPTASTIC_FUZZ</c>, the property's
-/// id as the manifest has it, and <c>PROPTASTIC_FUZZ_SEED</c>, the seed of its search. Not
-/// settings a person sets: <c>fuzz</c> sets them on the one process it runs a property's test in.
+/// id as the manifest has it, <c>PROPTASTIC_FUZZ_SEED</c>, the seed of its search, and
+/// <c>PROPTASTIC_FUZZ_INPUT_LIMIT</c>, how many milliseconds one input may run before it's a hang.
+/// Not settings a person sets: <c>fuzz</c> sets them on the one process it runs a property's test
+/// in.
 /// </summary>
 internal sealed record Arming(string Property, Seed? Seed)
 {
@@ -19,6 +21,12 @@ internal sealed record Arming(string Property, Seed? Seed)
     /// <summary>The variable that seeds it.</summary>
     internal const string SeedVariable = "PROPTASTIC_FUZZ_SEED";
 
+    /// <summary>The variable that says how long one input may run.</summary>
+    internal const string InputLimitVariable = "PROPTASTIC_FUZZ_INPUT_LIMIT";
+
+    /// <summary>How long one input may run: 1 second unless <c>PROPTASTIC_FUZZ_INPUT_LIMIT</c> says, refused where it isn't a whole number of milliseconds above 0.</summary>
+    internal TimeSpan InputLimit { get; init; } = Watch.Limit;
+
     /// <summary>The search the environment arms; null where none is. A seed that isn't one is refused, as <c>PROPTASTIC_SEED</c>'s is.</summary>
     internal static Arming? Read()
     {
@@ -26,11 +34,28 @@ internal sealed record Arming(string Property, Seed? Seed)
         {
             return null;
         }
+        var limit = ReadInputLimit();
         if (Settings.Said(SeedVariable)?.Trim() is not { } said)
         {
-            return new Arming(property, null);
+            return new Arming(property, null) { InputLimit = limit };
         }
-        return new Arming(property, Proptastic.Seed.Parse(said) ?? throw new ArgumentException(Proptastic.Seed.Refusal(said, SeedVariable)));
+        return new Arming(property, Proptastic.Seed.Parse(said) ?? throw new ArgumentException(Proptastic.Seed.Refusal(said, SeedVariable)))
+        {
+            InputLimit = limit,
+        };
+    }
+
+    private static TimeSpan ReadInputLimit()
+    {
+        if (Settings.Said(InputLimitVariable)?.Trim() is not { } said)
+        {
+            return Watch.Limit;
+        }
+        if (!long.TryParse(said, NumberStyles.None, CultureInfo.InvariantCulture, out var millis) || millis <= 0)
+        {
+            throw new ArgumentException($"proptastic: {InputLimitVariable} is {said}, and takes a whole number of milliseconds above 0: how long one input of a search may run");
+        }
+        return TimeSpan.FromMilliseconds(millis);
     }
 }
 
@@ -43,6 +68,12 @@ internal sealed record Arming(string Property, Seed? Seed)
 /// </summary>
 internal sealed class Armed(IAnswers answers, string property, Seed seed)
 {
+    /// <summary>Whether the search is the process's own, not a test's: only that one is watched for hangs.</summary>
+    private bool own;
+
+    /// <summary>How long one input of the search may run.</summary>
+    private TimeSpan inputLimit = Watch.Limit;
+
     /// <summary>How often a search says how far it's got.</summary>
     internal static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
 
@@ -80,7 +111,7 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
             return null;
         }
         var seed = arming.Seed ?? new Seed((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63));
-        return new Armed(answers, id, seed);
+        return new Armed(answers, id, seed) { own = Wired.Value is null, inputLimit = arming.InputLimit };
     }
 
     /// <summary>Answers to what <paramref name="answers"/> gives in what follows, until disposed: a test's own.</summary>
@@ -102,6 +133,13 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
         Guide = Reached.Counting ? new Guide(new Random.Splittable(seed.Value), from) : null;
         answers.Say("STARTED", property, Said(Reached.Loaded));
     }
+
+    /// <summary>
+    /// The watch on the search's inputs, a hang written under proptastic's folder
+    /// <paramref name="folder"/>: the process's own search's; none for a test's, which a slow
+    /// machine would end.
+    /// </summary>
+    internal Watch? Watching(string folder) => own ? Watch.Watching(folder, inputLimit) : null;
 
     /// <summary><c>PROGRESS</c>: the tries, those not discarded, the inputs kept, the features, and the branches reached and loaded.</summary>
     internal void Progress(Count count) =>

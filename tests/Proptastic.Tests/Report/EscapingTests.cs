@@ -58,6 +58,14 @@ public class EscapingTests
         Assert.Equal("\"\\ud800x\"", Escaping.Quoted("\ud800x"));
     }
 
+#if !PROPTASTIC_PORTABLE
+    [Fact]
+    public void A_pinned_string_is_its_literal_on_dotnet()
+    {
+        Assert.Equal("\"\\ud800x\"", Escaping.Pinned("\ud800x"));
+    }
+#endif
+
     /// <summary>The ranges of Unicode's data in the categories escaped, those that touch joined.</summary>
     private static List<(int First, int Last)> FromUnicodeData()
     {

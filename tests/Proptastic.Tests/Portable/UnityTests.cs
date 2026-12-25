@@ -4,6 +4,7 @@ using System.Linq;
 using Proptastic.Choices;
 using Proptastic.Modelling;
 using Proptastic.Report;
+using Proptastic.Stateful;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
@@ -113,6 +114,50 @@ public class UnityTests
         Assert.Equal(
             "proptastic: Integers<double>() can't draw a double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
             Refused(Integers<double>()));
+    }
+
+    [Fact]
+    public void Steps_on_threads_say_what_to_do_where_the_tests_have_no_switch_points()
+    {
+        Assert.Equal(
+            "proptastic: steps on threads need the editor: run Game.Tests in EditMode or PlayMode there. A player's code never has switch points added.",
+            Rewriting.InUnity("Game.Tests", editor: false, rewritten: false));
+        Assert.Equal(
+            "proptastic: steps on threads need switch points in the code Game.Tests tests, and the editor hasn't added them yet: "
+                + "let it compile again, which it starts on its own, then run Game.Tests again. If this comes back, define PROPTASTIC_SWITCH_POINTS for that code.",
+            Rewriting.InUnity("Game.Tests", editor: true, rewritten: true));
+        Assert.Equal(
+            "proptastic: steps on threads need switch points, which the io.proptastic package adds as the editor compiles Game.Tests, "
+                + "and it didn't: read the Console for its post-processor's error, then let the editor compile again.",
+            Rewriting.InUnity("Game.Tests", editor: true, rewritten: false));
+    }
+
+
+    [Fact]
+    public void A_lone_surrogate_is_pinned_as_a_string_made_as_it_runs()
+    {
+        // made as the test runs: a string literal, or an attribute's, loses a lone surrogate in
+        // IL2CPP, and the compiler folds a constant char joined to a literal into the literal
+        var (high, low) = (new string((char)0xD800, 1), new string((char)0xDC00, 1));
+        Assert.Equal("new string(new[] { (char)0xD800 })", Escaping.Pinned(high));
+        Assert.Equal("\"a\" + new string(new[] { (char)0xD800 }) + \"b\"", Escaping.Pinned("a" + high + "b"));
+        Assert.Equal("\"a\" + new string(new[] { (char)0xDC00 })", Escaping.Pinned("a" + low));
+        Assert.Equal("new string(new[] { (char)0xDC00, (char)0xD800 }) + \"\\n\"", Escaping.Pinned(low + high + "\n"));
+        Assert.Equal("\"a😀\\u202e\"", Escaping.Pinned("a😀\u202e"));
+        Assert.Equal("\"\"", Escaping.Pinned(""));
+    }
+
+    [Fact]
+    public void A_lone_surrogates_pin_replays_it()
+    {
+        var lone = "a" + new string((char)0xD800, 1) + "b";
+        var drawn = Failure(Elements(lone), text => Assert.DoesNotContain((char)0xD800, text));
+        using var own = OwnFoldersAttribute.Fresh();
+        var pinned = Assert.Throws<PropertyFailedException>(() =>
+            ForAll(Strings()).Example("a" + new string(new[] { (char)0xD800 }) + "b").Seed(0x5eed).Check(text => Assert.DoesNotContain((char)0xD800, text))).Message;
+        Assert.Contains("shrunk counterexample: text = \"a\\ud800b\"\n", drawn, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(\"a\" + new string(new[] { (char)0xD800 }) + \"b\")", drawn, StringComparison.Ordinal);
+        Assert.EndsWith("  counterexample: text = \"a\\ud800b\"", pinned, StringComparison.Ordinal);
     }
 
     private static string Refused<T>(Domain<T> domain)

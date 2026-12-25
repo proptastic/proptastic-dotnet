@@ -18,6 +18,9 @@ internal sealed record Failing(string Name, string Test, string Seed = "0x5eed")
     /// </summary>
     internal string? Shown { get; init; }
 
+    /// <summary>The docs' project it's in, a folder of <c>docs/</c>: this one, or the F# beside it.</summary>
+    internal string Project { get; init; } = "Proptastic.Docs";
+
     /// <summary>The variables it runs under, beyond the seed's.</summary>
     internal IReadOnlyDictionary<string, string> Under { get; init; } = new Dictionary<string, string>();
 
