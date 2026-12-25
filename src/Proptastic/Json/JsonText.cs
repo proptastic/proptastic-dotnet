@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using Proptastic.Report;
 
 namespace Proptastic.Json;
 
@@ -141,56 +142,15 @@ internal static class JsonText
         return false;
     }
 
-    /// <summary>
-    /// <paramref name="number"/> as .NET 10 writes a double: the fewest digits that read back, written
-    /// out from 10^-4 up to, not including, 10^17, else in E notation, <c>1E+17</c>, <c>1.5E-05</c>.
-    /// </summary>
+    /// <summary><paramref name="number"/> as .NET 10 writes a double: as <c>"R"</c> writes it, <see cref="Floating.RoundTrip(double)"/>.</summary>
     internal static string Number(double number) =>
         double.IsNaN(number) || double.IsInfinity(number)
             ? throw new ArgumentException(".NaN, Infinity and -Infinity aren't JSON numbers.", nameof(number))
-            : LaidOut(number, Shortest(number, 17, text => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) == number), 17);
+            : Floating.RoundTrip(number);
 
-    /// <summary><paramref name="number"/> as .NET 10 writes a float: as a double is, E notation from 10^9.</summary>
+    /// <summary><paramref name="number"/> as .NET 10 writes a float: as <c>"R"</c> writes it.</summary>
     internal static string Number(float number) =>
         float.IsNaN(number) || float.IsInfinity(number)
             ? throw new ArgumentException(".NaN, Infinity and -Infinity aren't JSON numbers.", nameof(number))
-            : LaidOut(number, Shortest(number, 9, text => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) == number), 9);
-
-    /// <summary>The digits and exponent of the fewest-digit decimal, in E notation, that <paramref name="readsBack"/>.</summary>
-    private static (string Digits, int Exponent) Shortest(double number, int most, Func<string, bool> readsBack)
-    {
-        var magnitude = Math.Abs(number);
-        if (magnitude == 0)
-        {
-            return ("0", 0);
-        }
-        for (var digits = 1; ; digits++)
-        {
-            var text = magnitude.ToString("E" + (digits - 1).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-            if (digits == most || readsBack((number < 0 ? "-" : "") + text))
-            {
-                var mark = text.IndexOf('E', StringComparison.Ordinal);
-                return (text[..mark].Replace(".", "", StringComparison.Ordinal).TrimEnd('0') is { Length: > 0 } kept ? kept : "0",
-                    int.Parse(text[(mark + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
-            }
-        }
-    }
-
-    private static string LaidOut(double number, (string Digits, int Exponent) shortest, int widest)
-    {
-        var sign = BitConverter.DoubleToInt64Bits(number) < 0 ? "-" : "";
-        var (digits, exponent) = shortest;
-        if (exponent >= widest || exponent < -4)
-        {
-            var rest = digits.Length > 1 ? "." + digits[1..] : "";
-            var power = Math.Abs(exponent).ToString("00", CultureInfo.InvariantCulture);
-            return sign + digits[0] + rest + "E" + (exponent < 0 ? "-" : "+") + power;
-        }
-        if (exponent < 0)
-        {
-            return sign + "0." + new string('0', -exponent - 1) + digits;
-        }
-        var whole = exponent + 1;
-        return sign + (digits.Length <= whole ? digits + new string('0', whole - digits.Length) : digits[..whole] + "." + digits[whole..]);
-    }
+            : Floating.RoundTrip(number);
 }
