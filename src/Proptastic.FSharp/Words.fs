@@ -334,8 +334,12 @@ module Words =
     let integers () = Properties.Integers()
 
     /// <summary>Whole numbers of another width: <c>integersOf&lt;int64&gt; ()</c>.</summary>
+#if NETSTANDARD2_1
+    let integersOf<'T when 'T: struct and 'T: (new: unit -> 'T) and 'T :> ValueType> () = Properties.Integers<'T>()
+#else
     let integersOf<'T when 'T :> Numerics.IBinaryInteger<'T> and 'T :> Numerics.IMinMaxValue<'T>> () =
         Properties.Integers<'T>()
+#endif
 
     /// <summary>Floats of 64 bits, F#'s <c>float</c>.</summary>
     let doubles () = Properties.Doubles()

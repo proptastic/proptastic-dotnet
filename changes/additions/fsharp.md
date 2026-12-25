@@ -6,4 +6,5 @@
   `domain { let! … and! … }` composes draws; `any<'T> ()` finds records, unions, options and F#'s
   collections; and a stateful property runs by `check ()`. The refinements are in `Domain`
   (`Domain.atLeast`) and the step builders in `Steps`, so neither hides FsUnit's words or your
-  own. A seed draws in F# what it draws in C#.
+  own. A seed draws in F# what it draws in C#. It builds for .NET Standard 2.1 too, as the core
+  does.

@@ -74,13 +74,25 @@ package:
 docs:
     sh scripts/docs.sh
 
-# Runs the tests against the library's .NET Standard 2.1 build, Unity's, on .NET 10: every test
-# but those that need what that build hasn't (tests/Proptastic.Tests/Isolation/Needs.cs), each
+# Runs the tests, and the F# package's, against the .NET Standard 2.1 builds, Unity's, on .NET 10:
+# every test but those that need what that build hasn't (tests/Proptastic.Tests/Isolation/Needs.cs), each
 # Builds/transcript.txt holding both builds to the same draws, shrinks and files
 [group('check')]
 test-portable *args:
     dotnet build tests/Proptastic.Tests -p:ProptasticPortable=true -m:12
     dotnet tests/Proptastic.Tests/bin/portable/Debug/net10.0/Proptastic.Tests.dll -trait- "Needs=net-types" -trait- "Needs=switch-points" "$@"
+    dotnet build tests/Proptastic.FSharp.Tests -p:ProptasticPortable=true -m:12
+    dotnet tests/Proptastic.FSharp.Tests/bin/portable/Debug/net10.0/Proptastic.FSharp.Tests.dll
+
+# The Unity package's tests in Unity's editor, on Mono: needs an activated licence (unity/README.md)
+[group('unity')]
+unity-test editor *args:
+    sh scripts/unity.sh test "{{editor}}" {{args}}
+
+# The same tests in a Windows player built with IL2CPP
+[group('unity')]
+unity-player editor *args:
+    sh scripts/unity.sh player "{{editor}}" {{args}}
 
 # The Unity package's tests in Unity's editor, on Mono: needs an activated licence (unity/README.md)
 [group('unity')]
