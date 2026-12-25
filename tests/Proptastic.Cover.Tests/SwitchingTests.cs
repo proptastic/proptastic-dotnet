@@ -93,6 +93,28 @@ public class SwitchingTests
     }
 
     [Fact]
+    public void The_code_under_test_gets_a_point_at_each_field_threads_may_share()
+    {
+        var folder = Build("SwitchedSample");
+        var file = Path.Combine(folder, "SwitchedSample.dll");
+        using var library = ModuleDefinition.ReadModule(Path.Combine(folder, "Proptastic.Sync.dll"));
+        using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = true }))
+        {
+            new SwitchPoints(library).Rewrite(module, underTest: true);
+            module.Write(file, new WriterParameters { WriteSymbols = true });
+        }
+        Assert.Empty(Jit.Failures(folder, ["SwitchedSample"]));
+        using var rewritten = ModuleDefinition.ReadModule(file);
+        var said = rewritten.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions).Where(instruction => instruction.OpCode == OpCodes.Ldstr)
+            .Select(instruction => (string)instruction.Operand).ToList();
+        Assert.Contains(said, text => text.StartsWith("reads Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("writes Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.StartsWith("reads Ledger.gate", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.Contains("__state", StringComparison.Ordinal) || text.Contains("<>", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Tests_that_take_no_steps_on_threads_are_left_as_they_were()
     {
         var folder = Build("CoveredSample");

@@ -37,7 +37,7 @@ internal static class Switching
         }
         using var library = ModuleDefinition.ReadModule(libraryFile, new ReaderParameters { InMemory = true });
         var rewriter = new SwitchPoints(library);
-        return [.. Covering.Chosen(folder, tests, []).Prepend(testsFile).Select(file => One(rewriter, folder, file))];
+        return [.. Covering.Chosen(folder, tests, []).Prepend(testsFile).Select(file => One(rewriter, folder, file, file != testsFile))];
     }
 
     /// <summary>Whether the tests in <paramref name="file"/> take steps on threads or use Proptastic.Sync: by what they reference, read without their bodies.</summary>
@@ -48,7 +48,7 @@ internal static class Switching
             || module.GetTypeReferences().Any(type => type.FullName == "Proptastic.ThreadedProperty`1");
     }
 
-    private static Covered One(SwitchPoints rewriter, string folder, string file)
+    private static Covered One(SwitchPoints rewriter, string folder, string file, bool underTest)
     {
         using var resolver = new DefaultAssemblyResolver();
         resolver.AddSearchDirectory(folder);
@@ -58,7 +58,7 @@ internal static class Switching
         {
             return new Covered(Path.GetFileNameWithoutExtension(file), 0);
         }
-        var places = rewriter.Rewrite(module);
+        var places = rewriter.Rewrite(module, underTest);
         module.Write(file, new WriterParameters { WriteSymbols = symbols });
         return new Covered(Path.GetFileNameWithoutExtension(file), places);
     }
