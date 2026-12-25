@@ -115,6 +115,13 @@ internal sealed partial class Run(Asked asked)
     /// <summary>The tz database the saved counterexample that failed again was saved under, if it says.</summary>
     private string? savedUnder;
 
+    /// <summary>
+    /// The failure <paramref name="message"/> reports, its cause <paramref name="thrown"/>; but a
+    /// check that returned false caused it alone, as the message says, so it has no cause to show.
+    /// </summary>
+    private static PropertyFailedException Failed(string message, Exception thrown) =>
+        thrown is ReturnedFalse ? new(message) : new(message, thrown);
+
     /// <summary>What a flaky failure warns, on its <c>!</c> lines, as every edition says it.</summary>
     internal const string FlakyWarning =
         "flaky: the same input passed and failed, so the result depends on more than the input:\n"
@@ -420,7 +427,7 @@ internal sealed partial class Run(Asked asked)
                 var counterexample = traced?.Trace.Text() ?? Counterexample(example.Values);
                 var rendered = Block.Of(header, [new(traced is null ? "counterexample" : "steps", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(Agent.Shown(Led(rendered, thrown), "a pinned example failed"), thrown);
+                throw Failed(Agent.Shown(Led(rendered, thrown), "a pinned example failed"), thrown);
             }
         }
     }
@@ -532,7 +539,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("rerun", rerun));
         }
         var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (new PropertyFailedException(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
+        return (Failed(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
     }
 
     /// <summary>The failure's first fact: a stateful test's shrunk steps, else its counterexample, shrunk or not.</summary>
@@ -550,7 +557,8 @@ internal sealed partial class Run(Asked asked)
     /// The pin of an input with no source form, the seed that found it, as every edition writes
     /// it: <c>.Seed(0x5eed)  // no source form for this input</c>. An event's pin stays null.
     /// </summary>
-    private static Fact SeedPin(Seed seed) => new("pin it", $".Seed({seed})  // no source form for this input");
+    private static Fact SeedPin(Seed seed) =>
+        new("pin it", Dialect.Current?.SeedPin(seed) ?? $".Seed({seed})  // no source form for this input");
 
     /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
     private Fact? PinFact(Failed failed)
@@ -643,7 +651,7 @@ internal sealed partial class Run(Asked asked)
     private List<Spelled> Forms(IReadOnlyList<Choice> choices) => [.. asked.Draw(Source.Replay(choices)).Select(Shown.Of)];
 
     /// <summary>
-    /// The line that runs this input first, written in C#, each value named where there are more
+    /// The line that runs this input first, written in C# or the run's dialect, each value named where there are more
     /// than one; each value a <c>WrittenAs(…)</c> said the form of, as drawn again from <paramref name="choices"/>, in that form.
     /// </summary>
     private string? Pin(object?[] values, IReadOnlyList<Choice> choices)
@@ -654,6 +662,10 @@ internal sealed partial class Run(Asked asked)
         if (written.Any(value => value is null))
         {
             return null;
+        }
+        if (Dialect.Current is { } dialect)
+        {
+            return dialect.Pin([.. written.Select(value => value!)], asked.Names).Rendered(0, 0, Settings.Width());
         }
         var named = written.Select((value, place) =>
             asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value!) : value!);

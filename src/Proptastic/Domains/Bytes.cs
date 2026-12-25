@@ -39,7 +39,7 @@ public sealed class Bytes : Sized<byte[], Bytes>
         [0xF4, 0x90, 0x80, 0x80],
     ];
 
-    private static readonly Integers<byte> Each = new("Integers<Byte>()");
+    private static readonly Integers<byte> Each = new Integers<byte>("Integers<Byte>()").AsPart();
 
     internal Bytes(Sizing sizing)
         : base(sizing)

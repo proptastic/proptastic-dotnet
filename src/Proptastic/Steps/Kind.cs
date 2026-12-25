@@ -25,7 +25,8 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
         var source = written.Any(argument => argument is null)
             ? null
             : Owner is null
-            ? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
+            ? Dialect.Current?.Step(Name, [.. written.Select(argument => argument!)])
+                ?? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
             : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
         return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner };
     }
