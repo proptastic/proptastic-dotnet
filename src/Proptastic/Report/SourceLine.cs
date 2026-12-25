@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Proptastic.Running;
 
 namespace Proptastic.Report;
 
@@ -24,14 +25,15 @@ internal static class SourceLine
     /// </summary>
     internal static string? Of(Exception thrown, Type? test, int width)
     {
-        if (test is null || Frame(thrown, test) is not { } frame || Statement(frame) is not { } statement)
+        if (Where(thrown, test) is not var (file, line, column) || Statement(file, line, column) is not { } statement)
         {
             return null;
         }
-        var place = $"   {Path.GetFileName(frame.GetFileName())}:{frame.GetFileLineNumber()}";
-        var room = width - 2 - place.Length;
+        var place = $"   {Path.GetFileName(file)}:{line}";
+        var said = thrown is ReturnedFalse ? " returned false" : "";
+        var room = width - 2 - place.Length - said.Length;
         var shown = statement.Length <= room ? statement : statement[..Math.Max(0, room - 1)].TrimEnd() + "…";
-        return "↳ " + shown + place;
+        return "↳ " + shown + said + place;
     }
 
     /// <summary>
@@ -40,7 +42,18 @@ internal static class SourceLine
     /// <c>location</c> says it; null where the stack has no such frame.
     /// </summary>
     internal static (string Path, int Line)? At(Exception thrown, Type? test) =>
-        test is not null && Frame(thrown, test) is { } frame ? (frame.GetFileName()!, frame.GetFileLineNumber()) : null;
+        Where(thrown, test) is var (file, line, _) ? (file, line) : null;
+
+    /// <summary>
+    /// The file, line and column <paramref name="thrown"/> says of itself, as a check that returned
+    /// false does, having no frame of the test's; else its highest frame in <paramref name="test"/>.
+    /// </summary>
+    private static (string File, int Line, int Column)? Where(Exception thrown, Type? test) => thrown switch
+    {
+        ReturnedFalse returned => (returned.File, returned.Line, 0),
+        _ when test is not null && Frame(thrown, test) is { } frame => (frame.GetFileName()!, frame.GetFileLineNumber(), frame.GetFileColumnNumber()),
+        _ => null,
+    };
 
     /// <summary>The stack's highest frame in <paramref name="test"/> or a class nested in it, with a file and a line.</summary>
     private static StackFrame? Frame(Exception thrown, Type test) =>
@@ -60,25 +73,25 @@ internal static class SourceLine
         return false;
     }
 
-    /// <summary>The statement at <paramref name="frame"/>, read from its column until its brackets close, joined onto one line; null where the file can't be read.</summary>
-    private static string? Statement(StackFrame frame)
+    /// <summary>The statement at <paramref name="line"/> of <paramref name="file"/>, read from <paramref name="column"/>, or the line's first code where it's 0, until its brackets close, joined onto one line; null where the file can't be read.</summary>
+    private static string? Statement(string file, int line, int column)
     {
         string[] lines;
         try
         {
-            lines = File.ReadAllLines(frame.GetFileName()!);
+            lines = File.ReadAllLines(file);
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return null;
         }
-        var at = frame.GetFileLineNumber() - 1;
-        if (at >= lines.Length)
+        var at = line - 1;
+        if (at < 0 || at >= lines.Length)
         {
             return null;
         }
-        var column = Math.Clamp(frame.GetFileColumnNumber() - 1, 0, lines[at].Length);
-        var statement = Read(lines, at, column);
+        var from = column > 0 ? Math.Clamp(column - 1, 0, lines[at].Length) : lines[at].Length - lines[at].TrimStart().Length;
+        var statement = Read(lines, at, from);
         return statement.Length == 0 ? null : Escaping.Visible(statement);
     }
 

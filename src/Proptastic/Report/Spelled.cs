@@ -34,10 +34,13 @@ internal sealed record Field(string Prefix, Spelled Value) : Spelled
         Prefix + Value.Rendered(column + Width(Prefix), indent, width);
 }
 
-/// <summary>Items between brackets, a comma apart: <c>[0, 0]</c>.</summary>
-internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Close) : Spelled
+/// <summary>
+/// Items between brackets, <paramref name="Separator"/> apart: a comma, <c>[0, 0]</c>, unless
+/// said, as F#'s semicolon, <c>[0; 0]</c>.
+/// </summary>
+internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Close, string Separator = ", ") : Spelled
 {
-    internal override string Flat => Open + string.Join(", ", Each.Select(item => item.Flat)) + Close;
+    internal override string Flat => Open + string.Join(Separator, Each.Select(item => item.Flat)) + Close;
 
     internal override string Rendered(int column, int indent, int width)
     {
@@ -58,15 +61,16 @@ internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Cl
 
     /// <summary>
     /// Each item on a line of its own, four spaces in, then the close where the open's line
-    /// starts, the space a record's braces have inside them on one line dropped. Each but the last ends with a comma, and the last too between brackets or braces,
-    /// as C# takes one there; a call's or a tuple's parentheses don't, so the line still compiles.
+    /// starts, the space a record's braces have inside them on one line dropped. Each but the last ends with its separator, a comma or a semicolon, and the last too between
+    /// brackets or braces, as C# and F# take one there; a call's or a tuple's parentheses don't, so the line still compiles.
     /// </summary>
     private string Broken(int indent, int width)
     {
         var inner = indent + 4;
         var pad = new string(' ', inner);
-        var last = Close.EndsWith(')') ? "" : ",";
-        var lines = Each.Select((item, place) => "\n" + pad + item.Rendered(inner, inner, width) + (place < Each.Count - 1 ? "," : last));
+        var separator = Separator.TrimEnd();
+        var last = Close.EndsWith(')') ? "" : separator;
+        var lines = Each.Select((item, place) => "\n" + pad + item.Rendered(inner, inner, width) + (place < Each.Count - 1 ? separator : last));
         return Open.TrimEnd() + string.Concat(lines) + "\n" + new string(' ', indent) + Close.TrimStart();
     }
 }

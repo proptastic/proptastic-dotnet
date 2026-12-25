@@ -550,7 +550,8 @@ internal sealed partial class Run(Asked asked)
     /// The pin of an input with no source form, the seed that found it, as every edition writes
     /// it: <c>.Seed(0x5eed)  // no source form for this input</c>. An event's pin stays null.
     /// </summary>
-    private static Fact SeedPin(Seed seed) => new("pin it", $".Seed({seed})  // no source form for this input");
+    private static Fact SeedPin(Seed seed) =>
+        new("pin it", Dialect.Current?.SeedPin(seed) ?? $".Seed({seed})  // no source form for this input");
 
     /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
     private Fact? PinFact(Failed failed)
@@ -633,7 +634,7 @@ internal sealed partial class Run(Asked asked)
     private List<Spelled> Forms(IReadOnlyList<Choice> choices) => [.. asked.Draw(Source.Replay(choices)).Select(Shown.Of)];
 
     /// <summary>
-    /// The line that runs this input first, written in C#, each value named where there are more
+    /// The line that runs this input first, written in C# or the run's dialect, each value named where there are more
     /// than one; each value a <c>WrittenAs(…)</c> said the form of, as drawn again from <paramref name="choices"/>, in that form.
     /// </summary>
     private string? Pin(object?[] values, IReadOnlyList<Choice> choices)
@@ -644,6 +645,10 @@ internal sealed partial class Run(Asked asked)
         if (written.Any(value => value is null))
         {
             return null;
+        }
+        if (Dialect.Current is { } dialect)
+        {
+            return dialect.Pin([.. written.Select(value => value!)], asked.Names).Rendered(0, 0, Settings.Width());
         }
         var named = written.Select((value, place) =>
             asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value!) : value!);

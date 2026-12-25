@@ -1,0 +1,694 @@
+namespace Proptastic.FSharp
+
+open System
+open System.Collections.Generic
+open System.Reflection
+open System.Threading.Tasks
+open Microsoft.FSharp.Linq.RuntimeHelpers
+open Microsoft.FSharp.Quotations
+open Proptastic
+open Proptastic.FSharp
+
+/// <summary>
+/// One end of a size or a length, inclusive or not, as <c>Domain.ofSize</c> and
+/// <c>Domain.ofLength</c> take it, alone or in a pair: <c>Domain.ofSize (AtLeast 1, AtMost 50)</c>.
+/// </summary>
+type Size =
+    /// <summary>At least this many.</summary>
+    | AtLeast of int
+    /// <summary>At most this many.</summary>
+    | AtMost of int
+    /// <summary>More than this many.</summary>
+    | GreaterThan of int
+    /// <summary>Fewer than this many.</summary>
+    | LessThan of int
+
+    member internal this.Bound =
+        match this with
+        | AtLeast count -> Properties.AtLeast count
+        | AtMost count -> Properties.AtMost count
+        | GreaterThan count -> Properties.GreaterThan count
+        | LessThan count -> Properties.LessThan count
+
+/// The forms <c>forAll</c> takes, found by the type of what it's given: one domain, a tuple of
+/// two to six, or steps. Only proptastic's own code calls it.
+type ForAll =
+    static member Of(domain: Domain<'T>, _: ForAll) = Property<'T>(Properties.ForAll domain)
+
+    static member Of((first: #Domain<'T1>, second: #Domain<'T2>), _: ForAll) =
+        Property<'T1, 'T2>(Properties.ForAll(first :> Domain<'T1>, second :> Domain<'T2>))
+
+    static member Of((first: #Domain<'T1>, second: #Domain<'T2>, third: #Domain<'T3>), _: ForAll) =
+        Property<'T1, 'T2, 'T3>(Properties.ForAll(first :> Domain<'T1>, second :> Domain<'T2>, third :> Domain<'T3>))
+
+    static member Of
+        ((first: #Domain<'T1>, second: #Domain<'T2>, third: #Domain<'T3>, fourth: #Domain<'T4>), _: ForAll)
+        =
+        Property<'T1, 'T2, 'T3, 'T4>(
+            Properties.ForAll(first :> Domain<'T1>, second :> Domain<'T2>, third :> Domain<'T3>, fourth :> Domain<'T4>)
+        )
+
+    static member Of
+        (
+            (first: #Domain<'T1>, second: #Domain<'T2>, third: #Domain<'T3>, fourth: #Domain<'T4>, fifth: #Domain<'T5>),
+            _: ForAll
+        ) =
+        Property<'T1, 'T2, 'T3, 'T4, 'T5>(
+            Properties.ForAll(
+                first :> Domain<'T1>,
+                second :> Domain<'T2>,
+                third :> Domain<'T3>,
+                fourth :> Domain<'T4>,
+                fifth :> Domain<'T5>
+            )
+        )
+
+    static member Of
+        (
+            (first: #Domain<'T1>,
+             second: #Domain<'T2>,
+             third: #Domain<'T3>,
+             fourth: #Domain<'T4>,
+             fifth: #Domain<'T5>,
+             sixth: #Domain<'T6>),
+            _: ForAll
+        ) =
+        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(
+            Properties.ForAll(
+                first :> Domain<'T1>,
+                second :> Domain<'T2>,
+                third :> Domain<'T3>,
+                fourth :> Domain<'T4>,
+                fifth :> Domain<'T5>,
+                sixth :> Domain<'T6>
+            )
+        )
+
+    static member Of(steps: Steps<'State>, _: ForAll) =
+        StatefulProperty<'State>(Properties.ForAll steps)
+
+/// <summary>
+/// The forms <c>Steps.step</c> takes, found by its arguments: none, one, or a tuple of up to
+/// four. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type StepOf =
+    static member Of((), take: 'State -> unit, steps: Steps<'State>, name: string, _: StepOf) =
+        steps.Step(name, Action<'State>(take))
+
+    static member Of(first: Argument<'A>, take: 'State -> 'A -> unit, steps: Steps<'State>, name: string, _: StepOf) =
+        steps.Step(name, first, Action<'State, 'A>(take))
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>),
+            take: 'State -> 'A -> 'B -> unit,
+            steps: Steps<'State>,
+            name: string,
+            _: StepOf
+        ) =
+        steps.Step(name, first, second, Action<'State, 'A, 'B>(take))
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>, third: #Argument<'C>),
+            take: 'State -> 'A -> 'B -> 'C -> unit,
+            steps: Steps<'State>,
+            name: string,
+            _: StepOf
+        ) =
+        steps.Step(name, first, second, third, Action<'State, 'A, 'B, 'C>(take))
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>, third: #Argument<'C>, fourth: #Argument<'D>),
+            take: 'State -> 'A -> 'B -> 'C -> 'D -> unit,
+            steps: Steps<'State>,
+            name: string,
+            _: StepOf
+        ) =
+        steps.Step(name, first, second, third, fourth, Action<'State, 'A, 'B, 'C, 'D>(take))
+
+/// <summary>
+/// The forms <c>recursive</c> takes, found by its rule: a leaf and what holds the inner values,
+/// <c>recursive leaf (fun inner -> …)</c>, or what the first is told and the rule that makes a
+/// value from what it's told, <c>recursive start (fun told inner -> …)</c>. Only proptastic's own
+/// code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type RecursiveOf =
+    static member Of(leaf: Domain<'T>, inner: Domain<'T> -> Domain<'T>, _: RecursiveOf) =
+        Properties.Recursive(leaf, Func<Domain<'T>, Domain<'T>>(inner))
+
+    static member Of(start: 'Told, rule: 'Told -> ('Told -> Domain<'T>) -> Domain<'T>, _: RecursiveOf) =
+        Properties.Recursive<'Told, 'T>(
+            start,
+            Func<'Told, Func<'Told, Domain<'T>>, Domain<'T>>(fun told inner -> rule told inner.Invoke)
+        )
+
+/// <summary>
+/// What a check may return, named for the compiler's message where it returns something else:
+/// a <c>bool</c>, false failing the try, or nothing. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type ACheckReturns =
+    static member BoolOrUnit(_: Checked<bool>, _: ACheckReturns) = ()
+    static member BoolOrUnit(_: Checked<unit>, _: ACheckReturns) = ()
+    static member BoolOrUnit(_: unit, _: ACheckReturns) = ()
+
+/// <summary>
+/// What a check that awaits may return, named for the compiler's message where it returns
+/// something else: a task, a <c>task { }</c> or an <c>async { }</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type ACheckAwaits =
+    static member TaskOrAsync(outcome: Checked<Task>, _: ACheckAwaits) = outcome.Task
+    static member TaskOrAsync(outcome: Checked<Task<unit>>, _: ACheckAwaits) = outcome.Task
+    static member TaskOrAsync(outcome: Checked<Async<unit>>, _: ACheckAwaits) = outcome.Task
+
+/// <summary>
+/// The <c>domain { }</c> computation expression: <c>let!</c> draws as <c>Domain.flatMap</c> does,
+/// and <c>let! … and! …</c> as C#'s <c>Domain(a, b, make)</c>, each part in a field's span.
+/// </summary>
+[<Sealed>]
+type DomainBuilder internal () =
+    member _.Bind(domain: Domain<'T>, pick: 'T -> Domain<'U>) : Domain<'U> =
+        domain.FlatMap(Func<'T, Domain<'U>>(pick))
+
+    member _.BindReturn(domain: Domain<'T>, make: 'T -> 'U) : Domain<'U> = domain.Map(Func<'T, 'U>(make))
+
+    member _.Return(value: 'T) : Domain<'T> = Properties.Domain<'T>(fun _ -> value)
+
+    member _.ReturnFrom(domain: Domain<'T>) : Domain<'T> = domain
+
+    member _.MergeSources(first: Domain<'T1>, second: Domain<'T2>) : Domain<'T1 * 'T2> =
+        Properties.Domain(first, second, fun one two -> (one, two))
+
+    member _.MergeSources3(first: Domain<'T1>, second: Domain<'T2>, third: Domain<'T3>) : Domain<'T1 * 'T2 * 'T3> =
+        Properties.Domain(first, second, third, fun one two three -> (one, two, three))
+
+    member _.MergeSources4
+        (first: Domain<'T1>, second: Domain<'T2>, third: Domain<'T3>, fourth: Domain<'T4>)
+        : Domain<'T1 * 'T2 * 'T3 * 'T4> =
+        Properties.Domain(first, second, third, fourth, fun one two three four -> (one, two, three, four))
+
+    member _.MergeSources5
+        (first: Domain<'T1>, second: Domain<'T2>, third: Domain<'T3>, fourth: Domain<'T4>, fifth: Domain<'T5>)
+        : Domain<'T1 * 'T2 * 'T3 * 'T4 * 'T5> =
+        Properties.Domain(
+            first,
+            second,
+            third,
+            fourth,
+            fifth,
+            fun one two three four five -> (one, two, three, four, five)
+        )
+
+    member _.MergeSources6
+        (
+            first: Domain<'T1>,
+            second: Domain<'T2>,
+            third: Domain<'T3>,
+            fourth: Domain<'T4>,
+            fifth: Domain<'T5>,
+            sixth: Domain<'T6>
+        ) : Domain<'T1 * 'T2 * 'T3 * 'T4 * 'T5 * 'T6> =
+        Properties.Domain(
+            first,
+            second,
+            third,
+            fourth,
+            fifth,
+            sixth,
+            fun one two three four five six -> (one, two, three, four, five, six)
+        )
+
+/// The words a property is made, run and outcome with: <c>open Proptastic.FSharp</c> brings
+/// them. What refines a domain is in <see cref="Domain"/>, and what builds steps in <see cref="Steps"/>.
+[<AutoOpen>]
+module Words =
+
+    /// <summary>What <c>check</c> calls, so a check that returns neither a bool nor nothing doesn't compile: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline checkReturns (witness: ^W) (outcome: ^R) =
+        ((^W or ^R): (static member BoolOrUnit: ^R * ^W -> unit) (outcome, witness))
+
+    /// <summary>What <c>checkAsync</c> calls, so a check that returns no task or async doesn't compile: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline checkAwaits (witness: ^W) (outcome: ^R) =
+        ((^W or ^R): (static member TaskOrAsync: ^R * ^W -> Task) (outcome, witness))
+
+    /// <summary>What <c>forAll</c> calls, finding its form by the type of what it's given: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    // Unannotated, as a return type said would have F# settle the overload where it's defined.
+    let inline forAllOf (witness: ^W) (domains: ^D) =
+        ((^W or ^D): (static member Of: ^D * ^W -> ^P) (domains, witness))
+
+    /// <summary>
+    /// A property of one draw from each domain, <c>forAll (lists (integers ()))</c>, or of a
+    /// tuple of up to six, <c>forAll (lists (integers ()), integers ())</c>; or of steps.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// forAll (lists (integers ()))
+    /// |> check (fun xs -> List.length (List.rev xs) = List.length xs)
+    /// </code></example>
+    let inline forAll domains =
+        forAllOf Unchecked.defaultof<ForAll> domains
+
+    /// <summary>
+    /// Runs the property now: <c>check (fun xs -> …)</c> with a check that asserts, or one that
+    /// returns whether it holds, false failing the try; <c>check ()</c> for steps.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// forAll (strings ())
+    /// |> check (fun text -> (text + text).Length = 2 * text.Length)
+    /// </code></example>
+    let inline check (check: ^F) (property: ^P) =
+        checkReturns Unchecked.defaultof<ACheckReturns> ((^P: (member Check: ^F -> ^R) (property, check)))
+
+    /// <summary>Runs the property now with a check that awaits, a <c>task { }</c> or an <c>async { }</c>: the task it returns ends with the run.</summary>
+    let inline checkAsync (check: ^F) (property: ^P) =
+        checkAwaits Unchecked.defaultof<ACheckAwaits> ((^P: (member CheckAsync: ^F -> ^R) (property, check)))
+
+    /// <summary>Runs the property now as the laws of equality: reflexive, symmetric, transitive, and equal values' hash codes equal.</summary>
+    let checkEquals (property: Property<'T>) = property.CheckEquals()
+
+    /// <summary>Runs the property now as the laws of the values' own order, <c>compare</c>'s.</summary>
+    let checkOrdering (property: Property<'T>) = property.CheckOrdering()
+
+    /// <summary>Runs the property now as the laws of <paramref name="comparer"/>'s order.</summary>
+    let checkOrderingBy (comparer: 'T -> 'T -> int) (property: Property<'T>) = property.CheckOrdering comparer
+
+    /// <summary>An input to check before any random try, as a failure's pin writes it: <c>example [0; 0]</c>; a tuple for several draws; a list of steps for steps.</summary>
+    let inline example (value: ^V) (property: ^P) : ^P =
+        (^P: (member Example: ^V -> ^P) (property, value))
+
+    /// <summary>Inputs to check before any random try, in order.</summary>
+    let inline examples (values: ^V) (property: ^P) : ^P =
+        (^P: (member Examples: ^V -> ^P) (property, values))
+
+    /// <summary>Where the example before came from: <c>example "a\tb" |> via "issue 123"</c>.</summary>
+    let inline via (text: string) (property: ^P) : ^P =
+        (^P: (member Via: string -> ^P) (property, text))
+
+    /// <summary>The seed the random tries are drawn from: <c>seed 0x5eedUL</c>. <c>PROPTASTIC_SEED</c> wins over it.</summary>
+    let inline seed (value: uint64) (property: ^P) : ^P =
+        (^P: (member Seed: uint64 -> ^P) (property, value))
+
+    /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
+    let inline tries (count: int) (property: ^P) : ^P =
+        (^P: (member Tries: int -> ^P) (property, count))
+
+    /// <summary>The key of the property's corpus, in place of its test's name: the vocabulary's <c>id</c>, which would hide F#'s own.</summary>
+    let inline withId (name: string) (property: ^P) : ^P =
+        (^P: (member Id: string -> ^P) (property, name))
+
+    /// <summary>Every value the draws can take, once each, in place of random tries.</summary>
+    let inline exhaustively (property: ^P) : ^P =
+        (^P: (member Exhaustively: unit -> ^P) property)
+
+    /// <summary>A health check that's fine for this property, and why: <c>allow "filter" "most strings aren't dates"</c>.</summary>
+    let inline allow (check: string) (why: string) (property: ^P) : ^P =
+        (^P: (member Allow: string * string -> ^P) (property, check, why))
+
+    /// <summary>Inside a check: skips the try unless <paramref name="condition"/> holds.</summary>
+    let assume (condition: bool) = Properties.Assume condition
+
+    /// <summary>Inside a check: counts the try under <paramref name="label"/> when <paramref name="condition"/> holds.</summary>
+    let classify (condition: bool) (label: string) = Properties.Classify(condition, label)
+
+    /// <summary>Inside a check: fails the property unless <paramref name="condition"/> holds on at least <paramref name="percent"/> of tries.</summary>
+    let require (percent: float) (condition: bool) (label: string) =
+        Properties.Require(percent, condition, label)
+
+    /// <summary>Inside a check: a score the search climbs, under <paramref name="label"/>, "" for none.</summary>
+    let target (score: float) (label: string) = Properties.Target(score, label)
+
+    /// <summary>The <c>domain { }</c> computation expression.</summary>
+    let domain = DomainBuilder()
+
+    /// <summary>Booleans: <c>false</c>, then <c>true</c>.</summary>
+    let booleans () = Properties.Booleans()
+
+    /// <summary>Whole numbers of 32 bits: <c>integers () |> Domain.atLeast 0</c>.</summary>
+    let integers () = Properties.Integers()
+
+    /// <summary>Whole numbers of another width: <c>integersOf&lt;int64&gt; ()</c>.</summary>
+    let integersOf<'T when 'T :> Numerics.IBinaryInteger<'T> and 'T :> Numerics.IMinMaxValue<'T>> () =
+        Properties.Integers<'T>()
+
+    /// <summary>Floats of 64 bits, F#'s <c>float</c>.</summary>
+    let doubles () = Properties.Doubles()
+
+    /// <summary>Floats of 32 bits, F#'s <c>float32</c>.</summary>
+    let floats () = Properties.Floats()
+
+    /// <summary>Decimals.</summary>
+    let decimals () = Properties.Decimals()
+
+    /// <summary>Whole numbers of any size, F#'s <c>bigint</c>.</summary>
+    let bigIntegers () = Properties.BigIntegers()
+
+    /// <summary>Strings of any characters.</summary>
+    let strings () = Properties.Strings()
+
+    /// <summary>Byte arrays.</summary>
+    let bytes () = Properties.Bytes()
+
+    /// <summary>F# lists of values from <paramref name="elements"/>.</summary>
+    let lists (elements: Domain<'T>) : Domain<'T list> =
+        Converted<List<'T>, 'T list>(Properties.Lists elements, fun drawn -> List.ofSeq drawn)
+
+    /// <summary>F# sets of values from <paramref name="elements"/>.</summary>
+    let sets (elements: Domain<'T>) : Domain<Set<'T>> =
+        Converted<HashSet<'T>, Set<'T>>(Properties.Sets elements, fun drawn -> Set.ofSeq drawn)
+
+    /// <summary>F# maps of keys from <paramref name="keys"/> to values from <paramref name="values"/>.</summary>
+    let maps (keys: Domain<'K>) (values: Domain<'V>) : Domain<Map<'K, 'V>> =
+        Converted<Dictionary<'K, 'V>, Map<'K, 'V>>(
+            Properties.Maps(keys, values),
+            fun drawn -> drawn |> Seq.map (fun entry -> entry.Key, entry.Value) |> Map.ofSeq
+        )
+
+    /// <summary>F# options: <c>Some</c> of a value from <paramref name="values"/>, or <c>None</c>.</summary>
+    let optionals (values: Domain<'T>) : Domain<'T option> =
+        Optionals<'T, 'T option>(values, Some, None)
+
+    /// <summary>One of <paramref name="values"/>, the first the simplest.</summary>
+    let elements (values: 'T list) : Domain<'T> =
+        Properties.Elements(Array.ofList values)
+
+    /// <summary>A value from one of <paramref name="domains"/>, the first the simplest.</summary>
+    let oneOf (domains: Domain<'T> list) : Domain<'T> = Properties.OneOf(Array.ofList domains)
+
+    /// <summary>A domain picked <paramref name="weight"/> times as often by <c>oneOf</c>.</summary>
+    let weighted (weight: int) (domain: Domain<'T>) : Domain<'T> = Properties.Weighted(weight, domain)
+
+    /// <summary>A value that holds smaller ones: <paramref name="leaf"/>, or what <paramref name="inner"/> makes of the domain itself.</summary>
+    /// <summary>What <c>recursive</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline recursiveOf (witness: ^W) (first: ^A) (rule: ^F) =
+        ((^W or ^A or ^F): (static member Of: ^A * ^F * ^W -> ^D) (first, rule, witness))
+
+    /// <summary>
+    /// Values that hold others like them: <c>recursive leaf (fun inner -> …)</c>, a leaf or what
+    /// holds the values <c>inner</c> draws; or <c>recursive start (fun told inner -> …)</c>, where
+    /// each value is told what it may be and draws the values it holds by <c>inner</c> with what
+    /// they're told.
+    /// </summary>
+    let inline recursive first rule =
+        recursiveOf Unchecked.defaultof<RecursiveOf> first rule
+
+    /// <summary>Values of <typeparamref name="T"/>, found from the type: records, unions, tuples, lists, options, sets and maps by F#'s forms, the rest as C#'s <c>Any</c> finds them.</summary>
+    let any<'T> () : Domain<'T> = Anys.make<'T> Given.None
+
+    /// <summary>Dates.</summary>
+    let dates () = Properties.Dates()
+
+    /// <summary>Times of day.</summary>
+    let times () = Properties.Times()
+
+    /// <summary>Dates and times.</summary>
+    let dateTimes () = Properties.DateTimes()
+
+    /// <summary>Instants, with an offset of zero.</summary>
+    let instants () = Properties.Instants()
+
+    /// <summary>Durations.</summary>
+    let durations () = Properties.Durations()
+
+    /// <summary>Offsets from UTC.</summary>
+    let offsets () = Properties.Offsets()
+
+    /// <summary>UUIDs, F#'s <c>Guid</c>.</summary>
+    let uuids () = Properties.Uuids()
+
+    /// <summary>Numbers written as text.</summary>
+    let numerals () = Properties.Numerals()
+
+    /// <summary>Paths.</summary>
+    let paths () = Properties.Paths()
+
+    /// <summary>Numbers that pass the Luhn check.</summary>
+    let luhnNumbers () = Properties.LuhnNumbers()
+
+    /// <summary>IBANs.</summary>
+    let ibans () = Properties.Ibans()
+
+    /// <summary>ISINs.</summary>
+    let isins () = Properties.Isins()
+
+    /// <summary>ISBNs.</summary>
+    let isbns () = Properties.Isbns()
+
+    /// <summary>IP addresses.</summary>
+    let ipAddresses () = Internet.IpAddresses()
+
+    /// <summary>Domain names.</summary>
+    let domains () = Internet.Domains()
+
+    /// <summary>Email addresses.</summary>
+    let emails () = Internet.Emails()
+
+    /// <summary>URLs.</summary>
+    let urls () = Internet.Urls()
+
+    /// <summary>Steps to take on a state, each try on a new one from <paramref name="start"/>: then <c>Steps.each</c> or <c>Steps.step</c>.</summary>
+    let steps (start: unit -> 'State) : Steps<'State> = Properties.Steps(Func<'State>(start))
+
+/// <summary>
+/// What refines or combines a domain, qualified as F# qualifies <c>List.map</c>:
+/// <c>integers () |> Domain.atLeast 0</c>. <c>open Proptastic.FSharp.Domain</c> brings them bare.
+/// </summary>
+[<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
+module Domain =
+
+    /// <summary>The domain's values, each made into another by <paramref name="transform"/>.</summary>
+    let map (transform: 'T -> 'U) (domain: Domain<'T>) : Domain<'U> = domain.Map(Func<'T, 'U>(transform))
+
+    /// <summary>The domain's values that <paramref name="keep"/> holds of.</summary>
+    let filter (keep: 'T -> bool) (domain: Domain<'T>) : Domain<'T> = domain.Filter(Func<'T, bool>(keep))
+
+    /// <summary>A value from the domain <paramref name="pick"/> makes of one of this domain's.</summary>
+    let flatMap (pick: 'T -> Domain<'U>) (domain: Domain<'T>) : Domain<'U> =
+        domain.FlatMap(Func<'T, Domain<'U>>(pick))
+
+    /// <summary>A domain drawn by <paramref name="body"/> from a source: the function form of <c>domain { }</c>.</summary>
+    let ofSource (body: Source -> 'T) : Domain<'T> =
+        Properties.Domain<'T>(Func<Source, 'T>(body))
+
+    /// <summary>The domain without <paramref name="values"/>.</summary>
+    let excluding (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Excluding(Array.ofList values)
+
+    /// <summary>The domain, <paramref name="values"/> drawn more often, as its edges.</summary>
+    let edges (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Edges(Array.ofList values)
+
+    /// <summary>The domain, its values written in a pin as <paramref name="form"/> writes them.</summary>
+    let writtenAs (form: 'T -> string) (domain: Domain<'T>) : Domain<'T> =
+        domain.WrittenAs(Func<'T, string>(form))
+
+    /// <summary>The domain, named <paramref name="label"/> where a check's parameter can't name it.</summary>
+    let named (label: string) (domain: Domain<'T>) : Domain<'T> = domain.Named label
+
+    /// <summary>Values at least <paramref name="bound"/>.</summary>
+    let inline atLeast (bound: ^B) (domain: ^D) : ^D =
+        (^D: (member AtLeast: ^B -> ^D) (domain, bound))
+
+    /// <summary>Values at most <paramref name="bound"/>.</summary>
+    let inline atMost (bound: ^B) (domain: ^D) : ^D =
+        (^D: (member AtMost: ^B -> ^D) (domain, bound))
+
+    /// <summary>Values greater than <paramref name="bound"/>.</summary>
+    let inline greaterThan (bound: ^B) (domain: ^D) : ^D =
+        (^D: (member GreaterThan: ^B -> ^D) (domain, bound))
+
+    /// <summary>Values less than <paramref name="bound"/>.</summary>
+    let inline lessThan (bound: ^B) (domain: ^D) : ^D =
+        (^D: (member LessThan: ^B -> ^D) (domain, bound))
+
+    /// <summary>Finite floats: no NaN or infinity.</summary>
+    let inline finite (domain: ^D) : ^D =
+        (^D: (member Finite: unit -> ^D) domain)
+
+    /// <summary>Decimals with at most <paramref name="most"/> places.</summary>
+    let places (most: int) (domain: Decimals) = domain.Places most
+
+    /// <summary>Dates on the days of the week given.</summary>
+    let on (weekdays: DayOfWeek list) (domain: Dates) = domain.On(Array.ofList weekdays)
+
+    /// <summary>Times a whole number of <paramref name="step"/>s apart.</summary>
+    let inline every (step: TimeSpan) (domain: ^D) : ^D =
+        (^D: (member Every: TimeSpan -> ^D) (domain, step))
+
+    /// <summary>Strings of characters from <paramref name="alphabets"/>.</summary>
+    let from (alphabets: string list) (domain: Strings) = domain.From(Array.ofList alphabets)
+
+    /// <summary>Strings that match <paramref name="regex"/>.</summary>
+    let matching (regex: string) (domain: Strings) = domain.Matching regex
+
+    /// <summary>Strings with a character other than white space.</summary>
+    let nonBlank (domain: Strings) = domain.NonBlank()
+
+    /// <summary>Strings with no line break.</summary>
+    let singleLine (domain: Strings) = domain.SingleLine()
+
+    /// <summary>Strings that may hold half a surrogate pair alone.</summary>
+    let loneSurrogates (domain: Strings) = domain.LoneSurrogates()
+
+    /// <summary>Strings of about <paramref name="average"/> characters.</summary>
+    let averageLength (average: float) (domain: Strings) = domain.AverageLength average
+
+    /// <summary>Identifiers with one character mistyped, which the check must refuse.</summary>
+    let mistyped (domain: Identifiers) = domain.Mistyped()
+
+    /// <summary>What a sized domain's refinement word is called with: a count, one bound, or two.</summary>
+    type private Sizes =
+        {
+            Word: string
+            Types: Type array
+            Arguments: obj array
+        }
+
+    let private sizes (word: string) (size: obj) =
+        match size with
+        | :? int as count ->
+            {
+                Word = word
+                Types = [| typeof<int> |]
+                Arguments = [| count |]
+            }
+        | :? Size as bound ->
+            {
+                Word = word
+                Types = [| typeof<Bound> |]
+                Arguments = [| bound.Bound |]
+            }
+        | :? (Size * Size) as (first, second) ->
+            {
+                Word = word
+                Types = [| typeof<Bound>; typeof<Bound> |]
+                Arguments = [| first.Bound; second.Bound |]
+            }
+        | _ -> invalidArg "size" $"proptastic: Domain.{word} takes a count, a Size, or two: {size}"
+
+    /// <summary>
+    /// <paramref name="domain"/> refined by its word <paramref name="said"/>, called on it, or on
+    /// the C# domain an F# one converts: a list's <c>Lists</c>, a string's <c>Strings</c>.
+    /// </summary>
+    let private refined (said: Sizes) (domain: Domain<'T>) : Domain<'T> =
+        let call (target: obj) =
+            match
+                target
+                    .GetType()
+                    .GetMethod(said.Word.Substring(0, 1).ToUpperInvariant() + said.Word.Substring 1, said.Types)
+            with
+            | null ->
+                invalidArg
+                    "domain"
+                    $"proptastic: Domain.{said.Word} refines lists, sets, maps, strings and bytes, not {target.GetType().Name}"
+            | refine -> refine.Invoke(target, said.Arguments)
+
+        let kind = domain.GetType()
+
+        if
+            kind.IsGenericType
+            && kind.GetGenericTypeDefinition() = typedefof<Converted<obj, obj>>
+        then
+            let flags = BindingFlags.NonPublic ||| BindingFlags.Instance
+            let inner = kind.GetProperty("Inner", flags).GetValue domain
+            let convert = kind.GetProperty("Convert", flags).GetValue domain
+
+            Activator.CreateInstance(kind, flags ||| BindingFlags.Public, null, [| call inner; convert |], null)
+            :?> Domain<'T>
+        else
+            call domain :?> Domain<'T>
+
+    /// <summary>Collections of a size: <c>Domain.ofSize 5</c>, <c>Domain.ofSize (AtMost 10)</c>, <c>Domain.ofSize (AtLeast 1, AtMost 50)</c>.</summary>
+    let ofSize (size: 'Size) (domain: Domain<'T>) : Domain<'T> =
+        refined (sizes "ofSize" (box size)) domain
+
+    /// <summary>Strings of a length: <c>Domain.ofLength 5</c>, <c>Domain.ofLength (AtLeast 1)</c>, <c>Domain.ofLength (AtLeast 1, AtMost 50)</c>.</summary>
+    let ofLength (length: 'Size) (domain: Domain<'T>) : Domain<'T> =
+        refined (sizes "ofLength" (box length)) domain
+
+    /// <summary>Collections or strings with something in them.</summary>
+    let nonEmpty (domain: Domain<'T>) : Domain<'T> =
+        refined
+            {
+                Word = "nonEmpty"
+                Types = [||]
+                Arguments = [||]
+            }
+            domain
+
+    /// <summary>Collections of about <paramref name="average"/> elements.</summary>
+    let averageSize (average: float) (domain: Domain<'T>) : Domain<'T> =
+        refined
+            {
+                Word = "averageSize"
+                Types = [| typeof<float> |]
+                Arguments = [| average |]
+            }
+            domain
+
+    /// <summary>
+    /// An <c>any</c> with one member, a record's field or a union case's, given a domain of its
+    /// own: <c>any&lt;Trade&gt; () |> Domain.withMember &lt;@ fun trade -> trade.Quantity @&gt; (integers () |> Domain.atLeast 1)</c>.
+    /// The vocabulary's <c>with</c>, a keyword in F#.
+    /// </summary>
+    let withMember (pick: Expr<'T -> 'Member>) (values: Domain<'Member>) (any: Domain<'T>) : Domain<'T> =
+        let owner, name =
+            match pick with
+            | Patterns.Lambda(_, Patterns.PropertyGet(_, picked, _)) -> picked.DeclaringType, picked.Name
+            | _ ->
+                invalidArg
+                    "pick"
+                    $"proptastic: Domain.withMember names a member, <@ fun value -> value.Member @>: {pick}"
+
+        match Anys.given any, box any with
+        | Some given, _ ->
+            Anys.make<'T>(given.With(owner, name, Converted<'Member, obj>(values, (fun drawn -> box drawn))))
+        | None, (:? Any<'T> as csharp) ->
+            let expression =
+                LeafExpressionConverter.QuotationToLambdaExpression(<@ Func<'T, 'Member>(%pick) @>)
+
+            csharp.With<'Member>(expression, values)
+        | None, _ -> invalidArg "any" "proptastic: Domain.withMember gives a member of an any<…> () a domain"
+
+/// <summary>
+/// What builds steps, qualified as <see cref="Domain"/>'s words are: <c>Steps.each</c>,
+/// <c>Steps.step</c>, <c>Steps.onlyWhen</c> and <c>Steps.invariant</c>.
+/// </summary>
+[<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
+module Steps =
+
+    /// <summary>
+    /// Steps as values, such as a union's cases: each step one drawn from <paramref name="steps"/>,
+    /// taken by <paramref name="take"/> on the state. A failure shows each as its value, and its pin
+    /// replays them: <c>example [Push 1; Pop]</c>.
+    /// </summary>
+    let each (steps: Domain<'Step>) (take: 'State -> 'Step -> unit) (start: Steps<'State>) : Steps<'State> =
+        if not start.Kinds.IsEmpty then
+            invalidOp "proptastic: Steps.each takes the steps from steps (fun () -> …) before any other step"
+
+        Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
+
+    /// <summary>The step before this is taken only when <paramref name="holds"/> says the state allows it: the vocabulary's <c>when</c>, a keyword in F#.</summary>
+    let onlyWhen (holds: 'State -> bool) (steps: Steps<'State>) = steps.When(Func<'State, bool>(holds))
+
+    /// <summary>What holds at the start and after every step: a failure names it.</summary>
+    let invariant (name: string) (holds: 'State -> bool) (steps: Steps<'State>) =
+        steps.Invariant(name, Func<'State, bool>(holds))
+
+    /// <summary>What <c>Steps.step</c> calls, finding its form by its arguments: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline stepOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^S) (arguments, take, steps, name, witness))
+
+    /// <summary>
+    /// A step named <paramref name="name"/>: with no argument, <c>Steps.step "pop" () (fun stack -> …)</c>;
+    /// one, <c>Steps.step "push" (integers ()) (fun stack item -> …)</c>; or a tuple of up to four,
+    /// <c>Steps.step "move" (strings (), integers ()) (fun bank owner amount -> …)</c>.
+    /// </summary>
+    let inline step (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        stepOf Unchecked.defaultof<StepOf> name arguments take steps
