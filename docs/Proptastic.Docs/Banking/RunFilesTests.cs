@@ -58,7 +58,7 @@ public class RunFilesTests
         {
             ["counterexample"] = File.ReadAllText(saved),
             ["manifest"] = LaidOut.Json(JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "properties.json")))),
-            ["event"] = LaidOut.Json(KeptFromTheShown(JsonNode.Parse(File.ReadAllText(events))!.AsObject())),
+            ["event"] = LaidOut.Json(KeptFromTheShown(JsonNode.Parse(Unix(File.ReadAllText(events)))!.AsObject())),
         };
     }
 
@@ -75,6 +75,13 @@ public class RunFilesTests
         }
         return @event;
     }
+
+    /// <summary>
+    /// <paramref name="json"/> with each <c>\r\n</c> its strings hold as <c>\n</c>: xUnit ends its
+    /// message's lines as the system does, so the event's assertion says <c>\r\n</c> on Windows,
+    /// and the page shows one event.
+    /// </summary>
+    private static string Unix(string json) => json.Replace("\\r\\n", "\\n", StringComparison.Ordinal);
 
     /// <summary>The one file in <paramref name="folder"/>.</summary>
     private static string Only(string folder) => Assert.Single(Directory.GetFiles(folder));
