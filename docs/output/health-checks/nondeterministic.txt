@@ -1,0 +1,5 @@
+proptastic: AnOrderIsPricedBelowItsTotal ran differently from the same choices (seed 0x5eed)
+  rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Health.HealthChecksTests.AnOrderIsPricedBelowItsTotal'
+  ! nondeterministic: try 6 passed, then failed when run again from the same choices
+  ! look for the clock, hash codes, threads of its own, or state an earlier try left
+  ! or say why it's fine: .Allow("nondeterministic", "…")
