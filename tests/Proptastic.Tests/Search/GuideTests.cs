@@ -112,4 +112,70 @@ public class GuideTests
     }
 
     private static string Text(Choice[] choices) => new ChoiceSequence(choices).Text;
+
+    [Fact]
+    public void A_compared_number_fits_a_choice_whose_bound_holds_it()
+    {
+        Assert.Equal(1000UL, Dictionary.Fitted(1000, 4096));
+        Assert.Null(Dictionary.Fitted(1000, 999));
+        Assert.Null(Dictionary.Fitted(0, 1));
+        Assert.Equal(0xCAUL, Dictionary.Fitted(-54, 0xFF));
+        Assert.Null(Dictionary.Fitted(-200, 0xFF));
+        Assert.Equal(0xFFFFUL, Dictionary.Fitted(-1, 0xFFFF));
+        Assert.Equal(0xFFFF_FFFFUL, Dictionary.Fitted(-1, 0xFFFF_FFFF));
+        Assert.Equal(ulong.MaxValue, Dictionary.Fitted(-1, ulong.MaxValue));
+        Assert.Equal(1UL << 63, Dictionary.Fitted(long.MinValue, ulong.MaxValue));
+        Assert.Null(Dictionary.Fitted(-1, 1000));
+    }
+
+    [Fact]
+    public void A_domain_says_the_choices_that_draw_a_compared_value()
+    {
+        IFitting ints = Properties.Integers();
+        Assert.Equal([1999UL], ints.Fitted(1000));
+        Assert.Equal([2000UL], ints.Fitted(-1000));
+        Assert.Null(ints.Fitted(5_000_000_000L));
+        Assert.Null(ints.Fitted("1000"));
+        Assert.Null(((IFitting)Properties.Integers().AtMost(10)).Fitted(11));
+        IFitting text = Properties.Strings();
+        var choices = text.Fitted("ab")!;
+        Assert.Equal(5, choices.Count);
+        Assert.Equal([1UL, 1UL, 0UL], [choices[0], choices[2], choices[4]]);
+        Assert.Equal("ab", Properties.Strings().Draw(Source.Replay([.. choices.Select(value => new Choice(value, ulong.MaxValue))])));
+        Assert.Null(text.Fitted(7));
+        Assert.Null(((IFitting)Properties.Strings().OfLength(3)).Fitted("ab"));
+        Assert.Null(((IFitting)Properties.Strings().From("xyz")).Fitted("ab"));
+        Assert.Equal([1UL, 2UL, 0UL], ((IFitting)Properties.Strings().From("xyz")).Fitted("z"));
+    }
+
+    [Fact]
+    public void A_dictionary_puts_its_most_compared_value_where_a_draw_fits_it()
+    {
+        var dictionary = new Dictionary();
+        Assert.Equal(Of(5), dictionary.Into(new Splittable(1), Of(5), []));
+        dictionary.Add([1000, 1000, 1000], []);
+        IFitting ints = Properties.Integers();
+        Choice[] drawn = [new(7, 1), new(3, uint.MaxValue)];
+        var into = dictionary.Into(new Splittable(1), drawn, [new Fit(1, 2, ints)]);
+        Assert.Equal([7UL, 1999UL], into.Select(choice => choice.Value));
+        var text = new Dictionary();
+        text.Add([], ["hi"]);
+        Choice[] word = [new(1, 1), new(4, 255), new(0, 1)];
+        var spelled = text.Into(new Splittable(1), word, [new Fit(0, 3, (IFitting)Properties.Strings())]);
+        Assert.Equal("hi", Properties.Strings().Draw(Source.Replay(spelled)));
+        Assert.Equal(word, text.Into(new Splittable(1), word, []));
+    }
+
+    [Fact]
+    public void A_dictionary_keeps_the_most_compared_values()
+    {
+        var dictionary = new Dictionary();
+        dictionary.Add([42, 42], []);
+        dictionary.Add([.. Enumerable.Range(0, Dictionary.Most).Select(number => (long)number + 100)], []);
+        Choice[] one = [new(0, ulong.MaxValue)];
+        for (ulong seed = 0; seed < 64; seed++)
+        {
+            Assert.InRange(dictionary.Into(new Splittable(seed), one, [])[0].Value, 42UL, 115UL);
+        }
+    }
 }
