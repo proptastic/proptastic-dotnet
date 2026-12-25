@@ -1,0 +1,8 @@
+failed Fuzzing.HeadersTests.AnyHeaderReadsOrNone
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ _ = HeaderReader.Read(header)   FuzzingTests.cs:26
+
+  AnyHeaderReadsOrNone failed after 59 tries (seed 0x1)
+    shrunk counterexample: header = [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00]
+                   pin it: .Example([0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00])
+                    rerun: PROPTASTIC_SEED=0x1 dotnet test --filter-method 'Fuzzing.HeadersTests.AnyHeaderReadsOrNone'
+  ---- System.DivideByZeroException : Attempted to divide by zero.
