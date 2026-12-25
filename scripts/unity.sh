@@ -2,7 +2,8 @@
 # The Unity package, unity/io.proptastic, and the Unity project that tests it, unity/tests.
 #
 #   scripts/unity.sh package            build the .NET Standard 2.1 library and the step builder
-#                                       into the package's Plugins folder
+#                                       into the package's Plugins, and Zones with NodaTime
+#                                       into io.proptastic.zones's
 #   scripts/unity.sh test <unity> [dir] run the project's EditMode tests in <unity> (the editor's
 #                                       executable) in batch mode; results in unity/tests/results
 #   scripts/unity.sh player <unity> [dir]  build a Windows player with IL2CPP that runs the same
@@ -14,6 +15,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 package="$root/unity/io.proptastic"
+zones="$root/unity/io.proptastic.zones"
 project="$root/unity/tests"
 
 build() {
@@ -23,6 +25,11 @@ build() {
   cp src/Proptastic/bin/Release/netstandard2.1/Proptastic.dll \
     src/Proptastic/bin/Release/netstandard2.1/Proptastic.Sync.dll "$package/Plugins/"
   cp src/Proptastic.Generators/bin/Release/netstandard2.0/Proptastic.Generators.dll "$package/Plugins/Analyzers/"
+  # io.proptastic.zones: Zones, and the NodaTime it draws, by NodaTime's own .NET Standard build
+  dotnet build src/Proptastic.Zones -c Release -f netstandard2.1 -m:4 -v q -nologo
+  cp src/Proptastic.Zones/bin/Release/netstandard2.1/Proptastic.Zones.dll "$zones/Plugins/"
+  noda=$(sed -n 's/.*"NodaTime" Version="\[\(.*\)\]".*/\1/p' Directory.Packages.props)
+  cp "${NUGET_PACKAGES:-$HOME/.nuget/packages}/nodatime/$noda/lib/netstandard2.0/NodaTime.dll" "$zones/Plugins/"
   # what the tests share with the library's own: the transcript's properties, and what they and
   # the conformance scenarios are held to, in StreamingAssets, where a player finds them too
   tests="$project/Assets/Tests"
@@ -80,7 +87,7 @@ case "${1:-}" in
     run "$2" StandaloneWindows64 "${3:-}"
     ;;
   *)
-    sed -n '2,14p' "$0" >&2
+    sed -n '2,15p' "$0" >&2
     exit 2
     ;;
 esac
