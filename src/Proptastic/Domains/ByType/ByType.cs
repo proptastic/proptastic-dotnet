@@ -15,8 +15,9 @@ namespace Proptastic;
 /// <remarks>
 /// A type may reach itself, as <c>record Node(int Value, List&lt;Node&gt; Children)</c> does: it is
 /// then drawn through a back reference, which counts how deep the draw is. Past <see cref="Deep"/>
-/// levels a collection of it draws a quarter as many at each level, so every draw ends. A record
-/// that holds itself with no way to stop is refused.
+/// levels a collection of it draws a quarter as many at each level, and a sum type only its
+/// variants that don't hold it, so every draw ends. A record that holds itself with no way to stop
+/// is refused.
 /// </remarks>
 internal sealed class ByType
 {
@@ -46,6 +47,7 @@ internal sealed class ByType
 
     /// <summary>Whether a back reference was handed out while making the domain in hand.</summary>
     private bool reachedBack;
+
 
     private ByType(IReadOnlyDictionary<Type, IReadOnlyDictionary<string, Domain<object?>>> overrides) => this.overrides = overrides;
 
@@ -100,7 +102,7 @@ internal sealed class ByType
         {
             return WithBackReference(type);
         }
-        return Variants(type) is { Length: > 0 } variants ? WithBackReference(type, () => SumType(variants)) : throw NotDrawable(type);
+        return Variants(type) is { Length: > 0 } variants ? WithBackReference(type, () => SumType(type, variants)) : throw NotDrawable(type);
     }
 
     /// <summary>
@@ -112,8 +114,35 @@ internal sealed class ByType
             ? [.. type.Assembly.GetTypes().Where(derived => derived.BaseType == type).OrderBy(derived => derived.MetadataToken)]
             : [];
 
-    /// <summary>A sum type: one of its variants, each drawn as its type says, the first the simplest.</summary>
-    private Domain<object?> SumType(Type[] variants) => new OneOf<object?>([.. variants.Select(Domain)]);
+    /// <summary>
+    /// A sum type: one of its variants, each drawn as its type says, the first the simplest. Past
+    /// <see cref="Deep"/> levels, only those that can't reach a type being drawn are picked, so
+    /// every draw ends; with none that can't, it is refused.
+    /// </summary>
+    private Domain<object?> SumType(Type type, Type[] variants)
+    {
+        var all = new List<Domain<object?>>();
+        var ending = new List<Domain<object?>>();
+        foreach (var variant in variants)
+        {
+            var before = reachedBack;
+            reachedBack = false;
+            var domain = Domain(variant);
+            if (!reachedBack)
+            {
+                ending.Add(domain);
+            }
+            reachedBack = before || reachedBack;
+            all.Add(domain);
+        }
+        if (ending.Count == 0)
+        {
+            throw new Refused($"proptastic: {Named(type)} has no record that ends a draw: each holds a {Named(type)} again, so give it one that doesn't");
+        }
+        var any = new OneOf<object?>(all);
+        var ends = new OneOf<object?>(ending);
+        return new Made<object?>(source => source.Draw(DepthIn(source) >= Deep ? ends : any), any.Refusal);
+    }
 
     /// <summary>An optional value: none about one try in four, as <c>Optionals</c> draws.</summary>
     private static Domain<object?> Optional(Domain<object?> values) => new Optionals<object?, object?>(values, value => value, null);
@@ -257,7 +286,7 @@ internal sealed class ByType
         }
         var domain = Domain(parameter.ParameterType);
         var mayBeNull = !parameter.ParameterType.IsValueType && nullability.Create(parameter).WriteState == NullabilityState.Nullable;
-        if (domain is BackReference back && !mayBeNull)
+        if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(
                 $"proptastic: {type.Name}.{parameter.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
