@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using Proptastic.Choices;
 using Proptastic.Files;
@@ -19,6 +20,12 @@ internal sealed partial class Run
 
     /// <summary>The choices the last try drew, as far as it drew them.</summary>
     private Choice[] lastDrawn = [];
+
+    /// <summary>Where the last try's draws that can fit a value took their choices, where a guided search asked.</summary>
+    private List<Fit>? lastFits;
+
+    /// <summary>Whether a try keeps where its draws that can fit a value took their choices: a guided search's.</summary>
+    private bool fitting;
 
     /// <summary>Whether the run's failure was found and reported, not a run that gave up.</summary>
     private bool reported;
@@ -52,15 +59,14 @@ internal sealed partial class Run
     {
         var folder = trial.Keeping?.FuzzFolder;
         armed.Started(asked.Tests, folder is null ? [] : FuzzKept.Read(folder));
+        fitting = armed.Guide is not null;
         var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
         var said = Stopwatch.StartNew();
         try
         {
             while (count.Tried < count.Limit && !Over(armed, trial, count))
             {
-                Probes.Clear();
-                Try(count, trial, armed.Guide?.Next());
-                armed.Guide?.Took(lastDrawn, armed.Reached.Took());
+                Searching(armed, count, trial);
                 if (said.Elapsed >= Armed.Every)
                 {
                     armed.Progress(count);
@@ -93,6 +99,26 @@ internal sealed partial class Run
             FuzzKept.Write(folder, new SearchKept(guide.Kept, guide.FirstReached, found), Setting.FuzzKeep.Number() ?? KeptByDefault);
         }
     }
+
+    /// <summary>One input of the search: the guide's, where it's guided, what it compared with and reached taken in.</summary>
+    private void Searching(Armed armed, Count count, Trial trial)
+    {
+        Probes.Clear();
+        Compares.Keep(armed.Guide is not null);
+        try
+        {
+            Try(count, trial, armed.Guide?.Next());
+        }
+        finally
+        {
+            armed.Guide?.Compared(Compares.KeptNumbers, Compares.KeptTexts);
+            Compares.Keep(false);
+        }
+        armed.Guide?.Took(lastDrawn, armed.Reached.Took(), lastFits);
+    }
+
+    /// <summary>A new list of where a try's draws that can fit a value take their choices, where a guided search keeps them; else null.</summary>
+    private List<Fit>? Fits() => fitting ? [] : null;
 
     /// <summary>Whether the search is over before its next try: told to stop, or its budget spent, once a try has run.</summary>
     private static bool Over(Armed armed, Trial trial, Count count) =>

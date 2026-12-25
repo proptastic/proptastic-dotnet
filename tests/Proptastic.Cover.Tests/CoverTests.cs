@@ -237,6 +237,59 @@ public class CoverTests
         public void Say(params string[] fields) => Lines.Add(string.Join('\t', fields));
     }
 
+    [Fact]
+    public void Each_comparison_keeps_what_it_compared_with_and_still_answers()
+    {
+        var folder = Build();
+        Covering.Rewrite(folder, "Sample.Tests", []);
+        var shapes = new Sharing(folder).LoadFromAssemblyPath(Path.Combine(folder, "CoveredSample.dll")).GetType("CoveredSample.Shapes")!;
+        object Call(string name, params object[] args) => shapes.GetMethod(name)!.Invoke(null, args)!;
+        Compares.Keep(true);
+        try
+        {
+            Assert.Equal(false, Call("Magic", 7));
+            Assert.Equal(true, Call("Magic", 123_456_789));
+            Assert.Equal(false, Call("Wide", 3L));
+            Assert.Equal(true, Call("Before", 3, 9));
+            Assert.Equal(false, Call("Word", "prop"));
+            Assert.Equal(true, Call("NotWord", "word"));
+            Assert.Equal(false, Call("Same", "different"));
+            Assert.Equal(true, Call("Same", "same"));
+            Assert.Contains(123_456_789L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(5_000_000_000L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(3L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(9L, Compares.KeptNumbers.ToArray());
+            Assert.DoesNotContain(7L, Compares.KeptNumbers.ToArray());
+            Assert.Equal(["proptastic", "other", "same"], Compares.KeptTexts.ToArray());
+            Assert.Throws<TargetInvocationException>(() => Call("Same", [null!]));
+        }
+        finally
+        {
+            Compares.Keep(false);
+        }
+        Assert.Equal(true, Call("Magic", 123_456_789));
+        Assert.Empty(Compares.KeptNumbers.ToArray());
+    }
+
+    [Theory]
+    [InlineData("ldc.i4", 32)]
+    [InlineData("ldc.i8", 64)]
+    [InlineData("conv.i8", 64)]
+    [InlineData("add", null)]
+    public void A_values_width_is_what_the_il_says_where_it_says(string pushed, int? width)
+    {
+        var producer = pushed switch
+        {
+            "ldc.i4" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I4, 1),
+            "ldc.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I8, 1L),
+            "conv.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Conv_I8),
+            _ => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Add),
+        };
+        using var module = ModuleDefinition.CreateModule("Widths", ModuleKind.Dll);
+        var method = new MethodDefinition("M", Mono.Cecil.MethodAttributes.Static, module.TypeSystem.Void);
+        Assert.Equal(width, Comparisons.Width(method, producer));
+    }
+
     /// <summary>The edges <paramref name="run"/> reached.</summary>
     private static HashSet<int> Reached(Action run)
     {
