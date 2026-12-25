@@ -73,8 +73,25 @@ let ``withdrawals at once that check and take in two goes fail, pinned as F# pin
     let report =
         Failures.report (fun () -> forAll (accounts true) |> threads 2 |> seed 0x5eedUL |> check ())
 
-    Assert.Contains("|> example [Steps.thread [Step(\"withdraw\", ", report)
-    Assert.DoesNotContain("Thread(Step(", report)
+    // The pin as printed, and below, the same text compiled: F#'s Steps.thread and Step, nothing opened.
+    Assert.Contains(
+        """|> example [Steps.thread [Step("withdraw", 1L)]; Steps.thread [Step("withdraw", 100L)]]""",
+        report
+    )
+
+    let pinned =
+        Failures.report (fun () ->
+            forAll (accounts true)
+            |> threads 2
+            |> example
+                [
+                    Steps.thread [ Step("withdraw", 1L) ]
+                    Steps.thread [ Step("withdraw", 100L) ]
+                ]
+            |> tries 0
+            |> check ())
+
+    Assert.Contains("the balance is never below zero", pinned)
 
 [<Fact>]
 let ``a pin of threads runs as it's written`` () =
