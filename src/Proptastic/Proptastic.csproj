@@ -33,7 +33,12 @@
   <ItemGroup>
     <CoverFile Include="proptastic-cover.dll;proptastic-cover.runtimeconfig.json;proptastic-cover.deps.json" />
     <CoverFile Include="Mono.Cecil.dll;Mono.Cecil.Mdb.dll;Mono.Cecil.Pdb.dll;Mono.Cecil.Rocks.dll" />
-    <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SetTargetFramework="TargetFramework=net10.0" />
+    <!-- built as the solution and Cover.Tests build it, with no TargetFramework of the
+         netstandard2.1 build's, which can't reference it: given one, it was a second build of
+         Cover, into the same folder at the same time, and lint failed now and then on its
+         runtimeconfig.json, deps.json or apphost -->
+    <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
     <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/net10.0/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
   </ItemGroup>
   <!-- The build step that gives plain code switch points for steps on threads, run after every
