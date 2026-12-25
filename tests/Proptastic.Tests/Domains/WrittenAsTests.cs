@@ -22,11 +22,11 @@ public class WrittenAsTests
     private static string[] Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report().Split('\n');
 
     [Fact]
-    public void A_value_with_no_literal_has_no_pin_line()
+    public void A_value_with_no_literal_pins_the_seed()
     {
         var failure = Failure(() => ForAll(Moneys).Seed(1).Check(amount => Assert.True(amount.Cents < 5)));
         Assert.Equal("  shrunk counterexample: amount = USD 0.05", failure[1]);
-        Assert.DoesNotContain(failure, line => line.Contains("pin it", StringComparison.Ordinal));
+        Assert.Contains("                 pin it: .Seed(0x1)  // no source form for this input", failure);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class WrittenAsTests
         var failure = Failure(() => ForAll(Moneys.WrittenAs(amount => throw new InvalidOperationException("no form")))
             .Seed(1)
             .Check(amount => Assert.True(amount.Cents < 5)));
-        Assert.DoesNotContain(failure, line => line.Contains("pin it", StringComparison.Ordinal));
+        Assert.Contains("                 pin it: .Seed(0x1)  // no source form for this input", failure);
     }
 
     [Fact]
