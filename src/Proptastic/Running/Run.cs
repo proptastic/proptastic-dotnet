@@ -360,7 +360,7 @@ internal sealed partial class Run(Asked asked)
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
     private (Seed Seed, string Seeded) Seeded() =>
         asked.Seed is { } chain ? (chain, "chain")
-        : Settings.SeedSaid() is { } said ? (said, "setting")
+        : Settings.SeedSaid(seed => Rerun.Line(asked.Identity, seed, Hosts.Of(asked.Tests))) is { } said ? (said, "setting")
         : (new Seed((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)), "random");
 
     private static IReadOnlyList<Entry> Entries(Keeping? keeping) => keeping?.Entries() ?? [];

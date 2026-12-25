@@ -90,15 +90,18 @@ internal static class Settings
         return Setting.Tries.Number() ?? (Profile() == "nightly" ? asked * NightlyFactor : asked);
     }
 
-    /// <summary>The seed <c>PROPTASTIC_SEED</c> says, if it says one; refused where it says something else.</summary>
-    internal static Seed? SeedSaid()
+    /// <summary>
+    /// The seed <c>PROPTASTIC_SEED</c> says, if it says one; refused where it says something else,
+    /// with <paramref name="rerun"/>'s line for the seed meant, where it gives one.
+    /// </summary>
+    internal static Seed? SeedSaid(Func<Seed, string?>? rerun = null)
     {
         var said = Setting.Seed.Said();
         if (said is null)
         {
             return null;
         }
-        return Seed.Parse(said) ?? throw new ArgumentException(Seed.Refusal(said, "PROPTASTIC_SEED"));
+        return Seed.Parse(said) ?? throw new ArgumentException(Seed.Refusal(said, "PROPTASTIC_SEED", rerun));
     }
 
     /// <summary>The most time a property may spend trying, <c>PROPTASTIC_BUDGET</c>; null where it says none.</summary>
