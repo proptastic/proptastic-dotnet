@@ -21,6 +21,7 @@
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
     <!-- Built first, and run before compiling: it writes the doc comments' examples as tests. -->
     <ProjectReference Include="../Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
+    <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Sorting/Sorting.csproj" />
     <ProjectReference Include="../SortingFixed/SortingFixed.csproj" Aliases="Fixed" />
   </ItemGroup>

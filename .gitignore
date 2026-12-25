@@ -12,3 +12,6 @@ obj/
 # The API reference, generated: scripts/docs.sh writes it
 /docs/reference/api/*.yml
 /docs/reference/api/.manifest
+
+# The docs' leap-year model, built where their tests start it
+/docs/Proptastic.Docs/models/leap/

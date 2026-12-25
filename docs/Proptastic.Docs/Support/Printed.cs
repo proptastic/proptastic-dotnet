@@ -35,6 +35,31 @@ internal static partial class Printed
         return string.Join('\n', kept) + "\n";
     }
 
+    /// <summary>
+    /// The lines <paramref name="test"/>'s pass printed, as <c>dotnet test --output detailed</c>
+    /// shows them under its <c>Standard output</c>, without their indent. None where it printed
+    /// none, or didn't pass.
+    /// </summary>
+    internal static string? Pass(string printed, string test)
+    {
+        var lines = printed.ReplaceLineEndings("\n").Split('\n');
+        var passed = Array.FindIndex(lines, line => line.StartsWith($"passed {test} ", StringComparison.Ordinal));
+        var start = passed < 0 ? -1 : Array.FindIndex(lines, passed, line => line == "  Standard output");
+        if (start < 0)
+        {
+            return null;
+        }
+        var kept = lines.Skip(start + 1)
+            .TakeWhile(line => line.StartsWith("    ", StringComparison.Ordinal) || line.Length == 0)
+            .Select(line => line.Length == 0 ? line : line[4..].TrimEnd())
+            .ToList();
+        while (kept.Count > 0 && kept[^1].Trim().Length == 0)
+        {
+            kept.RemoveAt(kept.Count - 1);
+        }
+        return kept.Count == 0 ? null : string.Join('\n', kept) + "\n";
+    }
+
     /// <summary><paramref name="text"/> as it reads on any machine: the repository's folder taken off its paths.</summary>
     internal static string Masked(string text) =>
         text.Replace(DocsFolder.Repository + Path.DirectorySeparatorChar, "", StringComparison.Ordinal)

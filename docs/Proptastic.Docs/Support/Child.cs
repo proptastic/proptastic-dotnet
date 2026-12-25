@@ -18,12 +18,24 @@ internal static class Child
     /// What <paramref name="property"/>'s test printed, its output and error as one; and
     /// <paramref name="left"/>, where given, is shown the proptastic folder it ran in before it goes.
     /// </summary>
-    internal static string Run(Failing property, Action<string>? left = null)
+    internal static string Run(Failing property, Action<string>? left = null) => Run(property, left, detailed: false);
+
+    /// <summary>
+    /// What <paramref name="property"/>'s test printed, as <see cref="Run(Failing, Action{string}?)"/>,
+    /// with <c>--output detailed</c> where <paramref name="detailed"/>, so a pass shows its output.
+    /// </summary>
+    internal static string Run(Failing property, Action<string>? left, bool detailed)
     {
         var folder = Directory.CreateTempSubdirectory("proptastic-docs-");
         try
         {
-            using var process = Process.Start(Started(property, folder.FullName))!;
+            var started = Started(property, folder.FullName);
+            if (detailed)
+            {
+                started.ArgumentList.Add("--output");
+                started.ArgumentList.Add("detailed");
+            }
+            using var process = Process.Start(started)!;
             var said = process.StandardOutput.ReadToEndAsync();
             var told = process.StandardError.ReadToEnd();
             process.WaitForExit();

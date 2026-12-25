@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The leap-year rule as a model, "How sure is a pass?"'s: a program that speaks the model
+       protocol, built where the docs' tests start it, models/leap/LeapYear.dll. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>../Proptastic.Docs/models/leap/</OutputPath>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
