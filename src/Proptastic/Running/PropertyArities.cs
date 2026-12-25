@@ -12,7 +12,7 @@ namespace Proptastic;
 // Property is the vocabulary's word in every edition; that it's a keyword in Visual Basic matters
 // less than one word across editions, and VB can still name it in brackets.
 [SuppressMessage("Naming", "CA1716", Justification = "The vocabulary's word")]
-public sealed record Property<T1, T2>
+public sealed partial record Property<T1, T2>
 {
     private Chain chain;
 
