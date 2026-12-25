@@ -29,6 +29,10 @@ internal static class SourceLine
         {
             return null;
         }
+        if (thrown is ReturnedFalse returned && returned.Expression() is var (expression, at))
+        {
+            (statement, line) = (Escaping.Visible(expression), at);
+        }
         var place = $"   {Path.GetFileName(file)}:{line}";
         var said = thrown is ReturnedFalse ? " returned false" : "";
         var room = width - 2 - place.Length - said.Length;

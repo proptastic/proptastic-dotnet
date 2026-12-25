@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="Speaking.fs" />
     <Compile Include="Caller.fs" />
+    <Compile Include="Returned.fs" />
     <Compile Include="Running.fs" />
     <Compile Include="Properties.fs" />
     <Compile Include="Any.fs" />

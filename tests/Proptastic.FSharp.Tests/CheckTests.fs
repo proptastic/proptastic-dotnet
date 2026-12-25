@@ -44,13 +44,57 @@ let ``a check that returns false fails, saying so where it is`` () =
 
     Assert.Equal<string list>(
         [
-            "↳ |> check (fun xs -> xs = List.distinct xs) returned false   CheckTests.fs:43"
+            "↳ xs = List.distinct xs returned false   CheckTests.fs:43"
             ""
             "a check that returns false fails, saying so where it is failed after 1 try (seed 0x1)"
             "  shrunk counterexample: xs = [0; 0]"
             "                 pin it: |> example [0; 0]"
         ],
         report
+    )
+
+[<Fact>]
+let ``a false check over several lines shows the expression it returned, on its own line`` () =
+    let report =
+        reported (fun () ->
+            forAll (lists (integers ()))
+            |> seed 1UL
+            |> check (fun xs ->
+                let distinct = List.distinct xs
+                // the last expression is what's returned
+                xs = distinct))
+
+    Assert.Equal("↳ xs = distinct returned false   CheckTests.fs:65", List.head report)
+
+[<Fact>]
+let ``a returned expression over several lines is shown from its first, joined and cut`` () =
+    let report =
+        reported (fun () ->
+            forAll (lists (integers ()))
+            |> seed 1UL
+            |> check (fun xs ->
+                let distinct = List.distinct xs
+
+                List.length xs = List.length distinct
+                && List.isEmpty xs = List.isEmpty distinct
+                && List.forall (fun x -> List.contains x distinct) xs
+                && xs = distinct))
+
+    Assert.Equal(
+        "↳ List.length xs = List.length distinct && List.isEmpty xs = List… returned false   CheckTests.fs:78",
+        List.head report
+    )
+
+[<Fact>]
+let ``a check that isn't a lambda is shown by its call`` () =
+    let distinct (xs: int list) = xs = List.distinct xs
+
+    let report =
+        reported (fun () -> forAll (lists (integers ())) |> seed 1UL |> check distinct)
+
+    Assert.Equal(
+        "↳ forAll (lists (integers ())) |> seed 1UL |> check distinct returned false   CheckTests.fs:93",
+        List.head report
     )
 
 [<Fact>]
