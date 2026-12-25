@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Proptastic.Stateful;
 
 namespace Proptastic.Running;
 
@@ -19,6 +20,10 @@ internal sealed partial record Fault(Type Type, string? Place, string Shape)
         {
             // every answer the model doesn't give fails from the same place, its message printing both answers
             return new Fault(thrown.GetType(), key, key);
+        }
+        if (thrown is Traced traced)
+        {
+            return traced.Keyed(tests);
         }
         var frame = new StackTrace(thrown).GetFrames()
             .FirstOrDefault(frame => frame.GetMethod()?.DeclaringType?.Assembly == tests);
