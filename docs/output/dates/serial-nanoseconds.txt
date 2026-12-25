@@ -1,0 +1,10 @@
+failed Desk.DateFailures.ACellsDateRoundTripsToTheTick
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(time, Cells.FromSerial(serial, DateSystem.Excel1900))   DatesTests.cs:245
+
+  ACellsDateRoundTripsToTheTick failed after 8 tries (seed 0x5eed)
+    shrunk counterexample: time = 2001-01-01T00:00:00.000000100
+                   pin it: .Example(new DateTime(631139040000000001))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.ACellsDateRoundTripsToTheTick'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2001-01-01T00:00:00.0000001
+  Actual:   2001-01-01T00:00:00.0000000
