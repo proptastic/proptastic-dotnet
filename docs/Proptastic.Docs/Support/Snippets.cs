@@ -24,11 +24,15 @@ internal static class Snippets
         return snippets;
     }
 
-    /// <summary>The C# and F# files snippets may be in: the docs' own, but for a build's and this folder's support.</summary>
+    /// <summary>
+    /// The C# and F# files snippets may be in: the docs' own, but for a build's and this folder's
+    /// support; and the Unity guide's, which Unity compiles and runs (<c>just unity-test</c>).
+    /// </summary>
     private static IEnumerable<string> Sources() =>
         Directory.EnumerateFiles(DocsFolder.Root, "*.*", SearchOption.AllDirectories)
             .Where(path => Path.GetExtension(path) is ".cs" or ".fs")
             .Where(path => !Segments(path).Any(segment => segment is "bin" or "obj" or "Support"))
+            .Concat(Directory.EnumerateFiles(DocsFolder.UnityGuide, "*.cs"))
             .Order(StringComparer.Ordinal);
 
     private static string[] Segments(string path) =>

@@ -17,6 +17,12 @@ internal static class DocsFolder
     /// <summary><c>docs/output</c>, where each page's captures are, by page.</summary>
     internal static string Output => Path.Combine(Root, "output");
 
+    /// <summary>The Unity guide's code, in the Unity project that tests the package.</summary>
+    internal static string UnityGuide => Path.Combine(Repository, "unity", "tests", "Assets", "Tests", "EditMode", "Guide");
+
+    /// <summary>What the Unity guide's properties printed in Unity, which its tests hold a run there to.</summary>
+    internal static string UnityCaptures => Path.Combine(Repository, "unity", "tests", "captures");
+
     /// <summary>Whether this run writes what's kept, <c>PROPTASTIC_DOCS_WRITE=1</c>, rather than checks it.</summary>
     internal static bool Writing => Environment.GetEnvironmentVariable("PROPTASTIC_DOCS_WRITE") == "1";
 
