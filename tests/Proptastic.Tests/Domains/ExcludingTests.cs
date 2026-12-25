@@ -63,7 +63,7 @@ public class ExcludingTests
                 .Seed(0x5eed)
                 .Allow("filter", "the test is of giving up, which the health check would come before")
                 .Check(number => { }));
-        Assert.Contains("rejected 1,001 of them", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("a filter rejected 100% of them (1,001), so only 0 were checked.", thrown.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -59,7 +59,7 @@ public class InconclusiveTests
     public void A_run_that_gave_up_names_what_discarded_its_tries_and_has_its_rerun_line()
     {
         var failure = Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Tries(1).Check(number => Assume(number % 1_000_000 == 7), "Sevens"));
+            () => ForAll(Integers()).Tries(1).Check(number => Assume(false), "Sevens"));
         var told = Told("gaveUp", failure);
         Assert.Equal([Rejection.Assumed], Names(told));
         Assert.Equal((0, 11), ((int)told["tries"]!, (int)told["discarded"]!));
@@ -85,7 +85,7 @@ public class InconclusiveTests
                 },
                 "Mixed"));
         Assert.Equal(["Assert.Skip"], Names(Told("gaveUp", failure)));
-        Assert.Contains("Assert.Skip rejected 10 of them.", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("Assert.Skip rejected 91% of them (10), so only 0 were checked.", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]
