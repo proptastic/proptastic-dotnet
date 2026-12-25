@@ -38,7 +38,7 @@ internal sealed class Numerals : Domain<string>
         "\u0661\u0662\u0663", "\uff11", "\u00b2",
     ];
 
-    private static readonly Integers<long> Whole = new("Integers<Int64>()");
+    private static readonly Integers<long> Whole = new Integers<long>("Integers<Int64>()").AsPart();
 
     internal override string Shape => "Numerals()";
 

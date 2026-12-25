@@ -28,6 +28,9 @@
        Half), each test that needs one said where it's left out. -->
   <PropertyGroup Condition="'$(ProptasticPortable)' == 'true'">
     <DefineConstants>$(DefineConstants);PROPTASTIC_PORTABLE</DefineConstants>
+    <!-- A using .NET 10's tests need can go unused here, where the library's own shims, which
+         its tests see, answer the call instead: the .NET 10 build holds every using. -->
+    <NoWarn>$(NoWarn);IDE0005</NoWarn>
     <ProptasticRewrite>false</ProptasticRewrite>
     <BaseOutputPath>bin/portable/</BaseOutputPath>
     <BaseIntermediateOutputPath>obj/portable/</BaseIntermediateOutputPath>

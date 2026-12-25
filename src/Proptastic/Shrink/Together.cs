@@ -102,8 +102,8 @@ internal sealed partial class Shrinker
         Enumerable.Range(0, choices.Length).Where(at => choices[at].Bound > 1);
 
     /// <summary>
-    /// An amount taken off each number and added to the next, where they're drawn under one bound,
-    /// so mean alike: by twos, which keep a number's sign, then by ones.
+    /// An amount taken off each number and added to the next, where they mean alike: by twos,
+    /// which keep a number's sign, then by ones.
     /// </summary>
     private bool MoveToNext()
     {
@@ -111,13 +111,23 @@ internal sealed partial class Shrinker
         for (var next = 1; next < numbers.Length; next++)
         {
             var (first, second) = (numbers[next - 1], numbers[next]);
-            if (BoundAt(first) == BoundAt(second) && (MoveBetween(first, second, 2) || MoveBetween(first, second, 1)))
+            if (Alike(first, second) && (MoveBetween(first, second, 2) || MoveBetween(first, second, 1)))
             {
                 return true;
             }
         }
         return false;
     }
+
+    /// <summary>
+    /// Whether the numbers at <paramref name="first"/> and <paramref name="second"/> mean alike, so
+    /// an amount moves between them: drawn under one bound, or each a whole-number domain's own
+    /// value of one type, with one most value and no value below 0 (decision 202). A date's day and
+    /// its zone don't mean alike, nor an <c>int</c> that goes below 0 and one that doesn't.
+    /// </summary>
+    private bool Alike(int first, int second) =>
+        BoundAt(first) == BoundAt(second)
+        || (Current.KindAt(first) is { } one && Current.KindAt(second) is { } two && one.MovesWith(two));
 
     /// <summary>
     /// As many times <paramref name="step"/> taken off the choice at <paramref name="first"/> and
