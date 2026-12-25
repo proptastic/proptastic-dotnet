@@ -64,4 +64,12 @@ public class SeedTests
             "proptastic: PROPTASTIC_SEED is empty, which isn't a seed. Seeds are 0x and hex digits,"
             + " as failures print them.\n  PROPTASTIC_SEED=0x5eed",
             Seed.Refusal("", "PROPTASTIC_SEED"));
+
+    [Fact]
+    public void A_test_is_offered_its_rerun_line_with_the_seed_meant() =>
+        Assert.Equal(
+            "proptastic: PROPTASTIC_SEED is 12345, which isn't a seed. Seeds are 0x and hex digits,"
+            + " as failures print them.\n  PROPTASTIC_SEED=0x12345 dotnet test --filter-method 'Shop.Tests.Totals'"
+            + "\n  (or 0x3039, if 12345 was decimal)",
+            Seed.Refusal("12345", "PROPTASTIC_SEED", seed => $"PROPTASTIC_SEED={seed} dotnet test --filter-method 'Shop.Tests.Totals'"));
 }

@@ -37,15 +37,17 @@ public readonly record struct Seed(ulong Value)
 
     /// <summary>
     /// What a bad seed's error says: what was given, why it isn't a seed, and the variable that
-    /// sets the one meant. <paramref name="place"/> names what gave it, as
+    /// sets the one meant, or <paramref name="rerun"/>'s line with it where it gives one, the
+    /// test's rerun line, as a failure's is. <paramref name="place"/> names what gave it, as
     /// <c>PROPTASTIC_SEED</c>.
     /// </summary>
-    internal static string Refusal(string said, string place)
+    internal static string Refusal(string said, string place, Func<Seed, string?>? rerun = null)
     {
-        var fix = HexDigitsOnly(said) ? "0x" + said.ToLowerInvariant() : "0x5eed";
+        var fix = (HexDigitsOnly(said) ? Parse("0x" + said) : null) ?? new Seed(0x5eed);
         var shown = said.Length == 0 ? "empty" : said;
+        var line = rerun?.Invoke(fix) ?? $"PROPTASTIC_SEED={fix}";
         var refusal = $"proptastic: {place} is {shown}, which isn't a seed."
-            + $" Seeds are 0x and hex digits, as failures print them.\n  PROPTASTIC_SEED={fix}";
+            + $" Seeds are 0x and hex digits, as failures print them.\n  {line}";
         if (DecimalDigitsOnly(said))
         {
             var decimalSeed = new Seed(ulong.Parse(said, CultureInfo.InvariantCulture));
