@@ -89,14 +89,15 @@ public class InconclusiveTests
     }
 
     [Fact]
-    public void Of_two_rejecters_that_discarded_as_many_the_first_to_reach_it_is_named()
+    public void Of_two_rejecters_that_discarded_as_many_the_first_by_name_is_named()
     {
         var tally = new Discards();
-        tally.Add("Assume");
         tally.Add(".Filter(…)");
         tally.Add(".Filter(…)");
         tally.Add("Assume");
-        Assert.Equal(("a filter", 2), tally.Most);
+        tally.Add("Assume");
+        // "Assume" comes before "a filter" in ordinal order, though the filter reached 2 first
+        Assert.Equal(("Assume", 2), tally.Most);
     }
 
     [Fact]

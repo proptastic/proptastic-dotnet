@@ -5,7 +5,8 @@ namespace Proptastic.Running;
 /// <summary>
 /// The tries each rejecter discarded over a run, as a failure names it: <c>Assume</c>, a test
 /// framework's assumption, or <c>a filter</c> for every filter. The one that discarded the most is
-/// what a run that gives up names; of two that discarded as many, the first to reach that count.
+/// what a run that gives up names; of two that discarded as many, the first by name, in ordinal
+/// order, as every edition breaks the tie.
 /// </summary>
 internal sealed class Discards
 {
@@ -23,7 +24,7 @@ internal sealed class Discards
     {
         var named = Named(by);
         var count = counts[named] = counts.GetValueOrDefault(named) + 1;
-        if (Most is not { } most || count > most.Count)
+        if (Most is not { } most || count > most.Count || (count == most.Count && string.CompareOrdinal(named, most.By) < 0))
         {
             Most = (named, count);
         }
