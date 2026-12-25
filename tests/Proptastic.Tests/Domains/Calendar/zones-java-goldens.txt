@@ -1,6 +1,8 @@
-# Java's draws from the same choices (ZonedDomain and ZoneDomain, tzdb 2026e; these zones'
-# transitions from 1898 to 2103 are the same in 2026e and 2026f). A value in a region zone says
-# region. Printed as jiff writes a zoned date-time.
+# Java's draws from the same choices (ZonedDomain and ZoneDomain, tzdb 2026e). From 1898 to 2103
+# these zones' transitions are the same in 2026e and 2026f but two of Sao Paulo's: summer time
+# ended at 1965-03-31T02:00Z in 2026e and 1965-04-01T02:00Z in 2026f, and at 1966-03-01T02:00Z
+# and 03:00Z. No value here is drawn near either, so they hold under both. A value in a region
+# zone says region. Printed as jiff writes a zoned date-time.
 == zones anchor
 [] => 2001-01-01T00:00:00+00:00[UTC]
 [0 0 0 0 0] => 2001-01-01T00:00:00+00:00[UTC]
