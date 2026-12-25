@@ -67,14 +67,34 @@ internal sealed class Linearizer<TState>
 
     /// <summary>The search over the threads' calls in the schedule <paramref name="result"/> of <paramref name="run"/>.</summary>
     internal Linearizer(Steps<TState> steps, Threaded<TState> run, Scheduled<TState> result)
+        : this(steps, run, result, (result.First, result.Calls))
+    {
+    }
+
+    /// <summary>
+    /// The search over <paramref name="taken"/>'s calls, after its first steps, in the schedule
+    /// <paramref name="result"/> of <paramref name="run"/>, on the state <paramref name="steps"/>
+    /// start from.
+    /// </summary>
+    private Linearizer(Steps<TState> steps, Threaded<TState> run, Scheduled<TState> result, (IReadOnlyList<int> First, IReadOnlyList<Call> Calls) taken)
     {
         this.steps = steps;
         this.run = run;
-        first = result.First;
-        Calls = result.Calls;
+        (first, Calls) = taken;
         shared = result.State;
         seen = Compared.Of(typeof(TState)) ? [] : null;
     }
+
+    /// <summary>
+    /// The search over <paramref name="calls"/>, the first steps' among them, of the schedule
+    /// <paramref name="result"/> of <paramref name="run"/>, on the model <paramref name="model"/>'s
+    /// steps start from (decision 209): only how each step ended is compared, not the state.
+    /// </summary>
+    internal static Linearizer<TState> OnModel(Steps<TState> model, Threaded<TState> run, Scheduled<TState> result, IReadOnlyList<Call> calls) =>
+        new(model, run, result, ([], calls)) { IsOnModel = true };
+
+    /// <summary>Whether the steps are taken one at a time on a model, not on the code (decision 209): only how each step ended is compared then, not the state they left.</summary>
+    internal bool IsOnModel { get; private init; }
 
     internal IReadOnlyList<Call> Calls { get; }
 
@@ -167,10 +187,10 @@ internal sealed class Linearizer<TState>
         return false;
     }
 
-    /// <summary>Whether <paramref name="order"/>, every step placed, leaves the state the threads left, where states are compared.</summary>
+    /// <summary>Whether <paramref name="order"/>, every step placed, leaves the state the threads left, where states are compared; a model's isn't.</summary>
     private bool EndsTheSame(List<int> order)
     {
-        if (seen is null)
+        if (seen is null || IsOnModel)
         {
             return true;
         }

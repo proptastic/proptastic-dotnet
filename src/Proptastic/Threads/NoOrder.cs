@@ -29,6 +29,14 @@ internal static class NoOrder
     private const string TheySaw = "they saw:";
     private const string OneAtATime = "one at a time:";
     private const string ThreadsLeft = "the threads left:";
+    private const string OnTheModel = "on the model:";
+
+    /// <summary>
+    /// Why a failure on the model is no race: the threads' answers fit an order of the steps on
+    /// the code, and no order on the model gives them, so that order differs from the model with
+    /// no thread but one.
+    /// </summary>
+    private const string NotARace = "not a race: one at a time, the code gives these answers too, and the model doesn't";
 
     /// <summary>
     /// When no order of the steps, one at a time, gives what the threads saw, why, and what keys
@@ -54,6 +62,10 @@ internal static class NoOrder
         var key = (ended ? ThreadsLeft : OneAtATime).Length + 2;
         var left = ended && linearizer.Left is { } state ? Keyed(ThreadsLeft, [state], key) : [];
         var tried = Listed(shown, orders.Count, width - 2 - key);
+        if (linearizer.IsOnModel)
+        {
+            return OnModel(linearizer, tried, key);
+        }
         List<string> lines =
         [
             "no order of the threads' steps, one at a time, gives what they saw",
@@ -61,6 +73,19 @@ internal static class NoOrder
             .. Keyed(OneAtATime, tried, key),
             .. left,
             .. Wrapped(Overlap(linearizer, focus), width),
+        ];
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>What the threads saw and the orders tried on the model, <paramref name="tried"/>, lined up <paramref name="key"/> in, and why it's no race.</summary>
+    private static string OnModel<TState>(Linearizer<TState> linearizer, List<string> tried, int key)
+    {
+        List<string> lines =
+        [
+            "no order of the steps, one at a time on the model, gives what they saw",
+            .. Keyed(TheySaw, SawByThread(linearizer), key),
+            .. Keyed(OnTheModel, tried, key),
+            "  " + NotARace,
         ];
         return string.Join("\n", lines);
     }
