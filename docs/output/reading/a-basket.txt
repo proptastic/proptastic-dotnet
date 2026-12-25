@@ -1,5 +1,5 @@
 failed Concepts.ReadingTests.ABasketCostsUnderAThousand
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(basket.Total, 0, 999)   ReadingTests.cs:30
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(basket.Total, 0, 999)   ReadingTests.cs:31
 
   ABasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
     shrunk counterexample: basket = Basket [500, 500]
