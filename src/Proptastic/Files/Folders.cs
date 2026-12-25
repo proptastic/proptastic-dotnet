@@ -10,8 +10,8 @@ namespace Proptastic.Files;
 /// Where proptastic keeps what a run leaves: its folder, for saved counterexamples (and later the
 /// events and the manifest), <c>PROPTASTIC_DIR</c>, else one <c>proptastic</c> folder in the test
 /// project's <c>bin</c>, shared by every configuration and target framework, as Rust's
-/// <c>target/proptastic</c> is shared by every profile; and the corpus's root, beside the
-/// project's <c>.csproj</c>.
+/// <c>target/proptastic</c> is shared by every profile, a Godot game's own <c>bin</c> included;
+/// and the corpus's root, beside the project's <c>.csproj</c>.
 /// </summary>
 internal static class Folders
 {
@@ -79,12 +79,48 @@ internal static class Folders
         {
             if (Named(folder, "bin"))
             {
+                if (Godot(folder) is { } game)
+                {
+                    return Path.Combine(game, "bin");
+                }
                 return folder.Parent is { } parent && Named(parent, "artifacts") && below is not null ? below.FullName : folder.FullName;
             }
             below = folder;
             folder = folder.Parent;
         }
         return Path.GetFullPath(assemblyFolder);
+    }
+
+    /// <summary>
+    /// The Godot project whose build <paramref name="bin"/> is: Godot builds a game's C# to
+    /// <c>.godot/mono/temp/bin</c>, a cache the editor clears, and where the CLI doesn't look, so a
+    /// game's runs in the engine keep their files in the game's own <c>bin/proptastic</c>, as a
+    /// test project's do. Null for any other <c>bin</c>.
+    /// </summary>
+    private static string? Godot(DirectoryInfo bin) =>
+        bin.Parent is { } temp && Named(temp, "temp")
+        && temp.Parent is { } mono && Named(mono, "mono")
+        && mono.Parent is { } cache && Named(cache, ".godot")
+        && cache.Parent is { } game
+            ? game.FullName
+            : null;
+
+    /// <summary>
+    /// Leaves an empty <c>.gdignore</c> in <paramref name="kept"/>, proptastic's folder, where it's
+    /// a Godot project's, so the editor doesn't import the files a run keeps there.
+    /// </summary>
+    internal static void HiddenFromGodot(string kept)
+    {
+        if (Directory.GetParent(kept) is not { } bin || bin.Parent is not { } game || !File.Exists(Path.Combine(game.FullName, "project.godot")))
+        {
+            return;
+        }
+        var ignore = Path.Combine(kept, ".gdignore");
+        if (!File.Exists(ignore))
+        {
+            Directory.CreateDirectory(kept);
+            File.WriteAllText(ignore, "");
+        }
     }
 
     /// <summary>The folder <paramref name="tests"/> was loaded from, or the app's where it wasn't loaded from a file.</summary>

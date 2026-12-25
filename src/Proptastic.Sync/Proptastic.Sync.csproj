@@ -2,6 +2,10 @@
   <!-- The locks steps on threads see, for the code under test to take in place of .NET's own: it
        has no test framework in it and depends on nothing, so a library can reference it. -->
   <PropertyGroup>
+    <!-- netstandard2.1 is Unity's profile (Mono and IL2CPP), the API the same: Portable/ holds
+         what that profile lacks, compiled for it alone (unity/README.md). -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
     <RootNamespace>Proptastic.Sync</RootNamespace>
     <PackageId>Proptastic.Sync</PackageId>
     <Description>The locks proptastic's steps on threads see: .NET's System.Threading.Lock anywhere else.</Description>
@@ -10,5 +14,16 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic" />
     <InternalsVisibleTo Include="Proptastic.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
+    <Compile Remove="Portable/**" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <!-- The doc comments name .NET 10's types, which the reference is built from: a cref to one
+         the profile lacks, System.Threading.Lock say, is a link there and plain text here. -->
+    <NoWarn>$(NoWarn);CS1574</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <Compile Remove="**/*.Net.cs" />
   </ItemGroup>
 </Project>

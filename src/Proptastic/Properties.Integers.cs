@@ -1,4 +1,8 @@
+#if NET
 using System.Numerics;
+#else
+using System;
+#endif
 
 namespace Proptastic;
 
@@ -22,5 +26,10 @@ public static partial class Properties
     /// <typeparam name="T">Any of .NET's fixed-width integers.</typeparam>
     /// <returns>The integers.</returns>
     public static Integers<T> Integers<T>()
-        where T : IBinaryInteger<T>, IMinMaxValue<T> => new($"Integers<{typeof(T).Name}>()");
+#if NET
+        where T : IBinaryInteger<T>, IMinMaxValue<T>
+#else
+        where T : struct
+#endif
+        => new($"Integers<{typeof(T).Name}>()");
 }

@@ -27,12 +27,16 @@ internal static class Scalars
         [typeof(long)] = () => Boxed(Properties.Integers<long>()),
         [typeof(short)] = () => Boxed(Properties.Integers<short>()),
         [typeof(sbyte)] = () => Boxed(Properties.Integers<sbyte>()),
+#if NET
         [typeof(Int128)] = () => Boxed(Properties.Integers<Int128>()),
+#endif
         [typeof(byte)] = () => Boxed(Properties.Integers<byte>()),
         [typeof(ushort)] = () => Boxed(Properties.Integers<ushort>()),
         [typeof(uint)] = () => Boxed(Properties.Integers<uint>()),
         [typeof(ulong)] = () => Boxed(Properties.Integers<ulong>()),
+#if NET
         [typeof(UInt128)] = () => Boxed(Properties.Integers<UInt128>()),
+#endif
         [typeof(BigInteger)] = () => Boxed(Properties.BigIntegers()),
         [typeof(nint)] = () => Boxed(Properties.Integers<nint>()),
         [typeof(nuint)] = () => Boxed(Properties.Integers<nuint>()),
@@ -40,12 +44,18 @@ internal static class Scalars
         [typeof(float)] = () => Boxed(Properties.Floats()),
         [typeof(bool)] = () => Boxed(Properties.Booleans()),
         [typeof(string)] = () => Boxed(Properties.Strings()),
+#if NET
         [typeof(Rune)] = () => Boxed(Runes),
+#endif
         [typeof(char)] = () => Boxed(Units),
         [typeof(decimal)] = () => Boxed(Properties.Decimals()),
         [typeof(Guid)] = () => Boxed(Properties.Uuids()),
+#if NET
+        // on .NET Standard 2.1, which has neither type, Dates() and Times() draw DateTimes and
+        // TimeSpans, and Any<DateTime>() and Any<TimeSpan>() stay DateTimes() and Durations()
         [typeof(DateOnly)] = () => Boxed(Properties.Dates()),
         [typeof(TimeOnly)] = () => Boxed(Properties.Times()),
+#endif
         [typeof(DateTime)] = () => Boxed(Properties.DateTimes()),
         [typeof(DateTimeOffset)] = () => Boxed(Properties.Instants()),
         [typeof(TimeSpan)] = () => Boxed(Properties.Durations()),

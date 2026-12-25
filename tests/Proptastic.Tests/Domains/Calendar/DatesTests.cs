@@ -69,6 +69,7 @@ public class DatesTests
         Assert.Equal(wanted, Drawn(Dates().On(DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday)));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_failure_shrinks_toward_the_anchor_among_the_allowed_days_and_is_pinned_as_its_constructor()
     {
@@ -109,6 +110,7 @@ public class DatesTests
         Assert.Equal("2001-01-06", Replayed(Saturday().On(DayOfWeek.Saturday), ""));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_dates_plain_choices_are_its_offset_from_the_anchor_and_it_is_shown_as_iso_writes_it()
     {

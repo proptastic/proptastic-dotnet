@@ -22,49 +22,46 @@ internal static class WholeNumbers
     /// <summary>The widest a type is whose numbers are always decimal.</summary>
     private const int WidestInDecimal = 16;
 
-    /// <summary><paramref name="number"/> as a failure prints it: <c>int.MaxValue - 2</c>, <c>-0x2_0000</c>, <c>50</c>.</summary>
-    internal static string Shown<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        Named(number) ?? number.ToString(null, CultureInfo.InvariantCulture);
+    /// <summary>Whether <paramref name="value"/> is a whole number of a type this prints, and if so, how.</summary>
+    internal static (string Shown, string Source)? Of(object value) => value switch
+    {
+        int number => Both(new(number, "int", 32, true)),
+        long number => Both(new(number, "long", 64, true)),
+        uint number => Both(new(number, "uint", 32, false)),
+        ulong number => Both(new(number, "ulong", 64, false)),
+        nint number => Both(new((long)number, "nint", IntPtr.Size * 8, true)),
+        nuint number => Both(new((ulong)number, "nuint", IntPtr.Size * 8, false)),
+        short number => Both(new(number, "short", 16, true)),
+        ushort number => Both(new(number, "ushort", 16, false)),
+        sbyte number => Both(new(number, "sbyte", 8, true)),
+        byte number => Both(new(number, "byte", 8, false)),
+#if NET
+        Int128 number => Both(new(number, "Int128", 128, true)),
+        UInt128 number => Both(new(number, "UInt128", 128, false)),
+#endif
+        _ => null,
+    };
 
-    /// <summary><paramref name="number"/> as C# writes it to be the type it is: <c>50L</c>, <c>(byte)255</c>.</summary>
-    internal static string Source<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
+    /// <summary><paramref name="number"/> as a failure prints it, <c>int.MaxValue - 2</c>, <c>-0x2_0000</c>, <c>50</c>, and as C# writes it to be the type it is, <c>50L</c>, <c>(byte)255</c>.</summary>
+    private static (string, string) Both(Number number) => (Shown(number), Source(number));
+
+    /// <summary><paramref name="number"/> as a failure prints it.</summary>
+    private static string Shown(Number number) => Named(number) ?? Decimal(number);
+
+    /// <summary><paramref name="number"/> as C# writes it to be the type it is.</summary>
+    private static string Source(Number number) =>
         (Settings.NumbersInDecimal() ? null : Bound(number))
-        ?? Typed((Settings.NumbersInDecimal() ? null : Hex(number)) ?? Decimal(number), Keyword<T>(), Narrow(number), Decimal(number));
+        ?? Typed((Settings.NumbersInDecimal() ? null : Hex(number)) ?? Decimal(number), number.Keyword, Narrow(number), Decimal(number));
 
     /// <summary>
     /// <paramref name="number"/> by its bound's name or in hex, where it's near one; null where
     /// it isn't, or <c>PROPTASTIC_NUMBERS=decimal</c> asks for every number in decimal (decision 206).
     /// </summary>
-    private static string? Named<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
+    private static string? Named(Number number) =>
         Settings.NumbersInDecimal() ? null : Bound(number) ?? Hex(number);
 
-    /// <summary>Whether <paramref name="value"/> is a whole number of a type this prints, and if so, how.</summary>
-    internal static (string Shown, string Source)? Of(object value) => value switch
-    {
-        int number => Both(number),
-        long number => Both(number),
-        uint number => Both(number),
-        ulong number => Both(number),
-        nint number => Both(number),
-        nuint number => Both(number),
-        short number => Both(number),
-        ushort number => Both(number),
-        sbyte number => Both(number),
-        byte number => Both(number),
-        Int128 number => Both(number),
-        UInt128 number => Both(number),
-        _ => null,
-    };
-
-    private static (string, string) Both<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T> => (Shown(number), Source(number));
-
     /// <summary><paramref name="number"/> in decimal.</summary>
-    private static string Decimal<T>(T number)
-        where T : IBinaryInteger<T> => number.ToString(null, CultureInfo.InvariantCulture);
+    private static string Decimal(Number number) => number.Value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The literal written so C# reads it as the type <paramref name="keyword"/> names. A 128-bit
@@ -92,50 +89,45 @@ internal static class WholeNumbers
         literal.StartsWith('-') ? $"({keyword})({literal})" : $"({keyword}){literal}";
 
     /// <summary>Whether <paramref name="number"/> is in <c>int</c>'s range, or for an unsigned type, <c>uint</c>'s.</summary>
-    private static bool Narrow<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T> =>
-        T.IsNegative(T.MinValue)
-            ? Int128.CreateTruncating(number) >= int.MinValue && Int128.CreateTruncating(number) <= int.MaxValue
-            : UInt128.CreateTruncating(number) <= uint.MaxValue;
+    private static bool Narrow(Number number) =>
+        number.Signed
+            ? number.Value >= int.MinValue && number.Value <= int.MaxValue
+            : number.Value <= uint.MaxValue;
 
-    private static string? Bound<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T>
+    private static string? Bound(Number number)
     {
-        if (BitWidth<T>() <= WidestInDecimal)
+        if (number.Bits <= WidestInDecimal)
         {
             return null;
         }
-        var near = T.CreateTruncating(Near);
-        var keyword = Keyword<T>();
-        var belowMost = T.MaxValue - number;
-        if (belowMost >= T.Zero && belowMost <= near)
+        var belowMost = number.Most - number.Value;
+        if (belowMost >= 0 && belowMost <= Near)
         {
-            return $"{keyword}.MaxValue" + (belowMost == T.Zero ? "" : $" - {belowMost}");
+            return $"{number.Keyword}.MaxValue" + (belowMost.IsZero ? "" : $" - {belowMost}");
         }
         // an unsigned type's least is 0, which is written as it is
-        if (T.IsNegative(T.MinValue) && number - T.MinValue >= T.Zero && number - T.MinValue <= near)
+        var aboveLeast = number.Value - number.Least;
+        if (number.Signed && aboveLeast <= Near)
         {
-            var aboveLeast = number - T.MinValue;
-            return $"{keyword}.MinValue" + (aboveLeast == T.Zero ? "" : $" + {aboveLeast}");
+            return $"{number.Keyword}.MinValue" + (aboveLeast.IsZero ? "" : $" + {aboveLeast}");
         }
         return null;
     }
 
-    private static string? Hex<T>(T number)
-        where T : IBinaryInteger<T>, IMinMaxValue<T>
+    private static string? Hex(Number number)
     {
-        var magnitude = UInt128.CreateTruncating(T.IsNegative(number) ? T.Zero - number : number);
-        if (T.IsNegative(number) && number == T.MinValue)
-        {
-            magnitude = UInt128.One << (BitWidth<T>() - 1);
-        }
-        bool[] nearPower = [UInt128.IsPow2(magnitude), UInt128.IsPow2(magnitude + 1), UInt128.IsPow2(magnitude - 1)];
+        var magnitude = BigInteger.Abs(number.Value);
+        bool[] nearPower = [magnitude.IsPowerOfTwo, (magnitude + 1).IsPowerOfTwo, !magnitude.IsZero && (magnitude - 1).IsPowerOfTwo];
         if (magnitude < LeastInHex || !nearPower.Contains(true))
         {
             return null;
         }
-        return (T.IsNegative(number) ? "-" : "") + "0x" + Grouped(magnitude.ToString("X", CultureInfo.InvariantCulture));
+        return (number.Value.Sign < 0 ? "-" : "") + "0x" + Grouped(HexDigits(magnitude));
     }
+
+    /// <summary><paramref name="magnitude"/>, above 0, in upper-case hex, with no leading 0 as <see cref="BigInteger"/> writes one.</summary>
+    private static string HexDigits(BigInteger magnitude) =>
+        magnitude.ToString("X", CultureInfo.InvariantCulture).TrimStart('0');
 
     private static string Grouped(string digits)
     {
@@ -147,22 +139,13 @@ internal static class WholeNumbers
         return string.Join('_', groups);
     }
 
-    private static int BitWidth<T>()
-        where T : IBinaryInteger<T>, IMinMaxValue<T> => T.MaxValue.GetByteCount() * 8;
-
-    /// <summary>C#'s name for <typeparamref name="T"/>: its keyword where it has one.</summary>
-    private static string Keyword<T>() => typeof(T).Name switch
+    /// <summary>A whole number, the C# keyword of its type, and that type's width in bits and sign.</summary>
+    private readonly record struct Number(BigInteger Value, string Keyword, int Bits, bool Signed)
     {
-        "Int32" => "int",
-        "Int64" => "long",
-        "UInt32" => "uint",
-        "UInt64" => "ulong",
-        "IntPtr" => "nint",
-        "UIntPtr" => "nuint",
-        "Int16" => "short",
-        "UInt16" => "ushort",
-        "SByte" => "sbyte",
-        "Byte" => "byte",
-        var name => name,
-    };
+        /// <summary>The type's least.</summary>
+        internal BigInteger Least => Signed ? -(BigInteger.One << (Bits - 1)) : BigInteger.Zero;
+
+        /// <summary>The type's most.</summary>
+        internal BigInteger Most => (BigInteger.One << (Signed ? Bits - 1 : Bits)) - 1;
+    }
 }

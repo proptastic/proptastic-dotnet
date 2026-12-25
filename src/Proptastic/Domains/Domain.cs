@@ -86,7 +86,15 @@ public abstract partial class Domain<T>
     ///     .Check(n => Assert.Equal(1, n / n));
     /// </code>
     /// </example>
-    public virtual Domain<T> Excluding(params T[] values)
+    public Domain<T> Excluding(params T[] values) => Without(values);
+
+    /// <summary>
+    /// This domain without <paramref name="values"/>, as <see cref="Excluding"/> says: a domain
+    /// that steps over values returns itself without them. <see cref="Excluding"/> isn't virtual,
+    /// as a domain's own returns its own type, which .NET Standard 2.1's runtimes, Unity's, can't
+    /// override with.
+    /// </summary>
+    private protected virtual Domain<T> Without(T[] values)
     {
         ArgumentNullException.ThrowIfNull(values);
         var excluded = values.ToHashSet();

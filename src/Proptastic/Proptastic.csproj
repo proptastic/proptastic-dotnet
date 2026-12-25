@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- netstandard2.1 is Unity's profile (Mono and IL2CPP), the API the same: Portable/ holds
+         what that profile lacks, compiled for it alone (unity/README.md). -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
     <RootNamespace>Proptastic</RootNamespace>
     <PackageId>Proptastic</PackageId>
     <Description>Property-based testing for .NET: say what must hold for every input, and proptastic finds the input where it doesn't.</Description>
@@ -28,12 +32,27 @@
   <ItemGroup>
     <CoverFile Include="proptastic-cover.dll;proptastic-cover.runtimeconfig.json;proptastic-cover.deps.json" />
     <CoverFile Include="Mono.Cecil.dll;Mono.Cecil.Mdb.dll;Mono.Cecil.Pdb.dll;Mono.Cecil.Rocks.dll" />
-    <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
-    <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
+    <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SetTargetFramework="TargetFramework=net10.0" />
+    <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/net10.0/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
   </ItemGroup>
   <!-- The build step that gives plain code switch points for steps on threads, run after every
        build of a project that references Proptastic, directly or not. -->
   <ItemGroup>
     <None Include="buildTransitive/Proptastic.targets" Pack="true" PackagePath="buildTransitive" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
+    <Compile Remove="Portable/**" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <!-- The doc comments name .NET 10's types, which the reference is built from: a cref to one
+         the profile lacks, System.Threading.Lock say, is a link there and plain text here. -->
+    <NoWarn>$(NoWarn);CS1574</NoWarn>
+    <!-- A using the profile's aliases leave unused, System.Text's for Rune say, is one .NET 10's
+         build reads: the usings are checked there. -->
+    <NoWarn>$(NoWarn);IDE0005</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <Compile Remove="**/*.Net.cs" />
+    <ProjectReference Include="../Proptastic.Portable.Generators/Proptastic.Portable.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 </Project>

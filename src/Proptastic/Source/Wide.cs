@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Proptastic.Random;
 
 namespace Proptastic;
@@ -86,7 +87,7 @@ internal static class WideIndices
         {
             return [.. lead, random.UpTo(rest[0])];
         }
-        var mask = ulong.MaxValue >> System.Numerics.BitOperations.LeadingZeroCount(rest[0]);
+        var mask = ulong.MaxValue >> BitOperations.LeadingZeroCount(rest[0]);
         var bits = Drawn(ref random, rest.Length, mask);
         while (Precedes(rest, bits))
         {

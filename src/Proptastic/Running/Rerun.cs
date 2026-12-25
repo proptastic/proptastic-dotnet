@@ -102,7 +102,7 @@ internal static class Hosts
     /// process's <paramref name="arguments"/>: an xUnit v3 test app is its own process under
     /// VSTest too, started by xUnit's adapter with its runner's <c>@@</c> or <c>-automated</c>.
     /// </summary>
-    internal static Host Of(string? entry, bool entryIsTests, IReadOnlySet<string> loaded, IReadOnlyCollection<string>? arguments = null)
+    internal static Host Of(string? entry, bool entryIsTests, ISet<string> loaded, IReadOnlyCollection<string>? arguments = null)
     {
         if (entry == "testhost")
         {

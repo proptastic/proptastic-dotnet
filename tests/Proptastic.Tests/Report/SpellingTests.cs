@@ -74,6 +74,7 @@ public class SpellingTests
         Assert.Equal(written, Shown.Written(value)?.Flat);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Theory]
     [InlineData(0x61, "'a'", "new Rune('a')")]
     [InlineData(0x27, "'\\''", "new Rune('\\'')")]
@@ -89,6 +90,7 @@ public class SpellingTests
         Assert.Equal(written, Shown.Written(value)?.Flat);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_record_holding_an_enum_and_a_rune_pins()
     {

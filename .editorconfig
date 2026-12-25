@@ -49,3 +49,7 @@ dotnet_diagnostic.CA1707.severity = none
 # as the C#'s allow.
 [*.{fs,fsi,fsx}]
 max_line_length = 120
+
+# The docs' F#, as narrow as a page's code column (Snippets.Width).
+[docs/**/*.{fs,fsi,fsx}]
+max_line_length = 80

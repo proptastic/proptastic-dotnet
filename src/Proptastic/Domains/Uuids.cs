@@ -47,9 +47,8 @@ internal sealed class Uuids : Domain<Guid>
     /// <summary>The UUID whose 128 bits are <paramref name="most"/> then <paramref name="least"/>, in RFC 9562's order.</summary>
     internal static Guid FromHalves(ulong most, ulong least)
     {
-        Span<byte> bytes = stackalloc byte[16];
-        BinaryPrimitives.WriteUInt64BigEndian(bytes, most);
-        BinaryPrimitives.WriteUInt64BigEndian(bytes[8..], least);
-        return new Guid(bytes, bigEndian: true);
+        Span<byte> low = stackalloc byte[8];
+        BinaryPrimitives.WriteUInt64BigEndian(low, least);
+        return new Guid((int)(most >> 32), (short)(most >> 16), (short)most, low[0], low[1], low[2], low[3], low[4], low[5], low[6], low[7]);
     }
 }

@@ -32,6 +32,14 @@ for id in Proptastic Proptastic.Zones Proptastic.FSharp; do
   symbols=${package%.nupkg}.snupkg
   [ -f "$symbols" ] && unzip -l "$symbols" | grep -q "$id.pdb" || fail "$id: no symbols package with $id.pdb"
 done
+# Unity compiles against .NET Standard 2.1, so the library and Sync carry a build for it beside
+# .NET 10's.
+for id in Proptastic Proptastic.Sync; do
+  package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
+  for target in net10.0 netstandard2.1; do
+    unzip -l "$package" | grep -q " lib/$target/$id.dll\$" || fail "$id: no lib/$target/$id.dll"
+  done
+done
 # NuGet shows the README on its own, so a link in it must be absolute.
 if grep -nE '\]\((\.|[A-Za-z0-9_-]+(/|\.md|\)))' README.md | grep -vE '\]\((https?:|#)'; then
   fail "README.md: a relative link, which NuGet's page can't follow; make it absolute"

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Proptastic.Choices;
 using Proptastic.Report;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -30,6 +31,7 @@ public class BigIntegersTests
         return new Choice(ulong.Parse(parts[0], CultureInfo.InvariantCulture), parts.Length > 1 ? ulong.Parse(parts[1], CultureInfo.InvariantCulture) : Full);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Unbounded_it_draws_as_int128_does_choice_for_choice()
     {

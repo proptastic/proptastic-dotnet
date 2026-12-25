@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
+#if NET
 using System.Numerics;
+#endif
 
 namespace Proptastic;
 
@@ -14,7 +15,11 @@ namespace Proptastic;
 /// </summary>
 /// <typeparam name="T">The integer type.</typeparam>
 public sealed class Integers<T> : Domain<T>, Search.IFitting
+#if NET
     where T : IBinaryInteger<T>, IMinMaxValue<T>
+#else
+    where T : struct
+#endif
 {
     private readonly T min;
     private readonly T max;
@@ -28,7 +33,7 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     private readonly WholeKind? kind;
 
     internal Integers(string basis)
-        : this(T.MinValue, T.MaxValue, [], (basis, basis), null)
+        : this(Least, Most, [], (basis, basis), IntegerNumbers<T>.Refused)
     {
     }
 
@@ -40,11 +45,18 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     {
         (this.min, this.max, this.excluded) = (min, max, excluded);
         (basis, this.written) = written;
-        var all = new Whole(Key(min), Key(max), Key(T.Zero)).WithWidths(true);
+        // a type that isn't an integer one, as only .NET Standard 2.1's constraint lets through,
+        // is refused, and draws nothing
+        if (IntegerNumbers<T>.Refused is { } refused)
+        {
+            (whole, this.refusal) = (new Whole(0, 0, 0), refused);
+            return;
+        }
+        var all = new Whole(Key(min), Key(max), Key(IntegerNumbers<T>.Zero)).WithWidths(true);
         var left = all.Without(excluded.Select(Key));
         whole = left ?? all;
         // A character drawn as a number is still a character, not a whole number's own value (decision 216).
-        kind = typeof(T) == typeof(char) ? null : new WholeKind(typeof(T), Key(min), Key(max), Key(T.Zero));
+        kind = typeof(T) == typeof(char) ? null : new WholeKind(typeof(T), Key(min), Key(max), Key(IntegerNumbers<T>.Zero));
         this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
     }
 
@@ -96,27 +108,7 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     /// range.
     /// </summary>
     IReadOnlyList<ulong>? Search.IFitting.Fitted(long number) =>
-        AtWidth(number, out var value) && value >= min && value <= max ? PlainChoices(value) : null;
-
-    /// <summary>
-    /// <paramref name="number"/> as a <typeparamref name="T"/>: as it is where the type holds it,
-    /// else its two's complement where the type's width, at most 64 bits, holds it signed or
-    /// unsigned: whether it's either.
-    /// </summary>
-    private static bool AtWidth(long number, out T value)
-    {
-        try
-        {
-            value = T.CreateChecked(number);
-            return true;
-        }
-        catch (OverflowException)
-        {
-            value = T.CreateTruncating(number);
-        }
-        var bits = T.Zero.GetByteCount() * 8;
-        return bits == 64 || (bits < 64 && number >= -(1L << (bits - 1)) && number < 1L << bits);
-    }
+        IntegerNumbers<T>.AtWidth(number, out var value) && Key(value) >= Key(min) && Key(value) <= Key(max) ? PlainChoices(value) : null;
 
     /// <summary>A number's domain fits no string.</summary>
     IReadOnlyList<ulong>? Search.IFitting.Fitted(string text) => null;
@@ -135,17 +127,17 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     /// <param name="bound">The value every one drawn is above.</param>
     /// <returns>The bounded domain.</returns>
     public Integers<T> GreaterThan(T bound) =>
-        bound == T.MaxValue
+        Key(bound) == Key(IntegerNumbers<T>.MaxValue)
             ? Beyond($"GreaterThan({Shown(bound)})", "greater than", bound)
-            : Bounded($"GreaterThan({Shown(bound)})", bound + T.One, max);
+            : Bounded($"GreaterThan({Shown(bound)})", FromKey(Key(bound) + 1), max);
 
     /// <summary>Less than <paramref name="bound"/>.</summary>
     /// <param name="bound">The value every one drawn is below.</param>
     /// <returns>The bounded domain.</returns>
     public Integers<T> LessThan(T bound) =>
-        bound == T.MinValue
+        Key(bound) == Key(IntegerNumbers<T>.MinValue)
             ? Beyond($"LessThan({Shown(bound)})", "less than", bound)
-            : Bounded($"LessThan({Shown(bound)})", min, bound - T.One);
+            : Bounded($"LessThan({Shown(bound)})", min, FromKey(Key(bound) - 1));
 
     /// <summary>
     /// This domain without <paramref name="values"/>, each stepped over by its index, so the rest
@@ -153,14 +145,17 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     /// </summary>
     /// <param name="values">The values left out.</param>
     /// <returns>The domain without them.</returns>
-    public override Integers<T> Excluding(params T[] values) =>
+    public new Integers<T> Excluding(params T[] values) =>
         new(min, max, [.. excluded, .. values],
             (basis, $"{written}.Excluding({string.Join(", ", values.Select(Shown))})"), refusal);
+
+    /// <summary>These integers without <paramref name="values"/>, as <see cref="Excluding"/> says, where a domain of any type asks.</summary>
+    private protected override Domain<T> Without(T[] values) => Excluding(values);
 
     private Integers<T> Bounded(string word, T least, T most)
     {
         var said = $"{written}.{word}";
-        if (refusal is null && least <= most)
+        if (refusal is null && Key(least) <= Key(most))
         {
             return new Integers<T>(least, most, excluded, (basis, said), null);
         }
@@ -176,15 +171,17 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
         return new Integers<T>(min, max, excluded, (basis, said), refusal ?? none);
     }
 
-    private static string Shown(T value) => value.ToString(null, CultureInfo.InvariantCulture);
+    private static string Shown(T value) => IntegerNumbers<T>.Shown(value);
 
-    private static bool IsSigned => T.IsNegative(T.MinValue);
+    /// <summary>The least <typeparamref name="T"/>, or its default where it's refused.</summary>
+    private static T Least => IntegerNumbers<T>.Refused is null ? IntegerNumbers<T>.MinValue : default!;
+
+    /// <summary>The most <typeparamref name="T"/>, or its default where it's refused.</summary>
+    private static T Most => IntegerNumbers<T>.Refused is null ? IntegerNumbers<T>.MaxValue : default!;
 
     /// <summary>An unsigned 128-bit image of the integer that keeps its order: a signed one's top bit flipped, so the least is key 0.</summary>
-    internal static UInt128 Key(T value) =>
-        IsSigned ? (UInt128)Int128.CreateTruncating(value) ^ Whole.SignBit : UInt128.CreateTruncating(value);
+    internal static UInt128 Key(T value) => IntegerNumbers<T>.Key(value);
 
     /// <summary>The integer keyed <paramref name="key"/>.</summary>
-    internal static T FromKey(UInt128 key) =>
-        IsSigned ? T.CreateTruncating((Int128)(key ^ Whole.SignBit)) : T.CreateTruncating(key);
+    internal static T FromKey(UInt128 key) => IntegerNumbers<T>.FromKey(key);
 }

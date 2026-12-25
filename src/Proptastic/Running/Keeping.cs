@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json.Nodes;
 using Proptastic.Choices;
 using Proptastic.Files;
+using Proptastic.Json;
 
 namespace Proptastic.Running;
 
@@ -35,6 +35,7 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         var assembly = Folders.AssemblyFolder(asked.Tests);
         var project = Projects.Of(asked.At.Path ?? "", assembly);
         var folder = Folders.Kept(assembly, project);
+        Folders.HiddenFromGodot(folder);
         var corpus = Folders.Corpus(project, folder) is { } root
             ? new PropertyCorpus(Files.Corpus.Folder(root, asked.CorpusKey!), asked.CorpusKey!, asked.Shape, Settings.Records())
             : null;

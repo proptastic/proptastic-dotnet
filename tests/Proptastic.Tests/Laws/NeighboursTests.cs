@@ -7,6 +7,9 @@ using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 using static Proptastic.Tests.Contract.Contract;
+#if PROPTASTIC_PORTABLE
+using Rune = Proptastic.Portable.Rune;
+#endif
 
 namespace Proptastic.Tests.Laws;
 

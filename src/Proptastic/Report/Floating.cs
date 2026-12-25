@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Numerics;
 
 namespace Proptastic.Report;
 
@@ -17,54 +16,50 @@ namespace Proptastic.Report;
 internal static class Floating
 {
     /// <summary><paramref name="number"/> as a failure prints it.</summary>
-    internal static string Shown(double number) => Shown(number, Magnitude);
+    internal static string Shown(double number) => Shown(number, () => Magnitude(Math.Abs(number)));
 
     /// <summary><paramref name="number"/> as a failure prints it.</summary>
-    internal static string Shown(float number) => Shown(number, Magnitude);
+    internal static string Shown(float number) => Shown(number, () => Magnitude(Math.Abs(number)));
 
     /// <summary><paramref name="number"/> as C# writes it: <c>1.0E-5</c>, <c>double.NaN</c>.</summary>
-    internal static string Written(double number) => Written(number, "double", "");
+    internal static string Written(double number) => Written(number, "double", "", () => Shown(number));
 
     /// <summary><paramref name="number"/> as C# writes it: <c>2.4414062E-4f</c>, <c>float.NaN</c>.</summary>
-    internal static string Written(float number) => Written(number, "float", "f");
+    internal static string Written(float number) => Written(number, "float", "f", () => Shown(number));
 
-    /// <summary><paramref name="number"/>, a <c>double</c> or a <c>float</c>, as C# writes it.</summary>
-    internal static string Written<T>(T number)
-        where T : IBinaryFloatingPointIeee754<T> => number switch
-        {
-            float single => Written(single),
-            _ => Written(double.CreateTruncating(number)),
-        };
-
-    private static string Shown<T>(T number, Func<T, string> magnitude)
-        where T : IBinaryFloatingPointIeee754<T>
+    /// <summary>
+    /// <paramref name="number"/>, held as a double, exactly as a float is, as a failure prints it:
+    /// <paramref name="magnitude"/> its digits where it's finite and not 0.
+    /// </summary>
+    private static string Shown(double number, Func<string> magnitude)
     {
-        var sign = T.IsNegative(number) ? "-" : "";
-        if (T.IsNaN(number))
+        var sign = IsNegative(number) ? "-" : "";
+        if (double.IsNaN(number))
         {
             return "NaN";
         }
-        if (T.IsInfinity(number))
+        if (double.IsInfinity(number))
         {
             return sign + "Infinity";
         }
-        return T.IsZero(number) ? sign + "0.0" : sign + magnitude(T.Abs(number));
+        return number == 0 ? sign + "0.0" : sign + magnitude();
     }
 
-    private static string Written<T>(T number, string keyword, string suffix)
-        where T : IBinaryFloatingPointIeee754<T>
+    private static string Written(double number, string keyword, string suffix, Func<string> shown)
     {
-        if (T.IsNaN(number))
+        if (double.IsNaN(number))
         {
             return keyword + ".NaN";
         }
-        if (T.IsInfinity(number))
+        if (double.IsInfinity(number))
         {
-            return keyword + (T.IsNegative(number) ? ".NegativeInfinity" : ".PositiveInfinity");
+            return keyword + (IsNegative(number) ? ".NegativeInfinity" : ".PositiveInfinity");
         }
-        var shown = typeof(T) == typeof(float) ? Shown(float.CreateTruncating(number)) : Shown(double.CreateTruncating(number));
-        return shown + suffix;
+        return shown() + suffix;
     }
+
+    /// <summary>Whether <paramref name="number"/>'s sign bit is set: -0.0 and -NaN too.</summary>
+    private static bool IsNegative(double number) => BitConverter.DoubleToInt64Bits(number) < 0;
 
     /// <summary>A finite double above 0, as Java 19 writes it.</summary>
     private static string Magnitude(double magnitude) =>

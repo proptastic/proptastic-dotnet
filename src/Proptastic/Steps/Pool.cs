@@ -26,7 +26,7 @@ internal sealed class Pool
 {
     private static readonly AsyncLocal<Pool?> Taking = new();
 
-    private readonly Lock gate = new();
+    private readonly ThreadingLock gate = new();
     private readonly Dictionary<string, List<object?>> kept = [];
     private readonly HashSet<KeptHandle> dropped = [];
 

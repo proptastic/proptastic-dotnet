@@ -56,12 +56,12 @@ internal static class Child
     }
 
     /// <summary>
-    /// <c>dotnet test</c> on this project, as built, picking <paramref name="property"/>'s test, in a
+    /// <c>dotnet test</c> on <paramref name="property"/>'s project, as built, picking <paramref name="property"/>'s test, in a
     /// fresh proptastic folder so nothing saved replays.
     /// </summary>
     private static ProcessStartInfo Started(Failing property, string folder)
     {
-        var project = Path.Combine(DocsFolder.Root, "Proptastic.Docs");
+        var project = Path.Combine(DocsFolder.Root, property.Project);
         var started = new ProcessStartInfo("dotnet")
         {
             WorkingDirectory = project,

@@ -20,6 +20,7 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just test-portable # the tests against the .NET Standard 2.1 build, Unity's
 just package       # pack each package and check what NuGet shows of it
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
@@ -37,6 +38,19 @@ requests, the merge queue and pushes to main run Linux and Windows; the full run
 runs each night and by hand, `gh workflow run ci.yml --ref <branch>`. A change to code only macOS
 runs is run there by hand before it merges, and a release's commit must have passed a full run
 before its tag (`scripts/full-run.sh`, RELEASING.md).
+
+The library and Proptastic.Sync also build for `netstandard2.1`, the profile Unity compiles
+against, from the same files and with the same words. What .NET Standard 2.1 lacks is in each
+project's `Portable/` folder, compiled for it alone: .NET's members as C# 14 extension members, and
+its types (`Int128`, `Rune`, the immutable collections, `[GeneratedRegex]`, made by
+`src/Proptastic.Portable.Generators`) as the library's own, which `Portable/Usings.cs` names as
+.NET 10's are named. A file named `*.Net.cs` is compiled for .NET 10 alone, where .NET 10 has what
+the other can't: generic math, `DateOnly` and `TimeOnly`, `System.Threading.Lock`. JSON is the
+library's own, `src/Proptastic/Json`, on both, as Unity has no System.Text.Json. `just
+test-portable` runs the tests against that build, on .NET 10: every test but those with a
+`Needs` trait (`tests/Proptastic.Tests/Isolation/Needs.cs`), and `Builds/transcript.txt` holds
+both builds to the same draws, shrinks, failures and files. A difference between the builds is a
+registered difference in the contract.
 
 The API reference is DocFX's, built from the `///` doc comments every public declaration must
 have (`GenerateDocumentationFile` with warnings as errors), by `docs/reference/docfx.json`. DocFX

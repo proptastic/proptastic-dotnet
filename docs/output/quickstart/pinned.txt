@@ -1,5 +1,5 @@
-failed Sorting.Tests.SortPinnedTests.SortKeepsSize
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:40
+failed Sorting.Tests.SortTests.SortKeepsSize
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:23
 
   SortKeepsSize failed on example 1 of 1
     counterexample: xs = [0, 0]

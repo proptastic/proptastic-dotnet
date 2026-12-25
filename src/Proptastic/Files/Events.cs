@@ -1,5 +1,5 @@
 using System.IO;
-using System.Text.Json.Nodes;
+using Proptastic.Json;
 
 namespace Proptastic.Files;
 

@@ -7,6 +7,9 @@ using Proptastic.Report;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
+#if PROPTASTIC_PORTABLE
+using Int128 = Proptastic.Portable.Int128;
+#endif
 
 namespace Proptastic.Tests.Domains;
 

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Threading;
 
 namespace Proptastic.Report;
 
@@ -17,7 +16,7 @@ namespace Proptastic.Report;
 /// </summary>
 internal abstract class Spelling
 {
-    private static readonly Lock Gate = new();
+    private static readonly ThreadingLock Gate = new();
 
     /// <summary>proptastic's own packages, whose spellings are found where the project references one.</summary>
     private static readonly string[] Packages = ["Proptastic.Zones"];
