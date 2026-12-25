@@ -22,7 +22,7 @@ case $mode in write | check) ;; *)
   ;;
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
-projects="xunit nunit mstest vstest fsharp"
+projects="xunit nunit nunit5 mstest vstest fsharp"
 seed=0x5eed
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
