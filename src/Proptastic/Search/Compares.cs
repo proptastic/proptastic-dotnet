@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Threading;
 
 namespace Proptastic.Search;
 
@@ -13,6 +14,8 @@ namespace Proptastic.Search;
 /// search nothing is kept. Only code rewritten for coverage calls it: it isn't the API, and may
 /// change in any release. Each is named for what it stands in for, as Java's are: <c>Icmp</c> and
 /// <c>Lcmp</c> for a comparison of two ints or longs, with <c>Constant</c> where one is a constant.
+/// The code under test may compare on threads of its own, even after its input has ended, so
+/// each comparison claims its places at once, and what the search reads is never past the table.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class Compares
@@ -21,7 +24,7 @@ public static class Compares
     internal const int Table = 64;
 
     private static readonly long[] Numbers = new long[Table * 2];
-    private static readonly string[] Texts = new string[Table];
+    private static readonly string?[] Texts = new string?[Table];
     private static volatile bool keeping;
     private static int numbers;
     private static int compared;
@@ -84,27 +87,57 @@ public static class Compares
 
     private static void Text(bool equal, string? other)
     {
-        if (keeping && !equal && other is not null && texts < Table)
+        if (keeping && !equal && other is not null && ClaimText() is var at and >= 0)
         {
-            Texts[texts++] = other;
+            Texts[at] = other;
         }
     }
 
     private static void Both(long left, long right)
     {
-        if (compared++ < Table)
+        if (ClaimNumbers(2) is var at and >= 0)
         {
-            Numbers[numbers++] = left;
-            Numbers[numbers++] = right;
+            Numbers[at] = left;
+            Numbers[at + 1] = right;
         }
     }
 
     private static void Constant(long constant)
     {
-        if (compared++ < Table)
+        if (ClaimNumbers(1) is var at and >= 0)
         {
-            Numbers[numbers++] = constant;
+            Numbers[at] = constant;
         }
+    }
+
+    /// <summary>
+    /// The first of <paramref name="width"/> places for a comparison's numbers, claimed at once
+    /// whichever thread compares; -1 once the input's first comparisons are kept.
+    /// </summary>
+    internal static int ClaimNumbers(int width) => Counted() ? Placed(width) : -1;
+
+    /// <summary>Whether a comparison is among the input's first, counted at once whichever thread compares.</summary>
+    internal static bool Counted() => Volatile.Read(ref compared) < Table && Interlocked.Increment(ref compared) <= Table;
+
+    /// <summary>
+    /// The first of <paramref name="width"/> places for a counted comparison's numbers; -1 where the
+    /// places left are too few, as when a thread counted in the input before places in this one.
+    /// </summary>
+    internal static int Placed(int width)
+    {
+        var end = Interlocked.Add(ref numbers, width);
+        return end <= Numbers.Length ? end - width : -1;
+    }
+
+    /// <summary>The place for a string compared with, claimed at once whichever thread compares; -1 once the table is full.</summary>
+    internal static int ClaimText()
+    {
+        if (Volatile.Read(ref texts) >= Table)
+        {
+            return -1;
+        }
+        var at = Interlocked.Increment(ref texts) - 1;
+        return at < Table ? at : -1;
     }
 
     /// <summary>Keeps comparisons from now, or stops, forgetting any kept before: an input runs.</summary>
@@ -116,9 +149,15 @@ public static class Compares
         keeping = on;
     }
 
-    /// <summary>The numbers compared with since the last <see cref="Keep"/>, in the order they were.</summary>
-    internal static ReadOnlySpan<long> KeptNumbers => Numbers.AsSpan(0, numbers);
+    /// <summary>
+    /// The numbers compared with since the last <see cref="Keep"/>, in the order they were: as
+    /// many as were claimed, at most the table's, a place claimed but not yet written 0.
+    /// </summary>
+    internal static ReadOnlySpan<long> KeptNumbers => Numbers.AsSpan(0, Math.Min(Volatile.Read(ref numbers), Numbers.Length));
 
-    /// <summary>The strings compared with since the last <see cref="Keep"/>, in the order they were.</summary>
-    internal static ReadOnlySpan<string> KeptTexts => Texts.AsSpan(0, texts);
+    /// <summary>
+    /// The strings compared with since the last <see cref="Keep"/>, in the order they were, at
+    /// most the table's: a place claimed but not yet written is null.
+    /// </summary>
+    internal static ReadOnlySpan<string?> KeptTexts => Texts.AsSpan(0, Math.Min(Volatile.Read(ref texts), Table));
 }

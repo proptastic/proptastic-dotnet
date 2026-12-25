@@ -57,7 +57,7 @@ internal sealed class Guide(Splittable random, IReadOnlyList<Choice[]> from)
     }
 
     /// <summary>Takes in what the last input's comparisons kept.</summary>
-    internal void Compared(System.ReadOnlySpan<long> numbers, System.ReadOnlySpan<string> texts) => dictionary.Add(numbers, texts);
+    internal void Compared(System.ReadOnlySpan<long> numbers, System.ReadOnlySpan<string?> texts) => dictionary.Add(numbers, texts);
 
     /// <summary>Takes in a try that drew <paramref name="drawn"/> and was the first to reach <paramref name="features"/> features: kept if it reached any.</summary>
     internal void Took(Choice[] drawn, int features, IReadOnlyList<Fit>? fitting = null)
