@@ -32,8 +32,11 @@ release's.
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the
-Microsoft Testing Platform. CI runs on Linux, Windows and macOS, as a failure must print the same
-on each.
+Microsoft Testing Platform. A failure must print the same on Linux, Windows and macOS. Pull
+requests, the merge queue and pushes to main run Linux and Windows; the full run, every system,
+runs each night and by hand, `gh workflow run ci.yml --ref <branch>`. A change to code only macOS
+runs is run there by hand before it merges, and a release's commit must have passed a full run
+before its tag (`scripts/full-run.sh`, RELEASING.md).
 
 The API reference is DocFX's, built from the `///` doc comments every public declaration must
 have (`GenerateDocumentationFile` with warnings as errors), by `docs/reference/docfx.json`. DocFX

@@ -130,16 +130,28 @@ internal static class Shown
     private static Items Record(object value) =>
         new(value.GetType().Name + " { ", [.. Members(value).Select(member => new Field(member.Name + " = ", Of(member.GetValue(value))))], " }");
 
-    /// <summary>A positional record as its constructor makes it: <c>new Point(1, 2)</c>.</summary>
+    /// <summary>
+    /// A positional record as its constructor makes it: <c>new Point(1, 2)</c>. The constructor is
+    /// the one whose parameters are properties, by name and type, and that sets every property that
+    /// can be set; a computed property, which can't, isn't part of it.
+    /// </summary>
     private static Items? Constructed(object value)
     {
-        var members = Members(value).ToList();
-        var names = members.Select(member => member.Name).ToList();
-        var positional = value.GetType().GetConstructors()
-            .Any(made => made.GetParameters().Select(parameter => parameter.Name).SequenceEqual(names));
-        return positional && All(members.Select(member => member.GetValue(value))) is { } fields
+        var members = Members(value).ToDictionary(member => member.Name, StringComparer.Ordinal);
+        var made = value.GetType().GetConstructors().FirstOrDefault(made => Sets(made, members));
+        return made is not null && All(made.GetParameters().Select(parameter => members[parameter.Name!].GetValue(value))) is { } fields
             ? new Items($"new {value.GetType().Name}(", fields, ")")
             : null;
+    }
+
+    /// <summary>Whether <paramref name="made"/> takes each of <paramref name="members"/> that can be set, and nothing else.</summary>
+    private static bool Sets(ConstructorInfo made, Dictionary<string, PropertyInfo> members)
+    {
+        var parameters = made.GetParameters();
+        var taken = parameters.All(parameter => parameter.Name is { } name && members.TryGetValue(name, out var member)
+            && member.PropertyType == parameter.ParameterType);
+        return taken && members.Values.Where(member => member.CanWrite)
+            .All(member => parameters.Any(parameter => parameter.Name == member.Name));
     }
 
     /// <summary>A map as a target-typed initializer: <c>new() { [1] = "a" }</c>.</summary>
