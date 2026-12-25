@@ -166,11 +166,19 @@ public class FailureTests
     }
 
     [Fact]
-    public void A_record_with_a_property_its_constructor_doesnt_set_has_no_constructor_pin()
+    public void A_record_with_a_property_its_constructor_doesnt_set_pins_it_in_an_object_initializer()
     {
         var failure = Failure(() => ForAll(Integers().Map(quantity => new Tagged(quantity) { Tag = "x" })).Seed(1)
             .Check(tagged => Assert.True(tagged.Quantity < 3)));
-        Assert.DoesNotContain("new Tagged(", failure, StringComparison.Ordinal);
+        Assert.Contains("                 pin it: .Example(new Tagged(3) { Tag = \"x\" })", failure.Split('\n'));
+    }
+
+    [Fact]
+    public void A_record_with_a_property_only_it_can_set_has_no_constructor_pin()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(quantity => new Kept(quantity))).Seed(1)
+            .Check(kept => Assert.True(kept.Quantity < 3)));
+        Assert.DoesNotContain("new Kept(", failure, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -201,5 +209,10 @@ public class FailureTests
     internal sealed record Tagged(int Quantity)
     {
         public string Tag { get; init; } = "";
+    }
+
+    internal sealed record Kept(int Quantity)
+    {
+        public int Twice { get; private set; } = Quantity * 2;
     }
 }

@@ -59,6 +59,13 @@ internal abstract class Dialect
     /// <summary>A step taken by its name, <paramref name="name"/>, with <paramref name="arguments"/> written.</summary>
     public abstract Spelled Step(string name, IReadOnlyList<Spelled> arguments);
 
+    /// <summary>
+    /// A record made by its constructor, of type <paramref name="type"/>, with
+    /// <paramref name="arguments"/>, and its members <paramref name="initialized"/> set after it, as
+    /// the dialect writes that; null where it's written as C# writes it, <c>new T(…) { … }</c>.
+    /// </summary>
+    public virtual Spelled? Made(string type, IReadOnlyList<Spelled> arguments, IReadOnlyList<Field> initialized) => null;
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {

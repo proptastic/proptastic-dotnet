@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Records with required members, built for .NET Standard 2.1 as Unity builds them: with
+       attributes of their own, which the runtime's aren't, so Any<T>() is held to finding them by
+       name. The C# and F# tests draw them. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- A sample's members say what they are by their names. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

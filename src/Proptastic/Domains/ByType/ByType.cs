@@ -9,8 +9,9 @@ namespace Proptastic;
 
 /// <summary>
 /// <c>Any&lt;T&gt;()</c>'s domain, found from the type by reflection (decision 84): scalars from
-/// their words, enums, positional records property by property, nullable types as optionals, and
-/// arrays, lists, sets and dictionaries from their element types.
+/// their words, enums, positional records property by property, and each <c>required</c> member
+/// their constructors don't set, nullable types as optionals, and arrays, lists, sets and
+/// dictionaries from their element types.
 /// </summary>
 /// <remarks>
 /// A type may reach itself, as <c>record Node(int Value, List&lt;Node&gt; Children)</c> does: it is
@@ -95,11 +96,6 @@ internal sealed class ByType
         {
             reachedBack = true;
             return back;
-        }
-        if (Unset(type) is { Length: > 0 } unset)
-        {
-            throw new Refused(
-                $"proptastic: {Named(type)} has required members, {string.Join(", ", unset)}, which Any<{Named(type)}>() would leave unset: it draws a record through its positional constructor. Draw it with Domain(…, (…) => new {Named(type)} {{ … }})");
         }
         if (IsRecord(type))
         {
@@ -240,40 +236,31 @@ internal sealed class ByType
         return typed;
     }
 
-    /// <summary>Whether <paramref name="type"/> is a record, class or struct, with a positional constructor.</summary>
+    /// <summary>
+    /// Whether <paramref name="type"/> is a record, class or struct, with a positional constructor,
+    /// or a record struct with none, made as its default.
+    /// </summary>
     private static bool IsRecord(Type type) =>
         !type.IsAbstract
         && (type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
             || (type.IsValueType && type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic) is not null))
-        && Positional(type) is not null;
+        && (Positional(type) is not null || type.IsValueType);
 
     /// <summary>
-    /// The <c>required</c> members of <paramref name="type"/> its positional constructor doesn't
-    /// set, by name: none where it has none, or the constructor says it sets them.
+    /// The <c>required</c> members of <paramref name="type"/> its constructor doesn't take, in the
+    /// order they're declared, so a seed draws them in the same order every run: none where the
+    /// constructor says it sets them.
     /// </summary>
-    private static string[] Unset(Type type)
+    private static MemberInfo[] Required(Type type, ConstructorInfo? constructor)
     {
-        if (!Marked(type, RequiredMember) || (Positional(type) is { } positional && Marked(positional, SetsRequiredMembers)))
+        if (constructor is not null && RequiredMembers.SetBy(constructor))
         {
             return [];
         }
-        return [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
-            .Where(member => member is PropertyInfo or FieldInfo && Marked(member, RequiredMember))
-            .OrderBy(member => member.MetadataToken)
-            .Select(member => member.Name)];
+        var taken = constructor?.GetParameters().Select(parameter => parameter.Name).ToHashSet(StringComparer.Ordinal) ?? [];
+        return [.. DeclaredOrder.Of(type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
+            .Where(member => RequiredMembers.Is(member) && !taken.Contains(member.Name)))];
     }
-
-    private const string RequiredMember = "System.Runtime.CompilerServices.RequiredMemberAttribute";
-
-    private const string SetsRequiredMembers = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
-
-    /// <summary>
-    /// Whether <paramref name="member"/> carries the attribute named <paramref name="attribute"/>,
-    /// read by name: code built for .NET Standard, as Unity's is, marks <c>required</c> with an
-    /// attribute of its own, which isn't the runtime's type, or proptastic's.
-    /// </summary>
-    private static bool Marked(MemberInfo member, string attribute) =>
-        member.CustomAttributes.Any(data => data.AttributeType.FullName == attribute);
 
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
@@ -299,28 +286,43 @@ internal sealed class ByType
         }
     }
 
-    /// <summary>A record, each property drawn as its type says, in its constructor's order.</summary>
+    /// <summary>
+    /// A record, each property drawn as its type says, in its constructor's order, then each
+    /// <c>required</c> member its constructor doesn't set, as a positional property is.
+    /// </summary>
     private Domain<object?> Record(Type type)
     {
-        var constructor = Positional(type)!;
-        var fields = constructor.GetParameters().Select(parameter => Property(type, parameter)).ToArray();
-        return new Constructed(type, constructor, fields);
+        var constructor = Positional(type);
+        var fields = constructor?.GetParameters()
+            .Select(parameter => Member(type, new Wanted(parameter.Name!, parameter.ParameterType, () => ParameterNulls.MayBeNull(parameter))))
+            .ToArray() ?? [];
+        var required = Required(type, constructor);
+        var members = required
+            .Select(member => Member(type, new Wanted(member.Name, Held(member), () => ParameterNulls.MayBeNull(member))))
+            .ToArray();
+        return new Constructed(type, constructor, fields, new Setters(required, members));
     }
 
-    /// <summary>A record property's domain: its override, or else its type's, optional where its type says it may be null.</summary>
-    private Domain<object?> Property(Type type, ParameterInfo parameter)
+    /// <summary>What a property or field holds.</summary>
+    private static Type Held(MemberInfo member) => member is PropertyInfo property ? property.PropertyType : ((FieldInfo)member).FieldType;
+
+    /// <summary>A member a record's value is made with: its name, its type, and whether it's annotated to take null.</summary>
+    private sealed record Wanted(string Name, Type Type, Func<bool> MayBeNull);
+
+    /// <summary>A record member's domain: its override, or else its type's, optional where it's annotated to take null.</summary>
+    private Domain<object?> Member(Type type, Wanted wanted)
     {
-        if (overrides.TryGetValue(type, out var given) && given.TryGetValue(parameter.Name!, out var overridden))
+        if (overrides.TryGetValue(type, out var given) && given.TryGetValue(wanted.Name, out var overridden))
         {
-            used.Add($"{type.Name}.{parameter.Name}");
+            used.Add($"{type.Name}.{wanted.Name}");
             return overridden;
         }
-        var domain = Domain(parameter.ParameterType);
-        var mayBeNull = !parameter.ParameterType.IsValueType && ParameterNulls.MayBeNull(parameter);
+        var domain = Domain(wanted.Type);
+        var mayBeNull = !wanted.Type.IsValueType && wanted.MayBeNull();
         if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(
-                $"proptastic: {type.Name}.{parameter.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
+                $"proptastic: {type.Name}.{wanted.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
         }
         return mayBeNull ? Optional(domain) : domain;
     }
@@ -355,29 +357,55 @@ internal sealed class ByType
         }
     }
 
-    /// <summary>A record made by its constructor from a value of each of its properties' domains.</summary>
-    private sealed class Constructed(Type type, ConstructorInfo constructor, Domain<object?>[] fields) : Domain<object?>
-    {
-        internal override string? Refusal => fields.Select(each => each.Refusal).FirstOrDefault(refusal => refusal is not null);
+    /// <summary>The <c>required</c> members a record's constructor leaves to be set, and the domain each is drawn from.</summary>
+    private sealed record Setters(MemberInfo[] Members, Domain<object?>[] Domains);
 
-        internal override string Shape => $"Record({ByType.Named(type)}:{string.Join(",", fields.Select(each => each.Shape))})";
+    /// <summary>
+    /// A record made by its constructor from a value of each of its properties' domains, or as its
+    /// default where it's a struct with none, then each <c>required</c> member set to a value of its own.
+    /// </summary>
+    private sealed class Constructed(Type type, ConstructorInfo? constructor, Domain<object?>[] fields, Setters setters) : Domain<object?>
+    {
+        private IEnumerable<Domain<object?>> All => fields.Concat(setters.Domains);
+
+        internal override string? Refusal => All.Select(each => each.Refusal).FirstOrDefault(refusal => refusal is not null);
+
+        internal override string Shape => $"Record({ByType.Named(type)}:{string.Join(",", All.Select(each => each.Shape))})";
 
         public override object? Draw(Source source)
         {
             var record = source.Open(Label.Record);
             var values = fields.Select(each => source.Draw(each, Label.Field)).ToArray();
+            var set = setters.Domains.Select(each => source.Draw(each, Label.Field)).ToArray();
             source.Close(record);
             try
             {
-                return constructor.Invoke(values);
+                return Made(values, set);
             }
             catch (TargetInvocationException refused)
             {
-                // its constructor refused the values: an input the property isn't about
+                // its constructor or a setter refused the values: an input the property isn't about
                 source.Reject($"{type.Name}'s constructor");
                 _ = refused;
                 return null;
             }
+        }
+
+        private object Made(object?[] values, object?[] set)
+        {
+            var made = constructor is null ? Activator.CreateInstance(type)! : constructor.Invoke(values);
+            for (var at = 0; at < set.Length; at++)
+            {
+                if (setters.Members[at] is PropertyInfo property)
+                {
+                    property.SetValue(made, set[at]);
+                }
+                else
+                {
+                    ((FieldInfo)setters.Members[at]).SetValue(made, set[at]);
+                }
+            }
+            return made;
         }
     }
 
