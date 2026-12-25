@@ -83,9 +83,11 @@ public static class Rewrite
 
     /// <summary>
     /// <paramref name="assembly"/>, its image and its portable symbols, rewritten with switch
-    /// points, or for tests that are <see cref="Kept"/>, marked to run as compiled.
+    /// points, or for tests that are <see cref="Kept"/>, marked to run as compiled. Tests compiled
+    /// with no <paramref name="listed"/> code under test, nor <see cref="Define"/>, are marked so:
+    /// steps on threads then refuse, as what they test may have no switch points.
     /// </summary>
-    public static (byte[] Image, byte[] Symbols) Rewritten((byte[] Image, byte[] Symbols) assembly, Compiled compiled)
+    public static (byte[] Image, byte[] Symbols) Rewritten((byte[] Image, byte[] Symbols) assembly, Compiled compiled, ISet<string>? listed)
     {
         using var resolver = new DefaultAssemblyResolver();
         foreach (var folder in compiled.References.Select(Path.GetDirectoryName).Distinct())
@@ -112,17 +114,24 @@ public static class Rewrite
             using var held = Referenced(compiled.References, Sync) is { } file ? File.OpenRead(file) : typeof(Rewrite).Assembly.GetManifestResourceStream(Sync + ".dll")!;
             using var sync = ModuleDefinition.ReadModule(held, new ReaderParameters { InMemory = true });
             new Cover.SwitchPoints(sync).Rewrite(module, underTest: !Tests(compiled));
+            if (Tests(compiled) && listed is null && !compiled.Defines.Contains(Define))
+            {
+                Metadata(module, "Proptastic.CodeUnderTest", "unlisted");
+            }
         }
         return Written(module);
     }
 
     /// <summary>Marks <paramref name="module"/> as the .NET build marks tests kept as compiled: <c>[assembly: AssemblyMetadata("Proptastic.Rewrite", "false")]</c>.</summary>
-    private static void KeptAsCompiled(ModuleDefinition module)
+    private static void KeptAsCompiled(ModuleDefinition module) => Metadata(module, "Proptastic.Rewrite", "false");
+
+    /// <summary>Gives <paramref name="module"/> <c>[assembly: AssemblyMetadata(key, value)]</c>.</summary>
+    private static void Metadata(ModuleDefinition module, string key, string value)
     {
         var metadata = module.ImportReference(typeof(System.Reflection.AssemblyMetadataAttribute).GetConstructor([typeof(string), typeof(string)]));
         var said = new CustomAttribute(metadata);
-        said.ConstructorArguments.Add(new CustomAttributeArgument(module.TypeSystem.String, "Proptastic.Rewrite"));
-        said.ConstructorArguments.Add(new CustomAttributeArgument(module.TypeSystem.String, "false"));
+        said.ConstructorArguments.Add(new CustomAttributeArgument(module.TypeSystem.String, key));
+        said.ConstructorArguments.Add(new CustomAttributeArgument(module.TypeSystem.String, value));
         module.Assembly.CustomAttributes.Add(said);
     }
 

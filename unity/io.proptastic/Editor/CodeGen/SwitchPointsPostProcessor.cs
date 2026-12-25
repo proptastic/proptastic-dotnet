@@ -25,13 +25,14 @@ namespace Proptastic.Unity
         public override ILPostProcessResult Process(ICompiledAssembly compiledAssembly)
         {
             var compiled = Of(compiledAssembly);
+            var listed = Rewrite.Listed(Directory.GetCurrentDirectory());
             var diagnostics = new List<DiagnosticMessage>();
-            if (Rewrite.Tests(compiled) && Rewrite.Listed(Directory.GetCurrentDirectory()) is null)
+            if (Rewrite.Tests(compiled) && listed is null)
             {
                 diagnostics.Add(new DiagnosticMessage { DiagnosticType = DiagnosticType.Warning, MessageData = Rewrite.Unlisted });
             }
             var assembly = compiledAssembly.InMemoryAssembly;
-            var (image, symbols) = Rewrite.Rewritten((assembly.PeData, assembly.PdbData), compiled);
+            var (image, symbols) = Rewrite.Rewritten((assembly.PeData, assembly.PdbData), compiled, listed);
             return new ILPostProcessResult(new InMemoryAssembly(image, symbols), diagnostics);
         }
 

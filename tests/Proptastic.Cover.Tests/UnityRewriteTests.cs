@@ -18,7 +18,8 @@ public class UnityRewriteTests
 {
     private static readonly string[] Editor = ["UNITY_EDITOR", "UNITY_EDITOR_WIN"];
 
-    private static readonly string[] Tests = [Path.Combine("Plugins", "Proptastic.dll"), Path.Combine("Plugins", "Proptastic.Sync.dll")];
+    /// <summary>What tests are compiled against: proptastic and its Proptastic.Sync.</summary>
+    private static readonly string[] Tests = [typeof(Properties).Assembly.Location, typeof(Proptastic.Sync.Points).Assembly.Location];
 
     private static readonly HashSet<string> Listed = new(StringComparer.Ordinal) { "Game" };
 
@@ -71,11 +72,29 @@ public class UnityRewriteTests
     [Fact]
     public void Tests_kept_as_compiled_are_marked_so_not_rewritten()
     {
-        var (image, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", [.. Editor, Rewrite.Kept], Tests));
+        var (image, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", [.. Editor, Rewrite.Kept], Tests), Listed);
         using var module = ModuleDefinition.ReadModule(new MemoryStream(image));
         Assert.DoesNotContain(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
         var kept = Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "AssemblyMetadataAttribute");
         Assert.Equal(["Proptastic.Rewrite", "false"], kept.ConstructorArguments.Select(argument => (string)argument.Value));
+    }
+
+    [Fact]
+    public void Tests_compiled_before_the_code_under_test_was_listed_are_marked_so()
+    {
+        var (unlisted, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", Editor, Tests), null);
+        var (asked, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", [.. Editor, Rewrite.Define], Tests), null);
+        var (listed, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", Editor, Tests), Listed);
+        Assert.Equal(["Proptastic.CodeUnderTest=unlisted"], Metadata(unlisted));
+        Assert.Empty(Metadata(asked));
+        Assert.Empty(Metadata(listed));
+    }
+
+    private static List<string> Metadata(byte[] image)
+    {
+        using var module = ModuleDefinition.ReadModule(new MemoryStream(image));
+        return [.. module.Assembly.CustomAttributes.Where(attribute => attribute.AttributeType.Name == "AssemblyMetadataAttribute")
+            .Select(attribute => $"{attribute.ConstructorArguments[0].Value}={attribute.ConstructorArguments[1].Value}")];
     }
 
     private static (byte[] Image, byte[] Symbols) SampleFiles() => (File.ReadAllBytes(Sample), File.ReadAllBytes(Path.ChangeExtension(Sample, ".pdb")));
@@ -83,7 +102,7 @@ public class UnityRewriteTests
     [Fact]
     public void Code_under_test_that_references_no_proptastic_calls_the_sync_the_rewrite_holds()
     {
-        var (image, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", Editor, [typeof(object).Assembly.Location]));
+        var (image, _) = Rewrite.Rewritten(SampleFiles(), new Compiled("SwitchedSample", Editor, [typeof(object).Assembly.Location]), Listed);
         using var module = ModuleDefinition.ReadModule(new MemoryStream(image));
         Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
         Assert.Contains(module.AssemblyReferences, reference => reference.Name == "Proptastic.Sync");

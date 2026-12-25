@@ -12,6 +12,20 @@ namespace Proptastic.Tests
     public class ThreadsTests
     {
         [Test]
+        public void Steps_on_threads_know_the_editor_from_a_player()
+        {
+#if UNITY_EDITOR
+            Assert.That(Proptastic.Stateful.Rewriting.InEditor(), Is.True);
+#else
+            Assert.That(Proptastic.Stateful.Rewriting.InEditor(), Is.False);
+#endif
+        }
+
+        private const string PlayerRefusal =
+            "proptastic: steps on threads need the editor: run Proptastic.Player.Tests in EditMode or PlayMode there. "
+            + "A player's code never has switch points added.";
+
+        [Test]
         public void A_lost_update_is_found()
         {
             var increments = Steps(() => new Counter()).Step("increment", counter => counter.Increment());
@@ -20,7 +34,7 @@ namespace Proptastic.Tests
             StringAssert.Contains("paused before it writes Counter.count at Races.cs:", failure.Message);
 #else
             var refused = Assert.Catch(() => ForAll(increments).Threads(2).Seed(0x5eed).Check());
-            StringAssert.Contains("wasn't rewritten: run the tests in the editor, as a player's code never is", refused.Message);
+            Assert.That(refused.Message, Is.EqualTo(PlayerRefusal));
 #endif
         }
 
@@ -33,7 +47,7 @@ namespace Proptastic.Tests
             StringAssert.Contains("deadlock: thread 1 holds monitor of Transfers.", failure.Message);
 #else
             var refused = Assert.Catch(() => ForAll(moves).Threads(2).Seed(0x5eed).Check());
-            StringAssert.Contains("wasn't rewritten: run the tests in the editor, as a player's code never is", refused.Message);
+            Assert.That(refused.Message, Is.EqualTo(PlayerRefusal));
 #endif
         }
     }
