@@ -9,7 +9,8 @@ namespace Proptastic.Files;
 /// The test project's folder, the one its <c>.csproj</c> is in, where the corpus goes: found from
 /// the file a property's check is called in, <c>[CallerFilePath]</c>, walking up to the nearest
 /// <c>.csproj</c>, never from the process's working folder, which <c>dotnet test</c> makes the
-/// build's output folder.
+/// build's output folder. A Unity project, whose <c>.csproj</c> files only an IDE asks Unity
+/// for, is the folder with its <c>ProjectSettings/ProjectVersion.txt</c>.
 /// </summary>
 internal static class Projects
 {
@@ -51,7 +52,7 @@ internal static class Projects
         return null;
     }
 
-    /// <summary>The nearest folder above <paramref name="file"/> with a <c>.csproj</c> in it; null where none is.</summary>
+    /// <summary>The nearest folder above <paramref name="file"/> with a <c>.csproj</c> in it, or a Unity project's; null where none is.</summary>
     internal static string? Holding(string? file)
     {
         for (var folder = file is null ? null : new FileInfo(file).Directory; folder is not null; folder = folder.Parent)
@@ -68,7 +69,7 @@ internal static class Projects
     {
         try
         {
-            return folder.EnumerateFiles("*.csproj").Any();
+            return folder.EnumerateFiles("*.csproj").Any() || File.Exists(Path.Combine(folder.FullName, "ProjectSettings", "ProjectVersion.txt"));
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {

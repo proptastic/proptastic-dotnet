@@ -12,6 +12,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic.Tests" />
     <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
+    <InternalsVisibleTo Include="Proptastic.Player.Tests" />
     <InternalsVisibleTo Include="Proptastic.Zones" />
     <InternalsVisibleTo Include="Proptastic.FSharp" />
     <InternalsVisibleTo Include="Proptastic.FSharp.Tests" />
