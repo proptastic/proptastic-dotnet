@@ -148,9 +148,15 @@
         }
       },
       "proptastic": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Proptastic.Sync": "[1.0.0, )"
+        }
       },
       "proptastic.generators": {
+        "type": "Project"
+      },
+      "proptastic.sync": {
         "type": "Project"
       },
       "proptastic.zones": {

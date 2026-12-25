@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Proptastic.Stateful;
+using Proptastic.Sync;
+using Xunit;
+using static Proptastic.Properties;
+
+namespace Proptastic.Tests.Threads;
+
+/// <summary>How steps on threads are refused, searched and counted, and what a lock does off a schedule.</summary>
+public class SchedulesTests
+{
+    private static Steps<Tally> Tallies() => Steps(() => new Tally()).Step("add", tally => tally.Add());
+
+    private static string Refusal<TState>(ThreadedProperty<TState> property) =>
+        Assert.Throws<ArgumentException>(() => property.Check()).Message;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public void Threads_take_1_to_8(int count) =>
+        Assert.Equal($"proptastic: .Threads(n) takes 1 to 8 threads: {count}", Refusal(ForAll(Tallies()).Threads(count)));
+
+    [Fact]
+    public void An_example_on_threads_is_a_thread_for_each()
+    {
+        Assert.Equal(
+            "proptastic: an example of steps on 2 threads is 2 Thread(…)s: 1 given",
+            Refusal(ForAll(Tallies()).Threads(2).Example(Thread(Step("add")))));
+        Assert.Equal(
+            "proptastic: First(…) goes before the Thread(…)s, once",
+            Refusal(ForAll(Tallies()).Threads(1).Example(Thread(Step("add")), First(Step("add")))));
+        Assert.Equal(
+            "proptastic: an example of steps on threads is Thread(…)s, after .Threads(n)",
+            Refusal(ForAll(Tallies()).Example(Step("add")).Threads(2)));
+        Assert.Equal(
+            "proptastic: there's no step called \"take\"",
+            Refusal(ForAll(Tallies()).Threads(1).Example(Thread(Step("take")))));
+    }
+
+    [Fact]
+    public void Steps_on_threads_share_a_class_and_draw_nothing_from_the_state_yet()
+    {
+        Assert.Equal(
+            "proptastic: steps on threads share one state, so it's a class: int is a struct",
+            Refusal(ForAll(Steps(() => 0).Step("noop", _ => { })).Threads(2)));
+        var fromState = Steps(() => new Tally())
+            .Step("add", FromState((Tally tally) => Integers().AtLeast(0).AtMost(tally.Count)), (tally, _) => tally.Add());
+        Assert.Equal(
+            "proptastic: steps that draw handles or from the state don't run on threads yet",
+            Refusal(ForAll(fromState).Threads(2)));
+    }
+
+    /// <summary>A run of <paramref name="tallies"/>' <c>add</c> on each of <paramref name="threads"/> threads, each taken <paramref name="steps"/> times.</summary>
+    private static Threaded<Tally> Adds(Steps<Tally> tallies, int threads, int steps)
+    {
+        var add = StatefulProperty<Tally>.Pinning(tallies, [Step("add")]).Steps![0];
+        IReadOnlyList<DrawnStep<Tally>> each = [.. Enumerable.Repeat(add, steps)];
+        return new Threaded<Tally>([], [.. Enumerable.Repeat(each, threads)]);
+    }
+
+    [Theory]
+    [InlineData(2, 1, 6, "every schedule with up to 2 preemptions: 2")]
+    [InlineData(4, 3, 1000, "every schedule with up to 1 preemption: 312")]
+    [InlineData(7, 3, 1000, "the first 1,000 schedules: 1,000")]
+    public void A_run_plays_every_schedule_within_the_bound_up_to_1_000(int threads, int steps, int played, string bounds)
+    {
+        var plain = Steps(() => new Tally()).Step("add", tally => tally.Count++);
+        var searched = new Searched();
+        Assert.Equal(played, OnThreads.Play(plain, Adds(plain, threads, steps), searched));
+        Assert.Equal(bounds, searched.Bounds);
+    }
+
+    [Fact]
+    public void Off_a_schedule_a_lock_is_a_plain_lock()
+    {
+        var guard = Lock("plain");
+        using (guard.EnterScope())
+        {
+            Assert.True(guard.IsHeldByCurrentThread);
+            Assert.True(guard.TryEnter());
+            guard.Exit();
+        }
+        Assert.False(guard.IsHeldByCurrentThread);
+        var made = new Lock();
+        Assert.True(made.TryEnter());
+        made.Exit();
+        Switch.Here();
+        Record(1);
+    }
+
+    [Fact]
+    public void A_schedule_names_each_lock_once_numbering_those_of_one_name()
+    {
+        var locks = new Locks();
+        var first = new LockName("\"account\"");
+        var second = new LockName("\"account\"");
+        Assert.Equal("\"account\"", locks.Named(first));
+        Assert.Equal("\"account\" #2", locks.Named(second));
+        Assert.Equal("\"account\"", locks.Named(first));
+        locks.Take(first.Serial, 0);
+        locks.Take(second.Serial, 0);
+        Assert.Equal("\"account\" and \"account\" #2", locks.HeldBy(0));
+        Assert.Equal("nothing", locks.HeldBy(1));
+        Assert.False(locks.LetGo(first.Serial, 1));
+        Assert.True(locks.LetGo(first.Serial, 0));
+        Assert.True(locks.Free(first.Serial));
+    }
+
+    [Fact]
+    public void A_lock_made_without_a_name_is_named_where_it_was_made()
+    {
+        var made = new Lock();
+        Assert.Equal($"Lock made at SchedulesTests.cs:{Line() - 1}", new Locks().Named(made.Name));
+    }
+
+    private static int Line([System.Runtime.CompilerServices.CallerLineNumber] int line = 0) => line;
+
+    [Fact]
+    public void Locks_taken_and_let_go_with_nothing_between_are_one_line()
+    {
+        List<Move> events =
+        [
+            new Move.Started(0, 1),
+            new Move.Held(0, "locks", "\"a\""),
+            new Move.Held(0, "unlocks", "\"a\""),
+            new Move.Held(0, "locks", "\"a\""),
+            new Move.Detail(0, "paused"),
+            new Move.Held(0, "unlocks", "\"a\""),
+        ];
+        Assert.Equal(
+            [
+                new Move.Started(0, 1),
+                new Move.Held(0, "locks and unlocks", "\"a\""),
+                new Move.Detail(0, "locks"),
+                new Move.Detail(0, "paused"),
+                new Move.Detail(0, "unlocks"),
+            ],
+            Interleaving.Compacted(events));
+    }
+
+    [Fact]
+    public void An_ending_is_shown_as_it_ended()
+    {
+        Assert.Null(Took.Done.Shown);
+        Assert.Equal("skipped", Took.Skipped.Shown);
+        Assert.Equal("true", new Took(Ended.Answered, Answer.Of(true)).Shown);
+        Assert.Equal("threw TooMuch: 60", new Took(Ended.Threw, Error: "TooMuch: 60").Shown);
+        Assert.False(new Took(Ended.Failed).Same(new Took(Ended.Failed)));
+        Assert.True(new Took(Ended.Answered, Answer.Of(1)).Same(new Took(Ended.Answered, Answer.Of(1))));
+    }
+
+    [Fact]
+    public void The_explorer_moves_to_the_next_pick_within_the_bound()
+    {
+        var explorer = new Explorer(0);
+        Assert.Equal(0, explorer.Choose(2, preempts: false));
+        Assert.Equal(0, explorer.Choose(2, preempts: true));
+        Assert.True(explorer.Next());
+        Assert.Equal(1, explorer.Choose(2, preempts: false));
+        Assert.Equal(0, explorer.Choose(3, preempts: true));
+        Assert.False(explorer.Next());
+        var again = new Explorer(1);
+        Assert.Equal(0, again.Choose(2, preempts: true));
+        Assert.True(again.Next());
+        Assert.Null(again.Choose(3, preempts: true));
+    }
+}

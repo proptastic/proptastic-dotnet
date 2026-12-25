@@ -10,7 +10,9 @@ namespace Proptastic.Search;
 /// The coverage map code rewritten for <c>fuzz</c> counts into: <c>Hit(id)</c> at
 /// each probe the rewriter added, at a method's entry and at each place control can jump to. A
 /// pair of probes in a row, an edge, is one of 65,536 counters, its place the two ids mixed; a
-/// counter saturates rather than wraps, so a count's bucket stays true. Off a search the counts
+/// counter saturates rather than wraps, so a count's bucket stays true. Each probe passed is also
+/// marked, so a search says how many of the probes loaded it reached: there are more edges than
+/// probes, so edges can't be counted against them. Off a search the counts
 /// are kept and never read. Only code rewritten for coverage calls it: it isn't the API, and may
 /// change in any release.
 /// </summary>
@@ -21,6 +23,8 @@ public static class Probes
     internal const int Size = 1 << 16;
 
     private static readonly byte[] Counts = new byte[Size];
+
+    private static readonly bool[] Passed = new bool[Size];
 
     [ThreadStatic]
     private static int previous;
@@ -33,6 +37,7 @@ public static class Probes
         {
             Counts[edge]++;
         }
+        Passed[id & (Size - 1)] = true;
         previous = (int)((uint)id >> 1);
     }
 
@@ -40,11 +45,15 @@ public static class Probes
     internal static void Clear()
     {
         Array.Clear(Counts);
+        Array.Clear(Passed);
         previous = 0;
     }
 
     /// <summary>The counts since the last <see cref="Clear"/>, read in place.</summary>
     internal static ReadOnlySpan<byte> Live => Counts;
+
+    /// <summary>The probes passed since the last <see cref="Clear"/>, each by its id's place, read in place.</summary>
+    internal static ReadOnlySpan<bool> Reached => Passed;
 
     /// <summary>
     /// How many probes the code a test assembly runs has: the sum of the
