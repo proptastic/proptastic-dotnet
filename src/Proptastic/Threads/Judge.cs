@@ -16,6 +16,9 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
     internal Stopped? Ended { get; init; }
 
     internal List<int> First { get; } = [];
+
+    /// <summary>The first steps it took, each with the handles it kept, as a failure shows them: <c>var counter1 = open()</c>.</summary>
+    internal List<Said> FirstSaid { get; } = [];
 }
 
 /// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
@@ -36,8 +39,10 @@ internal static class OnThreads
     /// threads. How many schedules it played; what it searched goes to <paramref name="searched"/>.
     /// Each bound's search runs every schedule within it, the fewer preemptions' among them, so a
     /// run that reaches the cap partway through a bound has searched in full only the bound before it.
+    /// Each schedule's answers must be <paramref name="model"/>'s too, these steps on the state it
+    /// gives, where there's one (decision 209).
     /// </summary>
-    internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null)
+    internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null, Steps<TState>? model = null)
     {
         var (schedules, full) = (0, new Explored(null, 0));
         for (var bound = 0; bound <= MostPreemptions; bound++)
@@ -53,7 +58,7 @@ internal static class OnThreads
                 }
                 schedules++;
                 within++;
-                Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run);
+                Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run, model);
             }
             while (explorer.Next());
             full = new Explored(bound, within);
@@ -105,6 +110,7 @@ internal static class OnThreads
                 continue;
             }
             scheduled.First.Add(index);
+            scheduled.FirstSaid.Add(run.First[index].Said.Keeping([.. took.Kept]));
             var number = scheduled.First.Count;
             var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
             if (took.Ending == Ended.Failed || broken >= 0)
@@ -119,9 +125,10 @@ internal static class OnThreads
     /// <summary>
     /// Fails, with the interleaving, when the schedule <paramref name="result"/> of
     /// <paramref name="run"/> ended before every thread was done, left the state breaking an
-    /// invariant, or gave answers no order of its steps, one at a time, gives.
+    /// invariant, or gave answers no order of its steps, one at a time, gives: on the code, then on
+    /// <paramref name="model"/> where there's one.
     /// </summary>
-    internal static void Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run)
+    internal static void Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run, Steps<TState>? model = null)
     {
         if (result.Ended is { } ended)
         {
@@ -137,6 +144,40 @@ internal static class OnThreads
         {
             throw Traced(message, key, run, result);
         }
+        if (model is not null)
+        {
+            Follows(steps, model, result, run);
+        }
+    }
+
+    /// <summary>
+    /// Fails, with the interleaving, when no order of the steps, one at a time on
+    /// <paramref name="model"/>, the first ones first, ends each as it ended on the code. The
+    /// threads' answers fit an order on the code by now, so where none on the model does, that
+    /// order is where the two differ, on one thread.
+    /// </summary>
+    private static void Follows<TState>(Steps<TState> steps, Steps<TState> model, Scheduled<TState> result, Threaded<TState> run)
+    {
+        var linearizer = Linearizer<TState>.OnModel(model, run, result, [.. WithFirst(steps, result, run), .. result.Calls]);
+        if (NoOrder.Of(linearizer) is var (message, _))
+        {
+            throw Traced(message, "not the model's", run, result);
+        }
+    }
+
+    /// <summary>
+    /// The first steps <paramref name="result"/>, a schedule of <paramref name="run"/>, took, as
+    /// calls that ended before any thread's began: taken again on a new state for how each ended.
+    /// </summary>
+    private static List<Call> WithFirst<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run)
+    {
+        var (state, pool) = (steps.Start(), new Pool());
+        return result.First.Select((index, place) =>
+        {
+            var start = 2 * (place - result.First.Count);
+            var took = StepsTaken.Took(steps, run.First[index], state, pool);
+            return new Call(Call.First, index + 1, start, took) { End = start + 1 };
+        }).ToList();
     }
 
     /// <summary>What a schedule of <paramref name="run"/> that ended early fails with.</summary>
@@ -168,7 +209,7 @@ internal static class OnThreads
         {
             Threads = new Interleaving(
                 result.Events,
-                [.. result.First.Select(index => run.First[index].Said)],
+                [.. result.FirstSaid],
                 [.. run.Threads.Select(steps => (IReadOnlyList<Said>)[.. steps.Select(step => step.Said)])],
                 key),
         };
@@ -182,7 +223,8 @@ internal static class OnThreads
 /// </summary>
 /// <param name="count">The threads each run was played on.</param>
 /// <param name="invariants">The invariants the state the threads left held, by name.</param>
-internal sealed class Searched(int count, IReadOnlyList<string> invariants)
+/// <param name="followed">Whether its steps followed a model (decision 209).</param>
+internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false)
 {
     private readonly List<Explored> runs = [];
 
@@ -246,7 +288,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants)
         {
             checks.Add("held " + string.Join(", ", invariants.Select(Escaping.Quoted)));
         }
-        checks.Add("each fits an order of its steps, one at a time");
+        checks.Add("each fits an order of its steps, one at a time" + (followed ? ", on the code and on the model" : ""));
         return $"passed on {Running.Run.Counted(count, "thread", "threads")}, {Running.Run.Counted(Ran, "run", "runs")} ({Bounds}) · {string.Join(" · ", checks)}";
     }
 }

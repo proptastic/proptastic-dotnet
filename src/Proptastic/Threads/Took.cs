@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Proptastic.Stateful;
 
@@ -24,6 +25,9 @@ internal enum Ended
 /// <summary>How taking a step on threads went: how it ended, what it recorded or threw.</summary>
 internal sealed record Took(Ended Ending, Answer? Answer = null, string? Error = null, Exception? Thrown = null)
 {
+    /// <summary>The handles it kept, in order.</summary>
+    internal IReadOnlyList<KeptHandle> Kept { get; init; } = [];
+
     internal static readonly Took Done = new(Ended.Done);
 
     internal static readonly Took Skipped = new(Ended.Skipped);
@@ -97,7 +101,7 @@ internal static class StepsTaken
         var allowed = true;
         Answer? answer = null;
         // The precondition is the steps' code too: one that throws ends the step as the step would.
-        var (_, thrown) = pool.Taken(() =>
+        var (kept, thrown) = pool.Taken(() =>
         {
             allowed = steps.Kinds[drawn.Kind].Allows(state);
             answer = allowed ? Recording.Recorded(() => drawn.Take(state)) : null;
@@ -108,6 +112,7 @@ internal static class StepsTaken
         }
         return thrown switch
         {
+            null when kept.Count > 0 => new Took(answer is null ? Ended.Done : Ended.Answered, answer) { Kept = kept },
             null => answer is null ? Stateful.Took.Done : new Took(Ended.Answered, answer),
             NotLive => Stateful.Took.Skipped,
             HandleTypes or Empty => new Took(Ended.Failed, Thrown: thrown),
