@@ -21,14 +21,14 @@ public class StepBuilderTests
     ];
 
     /// <summary>The step builder's errors for <paramref name="code"/>, and what the compiled whole said wrong, each as its id and message.</summary>
-    private static (List<string> Refused, List<string> Compiled) Built(string code)
+    private static (List<string> Refused, List<string> Compiled) Built(string code, LanguageVersion version = LanguageVersion.Latest)
     {
         var compilation = CSharpCompilation.Create(
             "Built",
-            [CSharpSyntaxTree.ParseText("using Proptastic;\nnamespace Bank;\n" + code)],
+            [CSharpSyntaxTree.ParseText("using Proptastic;\nnamespace Bank {\n" + code + "\n}", new CSharpParseOptions(version))],
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-        CSharpGeneratorDriver.Create(new StepBuilderGenerator())
+        CSharpGeneratorDriver.Create([new StepBuilderGenerator().AsSourceGenerator()], parseOptions: new CSharpParseOptions(version))
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var refused);
         var compiled = output.GetDiagnostics().Where(said => said.Severity == DiagnosticSeverity.Error);
         return ([.. refused.Select(Said)], [.. compiled.Select(Said)]);
@@ -53,6 +53,24 @@ public class StepBuilderTests
                 static int Opened() => 0;
             }
             """);
+        Assert.Empty(refused);
+        Assert.Empty(compiled);
+    }
+
+    [Fact]
+    public void What_it_writes_compiles_as_the_csharp_9_unity_compiles()
+    {
+        var (refused, compiled) = Built(
+            """
+            [StepBuilder]
+            public interface IBanking
+            {
+                [Handle("account")] int Open();
+                void Deposit([Handle("account")] int account, long amount);
+                System.Threading.Tasks.Task Audit(string by);
+            }
+            """,
+            LanguageVersion.CSharp9);
         Assert.Empty(refused);
         Assert.Empty(compiled);
     }

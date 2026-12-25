@@ -309,3 +309,23 @@ internal sealed class Edges<T>(Domain<T> domain, IReadOnlyList<T> values) : Doma
         return -1;
     }
 }
+
+/// <summary>
+/// A domain's values in another form, the domain's own draws and nothing more, so its choices,
+/// spans, name and shape are the domain's: an F# <c>list</c> of what <c>Lists</c> draws.
+/// <see cref="Inner"/> is the domain, which a refinement of it refines.
+/// </summary>
+internal sealed class Converted<TFrom, T>(Domain<TFrom> domain, Func<TFrom, T> convert) : Domain<T>
+{
+    internal Domain<TFrom> Inner => domain;
+
+    internal Func<TFrom, T> Convert => convert;
+
+    internal override string? Refusal => domain.Refusal;
+
+    internal override string? Name => domain.Name;
+
+    internal override string Shape => domain.Shape;
+
+    public override T Draw(Source source) => convert(source.Draw(domain));
+}

@@ -24,11 +24,13 @@ start-here:
 build:
     dotnet build Proptastic.slnx -m:12
 
-# Formats the code
+# Formats the code: the C# by dotnet format, the F# by Fantomas, pinned in dotnet-tools.json
 [group('check')]
 fmt:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
+    dotnet tool restore
+    dotnet fantomas src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
@@ -36,6 +38,8 @@ lint:
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
+    dotnet tool restore
+    dotnet fantomas --check src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
     dotnet build Proptastic.slnx --no-incremental -m:12
 
 # Runs the tests, or those the arguments pick: just test --filter-class '*SeedTests'

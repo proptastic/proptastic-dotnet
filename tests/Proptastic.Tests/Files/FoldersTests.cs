@@ -23,6 +23,9 @@ public class FoldersTests
     [InlineData("artifacts/bin/Tests/release_net10.0_linux-x64", "artifacts/bin/Tests")]
     [InlineData("Tests/out/Debug", "Tests/out/Debug")]
     [InlineData("bin/Tests/a/b/c/d", "bin/Tests/a/b/c/d")]
+    [InlineData("Game/.godot/mono/temp/bin/Debug", "Game/bin")]
+    [InlineData("Game/.godot/mono/temp/bin/ExportRelease", "Game/bin")]
+    [InlineData("Game/mono/temp/bin/Debug", "Game/mono/temp/bin")]
     public void The_projects_bin_is_found_from_the_assemblys_folder(string assembly, string bin)
     {
         Assert.Equal(At(bin.Split('/')), Folders.Bin(At(assembly.Split('/'))));
@@ -34,6 +37,20 @@ public class FoldersTests
         Assert.Equal(
             Path.Combine(At("Tests", "bin"), "proptastic"),
             Path.Combine(Folders.Bin(At("Tests", "bin", "Release", "net9.0")), Folders.Folder));
+    }
+
+    [Fact]
+    public void A_godot_games_folder_is_hidden_from_the_editor_and_another_isnt()
+    {
+        var game = Path.Combine(Path.GetTempPath(), "proptastic-godot-" + Guid.NewGuid().ToString("N"));
+        var kept = Path.Combine(game, "bin", "proptastic");
+        Directory.CreateDirectory(game);
+        Folders.HiddenFromGodot(kept);
+        Assert.False(Directory.Exists(kept));
+        File.WriteAllText(Path.Combine(game, "project.godot"), "");
+        Folders.HiddenFromGodot(kept);
+        Assert.Equal("", File.ReadAllText(Path.Combine(kept, ".gdignore")));
+        Directory.Delete(game, recursive: true);
     }
 
     private static IDisposable Said(string variable, string value) =>

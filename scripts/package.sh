@@ -19,7 +19,7 @@ fail() {
   echo "package: $1" >&2
   failed=1
 }
-for id in Proptastic Proptastic.Zones; do
+for id in Proptastic Proptastic.Zones Proptastic.FSharp; do
   package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
   [ -n "$package" ] || { fail "$id: no package"; continue; }
   nuspec=$(unzip -p "$package" "$id.nuspec")
@@ -44,5 +44,5 @@ done
 if grep -nE '\]\((\.|[A-Za-z0-9_-]+(/|\.md|\)))' README.md | grep -vE '\]\((https?:|#)'; then
   fail "README.md: a relative link, which NuGet's page can't follow; make it absolute"
 fi
-[ "$failed" -eq 0 ] && echo "package: Proptastic and Proptastic.Zones hold what NuGet expects"
+[ "$failed" -eq 0 ] && echo "package: Proptastic, Proptastic.Zones and Proptastic.FSharp hold what NuGet expects"
 exit $failed

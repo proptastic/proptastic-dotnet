@@ -1,0 +1,208 @@
+module Proptastic.FSharp.Tests.DomainTests
+
+open System
+open Proptastic
+open Proptastic.FSharp
+open Xunit
+
+/// What <paramref name="domain"/> draws from the random stream of <paramref name="seed"/>: its
+/// value, the choices it took and the spans they fall in, as the shrinker reads them.
+let private drawn (seed: uint64) (domain: Domain<'T>) =
+    let random = Source.Random seed
+    let value = random.Draw domain
+    let choices = random.Choices
+    let spanned = Source.Spanned choices.Choices
+    spanned.Draw domain |> ignore
+    value, choices.Text, spanned.Typed.Spans.Text
+
+/// Whether <paramref name="fsharp"/> draws as <paramref name="csharp"/> does, seed by seed: the
+/// same choices, the same spans, and the same value once converted.
+let private drawsAs (csharp: Domain<'C>) (convert: 'C -> 'F) (fsharp: Domain<'F>) =
+    for seed in 1UL .. 50UL do
+        let csharpValue, csharpChoices, csharpSpans = drawn seed csharp
+        let fsharpValue, fsharpChoices, fsharpSpans = drawn seed fsharp
+        Assert.Equal((seed, csharpChoices, csharpSpans), (seed, fsharpChoices, fsharpSpans))
+        Assert.Equal<'F>(convert csharpValue, fsharpValue)
+
+[<Fact>]
+let ``F#'s lists, sets, maps and options draw as C#'s collections do`` () =
+    lists (integers ())
+    |> drawsAs (Properties.Lists(Properties.Integers())) List.ofSeq
+
+    sets (integers ()) |> drawsAs (Properties.Sets(Properties.Integers())) Set.ofSeq
+
+    maps (integers ()) (strings ())
+    |> drawsAs (Properties.Maps(Properties.Integers(), Properties.Strings())) (fun drawn ->
+        drawn |> Seq.map (fun entry -> entry.Key, entry.Value) |> Map.ofSeq)
+
+    optionals (strings ())
+    |> drawsAs (Properties.Optionals(Properties.Strings())) Option.ofObj
+
+[<Fact>]
+let ``and! draws as C#'s Domain(a, b, make) does, each part in a field's span`` () =
+    domain {
+        let! number = integers ()
+        and! text = strings ()
+        return (number, text)
+    }
+    |> drawsAs (Properties.Domain(Properties.Integers(), Properties.Strings(), fun number text -> (number, text))) id
+
+    domain {
+        let! first = integers ()
+        and! second = booleans ()
+        and! third = strings ()
+        return (first, second, third)
+    }
+    |> drawsAs
+        (Properties.Domain(
+            Properties.Integers(),
+            Properties.Booleans(),
+            Properties.Strings(),
+            fun first second third -> (first, second, third)
+        ))
+        id
+
+[<Fact>]
+let ``let! draws as Domain.flatMap does`` () =
+    domain {
+        let! size = integers () |> Domain.atLeast 0 |> Domain.atMost 5
+        let! items = lists (booleans ()) |> Domain.ofSize size
+        return items
+    }
+    |> drawsAs
+        (Properties
+            .Integers()
+            .AtLeast(0)
+            .AtMost(5)
+            .FlatMap(fun size ->
+                Properties
+                    .Lists(Properties.Booleans())
+                    .OfSize(size)
+                    .FlatMap(fun items -> Properties.Domain(fun _ -> items))))
+        List.ofSeq
+
+[<Fact>]
+let ``the spans of and! and let! are pinned`` () =
+    let _, _, merged =
+        drawn
+            1UL
+            (domain {
+                let! number = integers ()
+                and! flag = booleans ()
+                return (number, flag)
+            })
+
+    let _, _, bound =
+        drawn
+            1UL
+            (domain {
+                let! number = integers ()
+                let! flag = booleans ()
+                return (number, flag)
+            })
+
+    Assert.Equal("record[0,2){field[0,1) field[1,2)}", merged)
+    Assert.Equal("", bound)
+
+[<Fact>]
+let ``ofSize takes a count, one bound of each kind, or two`` () =
+    let sizes (domain: Domain<int list>) =
+        [
+            for seed in 1UL .. 200UL -> let value, _, _ = drawn seed domain in List.length value
+        ]
+
+    let numbers = lists (integers ())
+    Assert.All(sizes (numbers |> Domain.ofSize 3), fun size -> Assert.Equal(3, size))
+    Assert.All(sizes (numbers |> Domain.ofSize (AtLeast 2)), fun size -> Assert.True(size >= 2))
+    Assert.All(sizes (numbers |> Domain.ofSize (AtMost 2)), fun size -> Assert.True(size <= 2))
+    Assert.All(sizes (numbers |> Domain.ofSize (GreaterThan 2)), fun size -> Assert.True(size > 2))
+    Assert.All(sizes (numbers |> Domain.ofSize (LessThan 2)), fun size -> Assert.True(size < 2))
+
+    Assert.All(sizes (numbers |> Domain.ofSize (AtLeast 1, AtMost 3)), fun size -> Assert.InRange(size, 1, 3))
+
+    Assert.All(sizes (numbers |> Domain.ofSize (GreaterThan 1, LessThan 4)), fun size -> Assert.InRange(size, 2, 3))
+
+[<Fact>]
+let ``ofLength takes a count, one bound of each kind, or two`` () =
+    let lengths (domain: Domain<string>) =
+        [
+            for seed in 1UL .. 200UL -> let value, _, _ = drawn seed domain in value.Length
+        ]
+
+    let text = strings () |> Domain.from [ "ab" ]
+    Assert.All(lengths (text |> Domain.ofLength 3), fun length -> Assert.Equal(3, length))
+    Assert.All(lengths (text |> Domain.ofLength (AtLeast 2)), fun length -> Assert.True(length >= 2))
+    Assert.All(lengths (text |> Domain.ofLength (AtMost 2)), fun length -> Assert.True(length <= 2))
+    Assert.All(lengths (text |> Domain.ofLength (GreaterThan 2)), fun length -> Assert.True(length > 2))
+    Assert.All(lengths (text |> Domain.ofLength (LessThan 2)), fun length -> Assert.True(length < 2))
+
+    Assert.All(lengths (text |> Domain.ofLength (AtLeast 1, AtMost 3)), fun length -> Assert.InRange(length, 1, 3))
+
+[<Fact>]
+let ``a size on a domain with none is refused, naming it`` () =
+    let refused =
+        Assert.Throws<ArgumentException>(fun () -> integers () |> Domain.ofSize 3 |> ignore)
+
+    Assert.Contains("Domain.ofSize refines lists, sets, maps, strings and bytes", refused.Message)
+
+type Leaf = { Name: string }
+
+type Tree =
+    | Empty
+    | Node of Tree * Leaf * Tree
+
+type Shape =
+    | Circle of radius: float
+    | Rect of width: float * height: float
+
+[<Fact>]
+let ``any finds records, unions and F#'s collections, and every draw ends`` () =
+    for seed in 1UL .. 200UL do
+        let tree, _, _ = drawn seed (any<Tree>())
+        let shapes, _, _ = drawn seed (any<Shape list>())
+        let pair, _, _ = drawn seed (any<Map<int, string option> * Result<int, string>>())
+        ignore (tree, shapes, pair)
+
+[<Fact>]
+let ``any shrinks a union toward its first case`` () =
+    let report =
+        Failures.report (fun () -> forAll (any<Tree>()) |> seed 1UL |> check (fun tree -> tree = Empty))
+
+    Assert.Contains("shrunk counterexample: tree = Node (_, { Name = _ }, _)", report)
+    Assert.Contains("pin it: |> example (Node (Empty, { Name = \"\" }, Empty))", report)
+
+[<Fact>]
+let ``map, filter and flatMap pipe`` () =
+    forAll (
+        integers ()
+        |> Domain.map (fun number -> number * 2)
+        |> Domain.filter (fun number -> number <> 0)
+    )
+    |> check (fun even -> even % 2 = 0 && even <> 0)
+
+    forAll (
+        integers ()
+        |> Domain.atLeast 0
+        |> Domain.atMost 5
+        |> Domain.flatMap (fun size -> lists (booleans ()) |> Domain.ofSize size)
+    )
+    |> check (fun flags -> List.length flags <= 5)
+
+[<Fact>]
+let ``refinements keep their domain's type, so they chain`` () =
+    forAll (doubles () |> Domain.atLeast 0.0 |> Domain.lessThan 1.0 |> Domain.finite)
+    |> check (fun fraction -> fraction >= 0.0 && fraction < 1.0)
+
+    forAll (integersOf<int64>() |> Domain.greaterThan 0L)
+    |> check (fun count -> count > 0L)
+
+type Trade = { Symbol: string; Quantity: int }
+
+[<Fact>]
+let ``withMember gives a record's field a domain of its own`` () =
+    forAll (
+        any<Trade>()
+        |> Domain.withMember <@ fun trade -> trade.Quantity @> (integers () |> Domain.atLeast 1)
+        |> Domain.withMember <@ fun trade -> trade.Symbol @> (elements [ "ABC"; "XYZ" ])
+    )
+    |> check (fun trade -> trade.Quantity >= 1 && trade.Symbol.Length = 3)
