@@ -37,6 +37,9 @@ public sealed partial class Source
     /// <summary>Each draw's span, kept only on a replay the shrinker asks for.</summary>
     private Recorder? recorder;
 
+    /// <summary>The tree of branches a replay reads back, each branch's draws from its own choices; null for a flat replay.</summary>
+    private BranchReplay? branches;
+
     /// <summary>The draws that found an edge their domain's plain path also draws, and the plain choices.</summary>
     private readonly Forms plainly = new();
 
@@ -85,6 +88,13 @@ public sealed partial class Source
     internal static Source Spanned(IReadOnlyList<Choice> choices) =>
         new() { replayed = choices, recorder = new Recorder() };
 
+    /// <summary>
+    /// A tree of branches read back, keeping each draw's span: a candidate the shrinker made by
+    /// changing a recursive value's shape (decision 207).
+    /// </summary>
+    internal static Source Branched(Branches tree) =>
+        new() { recorder = new Recorder(), branches = new BranchReplay(tree) };
+
     /// <summary>How many choices have been drawn: where the next draw's first choice goes.</summary>
     internal int Mark => drawn.Count;
 
@@ -116,6 +126,10 @@ public sealed partial class Source
     /// <summary>A value of <paramref name="domain"/> in a span labelled <paramref name="label"/>, from <paramref name="from"/>, the next choice unless said.</summary>
     internal T Draw<T>(Domain<T> domain, Label label, int? from = null)
     {
+        if (label == Label.Draw)
+        {
+            Drawing();
+        }
         var span = Open(label, from);
         try
         {
@@ -139,6 +153,10 @@ public sealed partial class Source
         if (span is { } opened)
         {
             HoleAt(opened, label, at);
+            if (label == Label.Branch)
+            {
+                branches?.Opened(opened);
+            }
         }
         return span;
     }
@@ -150,6 +168,7 @@ public sealed partial class Source
         {
             recorder?.Close(open, Mark);
             HoleClosed();
+            branches?.Closed(recorder!.IsClosed);
         }
     }
 

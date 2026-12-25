@@ -233,7 +233,8 @@ public class StepsTests
         })
             .Step("pay", Cents(), (purse, cents) => purse.Cents += cents);
         ForAll(counted).Tries(20).Seed(1).Check();
-        Assert.Equal(20, starts);
+        // 20 tries, then the 10 of them the nondeterministic check runs again
+        Assert.Equal(30, starts);
     }
 
     /// <summary>A count whose record says its text.</summary>

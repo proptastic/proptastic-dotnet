@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Proptastic.Choices;
 using Proptastic.Files;
@@ -35,7 +36,7 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         var project = Projects.Of(asked.At.Path ?? "", assembly);
         var folder = Folders.Kept(assembly, project);
         var corpus = Folders.Corpus(project, folder) is { } root
-            ? new PropertyCorpus(Files.Corpus.Folder(root, identity.Id), identity.Id, asked.Shape, Settings.Records())
+            ? new PropertyCorpus(Files.Corpus.Folder(root, asked.CorpusKey!), asked.CorpusKey!, asked.Shape, Settings.Records())
             : null;
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
@@ -89,6 +90,30 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
             return Files.Corpus.Entries(corpus.Folder);
         }) ?? [];
 
+    /// <summary>
+    /// With <c>PROPTASTIC_CORPUS_REKEY=true</c>, each stale entry whose choices still
+    /// <paramref name="decode"/> the same under the domains as they are now is written again under
+    /// them, so a domain changed in some other way doesn't leave the corpus stale.
+    /// </summary>
+    internal void Rekey(Func<Entry, bool> decode)
+    {
+        if (corpus is null || !Settings.Rekeys())
+        {
+            return;
+        }
+        Quietly(() =>
+        {
+            foreach (var entry in Files.Corpus.Entries(corpus.Folder).Where(entry => Stale(entry) && decode(entry)))
+            {
+                Files.Corpus.Rekey(corpus.Folder, entry, Files.Corpus.Fingerprint(corpus.Shape));
+            }
+            return true;
+        });
+    }
+
+    /// <summary>Whether <paramref name="entry"/> was found under other domains than the property's now, so its choices may draw another input.</summary>
+    internal bool Stale(Entry entry) => corpus is not null && entry.Domain != Files.Corpus.Fingerprint(corpus.Shape);
+
     /// <summary>Adds a failing input to the corpus, with <paramref name="input"/> as the failure shows it, when failing inputs are recorded.</summary>
     internal void Record(ChoiceSequence choices, Func<string> input)
     {
@@ -105,9 +130,13 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
     /// <summary>The counterexample the last run saved, to replay first; null when there's none, or replay is off.</summary>
     internal Saved? Saved() => replay ? Quietly(() => Counterexamples.Read(folder, property)) : null;
 
-    /// <summary>Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next time; the id it was saved under, or would have been.</summary>
-    internal string Save(Seed seed, ChoiceSequence choices) =>
-        (replay ? Quietly(() => Counterexamples.Save(folder, property, seed, choices)) : null)
+    /// <summary>
+    /// Saves <paramref name="choices"/>, found from <paramref name="seed"/>, to replay first next
+    /// time, with <paramref name="tzdb"/> where it drew a value in a region zone; the id it was
+    /// saved under, or would have been.
+    /// </summary>
+    internal string Save(Seed seed, ChoiceSequence choices, string? tzdb = null) =>
+        (replay ? Quietly(() => Counterexamples.Save(folder, property, (seed, choices), tzdb)) : null)
         ?? Counterexamples.Id(property, choices.Text);
 
     /// <summary>Deletes the saved counterexample, which passed.</summary>
