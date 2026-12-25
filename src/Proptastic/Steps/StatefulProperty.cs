@@ -129,7 +129,7 @@ public sealed record StatefulProperty<TState>
             source => [asItGoes ? new Script<TState>(source) : source.Draw(domain, Label.Draw)],
             values => Play.Of(steps, (Script<TState>)values[0]!),
             [null],
-            [.. examples.Select(example => new object?[] { example })],
+            [.. examples.Select(example => new Example([example]))],
             seed,
             tries ?? StatefulTries.ByDefault(steps.Kinds.Count),
             tests,

@@ -2,8 +2,13 @@ bin/
 obj/
 /artifacts/
 /TestResults/
+/samples/frameworks/*/TestResults/
 *.user
 .vs/
 .idea/
 # proptastic's own tests keep a corpus where a project's properties keep theirs.
 .proptastic/
+
+# The API reference, generated: scripts/docs.sh writes it
+/docs/reference/api/*.yml
+/docs/reference/api/.manifest

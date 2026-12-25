@@ -155,7 +155,7 @@ public class ThreadsFollowTests
         foreach (var followed in new[] { false, true })
         {
             var searched = new Searched(2, [], followed);
-            searched.Add(new Bound(2, 3));
+            searched.Add(new Explored(2, 3));
             Assert.Contains(Fits, searched.Claim(), StringComparison.Ordinal);
             Assert.Equal(followed, searched.Claim().Contains(Fits + ", on the code and on the model", StringComparison.Ordinal));
         }

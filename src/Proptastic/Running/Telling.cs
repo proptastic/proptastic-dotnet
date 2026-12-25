@@ -21,20 +21,29 @@ internal sealed class Count
 
     /// <summary>The tries drawn at random that passed: what <c>howSure</c> is worked from.</summary>
     internal int Random { get; set; }
+
+    /// <summary>Each <c>Target</c> label's best score, where any try scored; else null.</summary>
+    internal IReadOnlyList<KeyValuePair<string, double>>? Targets { get; set; }
+
+    /// <summary>The most tries the run makes now: those asked for, doubled while a <c>Require</c> share is unsure.</summary>
+    internal int Limit { get; set; }
+
+    /// <summary>The budget, as a run says it, where it ran out before the tries did; else null.</summary>
+    internal string? Budget { get; set; }
 }
 
 /// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
 internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
 
 /// <summary>A failure on an input the run found, for its event.</summary>
-internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps) Shrink, Said Said);
+internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps, bool Flaky) Shrink, Said Said);
 
 /// <summary>
 /// What a run leaves for the CLI beside its message (decisions 29 and 61): the property's line in
 /// the manifest, and its event, <c>property-passed</c> or <c>property-failed</c>, each as its
 /// schema has it.
 /// </summary>
-internal sealed class Telling(Asked asked, Keeping? keeping)
+internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classified = null)
 {
     /// <summary>The run's stamp: 16 hex digits drawn once in a test process, the same in every event it writes.</summary>
     private static readonly string Stamp = ((ulong)System.Random.Shared.NextInt64() ^ ((ulong)System.Random.Shared.Next() << 63)).ToString("x16", CultureInfo.InvariantCulture);
@@ -43,7 +52,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     private readonly Stopwatch clock = Stopwatch.StartNew();
 
     /// <summary>Records the property in the manifest, its fields in the contract's order, once its examples passed.</summary>
-    internal void Manifest(Seed seed, string seeded, int tries)
+    internal void Manifest(Seed seed, string seeded, int tries, TimeSpan? budget)
     {
         if (keeping is null || asked.Identity is not { } identity)
         {
@@ -55,21 +64,21 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
             ["class"] = identity.ClassName,
             ["method"] = identity.Method,
             ["signature"] = identity.Method,
-            ["key"] = identity.Id,
+            ["key"] = asked.CorpusKey,
             ["domains"] = asked.Shape,
             ["seed"] = seed.ToString(),
             ["seeded"] = seeded,
             ["tries"] = tries,
-            ["budget"] = null,
+            ["budget"] = budget is { } most ? Durations.Said(most) : null,
             ["profile"] = Settings.Profile(),
             ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
-            ["displayName"] = null,
+            ["displayName"] = identity.DisplayName,
         });
     }
 
     /// <summary>The property passed: its tries, its corpus entries, and how sure the random ones make it.</summary>
-    internal void Passed(Seed seed, Count count)
+    internal void Passed(Seed seed, Count count, IReadOnlyList<Unsure> incomplete)
     {
         var @event = Head("property-passed");
         @event["tries"] = count.Tried;
@@ -77,7 +86,29 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
-        @event["statistics"] = new JsonObject();
+        if (incomplete.Count > 0)
+        {
+            @event["incomplete"] = new JsonArray([.. incomplete.Select(label => (JsonNode?)new JsonObject
+            {
+                ["label"] = label.Label,
+                ["held"] = label.Held,
+                ["tries"] = label.Tries,
+                ["needs"] = label.Asked,
+                ["leans"] = label.Leans,
+                ["chance"] = label.Chance,
+                ["certainty"] = Settings.Certainty(),
+            })]);
+        }
+        if (count.Targets is { } targets)
+        {
+            @event["targets"] = new JsonObject(targets.Select(target => KeyValuePair.Create(target.Key, (JsonNode?)target.Value)));
+        }
+        if (count.Budget is { } budget)
+        {
+            @event["budget"] = budget;
+        }
+        @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
         if (count.Random > 0)
         {
@@ -94,7 +125,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
     internal void Failed(Finding found)
     {
-        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, found.Shrink.Shrunk);
+        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, (found.Shrink.Shrunk, found.Shrink.Flaky));
         @event["id"] = found.Id;
         @event["tries"] = found.Count.Tries;
         @event["discarded"] = found.Count.Discarded;
@@ -105,7 +136,8 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
         @event["rerun"] = found.Said.Rerun;
         @event["location"] = null;
-        @event["statistics"] = new JsonObject();
+        @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
         keeping?.Event(@event);
     }
@@ -113,16 +145,16 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
     /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>
     internal void ExampleFailed(int example, (object?[] Values, Exception Thrown) failed, Said said)
     {
-        var @event = Failure(failed, said, shrunk: false);
+        var @event = Failure(failed, said, (Shrunk: false, Flaky: false));
         @event["example"] = example;
         keeping?.Event(@event);
     }
 
-    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, bool shrunk)
+    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, (bool Shrunk, bool Flaky) shrink)
     {
         var @event = Head("property-failed");
-        @event["shrunk"] = shrunk;
-        @event["flaky"] = false;
+        @event["shrunk"] = shrink.Shrunk;
+        @event["flaky"] = shrink.Flaky;
         @event["counterexample"] = new JsonObject
         {
             ["text"] = said.Counterexample,
@@ -137,13 +169,36 @@ internal sealed class Telling(Asked asked, Keeping? keeping)
         return @event;
     }
 
-    private JsonObject Head(string reason) => new()
+    /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
+    private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
+
+    /// <summary>The event's <c>sizes</c>, each row's percentiles, when any sized value was drawn (decision 100).</summary>
+    private void Sizes(JsonObject @event)
     {
-        ["schema"] = Events.Schema,
-        ["edition"] = "csharp",
-        ["reason"] = reason,
-        ["property"] = asked.Identity?.Named ?? asked.Test,
-        ["run"] = Stamp,
-        ["started"] = started,
-    };
+        if (classified is null || classified.Sizes.IsEmpty)
+        {
+            return;
+        }
+        @event["sizes"] = new JsonObject(classified.Sizes.Rows(asked.Names).Select(row => KeyValuePair.Create(
+            row.Label,
+            (JsonNode?)new JsonObject { ["p50"] = row.P50, ["p90"] = row.P90, ["p99"] = row.P99 })));
+    }
+
+    private JsonObject Head(string reason)
+    {
+        var head = new JsonObject
+        {
+            ["schema"] = Events.Schema,
+            ["edition"] = "csharp",
+            ["reason"] = reason,
+            ["property"] = asked.Identity?.Named ?? asked.Test,
+        };
+        if (asked.Identity?.DisplayName is { } display)
+        {
+            head["displayName"] = display; // after property, and only where there's one (decision 180)
+        }
+        head["run"] = Stamp;
+        head["started"] = started;
+        return head;
+    }
 }
