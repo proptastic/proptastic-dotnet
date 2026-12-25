@@ -140,7 +140,7 @@ internal sealed class Following : IFollowed
     /// unreachable, or one said to be unreachable came up, saying how to see it again (decision 77):
     /// the seed and the rerun line. Null when neither is so.
     /// </summary>
-    public string? Floor(Seed seed, string? rerun)
+    public Unmet? Floor(Seed seed, string? rerun)
     {
         var name = Session.Hello.Name;
         var again = rerun is null ? "" : "\n  rerun: " + rerun;
@@ -149,13 +149,15 @@ internal sealed class Following : IFollowed
             var count = counts.GetValueOrDefault(outcome.Name);
             if (Why(outcome.Name) is { } said && count > 0)
             {
-                return $"model {name}'s outcome {outcome.Name} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}";
+                return new(outcome.Name, $"model {name}'s outcome {outcome.Name} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}");
             }
             if (Why(outcome.Name) is null && count == 0)
             {
                 var about = outcome.About is { } text ? $" ({text})" : "";
-                return $"model {name}'s outcome {outcome.Name}{about} never came up in {Run.Counted(Tries, "try", "tries")} (seed {seed}), "
-                    + $"so following it said nothing of that case: widen the domains, or say why it can't with .Unreachable({Escaping.Quoted(outcome.Name)}, \"…\"){again}";
+                return new(
+                    outcome.Name,
+                    $"model {name}'s outcome {outcome.Name}{about} never came up in {Run.Counted(Tries, "try", "tries")} (seed {seed}), "
+                    + $"so following it said nothing of that case: widen the domains, or say why it can't with .Unreachable({Escaping.Quoted(outcome.Name)}, \"…\"){again}");
             }
         }
         return null;

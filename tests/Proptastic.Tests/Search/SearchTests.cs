@@ -75,6 +75,19 @@ public class SearchTests
     }
 
     [Fact]
+    public void A_search_that_fails_a_health_check_writes_no_event()
+    {
+        var heard = new Heard();
+        using (Armed("Hundreds", heard, ("PROPTASTIC_TRIES", "700")))
+        {
+            Assert.Throws<InvalidOperationException>(() => ForAll(Integers()).Check(number => Assume(number % 100 == 0), "Hundreds"));
+        }
+        // a search claims no pass, so it says none failed with no counterexample either (decision 218)
+        var events = Path.Combine(Kept, "events");
+        Assert.False(Directory.Exists(events) && Directory.EnumerateFiles(events).Any());
+    }
+
+    [Fact]
     public void A_search_that_finds_a_failure_says_its_counterexample_and_fails()
     {
         var heard = new Heard();

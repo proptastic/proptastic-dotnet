@@ -5,8 +5,8 @@ namespace Proptastic.Files;
 
 /// <summary>
 /// Each property's last event, <c>events/&lt;name&gt;.json</c> in proptastic's folder, one JSON line,
-/// <c>proptastic.events/v1</c>: <c>property-passed</c> or <c>property-failed</c>, replacing the one
-/// before, for the CLI and mutastic to read.
+/// <c>proptastic.events/v1</c>: <c>property-passed</c>, <c>property-failed</c> or
+/// <c>property-inconclusive</c>, replacing the one before, for the CLI and mutastic to read.
 /// </summary>
 internal static class Events
 {

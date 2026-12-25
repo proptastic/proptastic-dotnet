@@ -11,7 +11,7 @@ internal interface IFollowed
     void Counted();
 
     /// <summary>What the run fails with when the tries said less than a pass would claim, saying how to see it again; null when they didn't.</summary>
-    string? Floor(Seed seed, string? rerun);
+    Unmet? Floor(Seed seed, string? rerun);
 
     /// <summary>What a pass checked, and how sure it is from the <paramref name="random"/> tries it passed.</summary>
     string Claim(int random);
@@ -32,6 +32,13 @@ internal interface IFollowed
     /// </summary>
     bool FailedLater() => false;
 }
+
+/// <summary>
+/// What a run that follows a model or a spec fails with when its tries said less than a pass would
+/// claim: the outcome or action, <paramref name="Name"/>, that never came up, or came up though
+/// <c>.Unreachable</c> said it can't, and the failure's <paramref name="Message"/>.
+/// </summary>
+internal sealed record Unmet(string Name, string Message);
 
 /// <summary>A run that follows a model: once the tries pass, its outcomes judged, then its claim printed.</summary>
 internal sealed partial class Run
@@ -54,7 +61,7 @@ internal sealed partial class Run
     /// the examples, the saved counterexample and the tries run again, in order, judged as they
     /// run, and the first to fail fails the property; where none fails now, it's flaky.
     /// </summary>
-    private void JudgedLater(Trial trial, (Found Found, IReadOnlyList<Choices.Choice> Choices)? failing = null)
+    private void JudgedLater(Trial trial, Count count, (Found Found, IReadOnlyList<Choices.Choice> Choices)? failing = null)
     {
         bool failed;
         try
@@ -78,7 +85,11 @@ internal sealed partial class Run
                 throw Reporting(again, found, (trial.Keeping, trial.Telling), (found.Try ?? 0, 0, false));
             }
         }
-        throw new PropertyFailedException($"{asked.Shown}: a step its runs took failed once they all ran, but no run fails when run again: {FlakyWarning}");
+        var message = $"{asked.Shown}: a step its runs took failed once they all ran, but no run fails when run again: {FlakyWarning}";
+        // the failing try, where one ended the tries, passed when it ran again but not before
+        var passed = count.Tried - (failing is null ? 0 : 1);
+        Inconclusive(new Ending(Ending.Flaky, [], message), trial.Seed, (passed, count.Discarded));
+        throw new PropertyFailedException(message);
     }
 
     /// <summary>A try counted, a corpus entry's among them, and where the property follows a model, the outcome it reached.</summary>
@@ -101,9 +112,10 @@ internal sealed partial class Run
             return;
         }
         var rerun = RerunFacts(seed) is [{ } line] ? line.Value : null;
-        if (following.Floor(seed, rerun) is { } failure)
+        if (following.Floor(seed, rerun) is { } unmet)
         {
-            throw new PropertyFailedException(failure);
+            Inconclusive(new Ending(Ending.Outcomes, [unmet.Name], unmet.Message), seed, (count.Tried, count.Discarded));
+            throw new PropertyFailedException(unmet.Message);
         }
         Printed.Out.WriteLine(Colour.Painted(following.Claim(count.Random)));
     }

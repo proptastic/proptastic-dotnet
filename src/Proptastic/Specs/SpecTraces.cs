@@ -255,7 +255,7 @@ internal sealed class SpecTraces<TState> : ISpecRoute<TState>
 
     private static string Grouped(int count) => count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
-    public string? Floor(Seed seed, string? rerun) => actions.Floor(steps.ByAction, runs, seed, rerun);
+    public Unmet? Floor(Seed seed, string? rerun) => actions.Floor(steps.ByAction, runs, seed, rerun);
 
     public void Said(JsonObject @event) => actions.Said(steps.ByAction, @event);
 }

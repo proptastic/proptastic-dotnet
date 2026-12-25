@@ -300,3 +300,25 @@ let ``a seed draws in F# what it draws in C#`` () =
         .Check(fun xs text -> inCSharp.Add((List.ofSeq xs, text)))
 
     Assert.Equal<(int list * string) seq>(inCSharp, inFSharp)
+
+[<Fact>]
+let ``a property that gives up leaves its event, as its F# test`` () =
+    let failure =
+        Assert.Throws<Proptastic.PropertyFailedException>(fun () ->
+            forAll (integers ())
+            |> tries 1
+            |> check (fun number -> assume (number = 7 && number <> 7)))
+
+    let events =
+        IO.Path.Combine(Proptastic.Running.Settings.Said "PROPTASTIC_DIR", "events")
+
+    let told =
+        Text.Json.Nodes.JsonNode.Parse(IO.File.ReadAllText(Assert.Single(IO.Directory.GetFiles events)))
+
+    let field (name: string) = string told.[name]
+
+    Assert.Equal("property-inconclusive", field "reason")
+    Assert.Equal("gaveUp", field "why")
+    Assert.Equal("Assume", string told.["names"].[0])
+    Assert.Equal("CheckTests#a property that gives up leaves its event, as its F# test", field "property")
+    Assert.Equal(failure.Message, field "rendered")

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Proptastic.Running;
 using Xunit;
@@ -90,7 +91,9 @@ public class RequireTests
     public void An_incomplete_share_fails_when_asked()
     {
         using var said = With("PROPTASTIC_INCOMPLETE", "fail");
-        var failure = Assert.Throws<PropertyFailedException>(() => EveryEleventh("Eleven")).Message;
+        var thrown = Assert.Throws<PropertyFailedException>(() => EveryEleventh("Eleven"));
+        Assert.Equal(["one in eleven"], Files.InconclusiveTests.Told("coverage", thrown)["names"]!.AsArray().Select(name => (string)name!));
+        var failure = thrown.Message;
         Assert.StartsWith("Eleven failed: its coverage is incomplete after 6,400 tries (seed 0x5eed)\n" + OneInEleven, failure, StringComparison.Ordinal);
         Assert.Contains("\n  classify ", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("PROPTASTIC_INCOMPLETE=fail", failure, StringComparison.Ordinal);
