@@ -15,6 +15,13 @@ internal static class Child
     private static readonly string[] Unset = ["COLUMNS", "NO_COLOR", "FORCE_COLOR", "TERM"];
 
     /// <summary>
+    /// The language <c>dotnet test</c> prints its own lines in, whatever the culture or UI language
+    /// it would inherit: a capture finds the failure by those lines, which the .NET CLI translates.
+    /// It's set last, so no property's variables can change it.
+    /// </summary>
+    private const string English = "en";
+
+    /// <summary>
     /// What <paramref name="property"/>'s test printed, its output and error as one; and
     /// <paramref name="left"/>, where given, is shown the proptastic folder it ran in before it goes.
     /// </summary>
@@ -78,6 +85,7 @@ internal static class Child
         {
             started.Environment[name] = value;
         }
+        started.Environment["DOTNET_CLI_UI_LANGUAGE"] = English;
         return started;
     }
 
