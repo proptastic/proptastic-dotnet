@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
+using Proptastic.Modelling;
 using Proptastic.Report;
 using Proptastic.Tests.Isolation;
 using Xunit;
@@ -55,6 +56,16 @@ public class UnityTests
         var source = Source.Replay([new(1, 1), new(5, 11)]);
         source.Draw(Times());
         Assert.Equal("0/0 43200/86399 0/1", new ChoiceSequence(source.Typed.Plain!).Text);
+        var last = Source.Replay([new(1, 1), new(11, 11)]);
+        Assert.Equal(TimeSpan.FromDays(1) - TimeSpan.FromTicks(1), last.Draw(Times()));
+        Assert.Equal("0/0 86399/86399 1/1 999999900/999999999", new ChoiceSequence(last.Typed.Plain!).Text);
+    }
+
+    [Fact]
+    public void A_model_reads_a_date_as_a_date_time_and_a_time_as_a_duration()
+    {
+        Assert.Equal("\"2024-02-29T00:00:00.0000000\"", Written.Of(new DateTime(2024, 2, 29)).Line);
+        Assert.Equal("\"PT12H30M\"", Written.Of(new TimeSpan(12, 30, 0)).Line);
     }
 
     [Fact]

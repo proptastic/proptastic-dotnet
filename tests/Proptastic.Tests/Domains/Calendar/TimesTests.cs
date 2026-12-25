@@ -36,7 +36,6 @@ public class TimesTests
         }
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_time_draws_from_its_choices_as_javas_edition_does_floored_to_its_tick()
     {
@@ -47,7 +46,6 @@ public class TimesTests
         Draws(Times().AtMost(HalfPastNine), ("", "00:00"), ("max", "09:30:15"), ("max 1 max", "09:30:15.500"));
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_bound_takes_its_whole_tick_and_a_strict_one_the_tick_beside_it()
     {
@@ -69,10 +67,9 @@ public class TimesTests
     {
         Assert.Equal(
             "proptastic: Times().AtLeast(10:00).AtMost(09:00) has no values, because 10:00 is after 09:00.\nSwap the bounds, or drop one.",
-            Assert.Throws<ArgumentException>(() => Times().AtLeast(new TimeOnly(10, 0, 0)).AtMost(new TimeOnly(9, 0, 0))).Message);
+            Assert.Throws<ArgumentException>(() => Times().AtLeast(new TimeOnly(10, 0)).AtMost(new TimeOnly(9, 0))).Message);
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_step_must_divide_a_day()
     {
@@ -84,7 +81,6 @@ public class TimesTests
         Assert.Equal(new TimeOnly(0, 0, 1, 500), Replayed(Times().Every(TimeSpan.FromMilliseconds(1_500)), "0 1").Time);
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void The_edges_are_the_times_where_clocks_and_rounding_break()
     {
@@ -94,7 +90,7 @@ public class TimesTests
                 "23:59:59.999500", "23:59:59.999999500", "23:59:59.999999900"],
             edges);
         Assert.Equal("1/1 11/11", Replayed(Times(), "1 11").Choices);
-        Assert.Equal([0UL, 43_200, 0], Times().PlainChoices(new TimeOnly(12, 0, 0)));
+        Assert.Equal([0UL, 43_200, 0], Times().PlainChoices(new TimeOnly(12, 0)));
         Assert.Equal([0UL, 3_600, 1, 250_000_000], Times().PlainChoices(new TimeOnly(1, 0, 0, 250)));
         var source = Source.Replay([new(1, 1), new(5, 11)]);
         source.Draw(Times());
@@ -102,20 +98,19 @@ public class TimesTests
         var last = Source.Replay([new(1, 1), new(11, 11)]);
         last.Draw(Times());
         Assert.Equal("0/0 86399/86399 1/1 999999900/999999999", new ChoiceSequence(last.Typed.Plain!).Text);
-        Assert.Null(Times().AtLeast(new TimeOnly(12, 0, 0)).PlainChoices(new TimeOnly(1, 0, 0)));
+        Assert.Null(Times().AtLeast(new TimeOnly(12, 0)).PlainChoices(new TimeOnly(1, 0)));
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_bound_or_a_grid_keeps_the_edges_on_it()
     {
-        var afternoon = Times().AtLeast(new TimeOnly(12, 0, 0));
-        Assert.Equal(new TimeOnly(12, 0, 0), Replayed(afternoon, "1 0").Time);
+        var afternoon = Times().AtLeast(new TimeOnly(12, 0));
+        Assert.Equal(new TimeOnly(12, 0), Replayed(afternoon, "1 0").Time);
         Assert.Equal("1/1 6/6", Replayed(afternoon, "1 99").Choices);
         var hours = Times().Every(TimeSpan.FromHours(1));
-        Assert.Equal([TimeOnly.MinValue, new(12, 0, 0), new(13, 0, 0)], Enumerable.Range(0, 3).Select(index => Replayed(hours, $"1 {index}").Time));
-        Assert.Equal("5/36000 0/1", Replayed(Times().AtLeast(new TimeOnly(1, 0, 0)).AtMost(new TimeOnly(11, 0, 0)), "5").Choices);
-        Assert.Equal(new TimeOnly(13, 0, 0), Replayed(Times().Every(TimeSpan.FromMinutes(15)), "1 2").Time);
+        Assert.Equal([TimeOnly.MinValue, new(12, 0), new(13, 0)], Enumerable.Range(0, 3).Select(index => Replayed(hours, $"1 {index}").Time));
+        Assert.Equal("5/36000 0/1", Replayed(Times().AtLeast(new TimeOnly(1, 0)).AtMost(new TimeOnly(11, 0)), "5").Choices);
+        Assert.Equal(new TimeOnly(13, 0), Replayed(Times().Every(TimeSpan.FromMinutes(15)), "1 2").Time);
     }
 
     [Fact]
@@ -126,26 +121,24 @@ public class TimesTests
         Assert.InRange(drawn.Count(time => edges.Contains(time)), 1_850, 2_250);
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_time_is_shown_as_iso_writes_it_and_pinned_as_its_constructor()
     {
         Assert.Equal("09:30:15.500", Shown.Of(HalfPastNine).Flat);
         Assert.Equal("new TimeOnly(9, 30, 15, 500)", Shown.Written(HalfPastNine)?.Flat);
-        Assert.Equal("new TimeOnly(9, 30, 0)", Shown.Written(new TimeOnly(9, 30, 0))?.Flat);
+        Assert.Equal("new TimeOnly(9, 30)", Shown.Written(new TimeOnly(9, 30))?.Flat);
         Assert.Equal("new TimeOnly(9, 30, 15)", Shown.Written(new TimeOnly(9, 30, 15))?.Flat);
         Assert.Equal("new TimeOnly(0, 0, 0, 0, 1)", Shown.Written(new TimeOnly(10))?.Flat);
         Assert.Equal("new TimeOnly(863999999999)", Shown.Written(TimeOnly.MaxValue)?.Flat);
     }
 
-    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_failure_shrinks_toward_midnight_and_is_pinned_as_its_constructor()
     {
         using var own = OwnFoldersAttribute.Fresh();
         var failure = Assert.Throws<PropertyFailedException>(() =>
-            ForAll(Times()).Seed(0x5eed).Check(time => Assert.True(time < new TimeOnly(12, 0, 0)))).Message;
+            ForAll(Times()).Seed(0x5eed).Check(time => Assert.True(time < new TimeOnly(12, 0)))).Message;
         Assert.Contains("time = 12:00\n", failure, StringComparison.Ordinal);
-        Assert.Contains(".Example(new TimeOnly(12, 0, 0))", failure, StringComparison.Ordinal);
+        Assert.Contains(".Example(new TimeOnly(12, 0))", failure, StringComparison.Ordinal);
     }
 }
