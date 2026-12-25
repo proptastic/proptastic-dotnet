@@ -1,0 +1,10 @@
+failed TestFirst.Refactor.ReferenceTests.AgreesWithTheCodeItReplaces
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(before, Pages.Count(items, perPage))   Refactor.cs:80
+
+  AgreesWithTheCodeItReplaces failed after 5 tries (seed 0x5eed)
+    shrunk counterexample: items = 0, perPage = 2
+                   pin it: .Example(/* items */ 0, /* perPage */ 2)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'TestFirst.Refactor.ReferenceTests.AgreesWithTheCodeItReplaces'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 0
+  Actual:   1

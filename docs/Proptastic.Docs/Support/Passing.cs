@@ -1,7 +1,7 @@
 // A page's property that passes and prints: it runs alone in a child process, `dotnet test
 // --output detailed` as a reader runs it to see a pass's lines, and what it printed is held to
-// `docs/output/<page>/<name>.txt`. A capture of the page's that no test here makes fails, so one
-// can't go stale.
+// `docs/output/<page>/<name>.txt`, but for the seconds a `slow` warning took (Seconds). A capture
+// of the page's that no test here makes fails, so one can't go stale.
 using Xunit;
 
 namespace Proptastic.Docs.Support;
@@ -22,7 +22,8 @@ internal static class Passing
             var block = Printed.Pass(printed, property.Shown ?? property.Test);
             Assert.True(block is not null, $"{page}/{property.Name} didn't pass and print alone, so a page can't show it:\n{printed}");
             var name = $"{property.Name}.txt";
-            DocsFolder.Hold(Path.Combine(DocsFolder.Output, page, name), Printed.Masked(block!), $"output/{page}/{name}");
+            var file = Path.Combine(DocsFolder.Output, page, name);
+            DocsFolder.Hold(file, Seconds.Kept(DocsFolder.Read(file), Printed.Masked(block!)), $"output/{page}/{name}");
             kept.Add(name);
         }
         DocsFolder.Stale(page, kept);
