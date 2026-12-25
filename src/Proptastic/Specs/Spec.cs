@@ -101,7 +101,12 @@ public sealed partial record StatefulProperty<TState>
     public void Follows(Spec<TState> spec, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var tests = Assembly.GetCallingAssembly();
+        Followed(spec, Assembly.GetCallingAssembly(), (test, file, line));
+    }
+
+    /// <summary>Runs the steps following <paramref name="spec"/>, as <c>Follows</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
+    internal void Followed(Spec<TState> spec, Assembly tests, (string Test, string File, int Line) at)
+    {
         if (refusal is not null)
         {
             throw new ArgumentException(refusal);
@@ -110,13 +115,13 @@ public sealed partial record StatefulProperty<TState>
         ISpecRoute<TState> following;
         try
         {
-            following = Route(spec, Projects.Of(file, Path.GetDirectoryName(tests.Location) ?? "") ?? Directory.GetCurrentDirectory());
+            following = Route(spec, Projects.Of(at.File, Path.GetDirectoryName(tests.Location) ?? "") ?? Directory.GetCurrentDirectory());
         }
         catch (ModelFailure unfollowed)
         {
             throw new PropertyFailedException(unfollowed.Message, unfollowed);
         }
-        new Run(Asked(tests, (test, file, line), steps with { Watching = following.Watching }) with { Following = following }).Check();
+        new Run(Asked(tests, at, steps with { Watching = following.Watching }) with { Following = following }).Check();
     }
 
     /// <summary>

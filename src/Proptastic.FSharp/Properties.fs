@@ -536,6 +536,19 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     member _.Tries(count: int) =
         StatefulProperty<'State>(inner.Tries count)
 
+    /// <summary>An action of the spec the steps follow that can't come up, and why: printed, and a failure if it does.</summary>
+    member _.Unreachable(action: string, reason: string) =
+        StatefulProperty<'State>(inner.Unreachable(action, reason))
+
+    /// <summary>
+    /// Runs the steps now following a TLA+ spec, in place of <c>check ()</c>: after every step,
+    /// the state must be one the spec's step for that action allows, and every action must come up.
+    /// </summary>
+    member _.Follows(spec: Spec<'State>) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Followed(spec, tests, at)
+
     /// <summary>Runs it now: the examples, then the random tries, each on a new state.</summary>
     member _.Check(()) =
         let tests, at = Running.tests ()

@@ -463,6 +463,9 @@ type internal FSharpDialect(draws: Type list) =
         && ((held.IsGenericType && held.GetGenericTypeDefinition() = typedefof<option<obj>>)
             || held = typeof<unit>)
 
+    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases.
+    override _.TypedPins = "typed pins come from steps as a union, Steps.each"
+
     override _.Plain(value: obj, tla: bool, [<Out>] plain: byref<obj>) =
         match Plain.of' value tla with
         | Some converted ->
