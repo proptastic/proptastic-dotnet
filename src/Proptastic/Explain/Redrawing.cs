@@ -34,6 +34,12 @@ internal sealed record Outcome(Came Came, IReadOnlyList<Spelled> Forms)
 /// </summary>
 internal sealed record Redrawing(Func<Source, Outcome> Attempt, IReadOnlyList<Choice> Shrunk, ulong Seed, int Redraws)
 {
+    /// <summary>
+    /// The draws a source makes, each as the failure prints it, the check not run; null where a
+    /// filter rejected them. Asks what's beside a part makes of its item (decision 217).
+    /// </summary>
+    internal required Func<Source, IReadOnlyList<Spelled>?> Drawn { get; init; }
+
     /// <summary>One try of the property on the shrunk input with each of <paramref name="holes"/> drawn afresh.</summary>
     internal Outcome Tried(IEnumerable<Hole> holes) => Attempt(Source.Holed(Shrunk, holes));
 

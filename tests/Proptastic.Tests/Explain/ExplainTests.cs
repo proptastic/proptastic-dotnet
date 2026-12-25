@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using Proptastic.Explain;
+using Proptastic.Report;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -51,10 +53,82 @@ public class ExplainTests
         Assert.Equal("  shrunk counterexample: xs = [0, 0]", facts[0]);
     }
 
+    /// <summary>A release, <c>1.0</c>, drawn from two numbers.</summary>
+    private static Domain<Release> Releases() =>
+        Any<Release>().With(release => release.Major, Integers().AtLeast(0).AtMost(5)).With(release => release.Minor, Integers().AtLeast(0).AtMost(5));
+
+    [Fact]
+    public void An_item_mapped_from_a_part_that_mattered_is_kept()
+    {
+        // Only the minor didn't matter, but [_] would say "0.0" fails too (decision 217).
+        var facts = Facts(() => ForAll(Lists(Releases().Map(release => $"{release.Major}.{release.Minor}"))).Seed(0x5eed)
+            .Check(versions => Assert.All(versions, version => Assert.StartsWith("0", version, StringComparison.Ordinal))));
+        Assert.Equal("  shrunk counterexample: versions = [\"1.0\"]", facts[0]);
+    }
+
+    [Fact]
+    public void An_item_a_domain_makes_from_two_parts_is_kept()
+    {
+        var releases = Domain(Integers().AtLeast(0).AtMost(5), Integers().AtLeast(0).AtMost(5), Booleans(), (major, minor, preview) => ($"{major}.{minor}", preview));
+        var facts = Facts(() => ForAll(Lists(releases)).Seed(0x5eed)
+            .Check(pairs => Assert.True(pairs.Count == 0 || pairs[0].Item1.StartsWith('0') || pairs[0].Item2)));
+        Assert.Equal("  shrunk counterexample: pairs = [(\"1.0\", false)]", facts[0]);
+    }
+
+    [Fact]
+    public void A_sum_of_two_parts_is_kept_and_a_part_beside_it_left_out()
+    {
+        var sums = Domain(Integers().AtLeast(0).AtMost(5), Integers().AtLeast(0).AtMost(5), Booleans(), (one, two, flag) => (one + two, flag));
+        var facts = Facts(() => ForAll(Lists(sums)).Seed(0x5eed).Check(pairs => Assert.True(pairs.Count == 0 || pairs[0].Item1 < 1)));
+        Assert.Equal("  shrunk counterexample: pairs = [(1, _)]", facts[0]);
+    }
+
+    [Fact]
+    public void A_records_property_shown_as_drawn_is_still_left_out()
+    {
+        var facts = Facts(() => ForAll(Lists(Releases())).Seed(0x5eed).Check(releases => Assert.All(releases, release => Assert.Equal(0, release.Major))));
+        Assert.Equal("  shrunk counterexample: releases = [Release { Major = 1, Minor = _ }]", facts[0]);
+    }
+
+    [Fact]
+    public void A_lists_elements_are_left_out_as_before()
+    {
+        var facts = Facts(() => ForAll(Lists(Integers()).OfSize(2)).Seed(0x5eed).Check(xs => Assert.True(xs[1] < 5)));
+        Assert.Equal("  shrunk counterexample: xs = [_, 5]", facts[0]);
+    }
+
+    [Fact]
+    public void A_mapped_numbers_elements_are_left_out_as_before()
+    {
+        var facts = Facts(() => ForAll(Lists(Integers().AtLeast(0).AtMost(100).Map(wait => wait * 2)).OfSize(3)).Seed(0x5eed)
+            .Check(waits => Assert.True(waits.Sum() < 18)));
+        Assert.Equal("  shrunk counterexample: waits = [_, _, 18]", facts[0]);
+    }
+
+    [Fact]
+    public void An_item_made_only_from_parts_that_didnt_matter_is_left_out_whole()
+    {
+        var facts = Facts(() => ForAll(Lists(Releases().Map(release => $"{release.Major}.{release.Minor}")), Integers()).Seed(0x5eed)
+            .Check((versions, other) => Assert.Empty(versions)));
+        Assert.StartsWith("  shrunk counterexample: versions = [_]", facts[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_item_reads_as_the_failure_prints_it()
+    {
+        var nested = new Items("[", [new Text("0"), new Items("Order { ", [new Field("Quantity = ", new Text("15"))], " }")], "]");
+        Assert.Equal("0", Elision.Item(nested, [0]));
+        Assert.Equal("Quantity = 15", Elision.Item(nested, [1, 0]));
+        Assert.Equal("15", Elision.Item(nested, [1, 0, 0]));
+        Assert.Equal(nested.Flat, Elision.Item(nested, []));
+        Assert.Null(Elision.Item(nested, [2]));
+        Assert.Null(Elision.Item(nested, [0, 0]));
+    }
+
     [Fact]
     public void No_redraws_say_nothing()
     {
-        var redrawing = new Redrawing(_ => throw new InvalidOperationException("never tried"), [], 0x5eed, 0);
+        var redrawing = new Redrawing(_ => throw new InvalidOperationException("never tried"), [], 0x5eed, 0) { Drawn = _ => null };
         Assert.Empty(Draws.Free(redrawing, Spans.None));
         Assert.Empty(Parts.Elided(redrawing, ([], Spans.None), []));
     }
@@ -101,7 +175,7 @@ public class ExplainTests
     [Fact]
     public void Half_the_redraws_counted_are_enough()
     {
-        var redrawing = new Redrawing(_ => Outcome.Passed, [], 0, 20);
+        var redrawing = new Redrawing(_ => Outcome.Passed, [], 0, 20) { Drawn = _ => null };
         Assert.True(redrawing.Enough(10));
         Assert.False(redrawing.Enough(9));
         Assert.True((redrawing with { Redraws = 3 }).Enough(2));
@@ -109,4 +183,6 @@ public class ExplainTests
     }
 
     public sealed record Point(int X, string Name);
+
+    public sealed record Release(int Major, int Minor);
 }
