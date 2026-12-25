@@ -96,8 +96,24 @@ internal sealed class ByType
             reachedBack = true;
             return back;
         }
-        return IsRecord(type) ? WithBackReference(type) : throw NotDrawable(type);
+        if (IsRecord(type))
+        {
+            return WithBackReference(type);
+        }
+        return Variants(type) is { Length: > 0 } variants ? WithBackReference(type, () => SumType(variants)) : throw NotDrawable(type);
     }
+
+    /// <summary>
+    /// The records that derive from <paramref name="type"/>, an abstract record, in its assembly, in
+    /// the order they're declared: a sum type's variants, as decision 84 has them. None for another type.
+    /// </summary>
+    private static Type[] Variants(Type type) =>
+        type.IsAbstract && type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
+            ? [.. type.Assembly.GetTypes().Where(derived => derived.BaseType == type).OrderBy(derived => derived.MetadataToken)]
+            : [];
+
+    /// <summary>A sum type: one of its variants, each drawn as its type says, the first the simplest.</summary>
+    private Domain<object?> SumType(Type[] variants) => new OneOf<object?>([.. variants.Select(Domain)]);
 
     /// <summary>An optional value: none about one try in four, as <c>Optionals</c> draws.</summary>
     private static Domain<object?> Optional(Domain<object?> values) => new Optionals<object?, object?>(values, value => value, null);
@@ -206,14 +222,14 @@ internal sealed class ByType
             .OrderByDescending(constructor => constructor.GetParameters().Length)
             .FirstOrDefault();
 
-    /// <summary>A record's domain, made with a back reference for it to meet itself by.</summary>
-    private Domain<object?> WithBackReference(Type type)
+    /// <summary>A record's domain, or a sum type's from <paramref name="make"/>, made with a back reference for it to meet itself by.</summary>
+    private Domain<object?> WithBackReference(Type type, Func<Domain<object?>>? make = null)
     {
         var reference = new BackReference(type, this);
         making[type] = reference;
         try
         {
-            var made = Record(type);
+            var made = make is null ? Record(type) : make();
             reference.Made = made;
             return made;
         }
@@ -250,7 +266,7 @@ internal sealed class ByType
     }
 
     private static Refused NotDrawable(Type type) =>
-        new($"proptastic: no domain for {Named(type)}: a scalar, an enum, a record, a nullable type or a collection of one can be drawn by type; for an abstract type, OneOf(Any<…>(), …) its records, or for another, Domain(source => …)");
+        new($"proptastic: no domain for {Named(type)}: a scalar, an enum, a record, a nullable type or a collection of one can be drawn by type; for an abstract type with no records of its own, OneOf(Any<…>(), …) its records, or for another, Domain(source => …)");
 
     /// <summary>A type that can't be drawn, refused naming it.</summary>
     private sealed class Refused(string message) : Exception(message);
