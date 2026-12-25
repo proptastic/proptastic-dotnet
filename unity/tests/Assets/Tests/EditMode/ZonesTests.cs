@@ -8,6 +8,17 @@ namespace Proptastic.Tests
     /// <summary>io.proptastic.zones: region zones from NodaTime's bundled tz database, in the editor and a player.</summary>
     public class ZonesTests
     {
+#if UNITY_EDITOR
+        [Test]
+        public void NodaTime_comes_with_its_licence_and_notice()
+        {
+            var plugins = System.IO.Path.GetFullPath("Packages/io.proptastic.zones/Plugins/NodaTime");
+            StringAssert.Contains("Apache License", System.IO.File.ReadAllText(System.IO.Path.Combine(plugins, "LICENSE.txt")));
+            StringAssert.Contains("NOTICE file", System.IO.File.ReadAllText(System.IO.Path.Combine(plugins, "NOTICE.txt")));
+            StringAssert.Contains("## Third-party notices", System.IO.File.ReadAllText(System.IO.Path.GetFullPath("Packages/io.proptastic.zones/README.md")));
+        }
+#endif
+
         [Test]
         public void A_zone_shrinks_to_utc_and_is_pinned_by_name()
         {

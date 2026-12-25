@@ -32,3 +32,11 @@ that uses it lists both in its asmdef's `precompiledReferences`, beside `Proptas
 `Proptastic.Sync.dll`.
 
 `scripts/unity.sh package` builds both into `Plugins`, as it builds `io.proptastic`'s.
+
+## Third-party notices
+
+`Plugins/NodaTime.dll` is Noda Time (https://nodatime.org), copyright the Noda Time authors,
+under the Apache License 2.0. Its licence and NOTICE file are beside it, in
+`Plugins/NodaTime/LICENSE.txt` and `Plugins/NodaTime/NOTICE.txt`, copied from Noda Time's repository
+at the tag of the version the package holds. proptastic's own code is under its own licence,
+linked from `package.json`.

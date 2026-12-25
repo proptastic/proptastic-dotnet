@@ -30,6 +30,10 @@ build() {
   cp src/Proptastic.Zones/bin/Release/netstandard2.1/Proptastic.Zones.dll "$zones/Plugins/"
   noda=$(sed -n 's/.*"NodaTime" Version="\[\(.*\)\]".*/\1/p' Directory.Packages.props)
   cp "${NUGET_PACKAGES:-$HOME/.nuget/packages}/nodatime/$noda/lib/netstandard2.0/NodaTime.dll" "$zones/Plugins/"
+  # NodaTime's licence and notice, from its repository at the tag of that version, which the
+  # package redistributes beside it (Apache License 2.0, section 4)
+  mkdir -p "$zones/Plugins/NodaTime"
+  cp unity/third-party/NodaTime/LICENSE.txt unity/third-party/NodaTime/NOTICE.txt "$zones/Plugins/NodaTime/"
   # what the tests share with the library's own: the transcript's properties, and what they and
   # the conformance scenarios are held to, in StreamingAssets, where a player finds them too
   tests="$project/Assets/Tests"

@@ -25,6 +25,7 @@ obj/
 /unity/io.proptastic/Plugins/*.dll
 /unity/io.proptastic/Plugins/Analyzers/*.dll
 /unity/io.proptastic.zones/Plugins/*.dll
+/unity/io.proptastic.zones/Plugins/NodaTime/*.txt
 /unity/tests/Assets/Tests/EditMode/Shared/
 /unity/tests/Assets/Tests/EditMode/Shared.meta
 /unity/tests/Assets/Tests/Player/**/*.cs
