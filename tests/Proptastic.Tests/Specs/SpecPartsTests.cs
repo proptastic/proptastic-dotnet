@@ -27,7 +27,7 @@ public class SpecPartsTests
     {
         var spec = Spec(name, (Dictionary<string, int> state) => state, within ?? (_ => true), $"Fixtures/models/tla/{name}.dot");
         stateful ??= ForAll(Steps(() => new Dictionary<string, int>()).Step("noop", _ => { }));
-        return stateful.Route(spec, Project);
+        return (SpecFollowing<Dictionary<string, int>>)stateful.Route(spec, Project);
     }
 
     private static DrawnStep<Dictionary<string, int>> Drawn(string name, params object?[] arguments) =>

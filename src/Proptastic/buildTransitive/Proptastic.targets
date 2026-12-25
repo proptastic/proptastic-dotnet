@@ -1,0 +1,25 @@
+<Project>
+  <!-- Steps on threads switch inside plain code: after each build, proptastic-cover rewrites the
+       output folder's tests and code under test so lock, Monitor, System.Threading.Lock,
+       Interlocked, Volatile, Thread.Sleep and ConfigureAwait are points a schedule sees. It first
+       reads what the tests reference, and changes nothing unless they take steps on threads or use
+       Proptastic.Sync. Each assembly is rewritten once, and marked so. Set
+       <ProptasticRewrite>false</ProptasticRewrite> to keep the build as compiled: steps on threads
+       then switch only at Proptastic.Sync's locks and atomics, and say so. A publish, trimmed or
+       NativeAOT, isn't rewritten, and steps on threads refuse to run there. -->
+  <PropertyGroup>
+    <ProptasticRewrite Condition="'$(ProptasticRewrite)' == ''">true</ProptasticRewrite>
+    <ProptasticCoverTool Condition="'$(ProptasticCoverTool)' == ''">$(MSBuildThisFileDirectory)../tools/cover/proptastic-cover.dll</ProptasticCoverTool>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ProptasticRewrite)' == 'false'">
+    <AssemblyMetadata Include="Proptastic.Rewrite" Value="false" />
+  </ItemGroup>
+  <Target Name="ProptasticSwitchPoints" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(ProptasticRewrite)' != 'false'">
+    <PropertyGroup>
+      <_ProptasticDotnet>$(DOTNET_HOST_PATH)</_ProptasticDotnet>
+      <_ProptasticDotnet Condition="'$(_ProptasticDotnet)' == ''">dotnet</_ProptasticDotnet>
+      <_ProptasticOut>$(OutDir.TrimEnd('\').TrimEnd('/'))</_ProptasticOut>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_ProptasticDotnet)&quot; exec &quot;$(ProptasticCoverTool)&quot; threads &quot;$(_ProptasticOut)&quot; &quot;$(AssemblyName)&quot;" StandardOutputImportance="low" />
+  </Target>
+</Project>

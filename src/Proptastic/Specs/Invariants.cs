@@ -24,6 +24,12 @@ internal sealed class Invariants(SpecConfig config, Tlc? tlc, bool mutant)
 
     internal SpecConfig Config => config;
 
+    /// <summary>The TLC that checks them; none where <c>PROPTASTIC_TLC</c> isn't set.</summary>
+    internal Tlc? Tlc => tlc;
+
+    /// <summary>Whether it's a mutant's run, which checks none.</summary>
+    internal bool Mutant => mutant;
+
     private List<string> Names => config.Invariants;
 
     /// <summary>

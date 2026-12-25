@@ -96,3 +96,71 @@ public class RealTlcTests
         }
     }
 }
+
+/// <summary>TLC itself judging the steps of a spec with no graph (decision 110), where TLC is given and always in CI.</summary>
+public class RealTlcTracesTests
+{
+    private static string? Jar => Environment.GetEnvironmentVariable("PROPTASTIC_TEST_TLC") is { Length: > 0 } jar ? jar : null;
+
+    private static bool Runs => Jar is not null || Environment.GetEnvironmentVariable("CI") is not null;
+
+    private const string Skipped = "PROPTASTIC_TEST_TLC names no TLC: sh scripts/tlc.sh <folder>";
+
+    private static string Followed(StatefulProperty<Count> stateful, string graph)
+    {
+        using (Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_DIR"] = Settings.Said("PROPTASTIC_DIR")!, ["PROPTASTIC_TLC"] = Jar! }))
+        {
+            return TracesTests.Followed(stateful, TracesTests.Counted(graph));
+        }
+    }
+
+    private static string Failure(StatefulProperty<Count> stateful, string graph) =>
+        Assert.Throws<PropertyFailedException>(() => Followed(stateful, graph)).Message.ReplaceLineEndings("\n");
+
+    [Fact]
+    public void Each_distinct_step_goes_to_TLC_once_the_runs_are_done()
+    {
+        Assert.SkipUnless(Runs, Skipped);
+        var lines = Followed(ForAll(TracesTests.Counter()), TracesTests.Ungraphed()).Split('\n');
+        Assert.Matches("^followed spec Counter sha256:[0-9a-f]{8} on 1,000 runs \\(TLC traces: [0-9,]+ steps, [0-9,]+ distinct\\) · actions Increment [0-9,]+ · Reset [0-9,]+ · left the model 0%$", lines[0]);
+        Assert.StartsWith("  how sure: 0 of 1,000 runs failed", lines[1], StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, line => line.Contains("weren't checked", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_step_that_silently_does_nothing_fails_as_the_graph_would_say()
+    {
+        Assert.SkipUnless(Runs, Skipped);
+        var failure = Failure(ForAll(TracesTests.Counter(_ => { })), TracesTests.Ungraphed());
+        Assert.Matches("^does not follow spec Counter sha256:[0-9a-f]{8} \\(TLA\\+\\)\n", failure);
+        Assert.Contains("step 1 is not one spec Counter allows: increment()\n  allowed i = 1\n  did     i = 0\n  differs i 1 → 0\n  keeps   invariant Small\n", failure, StringComparison.Ordinal);
+        Assert.Contains("  shrunk steps: 1. increment()    ← 0\n", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_step_far_into_a_run_shrinks_to_the_shortest_run_that_takes_it()
+    {
+        Assert.SkipUnless(Runs, Skipped);
+        var failure = Failure(ForAll(TracesTests.Counter(count => count.Value = count.Value == 3 ? 0 : count.Value + 1)), TracesTests.Ungraphed());
+        Assert.Contains("\nstep 4 is not one spec Counter allows: increment()\n  allowed i = 4\n  did     i = 0\n", failure, StringComparison.Ordinal);
+        Assert.Contains("  shrunk steps:\n    1. increment()\n    2. increment()\n    3. increment()\n    4. increment()    ← 0\n", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_step_the_spec_doesnt_allow_fails_before_an_invariant_the_same_step_breaks()
+    {
+        Assert.SkipUnless(Runs, Skipped);
+        var jumping = TracesTests.Counter(count => count.Value = count.Value == 3 ? 10 : count.Value + 1).Invariant("under ten", count => count.Value < 10);
+        Assert.Contains("\nstep 4 is not one spec Counter allows: increment()\n  allowed i = 4\n  did     i = 10\n", Failure(ForAll(jumping), TracesTests.Ungraphed()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_run_must_start_where_the_spec_starts()
+    {
+        Assert.SkipUnless(Runs, Skipped);
+        Assert.StartsWith(
+            "the state steps start from, {i=1}, isn't one of spec Counter's initial states\n",
+            Failure(ForAll(TracesTests.Counter(start: 1)), TracesTests.Ungraphed()),
+            StringComparison.Ordinal);
+    }
+}

@@ -80,4 +80,23 @@ public class FoldersTests
             }
         }
     }
+
+    [Fact]
+    public void A_searchs_inputs_are_kept_beside_the_corpus()
+    {
+        using (Said("PROPTASTIC_CORPUS", ""))
+        {
+            Assert.Equal(At("Tests", ".proptastic", "fuzz"), Folders.Fuzz(At("Tests"), At("Tests", "bin", "proptastic")));
+            Assert.Equal(At("Tests", "bin", "proptastic", "fuzz"), Folders.Fuzz(null, At("Tests", "bin", "proptastic")));
+        }
+        using (Said("PROPTASTIC_CORPUS", "shared/corpus/"))
+        {
+            Assert.Equal(At("Tests", "shared", "fuzz"), Folders.Fuzz(At("Tests"), At("kept")));
+        }
+        using (Said("PROPTASTIC_CORPUS", "off"))
+        {
+            Assert.Equal(At("Tests", ".proptastic", "fuzz"), Folders.Fuzz(At("Tests"), At("kept")));
+            Assert.Equal(At("kept", "fuzz"), Folders.Fuzz(null, At("kept")));
+        }
+    }
 }

@@ -37,6 +37,18 @@ public class FailureTests
     }
 
     [Fact]
+    public void A_value_with_no_source_form_pins_the_seed()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(number => new object())).Seed(0x5eed).Check(thing => Assert.Fail("never")));
+        Assert.Equal(
+            [
+                "          fails for any: thing",
+                "                 pin it: .Seed(0x5eed)  // no source form for this input",
+            ],
+            failure.Split('\n')[2..4]);
+    }
+
+    [Fact]
     public void A_double_prints_as_java_writes_it_and_pins_as_csharp_does()
     {
         var infinite = Failure(() => ForAll(Doubles()).Seed(1).Check(number => Assert.False(double.IsInfinity(number))));
@@ -123,10 +135,16 @@ public class FailureTests
     }
 
     [Fact]
-    public void A_value_with_no_literal_is_shown_and_has_no_pin()
+    public void A_value_with_no_literal_is_shown_and_pins_the_seed()
     {
         var failure = Failure(() => ForAll(Integers().Map(number => new Uri("http://x/" + number))).Seed(1).Check(uri => Assert.Fail()));
-        Assert.Equal(["  shrunk counterexample: uri = http://x/0", "          fails for any: uri"], failure.Split('\n')[1..]);
+        Assert.Equal(
+            [
+                "  shrunk counterexample: uri = http://x/0",
+                "          fails for any: uri",
+                "                 pin it: .Seed(0x1)  // no source form for this input",
+            ],
+            failure.Split('\n')[1..]);
     }
 
     [Fact]
@@ -137,6 +155,22 @@ public class FailureTests
         Assert.Equal(
             ["  shrunk counterexample: point = Point { X = 3, Name = \"\" }", "                 pin it: .Example(new Point(3, \"\"))"],
             failure.Split('\n')[1..]);
+    }
+
+    [Fact]
+    public void A_record_with_a_computed_property_pins_by_its_constructor()
+    {
+        var failure = Failure(() => ForAll(Domain(Integers(), Integers(), (quantity, price) => new Order(quantity, price))).Seed(1)
+            .Check(order => Assert.True(order.Quantity < 3)));
+        Assert.Contains("                 pin it: .Example(new Order(3, 0))", failure.Split('\n'));
+    }
+
+    [Fact]
+    public void A_record_with_a_property_its_constructor_doesnt_set_has_no_constructor_pin()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(quantity => new Tagged(quantity) { Tag = "x" })).Seed(1)
+            .Check(tagged => Assert.True(tagged.Quantity < 3)));
+        Assert.DoesNotContain("new Tagged(", failure, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,4 +192,14 @@ public class FailureTests
     }
 
     internal sealed record Point(int X, string Name);
+
+    internal sealed record Order(int Quantity, int Price)
+    {
+        public long Total => (long)Quantity * Price;
+    }
+
+    internal sealed record Tagged(int Quantity)
+    {
+        public string Tag { get; init; } = "";
+    }
 }
