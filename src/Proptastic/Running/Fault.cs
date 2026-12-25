@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Proptastic.Stateful;
 
 namespace Proptastic.Running;
 
@@ -15,6 +16,10 @@ internal sealed partial record Fault(Type Type, string? Place, string Shape)
     /// <summary>The fault <paramref name="thrown"/> is, its place the deepest frame in <paramref name="tests"/>.</summary>
     internal static Fault Of(Exception thrown, Assembly tests)
     {
+        if (thrown is Traced traced)
+        {
+            return traced.Keyed(tests);
+        }
         var frame = new StackTrace(thrown).GetFrames()
             .FirstOrDefault(frame => frame.GetMethod()?.DeclaringType?.Assembly == tests);
         var place = frame?.GetMethod() is { } method ? $"{method.DeclaringType}.{method.Name}@{frame.GetILOffset()}" : null;
