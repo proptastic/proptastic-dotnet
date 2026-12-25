@@ -1,0 +1,10 @@
+failed Patterns.PatternsTests.ADateReadsBackAsItWasWritten
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(date, Stamps.ReadDate(text))   PatternsTests.cs:183
+
+  ADateReadsBackAsItWasWritten failed after 7 tries (seed 0x5eed)
+    shrunk counterexample: date = 2001-12-31
+                   pin it: .Example(new DateOnly(2001, 12, 31))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.ADateReadsBackAsItWasWritten'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2001-12-31
+  Actual:   2002-12-31

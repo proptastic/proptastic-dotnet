@@ -1,0 +1,11 @@
+failed Patterns.PatternsTests.IdentifiersAreEqualAsTheyHash
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : IdentifiersAreEqualAsTheyHash failed after 8 tries (seed 0x5eed)
+    shrunk counterexample:
+      a = Identifier { Text = "" }, b = Identifier { Text = "a" }, c = Identifier { Text = "A" }
+    fails for any:
+      a
+    pin it:
+      .Example(/* a */ new Identifier(""), /* b */ new Identifier("a"), /* c */ new Identifier("A"))
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.IdentifiersAreEqualAsTheyHash'
+  ---- Proptastic.BrokenLaw : hash: b.Equals(c), but b.GetHashCode() is 97 and c.GetHashCode() is 65

@@ -1,0 +1,10 @@
+failed Patterns.PatternsTests.BinarySearchAgreesWithAScan
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(expected, Search.Contains(sorted, target))   PatternsTests.cs:143
+
+  BinarySearchAgreesWithAScan failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: sorted = [0], target = 0
+                   pin it: .Example(/* sorted */ [0], /* target */ 0)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.BinarySearchAgreesWithAScan'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: True
+  Actual:   False
