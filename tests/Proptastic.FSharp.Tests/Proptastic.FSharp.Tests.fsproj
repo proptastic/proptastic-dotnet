@@ -17,6 +17,7 @@
     <Compile Include="SharedShrinkTests.fs" />
     <Compile Include="FsUnitTests.fs" />
     <Compile Include="CallerTests.fs" />
+    <Compile Include="RunTests.fs" />
     <Compile Include="FollowsTests.fs" />
     <Compile Include="SpecTests.fs" />
     <Compile Include="ThreadsTests.fs" />
@@ -47,12 +48,14 @@
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
     <!-- Each by its .NET Standard 2.1 build, as Unity has them, not the nearest to the tests' own. -->
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
   </ItemGroup>
   <!-- The build step a project referencing the package gets, as F# has it: steps on threads
        switch inside the tests' own code, F#'s lock included, and PT0013 reads the assembly. -->

@@ -19,7 +19,9 @@ public class FSharpTests
             new("stateful-account", "Banking.AccountTests.the balance never goes below zero") { Project = Project },
             new("stateful-pinned", "Banking.AccountTests.a pinned run of steps") { Project = Project },
             new("reading-two-draws", "Reading.ReadingTests.first takes at most the count") { Project = Project },
-            new("reading-bool", "Reading.ReadingTests.reversing twice is the list") { Project = Project });
+            new("reading-bool", "Reading.ReadingTests.reversing twice is the list") { Project = Project },
+            new("formats-non-canonical", "Formats.FormatsTests.only one text decodes to these bytes") { Project = Project },
+            new("formats-paths-checkout", "Formats.FormatsTests.a checkout never writes into .git") { Project = Project });
 
     [Fact]
     [NeedsLean]
