@@ -1,0 +1,430 @@
+namespace Proptastic.FSharp
+
+open System
+open System.Collections
+open System.Collections.Generic
+open System.Globalization
+open System.Reflection
+open System.Runtime.InteropServices
+open System.Text
+open System.Text.RegularExpressions
+open Microsoft.FSharp.Reflection
+open Proptastic
+open Proptastic.Report
+
+/// What F# makes of a value: its own form, no literal for it, or none of its own, for C#'s rules.
+type internal Spoken =
+    | Spoken of Spelled
+    | NoLiteral
+    | NotMine
+
+/// How F# writes the numbers C#'s rules spell: suffixes for C#'s casts, F#'s names for bounds.
+module internal Numbers =
+
+    /// The suffix F# writes a whole number of the type C# names <paramref name="keyword"/> with.
+    let private suffixes =
+        Map.ofList
+            [
+                "int", ""
+                "long", "L"
+                "uint", "u"
+                "ulong", "UL"
+                "short", "s"
+                "ushort", "us"
+                "sbyte", "y"
+                "byte", "uy"
+                "nint", "n"
+                "nuint", "un"
+            ]
+
+    /// The type F# names where C# names it by its keyword.
+    let private types =
+        Map.ofList
+            [
+                "int", "Int32"
+                "long", "Int64"
+                "uint", "UInt32"
+                "ulong", "UInt64"
+                "nint", "IntPtr"
+                "nuint", "UIntPtr"
+                "Int128", "Int128"
+                "UInt128", "UInt128"
+            ]
+
+    let private bound =
+        Regex(@"^(?<keyword>\w+)\.(?<end>MaxValue|MinValue)(?: (?<sign>[-+]) (?<offset>\d+))?$")
+
+    /// The keyword C# has for <paramref name="value"/>'s type.
+    let private keyword (value: obj) =
+        match value with
+        | :? int -> "int"
+        | :? int64 -> "long"
+        | :? uint32 -> "uint"
+        | :? uint64 -> "ulong"
+        | :? int16 -> "short"
+        | :? uint16 -> "ushort"
+        | :? sbyte -> "sbyte"
+        | :? byte -> "byte"
+        | :? nativeint -> "nint"
+        | :? unativeint -> "nuint"
+        | _ -> value.GetType().Name
+
+    /// <paramref name="shown"/>, a whole number as C#'s rules show it, in F#: <c>Int32.MaxValue</c>
+    /// in a failure, <c>System.Int32.MaxValue - 3</c> in a pin, each literal with F#'s suffix.
+    let whole (value: obj) (shown: string) (written: bool) =
+        let keyword = keyword value
+
+        let suffix =
+            if written then
+                suffixes |> Map.tryFind keyword |> Option.defaultValue ""
+            else
+                ""
+
+        let named = bound.Match shown
+
+        if named.Success then
+            let space = if written then "System." else ""
+            let typeName = types |> Map.tryFind keyword |> Option.defaultValue keyword
+            let offset = named.Groups["offset"]
+
+            let rest =
+                if offset.Success then
+                    let sign = named.Groups["sign"].Value
+                    $" {sign} {offset.Value}{suffix}"
+                else
+                    ""
+
+            let ending = named.Groups["end"].Value
+            $"{space}{typeName}.{ending}{rest}"
+        elif written && (keyword = "Int128" || keyword = "UInt128") then
+            $"System.{keyword}.Parse(\"{Convert.ToString(value, CultureInfo.InvariantCulture)}\")"
+        else
+            shown + suffix
+
+    /// A float as F# writes it: <c>nan</c>, <c>-infinity</c>, <c>1.0E-5</c>, a float32 with its <c>f</c>.
+    let floating (number: float) (shown: string) (single: bool) (written: bool) =
+        let suffix = if single then "f" else ""
+
+        if Double.IsNaN number then
+            "nan" + suffix
+        elif Double.IsPositiveInfinity number then
+            "infinity" + suffix
+        elif Double.IsNegativeInfinity number then
+            "-infinity" + suffix
+        elif written then
+            shown + suffix
+        else
+            shown
+
+/// The forms F# has for a value, as a failure prints it and a pin writes it.
+module internal Forms =
+
+    let private definition (value: Type) =
+        if value.IsGenericType then
+            value.GetGenericTypeDefinition()
+        else
+            null
+
+    let private isOf (generic: Type) (value: Type) = definition value = generic
+
+    /// Whether a union's case needs its type's name: one the type says is always qualified.
+    let private qualified (union: Type) =
+        union.GetCustomAttributes(typeof<RequireQualifiedAccessAttribute>, true).Length > 0
+
+    /// A type's name as F# writes it, without a generic's arity.
+    let private named (value: Type) =
+        let name = value.Name
+        let tick = name.IndexOf '`'
+        if tick < 0 then name else name.Substring(0, tick)
+
+    let private flags = BindingFlags.Public ||| BindingFlags.NonPublic
+
+    /// Whether <paramref name="spelled"/> can follow a case's name or <c>Some</c> without parentheses.
+    let atomic (spelled: Spelled) =
+        match spelled with
+        | :? Items as items -> List.contains items.Open [ "["; "[|"; "{ "; "{| "; "(" ]
+        | :? Text as text ->
+            let value = text.Value
+
+            value.StartsWith "\""
+            || value.StartsWith "'"
+            || (not (value.StartsWith "-")
+                && value
+                   |> Seq.forall (fun each -> Char.IsLetterOrDigit each || each = '.' || each = '_' || each = '-'))
+        | _ -> false
+
+    /// <paramref name="spelled"/> as an argument: in parentheses unless it's atomic.
+    let argument (spelled: Spelled) : Spelled =
+        if atomic spelled then
+            spelled
+        else
+            Items("(", [| spelled |], ")")
+
+    /// A name, then its argument: <c>Some 1</c>, <c>Circle (-2.0)</c>.
+    let applied (name: string) (spelled: Spelled) : Spelled = Field(name + " ", argument spelled)
+
+    /// Items F# separates with semicolons: <c>[0; 0]</c>.
+    let semis (opening: string) (each: Spelled list) (closing: string) : Spelled =
+        Items(opening, ResizeArray each, closing, "; ")
+
+    /// Items F# separates with commas: a tuple's.
+    let commas (opening: string) (each: Spelled list) (closing: string) : Spelled =
+        Items(opening, ResizeArray each, closing)
+
+    /// A value of a type that holds null as a value of its own, as F#'s <c>None</c>: it, typed.
+    let private typedNull (held: Type) : Spelled option =
+        if isNull held then None
+        elif isOf typedefof<option<obj>> held then Some(Text "None")
+        elif held = typeof<unit> then Some(Text "()")
+        else None
+
+    /// The values the reader <paramref name="child"/> gives each of <paramref name="items"/>, each
+    /// <paramref name="held"/> by its type, so a <c>None</c> inside reads as one; none where one has no literal.
+    let private each (child: obj -> Spelled) (held: Type) (items: obj seq) =
+        let spelled =
+            items
+            |> Seq.map (fun item ->
+                if isNull item then
+                    typedNull held |> Option.defaultWith (fun () -> child item)
+                else
+                    child item)
+            |> List.ofSeq
+
+        if spelled |> List.exists isNull then None else Some spelled
+
+    let private elementOf (value: Type) =
+        if value.IsArray then value.GetElementType()
+        elif value.IsGenericType then value.GetGenericArguments()[0]
+        else typeof<obj>
+
+    let private fields (child: obj -> Spelled) (types: Type seq) (values: obj seq) =
+        let spelled =
+            Seq.zip types values
+            |> Seq.map (fun (held, item) ->
+                if isNull item then
+                    typedNull held |> Option.defaultWith (fun () -> child item)
+                else
+                    child item)
+            |> List.ofSeq
+
+        if spelled |> List.exists isNull then None else Some spelled
+
+    let private union (child: obj -> Spelled) (value: obj) (kind: Type) =
+        let case, values = FSharpValue.GetUnionFields(value, kind, true)
+        let union = case.DeclaringType
+
+        let name =
+            if qualified union then
+                $"{named union}.{case.Name}"
+            else
+                case.Name
+
+        let types = case.GetFields() |> Array.map (fun field -> field.PropertyType)
+
+        match fields child types values with
+        | None -> NoLiteral
+        | Some [] -> Spoken(Text name)
+        | Some [ only ] -> Spoken(applied name only)
+        | Some many -> Spoken(Field(name + " ", commas "(" many ")"))
+
+    let private record (child: obj -> Spelled) (value: obj) (kind: Type) =
+        let members = FSharpType.GetRecordFields(kind, true)
+        let anonymous = kind.Name.Contains "AnonymousType"
+        let opening, closing = if anonymous then "{| ", " |}" else "{ ", " }"
+
+        match
+            fields
+                child
+                (members |> Seq.map (fun field -> field.PropertyType))
+                (FSharpValue.GetRecordFields(value, true))
+        with
+        | None -> NoLiteral
+        | Some spelled ->
+            let named =
+                Seq.zip members spelled
+                |> Seq.map (fun (field, item) -> Field(field.Name + " = ", item) :> Spelled)
+                |> List.ofSeq
+
+            Spoken(semis opening named closing)
+
+    let private tuple (child: obj -> Spelled) (value: obj) (kind: Type) =
+        match fields child (FSharpType.GetTupleElements kind) (FSharpValue.GetTupleFields value) with
+        | None -> NoLiteral
+        | Some spelled when kind.IsValueType -> Spoken(commas "struct (" spelled ")")
+        | Some spelled -> Spoken(commas "(" spelled ")")
+
+    /// A map's entries in key order, as F#'s map keeps them.
+    let private entries (value: obj) =
+        [
+            for entry in value :?> IEnumerable do
+                let kind = entry.GetType()
+                kind.GetProperty("Key").GetValue entry, kind.GetProperty("Value").GetValue entry
+        ]
+
+    let private map (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
+        let arguments = kind.GetGenericArguments()
+        let pairs = entries value
+        let keys = each child arguments[0] (pairs |> Seq.map fst)
+        let values = each child arguments[1] (pairs |> Seq.map snd)
+
+        match keys, values with
+        | Some keys, Some values ->
+            let spelled = List.map2 (fun key item -> commas "(" [ key; item ] ")") keys values
+            Spoken(semis "map [" spelled "]")
+        | _ -> NoLiteral
+
+    let private listed (child: obj -> Spelled) (value: obj) (kind: Type) (opening: string) (closing: string) =
+        match each child (elementOf kind) (value :?> IEnumerable |> Seq.cast<obj>) with
+        | Some spelled -> Spoken(semis opening spelled closing)
+        | None -> NoLiteral
+
+    let private bytes (value: byte array) (written: bool) =
+        let suffix = if written then "uy" else ""
+
+        let spelled =
+            value
+            |> Seq.map (fun octet ->
+                Text("0x" + octet.ToString("X2", CultureInfo.InvariantCulture) + suffix) :> Spelled)
+            |> List.ofSeq
+
+        Spoken(semis "[|" spelled "|]")
+
+    let private collection (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
+        if isOf typedefof<list<obj>> kind then
+            listed child value kind "[" "]"
+        elif isOf typedefof<Set<int>> kind then
+            listed child value kind "set [" "]"
+        elif isOf typedefof<Map<int, int>> kind then
+            map child value kind written
+        elif kind = typeof<byte array> then
+            bytes (value :?> byte array) written
+        elif kind.IsArray && kind.GetArrayRank() = 1 then
+            listed child value kind "[|" "|]"
+        elif written && isOf typedefof<List<obj>> kind then
+            listed child value kind "ResizeArray [" "]"
+        elif written && (value :? IDictionary || isOf typedefof<HashSet<obj>> kind) then
+            NoLiteral
+        else
+            NotMine
+
+    let private option (child: obj -> Spelled) (value: obj) (kind: Type) =
+        let case, values = FSharpValue.GetUnionFields(value, kind, true)
+        let held = kind.GetGenericArguments()[0]
+
+        match values with
+        | [||] -> Spoken(Text case.Name)
+        | _ ->
+            match fields child [ held ] values with
+            | Some [ only ] -> Spoken(applied case.Name only)
+            | _ -> NoLiteral
+
+    /// An enum as F# writes it: its names joined by <c>|||</c>, or its number as an <c>enum</c>.
+    let private enumerated (value: Enum) =
+        let kind = value.GetType()
+        let shown = value.ToString()
+
+        if Char.IsDigit shown[0] || shown.StartsWith "-" then
+            let underlying =
+                Convert.ChangeType(value, Enum.GetUnderlyingType kind, CultureInfo.InvariantCulture)
+
+            Spoken(Text $"enum<{kind.Name}> ({Convert.ToString(underlying, CultureInfo.InvariantCulture)})")
+        else
+            let names = shown.Split ", " |> Array.map (fun name -> $"{kind.Name}.{name}")
+            Spoken(Text(String.Join(" ||| ", names)))
+
+    let private number (value: obj) (written: bool) =
+        match value with
+        | :? float as number -> Spoken(Text(Numbers.floating number (Floating.Shown number) false written))
+        | :? float32 as number -> Spoken(Text(Numbers.floating (float number) (Floating.Shown number) true written))
+        | :? bigint as number when written -> Spoken(Text(number.ToString(CultureInfo.InvariantCulture) + "I"))
+        | :? TimeSpan as span when written ->
+            if span = TimeSpan.Zero then
+                Spoken(Text "TimeSpan.Zero")
+            else
+                Spoken(Text $"TimeSpan.FromTicks({span.Ticks}L)")
+        | :? Enum as named when written -> enumerated named
+        | _ ->
+            let whole = WholeNumbers.Of value
+
+            if whole.HasValue then
+                let struct (shown, _) = whole.Value
+                Spoken(Text(Numbers.whole value shown written))
+            else
+                NotMine
+
+    /// <paramref name="value"/> in F#, its parts each by <paramref name="child"/>; or written, as
+    /// source, where <paramref name="written"/>.
+    let spoken (child: obj -> Spelled) (value: obj) (written: bool) =
+        let kind = value.GetType()
+
+        match number value written with
+        | NotMine ->
+            if isOf typedefof<option<obj>> kind || isOf typedefof<voption<obj>> kind then
+                option child value kind
+            elif isOf typedefof<Result<obj, obj>> kind then
+                option child value kind
+            elif FSharpType.IsRecord(kind, true) then
+                record child value kind
+            elif FSharpType.IsTuple kind then
+                tuple child value kind
+            else
+                match collection child value kind written with
+                | NotMine when FSharpType.IsUnion(kind, true) -> union child value kind
+                | other -> other
+        | spoken -> spoken
+
+/// F#'s dialect: how a failure prints a value and a pin writes it, so the pin pastes into the
+/// pipe it came from, <c>|> example [0; 0]</c>. Made for a run with the types of its draws, so a
+/// draw that's <c>None</c>, null at run time, reads as one.
+type internal FSharpDialect(draws: Type list) =
+    inherit Dialect()
+
+    static let fsharpNull (held: Type) =
+        not (isNull held)
+        && ((held.IsGenericType && held.GetGenericTypeDefinition() = typedefof<option<obj>>)
+            || held = typeof<unit>)
+
+    override _.Of(value: obj) =
+        match Forms.spoken Shown.Of value false with
+        | Spoken spelled -> spelled
+        | _ -> null
+
+    override _.Null() =
+        match draws |> List.filter fsharpNull |> List.distinct with
+        | [ held ] when draws |> List.forall (fun draw -> draw = held || draw.IsValueType) ->
+            if held = typeof<unit> then Text "()" else Text "None"
+        | _ -> null
+
+    override _.Writes(value: obj, [<Out>] written: byref<Spelled>) =
+        match Forms.spoken Shown.Written value true with
+        | Spoken spelled ->
+            written <- spelled
+            true
+        | NoLiteral ->
+            written <- null
+            true
+        | NotMine -> false
+
+    override _.Pin(values, names) =
+        match List.ofSeq values with
+        | [ only ] -> Forms.applied "|> example" only
+        | many ->
+            let named =
+                many
+                |> List.mapi (fun place value ->
+                    match names[place] with
+                    | null -> value
+                    | name -> Field($"(* {name} *) ", value) :> Spelled)
+
+            Field("|> example ", Forms.commas "(" named ")")
+
+    override _.SeedPin(seed) =
+        let hex = seed.Value.ToString("x", CultureInfo.InvariantCulture)
+        $"|> seed 0x{hex}UL  // no source form for this input"
+
+    override _.Steps(steps) =
+        Field("|> example ", Forms.semis "[" (List.ofSeq steps) "]")
+
+    override _.Step(name, arguments) =
+        let named = Text(Escaping.Quoted name) :> Spelled
+        Forms.commas "Step(" (named :: List.ofSeq arguments) ")"

@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+
+namespace Proptastic.Report;
+
+/// <summary>
+/// The language a failure writes its values and its pin in, where the test isn't C#: so a
+/// counterexample reads as the test's own code makes it, and a pin compiles where it's pasted.
+/// C#'s rules are <see cref="Shown"/>'s own; another language's are a package's, such as
+/// <c>Proptastic.FSharp</c>'s, spoken for the run its entry points start. A dialect takes the
+/// values it has a form for and leaves the rest to C#'s rules, which call back into it for
+/// what a value holds.
+/// </summary>
+// Its members are public, in an internal class only proptastic's own packages see, as F# can't
+// override an internal member of another assembly.
+internal abstract class Dialect
+{
+    private static readonly AsyncLocal<Dialect?> Speaking = new();
+
+    /// <summary>The dialect of the run on this flow, or null for C#.</summary>
+    internal static Dialect? Current => Speaking.Value;
+
+    /// <summary><paramref name="dialect"/> spoken on this flow, and what it flows to, until the scope ends.</summary>
+    internal static IDisposable Spoken(Dialect dialect)
+    {
+        var before = Speaking.Value;
+        Speaking.Value = dialect;
+        return new Scope(before);
+    }
+
+    /// <summary><paramref name="value"/> as a failure prints it; null where C#'s rules print it.</summary>
+    public abstract Spelled? Of(object value);
+
+    /// <summary>
+    /// A null as a failure prints and a pin writes it, where it's a value of the dialect's own, as
+    /// F#'s <c>None</c> is at run time; null where it's C#'s <c>null</c>.
+    /// </summary>
+    public abstract Spelled? Null();
+
+    /// <summary>
+    /// Whether the dialect writes <paramref name="value"/>, where C#'s rules don't;
+    /// <paramref name="written"/> is its source, or null where it has no literal.
+    /// </summary>
+    public abstract bool Writes(object value, out Spelled? written);
+
+    /// <summary>
+    /// The pin of a property's input: <paramref name="values"/> as written, one for each draw,
+    /// <paramref name="names"/> the name of each, null where it has none.
+    /// </summary>
+    public abstract Spelled Pin(IReadOnlyList<Spelled> values, IReadOnlyList<string?> names);
+
+    /// <summary>The pin of an input with no source form: the seed that found it, and a comment saying so.</summary>
+    public abstract string SeedPin(Seed seed);
+
+    /// <summary>The pin of a stateful test's steps, each written as <see cref="Step"/> or as a record.</summary>
+    public abstract Spelled Steps(IReadOnlyList<Spelled> steps);
+
+    /// <summary>A step taken by its name, <paramref name="name"/>, with <paramref name="arguments"/> written.</summary>
+    public abstract Spelled Step(string name, IReadOnlyList<Spelled> arguments);
+
+    /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
+    private sealed class Scope(Dialect? before) : IDisposable
+    {
+        public void Dispose() => Speaking.Value = before;
+    }
+}

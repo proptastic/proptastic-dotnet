@@ -57,9 +57,13 @@ internal static class Shown
     }
 
     /// <summary><paramref name="value"/> as a failure prints it.</summary>
-    internal static Spelled Of(object? value) => value switch
+    internal static Spelled Of(object? value) => value is null
+        ? (inDecimal ? null : Dialect.Current?.Null()) ?? new Text("null")
+        : (inDecimal ? null : Dialect.Current?.Of(value)) ?? InCSharp(value);
+
+    /// <summary><paramref name="value"/> as C#'s rules print it.</summary>
+    private static Spelled InCSharp(object value) => value switch
     {
-        null => new Text("null"),
         _ when Spelling.For(value) is { } spelling => inDecimal ? spelling.Decimal(value) : spelling.Of(value),
         string text => new Text(Escaping.Quoted(text)),
         bool flag => new Text(flag ? "true" : "false"),
@@ -73,11 +77,12 @@ internal static class Shown
         _ => new Text(Escaping.Visible(Convert.ToString(value, CultureInfo.InvariantCulture) ?? "")),
     };
 
-    /// <summary><paramref name="value"/> as C# writes it, or null where it has no literal this knows.</summary>
+    /// <summary><paramref name="value"/> as C#, or the run's <see cref="Dialect"/>, writes it, or null where it has no literal this knows.</summary>
     internal static Spelled? Written(object? value) => value switch
     {
-        null => new Text("null"),
+        null => Dialect.Current?.Null() ?? new Text("null"),
         _ when Noted(value) is { } note => note.Source is { } source ? new Text(source) : null,
+        _ when Dialect.Current is { } dialect && dialect.Writes(value, out var spoken) => spoken,
         _ when Spelling.For(value) is { } spelling => spelling.Written(value),
         string text => new Text(Escaping.Pinned(text)),
         bool => Of(value),

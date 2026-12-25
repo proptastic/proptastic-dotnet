@@ -1,0 +1,8 @@
+failed Banking.AccountTests.the balance never goes below zero
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "never below zero" broke after step 1: Withdraw 1
+
+  the balance never goes below zero failed after 1 try (seed 0x5eed)
+    shrunk steps: 1. Withdraw 1
+          pin it: |> example [Withdraw 1]
+           rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Banking.AccountTests.the balance never goes below zero'
+  ---- Proptastic.Stateful.Traced : invariant "never below zero" broke after step 1: Withdraw 1

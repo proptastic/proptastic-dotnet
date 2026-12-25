@@ -4,7 +4,7 @@
   "displayName": "proptastic",
   "description": "Property-based testing: ForAll(…).Check(…) inside a plain test, the counterexample shrunk to its simplest and printed with a line that pins it.",
   "unity": "6000.0",
-  "documentationUrl": "https://docs.proptastic.io/csharp/unity/",
+  "documentationUrl": "https://docs.proptastic.io/guides/unity/",
   "licensesUrl": "https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE",
   "keywords": ["testing", "property-based testing", "fuzzing", "shrinking"],
   "author": {

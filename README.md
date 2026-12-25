@@ -138,6 +138,30 @@ deterministic build (`ContinuousIntegrationBuild`), which writes source paths as
 is looked for under each folder above the test assembly. A relative `PROPTASTIC_DIR` or
 `PROPTASTIC_CORPUS` is taken from the project's folder.
 
+## What the compiler says
+
+The package carries a Roslyn analyzer, so a few mistakes show at build time, each by its id:
+
+- **PT0001 to PT0012**, errors: an interface marked `[StepBuilder]` that can't be a step builder,
+  and why (a generic interface, no step, an overloaded step, a name taken, a generic step, too
+  many arguments, …). Each message says what to change.
+- **PT0013**, a warning: a property built and never checked, such as
+  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`, or a test that returns one, or
+  a `Task`, `ValueTask` or F# `Async` of one: `[Fact] public Property<int> Sorts() => ForAll(…)`.
+  It runs nothing, so its test passes whatever the code does. End the chain with `.Check(…)`, or
+  `|> check (fun … -> …)` in F#; or, if it's meant to be checked later, keep it in a variable or
+  return it from a method that isn't a test, which is left alone. It's a warning, so a project that
+  treats warnings as errors fails to build on it; to silence it in one place in C#, use
+  `#pragma warning disable PT0013` with a comment saying why.
+
+F# loads no Roslyn analyzer, so for F# (and any language but C#) the package's build step reads the
+compiled tests after each build and gives PT0013 for a test that returns a property, at its file
+and line. It runs on every build, one that compiles nothing included, so the warning stays until
+the test is fixed; it runs whether or not `ProptasticRewrite` is off. It's an error where
+`TreatWarningsAsErrors` or `WarningsAsErrors` names it, and is left out where `NoWarn` names
+PT0013 or `<ProptasticUnchecked>false</ProptasticUnchecked>`. A property dropped in the middle of
+an F# test is F#'s own warning, FS0020.
+
 ## Contributing
 
 Issues and pull requests are welcome. `just start-here` says what the repository is and where things

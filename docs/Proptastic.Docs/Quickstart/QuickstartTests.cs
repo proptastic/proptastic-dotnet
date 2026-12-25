@@ -12,6 +12,6 @@ public class QuickstartTests
         Failing.Capture(
             "quickstart",
             new("first", "Sorting.Tests.SortTests.SortKeepsSize"),
-            new("pinned", "Sorting.Tests.SortPinnedTests.SortKeepsSize"),
+            new("pinned", "Sorting.Tests.SortTests.SortKeepsSize") { Project = "SortingPinned" },
             new("agent", "Sorting.Tests.SortTests.SortKeepsSize") { Under = new Dictionary<string, string> { ["PROPTASTIC_AGENT"] = "1" } });
 }

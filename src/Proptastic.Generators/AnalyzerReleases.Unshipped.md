@@ -1,4 +1,4 @@
-; The step builder's compile errors, none in a release yet: a release moves them to
+; The step builder's compile errors and the usage warnings, none in a release yet: a release moves them to
 ; AnalyzerReleases.Shipped.md, as the analyzer rules' release tracking asks.
 
 ### New Rules
@@ -17,3 +17,4 @@ PT0009 | Proptastic.StepBuilder | Error | Refusals
 PT0010 | Proptastic.StepBuilder | Error | Refusals
 PT0011 | Proptastic.StepBuilder | Error | Refusals
 PT0012 | Proptastic.StepBuilder | Error | Refusals
+PT0013 | Proptastic.Usage | Warning | UncheckedAnalyzer
