@@ -123,6 +123,15 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         keeping?.Event(@event);
     }
 
+    /// <summary>
+    /// Where the check failed, the line of the test its failure's <c>↳</c> line names, as the
+    /// manifest's <c>at</c> says a place: null where the stack or the project doesn't say.
+    /// </summary>
+    private JsonObject? Location(Exception thrown) =>
+        SourceLine.At(thrown, asked.Identity?.Type) is { } at && keeping?.Place(at) is var (path, line)
+            ? new JsonObject { ["path"] = path, ["line"] = line }
+            : null;
+
     /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
     internal void Failed(Finding found)
     {
@@ -136,7 +145,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["pin"] = found.Said.Pin;
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
         @event["rerun"] = found.Said.Rerun;
-        @event["location"] = null;
+        @event["location"] = Location(found.Failed.Thrown);
         @event["statistics"] = Statistics();
         Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;

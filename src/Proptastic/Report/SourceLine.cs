@@ -34,6 +34,14 @@ internal static class SourceLine
         return "↳ " + shown + place;
     }
 
+    /// <summary>
+    /// Where <paramref name="thrown"/> was thrown in <paramref name="test"/>, the test's class or one
+    /// nested in it: the file and line its <c>↳</c> line names, as a failure's event's
+    /// <c>location</c> says it; null where the stack has no such frame.
+    /// </summary>
+    internal static (string Path, int Line)? At(Exception thrown, Type? test) =>
+        test is not null && Frame(thrown, test) is { } frame ? (frame.GetFileName()!, frame.GetFileLineNumber()) : null;
+
     /// <summary>The stack's highest frame in <paramref name="test"/> or a class nested in it, with a file and a line.</summary>
     private static StackFrame? Frame(Exception thrown, Type test) =>
         new StackTrace(thrown, fNeedFileInfo: true).GetFrames()
