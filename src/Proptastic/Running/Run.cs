@@ -160,6 +160,7 @@ internal sealed partial class Run(Asked asked)
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
+        JudgedLater(trial);
         Judged(seed);
         var incomplete = Covered(count, tries, trial);
         determinism.AfterTries(AgainFor(seed));
@@ -282,10 +283,12 @@ internal sealed partial class Run(Asked asked)
         {
             Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
             var found = new Found(count.Tried, run.Seed);
+            JudgedLater(run, (found, source.Typed.Choices));
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
         determinism.Passed(count.Tried, source.Typed.Choices);
+        Kept(new Found(count.Tried, run.Seed), source.Typed.Choices);
     }
 
     /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>

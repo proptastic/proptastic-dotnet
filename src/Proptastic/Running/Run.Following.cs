@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using Proptastic.Report;
 
@@ -20,11 +21,66 @@ internal interface IFollowed
 
     /// <summary>Writes what a pass's event says of what was followed into <paramref name="event"/>.</summary>
     void Said(JsonObject @event);
+
+    /// <summary>Whether it judges the runs only once they ran, so a run must be kept to run again.</summary>
+    bool JudgesLater => false;
+
+    /// <summary>
+    /// Judges the runs once they all ran, where their steps weren't judged as they were taken
+    /// (decision 110): whether one took a step that fails; from then on, each run is judged as it
+    /// runs. It throws a <see cref="Modelling.ModelFailure"/> where it can't judge them.
+    /// </summary>
+    bool FailedLater() => false;
 }
 
 /// <summary>A run that follows a model: once the tries pass, its outcomes judged, then its claim printed.</summary>
 internal sealed partial class Run
 {
+    /// <summary>The tries run so far, each where it was found and its choices, kept where what the run follows judges them only once they ran.</summary>
+    private readonly List<(Found Found, IReadOnlyList<Choices.Choice> Choices)> ran = [];
+
+    /// <summary>A try that passed, kept to run again where what the run follows judges the runs only once they ran.</summary>
+    private void Kept(Found found, IReadOnlyList<Choices.Choice> choices)
+    {
+        if (asked.Following is { JudgesLater: true })
+        {
+            ran.Add((found, choices));
+        }
+    }
+
+    /// <summary>
+    /// Once the tries ran, or one failed, <paramref name="failing"/>, whether what the run follows,
+    /// judging the runs once they ran, finds one took a step that fails it (decision 110): if so,
+    /// the examples, the saved counterexample and the tries run again, in order, judged as they
+    /// run, and the first to fail fails the property; where none fails now, it's flaky.
+    /// </summary>
+    private void JudgedLater(Trial trial, (Found Found, IReadOnlyList<Choices.Choice> Choices)? failing = null)
+    {
+        bool failed;
+        try
+        {
+            failed = asked.Following?.FailedLater() == true;
+        }
+        catch (Modelling.ModelFailure refused)
+        {
+            throw new PropertyFailedException(refused.Message, refused);
+        }
+        if (!failed)
+        {
+            return;
+        }
+        ExamplesPass(trial.Telling);
+        SavedPasses(trial.Keeping, trial.Telling);
+        foreach (var (found, choices) in failing is { } last ? [.. ran, last] : ran)
+        {
+            if (Tried(Source.Spanned(choices)) is { } again)
+            {
+                throw Reporting(again, found, (trial.Keeping, trial.Telling), (found.Try ?? 0, 0, false));
+            }
+        }
+        throw new PropertyFailedException($"{asked.Shown}: a step its runs took failed once they all ran, but no run fails when run again: {FlakyWarning}");
+    }
+
     /// <summary>A try counted, a corpus entry's among them, and where the property follows a model, the outcome it reached.</summary>
     private void Counted(Count count, bool fromEntry)
     {
