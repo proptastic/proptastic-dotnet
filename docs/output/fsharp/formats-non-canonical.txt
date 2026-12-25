@@ -1,5 +1,5 @@
 failed Formats.FormatsTests.only one text decodes to these bytes
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(text, Convert.ToBase64String bytes)   FormatsTests.fs:35
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(text, Convert.ToBase64String bytes)   FormatsTests.fs:37
 
   only one text decodes to these bytes failed after 6 tries (seed 0x5eed)
     shrunk counterexample: text = "AI=="
