@@ -115,7 +115,10 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
         {
             return null;
         }
-        return new Items(".Example(", [.. sources.Select(source => source!)], ")").Rendered(0, 0, width);
+        Spelled pin = Dialect.Current is { } dialect
+            ? dialect.Steps([.. sources.Select(source => source!)])
+            : new Items(".Example(", [.. sources.Select(source => source!)], ")");
+        return pin.Rendered(0, 0, width);
     }
 
     /// <summary>

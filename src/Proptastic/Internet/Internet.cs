@@ -57,8 +57,8 @@ public static class Internet
     /// <returns>The addresses.</returns>
     public static Domain<IPAddress> IpAddresses()
     {
-        var part = Integers().AtLeast(0).AtMost(255);
-        var group = Integers().AtLeast(0).AtMost(65_535);
+        var part = Integers().AtLeast(0).AtMost(255).AsPart();
+        var group = Integers().AtLeast(0).AtMost(65_535).AsPart();
         var fours = Domain(source =>
         {
             var address = new byte[4];
@@ -196,7 +196,7 @@ public static class Internet
     {
         ArgumentNullException.ThrowIfNull(hosts);
         var schemes = Elements("https", "http");
-        var ports = Optionals(Integers().AtLeast(1).AtMost(65_534));
+        var ports = Optionals(Integers().AtLeast(1).AtMost(65_534).AsPart());
         var path = Lists(Strings().Matching(SegmentRegex)).OfSize(atMost: 3);
         var query = Optionals(Strings().Matching(QueryRegex));
         var fragment = Optionals(Strings().Matching(FragmentRegex));
