@@ -105,7 +105,7 @@ public class HowSurePageTests
     private const string Follows = "HowSure.CalendarTests.CalendarFollowsTheModel";
 
     private static Failing Tried(string name, string tries, string test = Follows) =>
-        new(name, test, "0x1") { Under = new Dictionary<string, string> { ["PROPTASTIC_TRIES"] = tries } };
+        new(name, test, "0x5eed") { Under = new Dictionary<string, string> { ["PROPTASTIC_TRIES"] = tries } };
 
     [Fact]
     public void The_passes_are_the_how_sure_pages() =>
@@ -118,15 +118,15 @@ public class HowSurePageTests
             {
                 Under = new Dictionary<string, string> { ["PROPTASTIC_TRIES"] = "1000", ["PROPTASTIC_EXPLAIN"] = "1" },
             },
-            new Failing("this-century", "HowSure.CalendarTests.ThisCentury", "0x1"),
-            new Failing("every-case-fixed", "HowSure.CalendarTests.EveryCaseFixed", "0x1"),
-            new Failing("every-year", "HowSure.CalendarTests.EveryYear", "0x1"));
+            new Failing("this-century", "HowSure.CalendarTests.ThisCentury", "0x5eed"),
+            new Failing("every-case-fixed", "HowSure.CalendarTests.EveryCaseFixed", "0x5eed"),
+            new Failing("every-year", "HowSure.CalendarTests.EveryYear", "0x5eed"));
 
     [Fact]
     public void The_failures_are_the_how_sure_pages() =>
         Failing.Capture(
             "calendar",
             Tried("ten-thousand-tries", "10000"),
-            new Failing("this-century-by-rule", "HowSure.CalendarTests.ThisCenturyByRule", "0x1"),
-            new Failing("every-case", "HowSure.CalendarTests.EveryCase", "0x1"));
+            new Failing("this-century-by-rule", "HowSure.CalendarTests.ThisCenturyByRule", "0x5eed"),
+            new Failing("every-case", "HowSure.CalendarTests.EveryCase", "0x5eed"));
 }
