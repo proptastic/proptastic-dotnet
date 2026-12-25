@@ -1,0 +1,11 @@
+failed Concepts.SkuTests.ASkuReadsBackAsWritten
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(sku, Sku.Parse(sku).Text)   SkuTests.cs:29
+
+  ASkuReadsBackAsWritten failed after 17 tries (seed 0x5eed)
+    shrunk counterexample: sku = "AAA-0000"
+                   pin it: .Example("AAA-0000")
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.SkuTests.ASkuReadsBackAsWritten'
+  ---- Assert.Equal() Failure: Strings differ
+                  ↓ (pos 5)
+  Expected: "AAA-0000"
+  Actual:   "AAA-0"

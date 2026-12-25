@@ -1,0 +1,12 @@
+failed Concepts.RequireTests.HalfTheLongerBasketsHoldTwenty
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : HalfTheLongerBasketsHoldTwenty covered too little in 3,200 tries (seed 0x5eed)
+    too rare: "twenty items or more" in 1,213 of 3,200 tries (37.9%), needs 50%
+       rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.RequireTests.HalfTheLongerBasketsHoldTwenty'
+    ! draw it more often: Weighted(…), .Edges(…), AverageSize(…) or a domain of its own
+      or check one input you know every run: .Example(…), in place of Require
+
+    classify                tries
+    twenty items or more    1,213   37.9%  ███████▋
+
+    sizes       p50   p90   p99
+    basket       13    45    83
