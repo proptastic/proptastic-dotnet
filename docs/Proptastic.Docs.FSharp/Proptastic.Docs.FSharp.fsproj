@@ -17,7 +17,7 @@
     <Compile Include="Sorter.fs" />
     <Compile Include="SortTests.fs" />
     <Compile Include="CheatsheetTests.fs" />
-    <Compile Include="Stateful.fs" />
+    <Compile Include="AccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
   </ItemGroup>
   <ItemGroup>
