@@ -129,6 +129,29 @@ public class GuideTests
     }
 
     [Fact]
+    public void A_compared_number_fits_a_narrow_domain_at_its_width()
+    {
+        // IL compares a byte and an sbyte as ints: a byte compared with -54 waits for 0xCA, and back
+        Assert.Equal((byte)0xCA, Fitted(Properties.Integers<byte>(), -54));
+        Assert.Equal((byte)0xCA, Fitted(Properties.Integers<byte>(), 0xCA));
+        Assert.Equal((sbyte)-54, Fitted(Properties.Integers<sbyte>(), 0xCA));
+        Assert.Equal(ulong.MaxValue, Fitted(Properties.Integers<ulong>(), -1));
+        IFitting bytes = Properties.Integers<byte>();
+        Assert.Null(bytes.Fitted(-200));
+        Assert.Null(bytes.Fitted(256));
+        Assert.Null(((IFitting)Properties.Integers<byte>().AtMost(0x7F)).Fitted(-54));
+    }
+
+    /// <summary>What <paramref name="domain"/> draws from the choices it fits <paramref name="number"/> to.</summary>
+    private static T Fitted<T>(Integers<T> domain, long number)
+        where T : System.Numerics.IBinaryInteger<T>, System.Numerics.IMinMaxValue<T>
+    {
+        var choices = ((IFitting)domain).Fitted(number);
+        Assert.NotNull(choices);
+        return domain.Draw(Source.Replay([.. choices.Select(value => new Choice(value, ulong.MaxValue))]));
+    }
+
+    [Fact]
     public void A_domain_says_the_choices_that_draw_a_compared_value()
     {
         IFitting ints = Properties.Integers();

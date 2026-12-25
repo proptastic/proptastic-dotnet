@@ -255,6 +255,7 @@ public class CoverTests
             Assert.Equal(true, Call("Magic", 123_456_789));
             Assert.Equal(false, Call("Wide", 3L));
             Assert.Equal(true, Call("Before", 3, 9));
+            Assert.Equal(false, Call("Headed", new byte[] { 0xCA, 0x00 }));
             Assert.Equal(false, Call("Word", "prop"));
             Assert.Equal(true, Call("NotWord", "word"));
             Assert.Equal(false, Call("Same", "different"));
@@ -263,6 +264,7 @@ public class CoverTests
             Assert.Contains(5_000_000_000L, Compares.KeptNumbers.ToArray());
             Assert.Contains(3L, Compares.KeptNumbers.ToArray());
             Assert.Contains(9L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(0xFEL, Compares.KeptNumbers.ToArray());
             Assert.DoesNotContain(7L, Compares.KeptNumbers.ToArray());
             Assert.Equal(["proptastic", "other", "same"], Compares.KeptTexts.ToArray());
             Assert.Throws<TargetInvocationException>(() => Call("Same", [null!]));
@@ -279,6 +281,9 @@ public class CoverTests
     [InlineData("ldc.i4", 32)]
     [InlineData("ldc.i8", 64)]
     [InlineData("conv.i8", 64)]
+    [InlineData("ldelem.u1", 32)]
+    [InlineData("ldind.i2", 32)]
+    [InlineData("conv.i1", 32)]
     [InlineData("add", null)]
     public void A_values_width_is_what_the_il_says_where_it_says(string pushed, int? width)
     {
@@ -287,6 +292,9 @@ public class CoverTests
             "ldc.i4" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I4, 1),
             "ldc.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I8, 1L),
             "conv.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Conv_I8),
+            "ldelem.u1" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldelem_U1),
+            "ldind.i2" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldind_I2),
+            "conv.i1" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Conv_I1),
             _ => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Add),
         };
         using var module = ModuleDefinition.CreateModule("Widths", ModuleKind.Dll);
