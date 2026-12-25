@@ -28,9 +28,17 @@ public class ExampleWordsTests
     [Fact]
     public void A_word_is_held_to_an_example_once_a_public_declaration_spells_it()
     {
-        Assert.Contains("forAll", Has());
-        Assert.Contains("exhaustively", Has());
-        Assert.DoesNotContain("steps", Has());
+        using var contract = JsonDocument.Parse("""
+            {
+              "words": [{ "word": "forAll" }, { "word": "steps" }, { "word": "ambient" }],
+              "differences": [
+                { "kind": "pending", "editions": ["csharp"], "items": ["word:steps"] },
+                { "kind": "absent", "editions": ["csharp"], "items": ["word:ambient"] }
+              ]
+            }
+            """);
+        Assert.Equal(["forAll"], Has(contract.RootElement, new HashSet<string>(StringComparer.Ordinal)));
+        Assert.Equal(["forAll", "steps"], Has(contract.RootElement, new HashSet<string>(StringComparer.Ordinal) { "Steps" }));
     }
 
     [Fact]
@@ -60,10 +68,14 @@ public class ExampleWordsTests
     private static List<string> Has()
     {
         using var contract = JsonDocument.Parse(File.ReadAllText(Path.Combine(DocsFolder.Repository, "contract", "v1.json")));
-        var root = contract.RootElement;
-        var unbuilt = Unbuilt(root);
-        var declared = Declared();
-        return [.. root.GetProperty("words").EnumerateArray()
+        return Has(contract.RootElement, Declared());
+    }
+
+    /// <summary>The words of <paramref name="contract"/> C# has, where <paramref name="declared"/> is every public name.</summary>
+    private static List<string> Has(JsonElement contract, HashSet<string> declared)
+    {
+        var unbuilt = Unbuilt(contract);
+        return [.. contract.GetProperty("words").EnumerateArray()
             .Select(word => word.GetProperty("word").GetString()!)
             .Where(word => declared.Contains(Spelled(word)) || !unbuilt.Contains(word))];
     }

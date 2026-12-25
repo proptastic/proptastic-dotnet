@@ -25,8 +25,15 @@ public sealed record Documented(string Id, string Name, string Type, IReadOnlyLi
         var dot = bare.LastIndexOf('.');
         var type = id.StartsWith("T:", StringComparison.Ordinal) ? bare : bare[..Math.Max(dot, 0)];
         var name = bare[(dot + 1)..].Split('`')[0];
-        return new(id, name, type, [.. comment.Elements("example").Elements("code").Select(code => Code(code.Value))]);
+        return new(id, name, type, [.. comment.Elements("example").Elements("code").Where(Runs).Select(code => Code(code.Value))]);
     }
+
+    /// <summary>
+    /// Whether a <c>&lt;code&gt;</c> is C# to run: one with no <c>language</c>, or <c>csharp</c>;
+    /// <c>&lt;code language="text"&gt;</c> is output, or a sketch, and isn't run.
+    /// </summary>
+    public static bool Runs(XElement code) =>
+        (string?)code.Attribute("language") is null or "csharp" or "cs";
 
     /// <summary>
     /// An example's code as a reader would write it: its blank first and last lines gone and its

@@ -19,6 +19,14 @@ public sealed partial record Property<T>
     /// <c>.Unreachable("breach", "these orders are all far below the limit")</c>. A pass prints the
     /// reason, and the run fails if the outcome comes up after all.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var orders = ForAll(Integers().AtLeast(1).AtMost(100))
+    ///     .Unreachable("breach", "these orders are all far below the limit");
+    /// orders.Check(order => Assert.InRange(order, 1, 100));
+    /// // orders.Follows(model, order => …) fails a pass in which a "breach" came up.
+    /// </code>
+    /// </example>
     public Property<T> Unreachable(string outcome, string reason) => this with { unreachable = unreachable.Add(new(outcome, reason)) };
 
     /// <summary>

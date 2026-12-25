@@ -17,6 +17,16 @@ public static partial class Properties
     /// would anything else. A step whose precondition doesn't hold is skipped, its choices still
     /// read. The first invariant to break, or step to fail, ends the run.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var coins = Steps(() => new List&lt;long>())
+    ///     .Step("add", Integers&lt;long>().AtLeast(1).AtMost(100),
+    ///         (purse, coin) => purse.Add(coin))
+    ///     .Step("spend", purse => purse.RemoveAll(coin => coin > 50))
+    ///     .Invariant("every coin is worth something", purse => purse.All(coin => coin > 0));
+    /// ForAll(coins).Check();
+    /// </code>
+    /// </example>
     public static Steps<TState> Steps<TState>(Func<TState> start) => new(start);
 
     /// <summary>
@@ -75,6 +85,14 @@ public sealed partial record Steps<TState>
     /// step is picked, and a step it skips draws no arguments, so an argument's domain can rely on
     /// it.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var stack = Steps(() => new Stack&lt;int>())
+    ///     .Step("push", Integers(), (items, item) => items.Push(item))
+    ///     .Step("pop", items => items.Pop()).When(items => items.Count > 0);
+    /// ForAll(stack).Check();
+    /// </code>
+    /// </example>
     public Steps<TState> When(Func<TState, bool> holds)
     {
         ArgumentNullException.ThrowIfNull(holds);
@@ -94,6 +112,14 @@ public sealed partial record Steps<TState>
     /// <c>.Invariant("money is conserved", accounts =&gt; …)</c>. A failure names it, and the step
     /// after which it broke.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var digits = Steps(() => new List&lt;int>())
+    ///     .Step("add", Integers().AtLeast(0).AtMost(9), (held, digit) => held.Add(digit))
+    ///     .Invariant("only digits", held => held.All(digit => digit is >= 0 and &lt;= 9));
+    /// ForAll(digits).Check();
+    /// </code>
+    /// </example>
     public Steps<TState> Invariant(string name, Func<TState, bool> holds)
     {
         ArgumentNullException.ThrowIfNull(name);

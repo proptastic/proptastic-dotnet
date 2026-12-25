@@ -12,7 +12,7 @@ namespace Proptastic.Stateful;
 /// order ended otherwise, and which steps overlapped, so could have taken effect either way round.
 /// </summary>
 /// <example>
-/// <code>
+/// <code language="text">
 /// no order of the threads' steps, one at a time, gives what they saw
 ///   they saw:       thread 1: withdraw(1) → true
 ///                   thread 2: withdraw(100) → true

@@ -41,4 +41,12 @@
       <Compile Include="$(DocExamplesFolder)*.g.cs" />
     </ItemGroup>
   </Target>
+  <!--
+    The build step a reader's project gets from the package, rewritten by the tool as built here, so
+    an example of steps on threads switches inside plain code as a reader's test does.
+  -->
+  <PropertyGroup>
+    <ProptasticCoverTool>$(MSBuildThisFileDirectory)../../src/Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/proptastic-cover.dll</ProptasticCoverTool>
+  </PropertyGroup>
+  <Import Project="../../src/Proptastic/buildTransitive/Proptastic.targets" />
 </Project>

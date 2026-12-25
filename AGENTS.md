@@ -81,7 +81,8 @@ or class it declares at its left edge a type of the class. So an example that st
 the build, and one that stops passing fails `just test`. `ExampleWordsTests` fails on a word with
 none: each word of the contract's but those a C# difference registers as pending or absent, and
 those too once a public declaration spells one. Write `<` and `&` in an example as `&lt;` and
-`&amp;`, as XML has them.
+`&amp;`, as XML has them. A block that isn't to run, output or a sketch, is
+`<code language="text">`.
 
 ## Code conventions
 

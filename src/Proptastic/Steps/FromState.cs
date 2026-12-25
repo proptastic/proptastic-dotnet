@@ -16,6 +16,21 @@ public static partial class Properties
     /// shrinks as any draw, and a pin gives the value, taken as written. A domain with no values
     /// fails the step. On threads, the domain sees the state the first steps left.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// public sealed class Purse
+    /// {
+    ///     public long Cents { get; set; } = 100;
+    /// }
+    ///
+    /// var purse = Steps(() => new Purse())
+    ///     .Step("spend",
+    ///         FromState((Purse held) => Integers&lt;long>().AtLeast(0).AtMost(held.Cents)),
+    ///         (held, cents) => held.Cents -= cents)
+    ///     .Invariant("never below zero", held => held.Cents >= 0);
+    /// ForAll(purse).Check();
+    /// </code>
+    /// </example>
     public static Argument<T> FromState<TState, T>(Func<TState, Domain<T>> domain) => new FromState<TState, T>(domain);
 }
 

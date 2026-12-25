@@ -14,7 +14,7 @@ public static partial class Properties
     /// <code>
     /// var invariant = CultureInfo.InvariantCulture;
     /// ForAll(Numerals()).Check(text =>
-    ///     Assert.Null(Record.Exception(() => decimal.TryParse(text, invariant, out _))));
+    ///     Assert.Null(Xunit.Record.Exception(() => decimal.TryParse(text, invariant, out _))));
     /// </code>
     /// </example>
     public static Domain<string> Numerals() => new Numerals();
