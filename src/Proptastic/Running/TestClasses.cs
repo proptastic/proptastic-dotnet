@@ -73,7 +73,7 @@ internal static class TestClasses
     /// <paramref name="assembly"/>, public or not, then each public property after it; null where
     /// any is missing.
     /// </summary>
-    private static object? Read(string assembly, string context, params string[] path)
+    internal static object? Read(string assembly, string context, params string[] path)
     {
         var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(each => each.GetName().Name == assembly);
         var current = loaded?.GetType(context)?.GetProperty(path[0], BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
