@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Each sample is a build of its own, as a reader's would be: none of the repository's settings
+    reach it, and each names its own packages' versions.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

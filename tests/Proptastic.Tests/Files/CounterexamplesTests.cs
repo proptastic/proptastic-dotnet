@@ -42,6 +42,16 @@ public class CounterexamplesTests
     }
 
     [Fact]
+    public void A_counterexample_in_a_region_zone_has_its_tzdb_after_its_choices_and_is_read_with_it()
+    {
+        var choices = ChoiceSequence.Parse("1/1");
+        var text = Counterexamples.Text("cd0f159a6", new Seed(5), choices, "2026f");
+        Assert.Equal("id=cd0f159a6\nseed=5\nchoices=1/1\ntzdb=2026f\n", text);
+        Assert.Equal("2026f", Counterexamples.Parse(text, Property)?.Tzdb);
+        Assert.Null(Counterexamples.Parse("seed=1\nchoices=0/1\n", Property)?.Tzdb);
+    }
+
+    [Fact]
     public void A_file_is_read_with_carriage_returns_and_lines_it_doesnt_know()
     {
         var saved = Counterexamples.Parse("id=cd0f159a6\r\nseed=-1\r\nlater=yes\r\nchoices=199/4294967295\r\n", Property);
@@ -68,9 +78,9 @@ public class CounterexamplesTests
         try
         {
             File.WriteAllText(Counterexamples.File(folder, Property).Also(Directory.CreateDirectory), "id=c00000001\nseed=5\nchoices=3/9\n");
-            Assert.Equal("c00000001", Counterexamples.Save(folder, Property, new Seed(6), ChoiceSequence.Parse("3/10")));
+            Assert.Equal("c00000001", Counterexamples.Save(folder, Property, (new Seed(6), ChoiceSequence.Parse("3/10"))));
             var other = ChoiceSequence.Parse("4/10");
-            Assert.Equal(Counterexamples.Id(Property, other.Text), Counterexamples.Save(folder, Property, new Seed(6), other));
+            Assert.Equal(Counterexamples.Id(Property, other.Text), Counterexamples.Save(folder, Property, (new Seed(6), other)));
             Counterexamples.Delete(folder, Property);
             Assert.Null(Counterexamples.Read(folder, Property));
         }
