@@ -41,6 +41,9 @@ public partial class ConformanceTests
             .Example(Step("add", 0), Step("add", 1), Step("add", 1))
             .Seed(1)
             .Check(),
+        ["C12"] = () => ForAll(Lists(Domain(Integers().AtLeast(0).AtMost(5), Integers().AtLeast(0).AtMost(5), (major, minor) => $"{major}.{minor}")))
+            .Seed(1)
+            .Check(versions => Assert.All(versions, version => Assert.StartsWith("0", version, StringComparison.Ordinal))),
     };
 
     /// <summary>A counter, the state of scenario C11's steps, with no text of its own.</summary>

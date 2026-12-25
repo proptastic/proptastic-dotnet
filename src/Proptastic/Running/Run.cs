@@ -611,7 +611,10 @@ internal sealed partial class Run(Asked asked)
     /// </summary>
     private Explained WhatMattered(Failed shrunk, Seed seed)
     {
-        var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws());
+        var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws())
+        {
+            Drawn = DrawnOnly,
+        };
         var free = Draws.Free(redrawing, shrunk.Drawn.Spans);
         var drawn = Forms(shrunk.Drawn.Choices);
         return new Explained(free, Relations.General(redrawing, asked.Draw, asked.Names, (free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free))));
@@ -635,6 +638,13 @@ internal sealed partial class Run(Asked asked)
             return Outcome.Passed;
         }
         return new Outcome(Came.Failed, Forms(source.Choices.Choices));
+    }
+
+    /// <summary>Each draw <paramref name="source"/> makes, as a failure prints it, the check not run; null where a filter rejected them.</summary>
+    private List<Spelled>? DrawnOnly(Source source)
+    {
+        var values = asked.Draw(source);
+        return source.Rejected is null ? [.. values.Select(Shown.Of)] : null;
     }
 
     /// <summary>Each draw as a failure prints it, drawn again from <paramref name="choices"/>, as the check may change what it's handed.</summary>
