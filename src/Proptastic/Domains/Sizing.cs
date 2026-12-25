@@ -125,8 +125,8 @@ public abstract class Sized<T, TSelf> : Domain<T>
 
     /// <summary>
     /// From <paramref name="atLeast"/> to <paramref name="atMost"/> elements, either left out:
-    /// <c>OfSize(atLeast: 1, atMost: 50)</c>. A least without a most is at most 100 or twice the
-    /// least, whichever is more.
+    /// <c>OfSize(atLeast: 1, atMost: 50)</c>, the same as <c>OfSize(AtLeast(1), AtMost(50))</c>.
+    /// A least without a most is at most 100 or twice the least, whichever is more.
     /// </summary>
     /// <param name="atLeast">The least size.</param>
     /// <param name="atMost">The most size.</param>
@@ -135,14 +135,18 @@ public abstract class Sized<T, TSelf> : Domain<T>
         Resized(Sizing.Of(atLeast, atMost, Sizing.Written(atLeast, atMost)));
 
     /// <summary>
-    /// Within <paramref name="bound"/>: <c>OfSize(AtLeast(1))</c> or <c>OfSize(AtMost(50))</c>. A
-    /// least without a most is at most 100 or twice the least, whichever is more.
+    /// Within <paramref name="bound"/>: <c>OfSize(AtLeast(1))</c> or <c>OfSize(AtMost(50))</c>, the
+    /// same as <c>OfSize(atLeast: 1)</c> or <c>OfSize(atMost: 50)</c>. A least without a most is at
+    /// most 100 or twice the least, whichever is more.
     /// </summary>
     /// <param name="bound">The least or the most size.</param>
     /// <returns>The sized domain.</returns>
     public TSelf OfSize(Bound bound) => OfSize([bound]);
 
-    /// <summary>Within both bounds: <c>OfSize(AtLeast(1), AtMost(50))</c>; where both say one end, the second.</summary>
+    /// <summary>
+    /// Within both bounds: <c>OfSize(AtLeast(1), AtMost(50))</c>, the same as
+    /// <c>OfSize(atLeast: 1, atMost: 50)</c>; where both say one end, the second.
+    /// </summary>
     /// <param name="first">The least or the most size.</param>
     /// <param name="second">The other.</param>
     /// <returns>The sized domain.</returns>
