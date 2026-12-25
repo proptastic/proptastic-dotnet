@@ -34,9 +34,6 @@ internal sealed record Asked(
     /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>Whether a pass over few ways hints at <c>.Exhaustively()</c>: not for steps, which are drawn as they're taken.</summary>
-    internal bool Hinted { get; init; } = true;
-
     /// <summary>The model the property follows, <c>.Follows(…)</c>: its claim printed and its outcomes judged on a pass.</summary>
     internal IFollowed? Following { get; init; }
 
@@ -211,7 +208,7 @@ internal sealed partial class Run(Asked asked)
         {
             Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Shown, count.Tried, count.Discarded)));
         }
-        else if (asked.Hinted && count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
+        else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
         {
             Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Shown, count.Tried, every.Count)));
         }
