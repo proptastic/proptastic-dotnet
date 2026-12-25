@@ -147,6 +147,49 @@ type RecursiveOf =
         )
 
 /// <summary>
+/// The forms <c>Domain.excluding</c> takes, found by what it's given and the domain: values, as
+/// any domain takes them, keeping integers and dates the domains they were; or, for dates,
+/// days of the week, or what says a date is left out. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type ExcludingOf =
+    static member Of(values: 'T list, domain: Domain<'T>, _: ExcludingOf) = domain.Excluding(Array.ofList values)
+
+    static member Of(values: 'T list, domain: Integers<'T>, _: ExcludingOf) = domain.Excluding(Array.ofList values)
+
+    static member Of(weekdays: DayOfWeek list, domain: Dates, _: ExcludingOf) = domain.Excluding(Array.ofList weekdays)
+
+#if NETSTANDARD2_1
+    static member Of(values: DateTime list, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(values = Array.ofList values)
+
+    static member Of(leftOut: DateTime -> bool, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(Func<DateTime, bool>(leftOut))
+#else
+    static member Of(values: DateOnly list, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(values = Array.ofList values)
+
+    static member Of(leftOut: DateOnly -> bool, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(Func<DateOnly, bool>(leftOut))
+#endif
+
+/// <summary>
+/// The forms the internet's words and <c>paths</c> take, found by their argument: nothing,
+/// <c>emails ()</c>, or what C# gives the same word, <c>emails (domains ())</c>,
+/// <c>paths PathProfile.Posix</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type GivenOf =
+    static member Domains((), _: GivenOf) = Internet.Domains()
+    static member Domains(topLevel: Domain<string>, _: GivenOf) = Internet.Domains topLevel
+    static member Emails((), _: GivenOf) = Internet.Emails()
+    static member Emails(hosts: Domain<string>, _: GivenOf) = Internet.Emails hosts
+    static member Urls((), _: GivenOf) = Internet.Urls()
+    static member Urls(hosts: Domain<string>, _: GivenOf) = Internet.Urls hosts
+    static member Paths((), _: GivenOf) = Properties.Paths()
+    static member Paths(profile: PathProfile, _: GivenOf) = Properties.Paths profile
+
+/// <summary>
 /// What a check may return, named for the compiler's message where it returns something else:
 /// a <c>bool</c>, false failing the try, or nothing. Only proptastic's own code calls it.
 /// </summary>
@@ -430,8 +473,14 @@ module Words =
     /// <summary>Numbers written as text.</summary>
     let numerals () = Properties.Numerals()
 
-    /// <summary>Paths.</summary>
-    let paths () = Properties.Paths()
+    /// <summary>What <c>paths</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline pathsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Paths: ^A * ^W -> Paths) (given, witness))
+
+    /// <summary>Paths: <c>paths ()</c>, portable ones, or under a profile, <c>paths PathProfile.Posix</c>.</summary>
+    let inline paths given =
+        pathsOf Unchecked.defaultof<GivenOf> given
 
     /// <summary>Numbers that pass the Luhn check.</summary>
     let luhnNumbers () = Properties.LuhnNumbers()
@@ -448,14 +497,32 @@ module Words =
     /// <summary>IP addresses.</summary>
     let ipAddresses () = Internet.IpAddresses()
 
-    /// <summary>Domain names.</summary>
-    let domains () = Internet.Domains()
+    /// <summary>What <c>domains</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline domainsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Domains: ^A * ^W -> Domain<string>) (given, witness))
 
-    /// <summary>Email addresses.</summary>
-    let emails () = Internet.Emails()
+    /// <summary>What <c>emails</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline emailsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Emails: ^A * ^W -> Domain<string>) (given, witness))
 
-    /// <summary>URLs.</summary>
-    let urls () = Internet.Urls()
+    /// <summary>What <c>urls</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline urlsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Urls: ^A * ^W -> Domain<string>) (given, witness))
+
+    /// <summary>Domain names: <c>domains ()</c>, under common top-level domains, or under the test's own, <c>domains (elements [ "test" ])</c>.</summary>
+    let inline domains given =
+        domainsOf Unchecked.defaultof<GivenOf> given
+
+    /// <summary>Email addresses: <c>emails ()</c>, or at the test's own hosts, <c>emails (elements [ "example.com" ])</c>.</summary>
+    let inline emails given =
+        emailsOf Unchecked.defaultof<GivenOf> given
+
+    /// <summary>URLs: <c>urls ()</c>, or at the test's own hosts, <c>urls (domains ())</c>.</summary>
+    let inline urls given =
+        urlsOf Unchecked.defaultof<GivenOf> given
 
     /// <summary>Steps to take on a state, each try on a new one from <paramref name="start"/>: then <c>Steps.each</c> or <c>Steps.step</c>.</summary>
     let steps (start: unit -> 'State) : Steps<'State> = Properties.Steps(Func<'State>(start))
@@ -481,8 +548,19 @@ module Domain =
     let ofSource (body: Source -> 'T) : Domain<'T> =
         Properties.Domain<'T>(Func<Source, 'T>(body))
 
-    /// <summary>The domain without <paramref name="values"/>.</summary>
-    let excluding (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Excluding(Array.ofList values)
+    /// <summary>What <c>Domain.excluding</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline excludingOf (witness: ^W) (left: ^V) (domain: ^D) =
+        ((^W or ^D): (static member Of: ^V * ^D * ^W -> ^R) (left, domain, witness))
+
+    /// <summary>
+    /// The domain without <paramref name="left"/>: values, <c>Domain.excluding [ 0 ]</c>, integers
+    /// and dates staying what they were; or, of dates, days of the week,
+    /// <c>Domain.excluding [ DayOfWeek.Sunday ]</c>, or what leaves a date out,
+    /// <c>Domain.excluding (fun day -> day.Day = 13)</c>.
+    /// </summary>
+    let inline excluding left domain =
+        excludingOf Unchecked.defaultof<ExcludingOf> left domain
 
     /// <summary>The domain, <paramref name="values"/> drawn more often, as its edges.</summary>
     let edges (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Edges(Array.ofList values)
@@ -541,6 +619,26 @@ module Domain =
 
     /// <summary>Strings of about <paramref name="average"/> characters.</summary>
     let averageLength (average: float) (domain: Strings) = domain.AverageLength average
+
+    /// <summary>The bytes as base64 text, standard and padded unless refined: <c>bytes () |> Domain.inBase64</c>.</summary>
+    let inBase64 (domain: Bytes) = domain.InBase64()
+
+    /// <summary>Base64 text in the URL-safe alphabet.</summary>
+    let urlSafe (domain: InBase64) = domain.UrlSafe()
+
+    /// <summary>Base64 text without its padding.</summary>
+    let unpadded (domain: InBase64) = domain.Unpadded()
+
+    /// <summary>The bytes as hex text: <c>bytes () |> Domain.inHex</c>.</summary>
+    let inHex (domain: Bytes) = domain.InHex()
+
+    /// <summary>Encoded text a strict decoder must refuse: <c>bytes () |> Domain.inHex |> Domain.nonCanonical</c>.</summary>
+    let inline nonCanonical (domain: ^D) : Domain<string> =
+        (^D: (member NonCanonical: unit -> Domain<string>) domain)
+
+    /// <summary>Dates or date-times as a spreadsheet's serial numbers: <c>dates () |> Domain.inSerials Serial.Excel1900</c>.</summary>
+    let inline inSerials (system: Serial) (domain: ^D) : Domain<float> =
+        (^D: (member InSerials: Serial -> Domain<float>) (domain, system))
 
     /// <summary>Identifiers with one character mistyped, which the check must refuse.</summary>
     let mistyped (domain: Identifiers) = domain.Mistyped()

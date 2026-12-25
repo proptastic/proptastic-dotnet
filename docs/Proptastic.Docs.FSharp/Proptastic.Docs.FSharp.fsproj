@@ -19,6 +19,8 @@
     <Compile Include="CheatsheetTests.fs" />
     <Compile Include="AccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
+    <Compile Include="FormatsTests.fs" />
+    <Compile Include="CalendarTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
