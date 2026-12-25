@@ -1,0 +1,6 @@
+failed Patterns.PatternsTests.ByPriorityIsAnOrder
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ByPriorityIsAnOrder failed after 14 tries (seed 0x5eed)
+    shrunk counterexample: a = 0, b = 0, c = int.MinValue
+                   pin it: .Example(/* a */ 0, /* b */ 0, /* c */ int.MinValue)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.ByPriorityIsAnOrder'
+  ---- Proptastic.BrokenLaw : antisymmetric: Compare(b, c) is -2147483648 and Compare(c, b) is -2147483648

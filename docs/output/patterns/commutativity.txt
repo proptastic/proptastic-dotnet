@@ -1,0 +1,13 @@
+failed Patterns.PatternsTests.CombiningBasketsInEitherOrderAgrees
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(oneWay, otherWay)   PatternsTests.cs:21
+
+  CombiningBasketsInEitherOrderAgrees failed after 2 tries (seed 0x5eed)
+    shrunk counterexample:
+      mine = {"apple": 1}, yours = {"apple": 2}
+    pin it:
+      .Example(/* mine */ new() { ["apple"] = 1 }, /* yours */ new() { ["apple"] = 2 })
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.CombiningBasketsInEitherOrderAgrees'
+  ---- Assert.Equal() Failure: Dictionaries differ
+  Expected: [["apple"] = 2]
+  Actual:   [["apple"] = 1]

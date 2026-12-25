@@ -1,0 +1,8 @@
+failed Patterns.PatternsTests.AHeavierParcelNeverCostsLess
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(heavier >= lighter, message)   PatternsTests.cs:129
+
+  AHeavierParcelNeverCostsLess failed after 63 tries (seed 0x5eed)
+    shrunk counterexample: weightInGrams = 1001, extraGrams = 4000
+                   pin it: .Example(/* weightInGrams */ 1001, /* extraGrams */ 4000)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.AHeavierParcelNeverCostsLess'
+  ---- the heavier parcel costs 650
