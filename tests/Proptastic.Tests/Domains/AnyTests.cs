@@ -51,6 +51,16 @@ public class AnyTests
 
     public abstract record Unbuilt;
 
+    public abstract record Expr;
+
+    public record Number(int Value) : Expr;
+
+    public record Sum(Expr Left, Expr Right) : Expr;
+
+    public abstract record Endless;
+
+    public record Again(Endless Next) : Endless;
+
     public sealed class Plain(int value)
     {
         public int Value => value;
@@ -257,4 +267,29 @@ public class AnyTests
     [Fact]
     public void An_abstract_record_with_no_records_of_its_own_is_refused() =>
         Assert.StartsWith("proptastic: no domain for Unbuilt", Refusal(Any<Unbuilt>()), StringComparison.Ordinal);
+
+    [Fact]
+    public void A_sum_type_that_holds_itself_draws_its_records_and_every_draw_ends()
+    {
+        var drawn = Drawn(Any<Expr>(), 500);
+        Assert.Contains(drawn, expr => expr is Sum);
+        Assert.Contains(drawn, expr => expr is Number);
+        Assert.InRange(drawn.Max(Depth), 1, ByType.Deep + 2);
+    }
+
+    [Fact]
+    public void A_sum_type_that_holds_itself_shrinks_to_its_simplest_record()
+    {
+        var failure = Failure(Any<Expr>());
+        Assert.Contains("Number", failure, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sum", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_sum_type_whose_every_record_holds_it_is_refused() =>
+        Assert.Equal(
+            "proptastic: Endless has no record that ends a draw: each holds a Endless again, so give it one that doesn't",
+            Refusal(Any<Endless>()));
+
+    private static int Depth(Expr expr) => expr is Sum sum ? 1 + Math.Max(Depth(sum.Left), Depth(sum.Right)) : 1;
 }
