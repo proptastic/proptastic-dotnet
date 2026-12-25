@@ -4,6 +4,12 @@
     <Project Path="src/Proptastic.Cover/Proptastic.Cover.csproj" />
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
+    <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <Project Path="docs/Proptastic.Docs/Proptastic.Docs.csproj" />
+    <Project Path="docs/Sorting/Sorting.csproj" />
+    <Project Path="docs/SortingFixed/SortingFixed.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />

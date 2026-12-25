@@ -8,7 +8,7 @@ using Proptastic.Specs;
 namespace Proptastic;
 
 /// <summary>
-/// Building the models the tests follow, before the tests (the <c>modelBuild</c> binding, E31):
+/// Building the models the tests follow, before the tests (the contract's <c>modelBuild</c> binding):
 /// each spec in <c>models/tla</c> with a config of its own name, <c>&lt;M&gt;.tla</c> and
 /// <c>&lt;M&gt;.cfg</c>, model-checked by TLC through the module proptastic writes, its state graph
 /// written beside it, <c>&lt;M&gt;.dot</c>, to commit; and the Lake project in <c>models/lean</c>

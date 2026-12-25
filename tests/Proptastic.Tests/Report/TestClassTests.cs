@@ -75,6 +75,15 @@ public class TestClassTests
             "Proptastic.Tests.Report.Pair`2[ValueTuple`2[Int32;String];Int32[;]]#Keeps",
             new Identity(typeof(Pair<(int, string), int[,]>), "Keeps").Id);
     }
+
+    [Fact]
+    public void A_class_named_by_its_framework_is_found_among_those_loaded()
+    {
+        Assert.Equal(typeof(FirstInheritingTests), TestClasses.Named(typeof(FirstInheritingTests).FullName));
+        Assert.Null(TestClasses.Named("Nowhere.NoSuchTests"));
+        Assert.Null(TestClasses.Named(null));
+        Assert.Null(TestClasses.Named(""));
+    }
 }
 
 /// <summary>A generic class a test may be written in.</summary>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Proptastic</RootNamespace>
+    <PackageId>Proptastic.Zones</PackageId>
+    <Description>Region zones for proptastic: Zones() and DateTimes().InZones(…), their rules NodaTime's bundled tz database.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NodaTime" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Proptastic.Tests" />
+  </ItemGroup>
+</Project>
