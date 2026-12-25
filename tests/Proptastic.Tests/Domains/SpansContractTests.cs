@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
+using Proptastic.Stateful;
 using Xunit;
 using static Proptastic.Properties;
 using static Proptastic.Tests.Contract.Contract;
@@ -24,6 +25,9 @@ public class SpansContractTests
         ["maps(integers(), strings())"] = Drawing(Maps(Integers(), Strings())),
         ["strings()"] = Drawing(Strings()),
         ["domain(integers(), strings(), constructor)"] = Drawing(Domain(Integers(), Strings(), (number, text) => (number, text))),
+        ["optionals(integers())"] = Drawing(Optionals(Integers())),
+        ["steps(start).step(\"add\", integers(), add).step(\"clear\", clear)"] =
+            Drawing(new StepsDomain<List<int>>(Steps(() => new List<int>()).Step("add", Integers(), (list, number) => list.Add(number)).Step("clear", list => list.Clear()))),
         ["oneOf(integers(), strings())"] = Drawing(OneOf(Integers().Map(number => (object)number), Strings().Map(text => (object)text))),
         ["integers().filter(even)"] = Drawing(Integers().Filter(number => number % 2 == 0)),
         ["recursive(integers(), inner -> domain(inner, inner, sum))"] =
@@ -31,13 +35,6 @@ public class SpansContractTests
         ["recursive(1, (left, inner) -> left == 0 ? integers() : inner(left - 1))"] =
             Drawing(Recursive<int, int>(1, (left, inner) => left == 0 ? Integers() : inner(left - 1))),
     };
-
-    /// <summary>The examples whose domains the C# edition doesn't have yet.</summary>
-    private static readonly string[] NotYet =
-    [
-        "optionals(integers())",
-        "steps(start).step(\"add\", integers(), add).step(\"clear\", clear)",
-    ];
 
     [Fact]
     public void Each_example_draws_its_spans()
@@ -53,10 +50,10 @@ public class SpansContractTests
     }
 
     [Fact]
-    public void Every_example_is_drawn_or_said_not_yet()
+    public void Every_example_is_drawn()
     {
         var domains = Examples().Select(example => example.Domain).ToHashSet();
-        Assert.Equal(domains.Order(), Domains.Keys.Concat(NotYet).Distinct().Order());
+        Assert.Equal(domains.Order(), Domains.Keys.Order());
     }
 
     private static Func<Source, object?> Drawing<T>(Domain<T> domain) => source => source.Draw(domain);
