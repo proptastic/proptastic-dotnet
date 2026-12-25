@@ -24,6 +24,7 @@
     <Compile Include="CalendarTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
     <Compile Include="Following/CounterSpecTests.fs" />
+    <Compile Include="Following/BuildTheModels.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
   </ItemGroup>
   <ItemGroup>

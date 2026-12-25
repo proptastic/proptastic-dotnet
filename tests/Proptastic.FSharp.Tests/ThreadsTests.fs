@@ -188,3 +188,35 @@ let ``this assembly is rewritten, so its F# code switches`` () =
         |> Array.exists (fun attribute -> attribute.GetType().Name = "SwitchPointsAttribute")
 
     Assert.True rewritten
+
+/// A counter on Proptastic.Sync's atomics, each hit giving the count it made: one that reads,
+/// then writes, and one that adds.
+type Hits(adds: bool) =
+    let count = Proptastic.Sync.Atomic<int64>(0L)
+
+    member _.Hit() =
+        if adds then
+            Proptastic.Sync.Atomics.Increment count
+        else
+            let seen = count.Read()
+            Proptastic.Sync.Switch.Here()
+            count.Write(seen + 1L)
+            seen + 1L
+
+let private hits adds =
+    steps (fun () -> Hits adds)
+    |> Steps.step "hit" () (fun counter -> Steps.record (counter.Hit()))
+
+[<Fact>]
+let ``Proptastic.Sync's atomics and switch points are F#'s as they are`` () =
+    let report =
+        Failures.report (fun () ->
+            forAll (hits false)
+            |> threads 2
+            |> example [ Steps.thread [ Step("hit") ]; Steps.thread [ Step("hit") ] ]
+            |> tries 0
+            |> follows (fun () -> Hits true))
+
+    Assert.Contains("hit", report)
+
+    forAll (hits true) |> threads 2 |> tries 10 |> follows (fun () -> Hits true)
