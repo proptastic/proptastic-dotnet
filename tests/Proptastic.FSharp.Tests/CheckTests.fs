@@ -54,6 +54,22 @@ let ``a check that returns false fails, saying so where it is`` () =
     )
 
 [<Fact>]
+let ``a false check over several lines is shown from its call, joined onto one line and cut`` () =
+    let report =
+        reported (fun () ->
+            forAll (lists (integers ()))
+            |> seed 1UL
+            |> check (fun xs ->
+                let distinct = List.distinct xs
+                xs = distinct))
+
+    Assert.Equal(
+        // the statement joined, cut with … where it's wider than the report, as every edition's ↳ line is
+        "↳ |> check (fun xs -> let distinct = List.distinct xs xs = distin… returned false   CheckTests.fs:62",
+        List.head report
+    )
+
+[<Fact>]
 let ``a check that returns false is never a pass: the bool form is the one bound`` () =
     // were it bound to the form that returns nothing, the false would be dropped and it would pass
     Assert.Throws<Proptastic.PropertyFailedException>(fun () ->
