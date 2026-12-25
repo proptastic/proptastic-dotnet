@@ -278,7 +278,7 @@ internal sealed partial class Run(Asked asked)
         var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
         source.Sizes = [];
         source.Fitting = lastFits = Fits();
-        var outcome = Tried(source);
+        var outcome = Watched(source);
         lastDrawn = source.Drew.Choices;
         if (inputs.By == By.Random)
         {

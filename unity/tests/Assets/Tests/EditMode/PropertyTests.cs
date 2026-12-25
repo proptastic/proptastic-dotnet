@@ -29,6 +29,31 @@ namespace Proptastic.Tests
         }
 
         [Test]
+        public void A_string_literal_keeps_a_lone_surrogate_but_in_il2cpp()
+        {
+#if ENABLE_IL2CPP
+            Assert.That((int)"\ud800"[0], Is.EqualTo(0xFFFD));
+#else
+            Assert.That((int)"\ud800"[0], Is.EqualTo(0xD800));
+#endif
+        }
+
+        [Test]
+        public void A_lone_surrogates_pin_replays_it()
+        {
+            // made as the test runs: the compiler folds a constant char joined to a literal into it
+            var lone = "a" + new string((char)0xD800, 1) + "b";
+            var drawn = Assert.Throws<PropertyFailedException>(() =>
+                ForAll(Elements(lone)).Seed(1).Check(text => Assert.That(text.IndexOf((char)0xD800), Is.EqualTo(-1))));
+            StringAssert.Contains("shrunk counterexample: text = \"a\\ud800b\"\n", drawn.Message);
+            StringAssert.Contains("pin it: .Example(\"a\" + new string(new[] { (char)0xD800 }) + \"b\")", drawn.Message);
+            // the pin pasted back: a check that fails only on the lone surrogate fails on it again
+            var pinned = Assert.Throws<PropertyFailedException>(() =>
+                ForAll(Strings()).Example("a" + new string(new[] { (char)0xD800 }) + "b").Seed(1).Check(text => Assert.That(text.IndexOf((char)0xD800), Is.EqualTo(-1))));
+            StringAssert.EndsWith("  counterexample: text = \"a\\ud800b\"", pinned.Message);
+        }
+
+        [Test]
         public void A_type_integers_cant_draw_is_refused_naming_it()
         {
             var refused = Assert.Throws<System.NotSupportedException>(() => ForAll(Integers<System.DateTime>()).Check(_ => { }));

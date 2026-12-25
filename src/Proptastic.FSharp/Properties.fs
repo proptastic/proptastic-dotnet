@@ -499,6 +499,10 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
         | :? (Step list) as named -> StatefulProperty<'State>(inner.Example(Array.ofList named))
         | _ -> StatefulProperty<'State>(inner.Example(steps |> List.map box |> Array.ofList))
 
+    /// <summary>Where the example before came from: <c>example [Push 1] |> via "issue 123"</c>.</summary>
+    member _.Via(text: string) =
+        StatefulProperty<'State>(inner.Via text)
+
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
         StatefulProperty<'State>(inner.Seed value)

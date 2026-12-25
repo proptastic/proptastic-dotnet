@@ -179,7 +179,7 @@ public sealed record ThreadedProperty<TState>
 
     private readonly Steps<TState> steps;
     private readonly int count;
-    private ImmutableList<Threaded<TState>> examples = [];
+    private ImmutableList<Example> examples = [];
     private Seed? seed;
     private int? tries;
     private string? refusal;
@@ -207,8 +207,16 @@ public sealed record ThreadedProperty<TState>
     {
         ArgumentNullException.ThrowIfNull(parts);
         var (run, why) = Pinned(parts);
-        return run is null ? this with { refusal = refusal ?? why } : this with { examples = examples.Add(run) };
+        return run is null ? this with { refusal = refusal ?? why } : this with { examples = examples.Add(new Example([run])) };
     }
+
+    /// <summary>
+    /// Where the example before came from, <c>.Example(Thread(…), Thread(…)).Via("issue 123")</c>:
+    /// a failure on it says so, as on any property. <c>proptastic example</c> pins a counterexample
+    /// with it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No example comes before it.</exception>
+    public ThreadedProperty<TState> Via(string text) => refusal is null ? this with { examples = Chain.Saying(examples, text) } : this;
 
     /// <summary>
     /// Runs it now: the examples, then the random tries, each on every schedule. A try fails on a
@@ -284,7 +292,7 @@ public sealed record ThreadedProperty<TState>
             source => [source.Draw(domain, Label.Draw)],
             values => OnThreads.Play(steps, (Threaded<TState>)values[0]!, searched, model),
             [null],
-            [.. examples.Select(example => new Example([example]))],
+            examples,
             seed,
             tries ?? TriesByDefault,
             tests,
