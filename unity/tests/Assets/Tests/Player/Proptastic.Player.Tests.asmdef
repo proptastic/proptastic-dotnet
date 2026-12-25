@@ -1,0 +1,23 @@
+{
+  "name": "Proptastic.Player.Tests",
+  "rootNamespace": "Proptastic.Tests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "Races"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Proptastic.dll",
+    "Proptastic.Sync.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

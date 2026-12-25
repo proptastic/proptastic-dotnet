@@ -1,0 +1,90 @@
+#!/bin/sh
+# The Unity package, unity/io.proptastic, and the Unity project that tests it, unity/tests.
+#
+#   scripts/unity.sh package            build the .NET Standard 2.1 library, the step builder and
+#                                       the switch points' rewrite into the package's Plugins
+#   scripts/unity.sh test <unity> [dir] run the project's EditMode tests in <unity> (the editor's
+#                                       executable) in batch mode; results in unity/tests/results
+#   scripts/unity.sh player <unity> [dir]  build a Windows player with IL2CPP that runs the same
+#                                       tests, and run it
+#
+# Unity won't open a project on a case-sensitive file system, as WSL's and most Linux ones are, so
+# the project runs from a copy in [dir], on Windows by default the user's temporary folder. Batch
+# mode needs a Unity licence activated on the machine; this script never signs in.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+package="$root/unity/io.proptastic"
+project="$root/unity/tests"
+
+build() {
+  cd "$root"
+  dotnet build src/Proptastic -c Release -f netstandard2.1 -m:4 -v q -nologo
+  dotnet build src/Proptastic.Generators -c Release -m:4 -v q -nologo
+  cp src/Proptastic/bin/Release/netstandard2.1/Proptastic.dll \
+    src/Proptastic/bin/Release/netstandard2.1/Proptastic.Sync.dll "$package/Plugins/"
+  cp src/Proptastic.Generators/bin/Release/netstandard2.0/Proptastic.Generators.dll "$package/Plugins/Analyzers/"
+  # the rewrite the package's post-processor, Unity.Proptastic.CodeGen, gives the editor's
+  # compiles switch points with
+  dotnet build src/Proptastic.Unity -c Release -m:4 -v q -nologo
+  cp src/Proptastic.Unity/bin/Release/netstandard2.1/Proptastic.Unity.dll "$package/Plugins/Editor/"
+  # what the tests share with the library's own: the transcript's properties, and what they and
+  # the conformance scenarios are held to, in StreamingAssets, where a player finds them too
+  tests="$project/Assets/Tests"
+  mkdir -p "$tests/EditMode/Shared" "$project/Assets/StreamingAssets/Proptastic"
+  cp tests/Proptastic.Tests/Builds/Transcript.cs "$tests/EditMode/Shared/"
+  cp tests/Proptastic.Tests/Builds/transcript.txt contract/v1.json "$project/Assets/StreamingAssets/Proptastic/"
+  # the player's tests are the editor's, in an assembly a player is built with
+  find "$tests/Player" -name '*.cs' -delete
+  (cd "$tests/EditMode" && find . -name '*.cs' -exec cp --parents {} "$tests/Player/" \;)
+}
+
+# Runs the project's tests on <platform>, EditMode or a player's build target, from the copy in
+# [dir]: results in unity/tests/results.
+run() {
+  editor=$1 platform=$2
+  build
+  dir=$(copied "${3:-}")
+  mkdir -p "$project/results"
+  rm -f "$dir/tests/results.xml" "$dir/tests/transcript-unity.txt"
+  status=0
+  # Debug code, as the editor compiles it by default: batch mode compiles Release, where Mono
+  # gives a throw the line of the block's end, and the failure's ↳ line is lost
+  "$editor" -batchmode -nographics -debugCodeOptimization -projectPath "$(windows "$dir/tests")" \
+    -runTests -testPlatform "$platform" \
+    -testResults "$(windows "$dir/tests/results.xml")" -logFile "$(windows "$dir/tests/editor.log")" || status=$?
+  cp "$dir/tests/results.xml" "$project/results/$platform.xml" 2>/dev/null || true
+  cp "$dir/tests/editor.log" "$project/results/$platform.log" 2>/dev/null || true
+  [ -f "$dir/tests/transcript-unity.txt" ] && cp "$dir/tests/transcript-unity.txt" "$project/results/"
+  grep -o '<test-run [^>]*' "$project/results/$platform.xml" 2>/dev/null | grep -o 'total="[0-9]*" passed="[0-9]*" failed="[0-9]*"' || true
+  exit $status
+}
+
+# A copy of unity/ in a folder Unity will open, its path as the editor reads it.
+copied() {
+  dir=${1:-}
+  if [ -z "$dir" ]; then
+    command -v wslpath >/dev/null || { echo "unity: say where to copy the project, on a case-insensitive file system" >&2; exit 1; }
+    dir="$(wslpath "$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')")/proptastic-unity"
+  fi
+  mkdir -p "$dir"
+  rsync -a --delete --exclude Library --exclude Temp --exclude Logs --exclude results "$root/unity/" "$dir/"
+  echo "$dir"
+}
+
+windows() { if command -v wslpath >/dev/null; then wslpath -w "$1"; else echo "$1"; fi; }
+
+case "${1:-}" in
+  package)
+    build
+    ;;
+  test)
+    run "$2" EditMode "${3:-}"
+    ;;
+  player)
+    run "$2" StandaloneWindows64 "${3:-}"
+    ;;
+  *)
+    sed -n '2,14p' "$0" >&2
+    exit 2
+    ;;
+esac

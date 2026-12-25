@@ -9,7 +9,7 @@
        NativeAOT, isn't rewritten, and steps on threads refuse to run there. -->
   <PropertyGroup>
     <ProptasticRewrite Condition="'$(ProptasticRewrite)' == ''">true</ProptasticRewrite>
-    <ProptasticCoverTool Condition="'$(ProptasticCoverTool)' == ''">$(MSBuildThisFileDirectory)../tools/cover/proptastic-cover.dll</ProptasticCoverTool>
+    <ProptasticCoverTool Condition="'$(ProptasticCoverTool)' == ''">$(MSBuildThisFileDirectory)../../tools/cover/proptastic-cover.dll</ProptasticCoverTool>
   </PropertyGroup>
   <ItemGroup Condition="'$(ProptasticRewrite)' == 'false'">
     <AssemblyMetadata Include="Proptastic.Rewrite" Value="false" />

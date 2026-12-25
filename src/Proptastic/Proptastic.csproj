@@ -12,6 +12,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic.Tests" />
     <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
+    <InternalsVisibleTo Include="Proptastic.Player.Tests" />
     <InternalsVisibleTo Include="Proptastic.Zones" />
     <InternalsVisibleTo Include="Proptastic.FSharp" />
     <InternalsVisibleTo Include="Proptastic.FSharp.Tests" />
@@ -36,9 +37,12 @@
     <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/net10.0/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
   </ItemGroup>
   <!-- The build step that gives plain code switch points for steps on threads, run after every
-       build of a project that references Proptastic, directly or not. -->
+       build of a project that references Proptastic, directly or not. It goes under each target
+       framework the package has a lib for, not at buildTransitive's root: a build there is one
+       NuGet counts as fitting every framework, so a project on .NET Framework restored the
+       package, got no lib and failed on each name with CS0246, where NU1202 says why. -->
   <ItemGroup>
-    <None Include="buildTransitive/Proptastic.targets" Pack="true" PackagePath="buildTransitive" />
+    <None Include="buildTransitive/Proptastic.targets" Pack="true" PackagePath="buildTransitive/net10.0;buildTransitive/netstandard2.1" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
     <Compile Remove="Portable/**" />

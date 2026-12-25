@@ -73,6 +73,11 @@ public class LoneSurrogatesTests
         var failure = Assert.Throws<PropertyFailedException>(() =>
             ForAll(Strings().LoneSurrogates()).Seed(0x5eed).Tries(1_000).Check(text => Assert.False(HasLone(text)))).Message;
         Assert.Contains("\\ud", failure, StringComparison.Ordinal);
+#if PROPTASTIC_PORTABLE
+        // a pin builds a lone surrogate as it runs, as IL2CPP keeps a string literal as UTF-8
+        Assert.Contains(".Example(new string(new[] { (char)0xD", failure, StringComparison.Ordinal);
+#else
         Assert.Contains(".Example(\"\\ud", failure, StringComparison.Ordinal);
+#endif
     }
 }

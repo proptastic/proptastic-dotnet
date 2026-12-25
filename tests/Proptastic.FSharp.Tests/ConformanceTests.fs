@@ -98,6 +98,19 @@ let private scenarios: (string * (unit -> unit)) list =
                 ]
             |> seed 1UL
             |> check ()
+        "C12",
+        fun () ->
+            let versions =
+                domain {
+                    let! major = integers () |> Domain.atLeast 0 |> Domain.atMost 5
+                    and! minor = integers () |> Domain.atLeast 0 |> Domain.atMost 5
+                    return $"{major}.{minor}"
+                }
+
+            forAll (lists versions)
+            |> seed 1UL
+            |> check (fun versions ->
+                Assert.All(versions, (fun version -> Assert.StartsWith("0", version, StringComparison.Ordinal))))
     ]
 
 /// The masks' regexes, as the C# edition's are.

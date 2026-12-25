@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- proptastic-cover's rewrite for Unity, which Unity.Proptastic.CodeGen, the package's
+       post-processor, calls on each assembly the editor compiles: Unity runs a post-processor only
+       from an assembly it compiles itself, in C# 9, so the rewrite is built here and the
+       post-processor is a few lines in the package. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the rewrite itself, as proptastic-cover's threads verb does it -->
+    <Compile Include="../Proptastic.Cover/SwitchPoints.cs" Link="SwitchPoints.cs" />
+    <Compile Include="../Proptastic.Cover/Il.cs" Link="Il.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Proptastic.Sync, held inside: code under test references none, and the post-processor,
+         loaded from bytes, has no folder to find the package's beside it -->
+    <ProjectReference Include="../Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1"
+                      ReferenceOutputAssembly="false" OutputItemType="ProptasticSync" />
+  </ItemGroup>
+  <Target Name="HoldSync" AfterTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <EmbeddedResource Include="@(ProptasticSync)" LogicalName="Proptastic.Sync.dll" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <!-- the Cecil of Unity's com.unity.nuget.mono-cecil, which the editor loads beside it -->
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+</Project>

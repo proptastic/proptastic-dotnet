@@ -14,6 +14,18 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic" />
     <InternalsVisibleTo Include="Proptastic.Tests" />
+    <InternalsVisibleTo Include="Proptastic.Player.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
+    <Compile Remove="Portable/**" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <!-- The doc comments name .NET 10's types, which the reference is built from: a cref to one
+         the profile lacks, System.Threading.Lock say, is a link there and plain text here. -->
+    <NoWarn>$(NoWarn);CS1574</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <Compile Remove="**/*.Net.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
     <Compile Remove="Portable/**" />
