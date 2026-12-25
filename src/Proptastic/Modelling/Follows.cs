@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Proptastic.Files;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Report;
 using Proptastic.Running;
 
@@ -97,7 +97,7 @@ internal static class Follow
     {
         var root = Projects.Of(asked.At.Path, Path.GetDirectoryName(asked.Tests.Location) ?? "") ?? Directory.GetCurrentDirectory();
         var models = Path.Combine(root, Setting.Models.Said() ?? "models");
-        return Models.Starting.Started(model, root, models);
+        return Modelling.Starting.Started(model, root, models);
     }
 
     /// <summary>The model <paramref name="start"/> starts, followed; null where a Lean model that can't start skips the test, as decision 179 says.</summary>

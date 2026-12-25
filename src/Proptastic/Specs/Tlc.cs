@@ -63,9 +63,16 @@ internal sealed record Tlc(string Jar, string Java)
         }
     }
 
-    private string Printed(string[] arguments, string work, TimeSpan limit)
+    private string Printed(string[] arguments, string work, TimeSpan limit) => Ran(Java, arguments, work, limit).Output;
+
+    /// <summary>
+    /// How <paramref name="program"/> ended, run with <paramref name="arguments"/> in
+    /// <paramref name="folder"/>, and what it printed, its errors after its output; it throws a
+    /// <see cref="TlcFailure"/> where it couldn't start, or didn't end in <paramref name="limit"/>.
+    /// </summary>
+    internal static (int Code, string Output) Ran(string program, IEnumerable<string> arguments, string folder, TimeSpan limit)
     {
-        var start = new ProcessStartInfo(Java) { WorkingDirectory = work, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var start = new ProcessStartInfo(program) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
@@ -73,11 +80,11 @@ internal sealed record Tlc(string Jar, string Java)
         Process process;
         try
         {
-            process = Process.Start(start) ?? throw new TlcFailure($"couldn't start {Java}");
+            process = Process.Start(start) ?? throw new TlcFailure($"couldn't start {program}");
         }
         catch (Win32Exception unstarted)
         {
-            throw new TlcFailure($"couldn't start {Java}: {unstarted.Message}");
+            throw new TlcFailure($"couldn't start {program}: {unstarted.Message}");
         }
         using (process)
         {
@@ -88,7 +95,7 @@ internal sealed record Tlc(string Jar, string Java)
                 process.Kill(entireProcessTree: true);
                 throw new TlcFailure($"nothing in {(int)limit.TotalSeconds}s");
             }
-            return output.GetAwaiter().GetResult() + errors.GetAwaiter().GetResult();
+            return (process.ExitCode, output.GetAwaiter().GetResult() + errors.GetAwaiter().GetResult());
         }
     }
 

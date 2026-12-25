@@ -1,9 +1,9 @@
 using System.IO;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Xunit;
 using static Proptastic.Properties;
 
-namespace Proptastic.Tests.Models;
+namespace Proptastic.Tests.Modelling;
 
 /// <summary>A model's program, by its name, and a Lean model's version (decision 37).</summary>
 public class ModelTests

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>A model's own process: its standard input and output, a line at a time. Its standard error is the test's, so what a model says there is seen.</summary>
 internal sealed class ModelProcess : IModelLines

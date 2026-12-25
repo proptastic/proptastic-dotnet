@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>
 /// Which version of a Lean model a property followed, when its first line gives none (decision

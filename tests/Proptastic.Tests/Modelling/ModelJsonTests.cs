@@ -5,10 +5,10 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Xunit;
 
-namespace Proptastic.Tests.Models;
+namespace Proptastic.Tests.Modelling;
 
 /// <summary>A model's JSON (decision 33; the <c>modelJson</c> binding, E15): what each C# value is written as, how a model's line is read, and when the model's answer is the code's.</summary>
 public class ModelJsonTests

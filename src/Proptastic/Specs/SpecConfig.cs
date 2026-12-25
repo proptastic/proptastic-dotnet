@@ -51,7 +51,7 @@ internal sealed record SpecFiles(string Name, string Directory)
     {
         if (!File.Exists(Module))
         {
-            return "graph " + Models.LakeVersion.Hash(Directory, [graph]);
+            return "graph " + Modelling.LakeVersion.Hash(Directory, [graph]);
         }
         foreach (var line in File.ReadAllText(Module).Split('\n').Where(line => line.StartsWith("\\* version: ", StringComparison.Ordinal)))
         {
@@ -61,7 +61,7 @@ internal sealed record SpecFiles(string Name, string Directory)
                 return given;
             }
         }
-        return Models.LakeVersion.Hash(Directory, [.. Modules(), .. File.Exists(Config) ? [Config] : Array.Empty<string>()]);
+        return Modelling.LakeVersion.Hash(Directory, [.. Modules(), .. File.Exists(Config) ? [Config] : Array.Empty<string>()]);
     }
 }
 

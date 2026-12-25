@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Specs;
 using Xunit;
 

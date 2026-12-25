@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Proptastic.Models;
+using Proptastic.Modelling;
 using Proptastic.Specs;
 using Proptastic.Stateful;
 using Xunit;

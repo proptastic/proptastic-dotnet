@@ -10,7 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>Why a value couldn't be written as a model's JSON.</summary>
 internal sealed class NotWritten(string reason) : Exception(reason);

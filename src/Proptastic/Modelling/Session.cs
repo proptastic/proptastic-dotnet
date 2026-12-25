@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace Proptastic.Models;
+namespace Proptastic.Modelling;
 
 /// <summary>The lines to and from a model: a process's input and output, or, in proptastic's own tests, a model kept in memory.</summary>
 internal interface IModelLines

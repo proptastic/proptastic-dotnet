@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
-using Proptastic.Models;
+using Proptastic.Modelling;
 
 namespace Proptastic
 {
@@ -77,7 +77,7 @@ namespace Proptastic
     }
 }
 
-namespace Proptastic.Models
+namespace Proptastic.Modelling
 {
     /// <summary>What a model runs.</summary>
     internal abstract record Program
