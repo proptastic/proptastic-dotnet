@@ -183,5 +183,6 @@ public class DomainsPageTests
             "domains",
             new Failing("trade-value", "Desk.TradeTests.ATradesValueIsItsQuantityTimesItsPrice"),
             new Failing("health-round-lots", "Desk.TradeTests.ARoundLotIsAWholeNumberOfHundreds"),
-            new Failing("assume-too-much", "Desk.TradeTests.ClampingIntoOneValueGivesThatValue"));
+            new Failing("assume-too-much", "Desk.TradeTests.ClampingIntoOneValueGivesThatValue"),
+            new Failing("health-large", "Health.HealthChecksTests.ADocumentSurvivesARoundTrip"));
 }
