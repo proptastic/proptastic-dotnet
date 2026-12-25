@@ -1,0 +1,10 @@
+failed Concepts.ShrinkingTests.ANameFitsTheField
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(name.Length, 0, 5)   ShrinkingTests.cs:25
+
+  ANameFitsTheField failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: name = "aaaaaa"
+                   pin it: .Example("aaaaaa")
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ShrinkingTests.ANameFitsTheField'
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 5)
+  Actual: 6
