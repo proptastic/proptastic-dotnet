@@ -22,8 +22,21 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="FsUnit.Xunit" />
   </ItemGroup>
-  <ItemGroup>
+  <!-- `just test-portable`: the same tests against the .NET Standard 2.1 builds, Unity's, of the
+       F# package and the core, run on .NET 10. -->
+  <PropertyGroup Condition="'$(ProptasticPortable)' == 'true'">
+    <BaseOutputPath>bin/portable/</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj/portable/</BaseIntermediateOutputPath>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
+    <!-- Each by its .NET Standard 2.1 build, as Unity has them, not the nearest to the tests' own. -->
+    <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
   </ItemGroup>
 </Project>

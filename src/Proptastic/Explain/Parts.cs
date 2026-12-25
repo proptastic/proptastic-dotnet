@@ -13,6 +13,12 @@ namespace Proptastic.Explain;
 /// matter, and the counterexample leaves it out: <c>[_, _, 0]</c>. Parts that each didn't matter
 /// alone are drawn afresh together once more, and are left out only if the failure holds for any
 /// of them at once.
+/// <para>
+/// What's left out has to be the part's alone (decision 217). A list of versions, each made from a
+/// major and a minor number, shows one item for both: where only the minor didn't matter,
+/// <c>[_]</c> would say any version fails. So everything beside the part is drawn afresh as well,
+/// and an item that changes then is kept.
+/// </para>
 /// </summary>
 internal static class Parts
 {
@@ -21,6 +27,9 @@ internal static class Parts
 
     /// <summary>Mixed into the run's seed for the streams a part is drawn afresh from: every edition's constant.</summary>
     private const ulong Key = 0x7061_7274_735F_6F66;
+
+    /// <summary>Mixed into the run's seed for the streams what's beside a part is drawn afresh from: every edition's constant.</summary>
+    private const ulong BesideKey = 0x6265_7369_6465_7331;
 
     /// <summary>Mixed into the run's seed for the stream the parts are drawn afresh from together.</summary>
     private const ulong TogetherKey = 0x746F_6765_7468_6572;
@@ -59,14 +68,63 @@ internal static class Parts
             {
                 continue;
             }
-            var hole = new Hole(spans.From(span), spans.To(span), spans.LabelOf(span), spans.Depth(span), null);
-            if (FreePart(redrawing, drawn, hole, span) is { } found)
+            if (FreePart(redrawing, drawn, HoleAt(spans, span), span) is { } found
+                && OwnsItsItem(redrawing, (drawn, found), Beside(spans, span), span))
             {
                 leftOut.Add(found);
             }
         }
         return leftOut;
     }
+
+    /// <summary>
+    /// Whether the item the part <c>Found</c> changed is its alone: with everything
+    /// <paramref name="beside"/> it drawn afresh, as often as the redraws say, the item reads as it
+    /// does in <c>Drawn</c> each time, at least half of them drawn. The check isn't run: only what
+    /// the draws make is asked.
+    /// </summary>
+    private static bool OwnsItsItem(Redrawing redrawing, (IReadOnlyList<Spelled> Drawn, Found Found) held, List<Hole> beside, int span)
+    {
+        var (drawn, found) = held;
+        var stream = redrawing.Stream(BesideKey, span);
+        var item = Elision.Item(drawn[found.Draw], found.Way);
+        var read = 0;
+        for (var at = 0; at < redrawing.Redraws; at++)
+        {
+            var holes = beside.Select(hole => hole with { Seed = stream.Next() }).ToList();
+            if (redrawing.Drawn(Source.Holed(redrawing.Shrunk, holes)) is not { } forms)
+            {
+                continue;
+            }
+            if (found.Draw >= forms.Count || Elision.Item(forms[found.Draw], found.Way) is not { } again || again != item)
+            {
+                return false;
+            }
+            read++;
+        }
+        return redrawing.Enough(read);
+    }
+
+    /// <summary>
+    /// What's beside <paramref name="span"/> in its draw, in the order drawn: at each span it's
+    /// inside, the other spans that one holds.
+    /// </summary>
+    private static List<Hole> Beside(Spans spans, int span)
+    {
+        var around = new HashSet<int>();
+        for (var outer = spans.Parent(span); outer is { } inside; outer = spans.Parent(inside))
+        {
+            around.Add(inside);
+        }
+        return [.. Enumerable.Range(0, spans.Count)
+            .Where(other => spans.Parent(other) is { } parent && around.Contains(parent))
+            .Where(other => other != span && !around.Contains(other))
+            .Select(other => HoleAt(spans, other))];
+    }
+
+    /// <summary>The part at the span <paramref name="span"/>, as a hole drawn as its simplest value.</summary>
+    private static Hole HoleAt(Spans spans, int span) =>
+        new(spans.From(span), spans.To(span), spans.LabelOf(span), spans.Depth(span), null);
 
     /// <summary>The ways into draw <paramref name="draw"/>'s form of the parts left out of it.</summary>
     private static List<IReadOnlyList<int>> WaysInto(List<Found> leftOut, int draw) =>

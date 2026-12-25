@@ -1,4 +1,4 @@
-/// The contract's shrinks, <c>shrinks.traces</c> and <c>shrinks.recursive</c>, each scenario's
+/// The contract's shrinks, <c>shrinks.traces</c>, <c>shrinks.recursive</c> and <c>shrinks.amounts</c>, each scenario's
 /// domain written in F#'s words: the same start, through the same candidates in the same order,
 /// to the same choices, as every edition's.
 module Proptastic.FSharp.Tests.SharedShrinkTests
@@ -367,3 +367,74 @@ let ``a recursive shrink is every edition's, its domain in F#'s words`` () =
             (each.["found"].GetValue<string>(), each.["runs"].GetValue<int>(), each.["steps"].GetValue<int>()),
             (ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
         )
+
+/// Two whole numbers, as a record holds them.
+type Pair = { Left: int64; Right: int64 }
+
+let private pairOf (left: Domain<int64>) (right: Domain<int64>) =
+    domain {
+        let! one = left
+        and! two = right
+        return { Left = one; Right = two }
+    }
+
+let private longs least most =
+    integersOf<int64>() |> Domain.atLeast least |> Domain.atMost most
+
+let private to1000 pair = pair.Left + pair.Right = 1000L
+
+/// Each of the contract's amounts shrinks, by its name: its domain in F#'s words, and when it fails.
+let private amounts: (string * (Domain<Pair> * (Pair -> bool))) list =
+    [
+        "a pair that overflows",
+        (pairOf (integersOf<int64>() |> Domain.atLeast 1L) (integersOf<int64>() |> Domain.atLeast 0L),
+         fun pair -> pair.Left + pair.Right < 0L)
+        "from 1 and from 0", (pairOf (longs 1L 1000L) (longs 0L 1000L), to1000)
+        "one below 0", (pairOf (longs -1000L 1000L) (longs 0L 1000L), to1000)
+        "unlike mosts", (pairOf (longs 1L 999L) (longs 1L 1000L), to1000)
+        "unlike types",
+        (domain {
+            let! one = longs 1L 1000L
+            and! two = integers () |> Domain.atLeast 0 |> Domain.atMost 1000
+            return { Left = one; Right = int64 two }
+         },
+         to1000)
+    ]
+
+[<Fact>]
+let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
+    let shrinks = (section [ "shrinks"; "amounts"; "shrinks" ]).AsArray()
+    let found = Map.ofList amounts
+
+    let names =
+        [
+            for each in shrinks do
+                let name = each.["name"].GetValue<string>()
+                let domain, fails = found[name]
+
+                let run (source: Source) =
+                    if fails (source.Draw(domain, Label.Draw)) then
+                        Ran.Failing source.Typed
+                    else
+                        Ran.Passing source.Typed
+
+                let first =
+                    run (Source.Spanned(ChoiceSequence.Parse(each.["from"].GetValue<string>()).Choices))
+
+                Assert.True first.Failed
+
+                let ended =
+                    Shrinker.ShrinkRelated(first.Drawn, (fun candidate -> run (Source.Spanned candidate)))
+
+                Assert.Equal(
+                    (name,
+                     each.["found"].GetValue<string>(),
+                     each.["runs"].GetValue<int>(),
+                     each.["steps"].GetValue<int>()),
+                    (name, ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
+                )
+
+                name
+        ]
+
+    Assert.Equal<Set<string>>(amounts |> List.map fst |> Set.ofList, Set.ofList names)
