@@ -43,10 +43,12 @@ lint:
 test *args:
     dotnet test --solution Proptastic.slnx "$@"
 
+# The export runs after the captures, as it reads them: in one run it could read one unwritten.
 # Writes the docs' captures and docs/csharp.json again, from a run: read the diff
 [group('check')]
 docs-output:
-    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs
+    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --filter-not-class Proptastic.Docs.Support.ExportTests
+    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --no-build --filter-class Proptastic.Docs.Support.ExportTests
 
 # Checks the commit hooks against their own cases
 [group('check')]

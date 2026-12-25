@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Proptastic.Report;
+using Proptastic.Running;
 
 namespace Proptastic.Stateful;
 
@@ -17,7 +19,7 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 
     internal List<int> First { get; } = [];
 
-    /// <summary>What its steps ran outside it, as the rewritten code said: <c>Task.Run at Bank.cs:12</c>.</summary>
+    /// <summary>What its steps ran outside it, as the rewritten code said: <c>Parallel.ForAsync at Bank.cs:12</c>.</summary>
     internal IReadOnlyList<string> Outside { get; init; } = [];
 
     /// <summary>The first steps it took, each with the handles it kept, as a failure shows them: <c>var counter1 = open()</c>.</summary>
@@ -88,7 +90,7 @@ internal static class OnThreads
             return scheduled;
         }
         var control = new Control(run.Threads.Count, explorer);
-        var shared = new Shared(control);
+        var shared = new Shared(control, hands);
         var taking = hands.Taken(run.Threads.Count);
         for (var thread = 0; thread < taking.Count; thread++)
         {
@@ -101,7 +103,7 @@ internal static class OnThreads
         // Read while the schedule is held, so a stuck thread that comes back later changes nothing.
         return shared.Locked(held =>
         {
-            hands.Kept(taking, held.LeftBehind);
+            hands.Kept([.. taking, .. held.SpawnedHands], held.LeftBehind);
             return scheduled with { Calls = [.. held.Calls], Events = [.. held.Events], Ended = held.Ended, Outside = [.. held.Outside] };
         });
     }
@@ -264,6 +266,7 @@ internal static class OnThreads
         Stop.Stuck => Traced(ended.Message, "stuck", run, result),
         Stop.Error => Traced(ended.Message, "error", run, result),
         Stop.Failed => Own(ended, $"step {ended.Number} of thread {ended.Thread + 1} failed: {run.Threads[ended.Thread][ended.Number - 1].Said.Shown.Flat}", run, result),
+        Stop.SpawnFailed => Own(ended, $"{ended.Message} threw where no task holds what it throws, which ends a .NET process", run, result),
         Stop.FirstFailed => Own(ended, $"step {ended.Number} of the first steps failed: {run.First[result.First[ended.Number - 1]].Said.Shown.Flat}", run, result),
         _ => Traced(
             $"invariant {Escaping.Quoted(steps.Invariants[ended.Invariant].Name)} broke after step {ended.Number} of the first steps",
@@ -301,16 +304,46 @@ internal static class OnThreads
 /// <param name="count">The threads each run was played on.</param>
 /// <param name="invariants">The invariants the state the threads left held, by name.</param>
 /// <param name="followed">Whether its steps followed a model (decision 209).</param>
-internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false)
+internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool followed = false) : IFollowed
 {
     private readonly List<Explored> runs = [];
 
-    /// <summary>One run's search.</summary>
+    /// <summary>What its claim's how sure counts: runs, each a sequence of steps for every thread.</summary>
+    public Unit Unit => Unit.ThreadedRuns;
+
+    /// <summary>Keeps the search of the run just counted.</summary>
+    public void Counted()
+    {
+        lock (runs)
+        {
+            if (pending is { } run)
+            {
+                runs.Add(run);
+                pending = null;
+            }
+        }
+    }
+
+    /// <summary>Never: a pass of steps on threads claims only what its runs searched.</summary>
+    public string? Floor(Seed seed, string? rerun) => null;
+
+    /// <summary>The pass line, then how sure it is from the <paramref name="random"/> runs it passed.</summary>
+    public string Claim(int random) => Claim() + HowSure.Told(random, Unit);
+
+    /// <summary>Nothing: a pass's event says its runs by its unit.</summary>
+    public void Said(JsonObject @event)
+    {
+    }
+
+    /// <summary>The last run's search, until the run counts it: a try run again to check it's deterministic searches nothing the pass claims.</summary>
+    private Explored? pending;
+
+    /// <summary>One run's search, kept once the run counts it.</summary>
     internal void Add(Explored run)
     {
         lock (runs)
         {
-            runs.Add(run);
+            pending = run;
         }
     }
 
@@ -372,7 +405,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
     /// <summary>
     /// <c>passed on 2 threads, 100 runs (…) · no deadlock · held "never overdrawn" · each fits an
     /// order of its steps, one at a time</c>, then what ran outside the schedules, so the pass
-    /// claims nothing of it: <c>· outside the schedules: Task.Run at Bank.cs:12</c>.
+    /// claims nothing of it: <c>· outside the schedules: Parallel.ForAsync at Bank.cs:12</c>.
     /// </summary>
     internal string Claim()
     {

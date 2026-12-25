@@ -37,7 +37,7 @@ public class SwitchingTests
         using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
         return module.GetType("SwitchedSample.Ledger").Methods.Where(method => method.HasBody).ToDictionary(
             method => method.Name,
-            method => method.Body.Instructions.Where(instruction => instruction.OpCode.Code is Code.Call or Code.Callvirt)
+            method => method.Body.Instructions.Where(instruction => instruction.OpCode.Code is Code.Call or Code.Callvirt or Code.Newobj)
                 .Select(instruction => (MethodReference)instruction.Operand)
                 .Select(called => $"{called.DeclaringType.GetElementType().Name}::{called.Name}")
                 .ToList());
@@ -62,6 +62,11 @@ public class SwitchingTests
         Assert.Contains("Points::MonitorWait", calls["Waits"]);
         Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
         Assert.Equal(["Points::Sleep"], calls["Naps"]);
+        Assert.Contains("Points::SemaphoreWait", calls.Single(method => method.Key.StartsWith("<Spawns>", StringComparison.Ordinal)).Value);
+        Assert.Contains("Points::TaskRun", calls["Spawns"]);
+        Assert.Equal(
+            ["Points::NewThread", "Points::ThreadStart", "Points::ThreadJoin", "Points::QueueUserWorkItem", "Points::ParallelFor", "Points::TaskRun", "Points::TaskResult"],
+            calls["Joins"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
         Assert.Contains("Points::Unswitched", calls["Outside"]);
         using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
         Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
@@ -84,7 +89,29 @@ public class SwitchingTests
         Assert.Contains(said, text => text.StartsWith("reads at Ledger.cs:", StringComparison.Ordinal));
         Assert.Contains("writes Ledger.flag", said);
         Assert.Contains(said, text => text.StartsWith("sleeps at Ledger.cs:", StringComparison.Ordinal));
-        Assert.Contains(said, text => text.StartsWith("Task.Run at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("Parallel.For at Ledger.cs:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_code_under_test_gets_a_point_at_each_field_threads_may_share()
+    {
+        var folder = Build("SwitchedSample");
+        var file = Path.Combine(folder, "SwitchedSample.dll");
+        using var library = ModuleDefinition.ReadModule(Path.Combine(folder, "Proptastic.Sync.dll"));
+        using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = true }))
+        {
+            new SwitchPoints(library).Rewrite(module, underTest: true);
+            module.Write(file, new WriterParameters { WriteSymbols = true });
+        }
+        Assert.Empty(Jit.Failures(folder, ["SwitchedSample"]));
+        using var rewritten = ModuleDefinition.ReadModule(file);
+        var said = rewritten.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions).Where(instruction => instruction.OpCode == OpCodes.Ldstr)
+            .Select(instruction => (string)instruction.Operand).ToList();
+        Assert.Contains(said, text => text.StartsWith("reads Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("writes Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.StartsWith("reads Ledger.gate", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.Contains("__state", StringComparison.Ordinal) || text.Contains("<>", StringComparison.Ordinal));
     }
 
     [Fact]

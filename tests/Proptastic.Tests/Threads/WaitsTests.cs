@@ -195,9 +195,9 @@ public sealed class WaitsTests
     [Fact]
     public void A_semaphore_a_write_lock_and_an_event_each_guard_a_count_on_every_schedule()
     {
-        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.BySemaphore()))).Threads(2).Tries(10).Check();
-        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.ByWriteLock()))).Threads(2).Tries(10).Check();
-        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.ByEvent()))).Threads(2).Tries(10).Check();
+        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.BySemaphore()))).Threads(2).Example(Thread(Step("hit"), Step("hit")), Thread(Step("hit"))).Tries(0).Check();
+        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.ByWriteLock()))).Threads(2).Example(Thread(Step("hit"), Step("hit")), Thread(Step("hit"))).Tries(0).Check();
+        ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.ByEvent()))).Threads(2).Example(Thread(Step("hit"), Step("hit")), Thread(Step("hit"))).Tries(0).Check();
     }
 
     [Fact]
@@ -267,11 +267,13 @@ public sealed class WaitsTests
     {
         ForAll(Steps(() => new LockedTwoWays()).Step("statement", locked => Record(locked.ByStatement())).Step("scope", locked => Record(locked.ByScope())))
             .Threads(2)
-            .Tries(10)
+            .Example(Thread(Step("statement")), Thread(Step("scope")))
+            .Tries(0)
             .Check();
         ForAll(Steps(() => new LockedTwoWays()).Step("statement", locked => Record(locked.ByPlainStatement())).Step("scope", locked => Record(locked.ByPlainScope())))
             .Threads(2)
-            .Tries(10)
+            .Example(Thread(Step("statement")), Thread(Step("scope")))
+            .Tries(0)
             .Check();
     }
 

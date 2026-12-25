@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using Proptastic.Running;
 using Proptastic.Sync;
 using Xunit;
 using static Proptastic.Properties;
@@ -259,10 +261,17 @@ public class ThreadsTests
     }
 
     [Fact]
-    public void A_guarded_counter_passes()
+    public void A_guarded_counter_passes_and_says_what_it_searched()
     {
         var tally = Steps(() => new GuardedTally()).Step("add", tally => Record(tally.Add()));
-        ForAll(tally).Threads(2).Tries(20).Seed(1).Check();
+        using var @out = new StringWriter();
+        using (Printed.To(@out, TextWriter.Null))
+        {
+            ForAll(tally).Threads(2).Tries(20).Seed(1).Check();
+        }
+        var told = @out.ToString().ReplaceLineEndings("\n").Split('\n');
+        Assert.Matches(@"^passed on 2 threads, 20 runs \(every schedule with up to \d+ preemptions?: [\d,]+\) · no deadlock · each fits an order of its steps, one at a time$", told[0]);
+        Assert.StartsWith("  how sure: 0 of 20 runs failed, so under ", told[1], StringComparison.Ordinal);
     }
 
     [Fact]

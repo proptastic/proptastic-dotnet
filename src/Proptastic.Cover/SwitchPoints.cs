@@ -13,9 +13,12 @@ namespace Proptastic.Cover;
 /// field's read or write, and each release or set of a semaphore or an event, named for what it
 /// does and where, <c>increments at Counter.cs:12</c>; <c>Monitor</c>'s and
 /// <c>System.Threading.Lock</c>'s calls, so <c>lock</c> too, the waits of semaphores, events,
-/// countdowns, barriers, wait handles and reader-writer locks, <c>Thread.Sleep</c> and
+/// countdowns, barriers, wait handles and reader-writer locks, what starts work on another thread,
+/// <c>Task.Run</c>, <c>Task.Factory.StartNew</c>, the thread pool, a thread's start and
+/// <c>Parallel</c>'s loops, and the waits for that work, <c>Thread.Sleep</c> and
 /// <c>ConfigureAwait</c> to <c>Proptastic.Sync.Points</c>' in their place; and before each call
-/// that runs code outside the schedule, <c>Task.Run</c>, a note that it did, which a pass says.
+/// that runs code outside the schedule, <c>Parallel.ForAsync</c>, a note that it did, which a
+/// pass says.
 /// The assembly is marked with <c>SwitchPointsAttribute</c>.
 /// </summary>
 internal sealed class SwitchPoints
@@ -87,16 +90,33 @@ internal sealed class SwitchPoints
         [("System.Threading.ReaderWriterLockSlim", "TryEnterReadLock")] = ("TryEnterReadLock", true),
         [("System.Threading.ReaderWriterLockSlim", "TryEnterWriteLock")] = ("TryEnterWriteLock", true),
         [("System.Threading.ReaderWriterLockSlim", "TryEnterUpgradeableReadLock")] = ("TryEnterUpgradeableReadLock", true),
+        [("System.Threading.Tasks.Task", "Run")] = ("TaskRun", false),
+        [("System.Threading.Tasks.TaskFactory", "StartNew")] = ("StartNew", false),
+        [("System.Threading.ThreadPool", "QueueUserWorkItem")] = ("QueueUserWorkItem", false),
+        [("System.Threading.ThreadPool", "UnsafeQueueUserWorkItem")] = ("UnsafeQueueUserWorkItem", false),
+        [("System.Threading.Thread", ".ctor")] = ("NewThread", false),
+        [("System.Threading.Thread", "Start")] = ("ThreadStart", false),
+        [("System.Threading.Thread", "UnsafeStart")] = ("ThreadUnsafeStart", false),
+        [("System.Threading.Thread", "Join")] = ("ThreadJoin", true),
+        [("System.Threading.Tasks.Task", "Wait")] = ("TaskWait", true),
+        [("System.Threading.Tasks.Task", "WaitAll")] = ("WaitAll", true),
+        [("System.Threading.Tasks.Task", "WaitAny")] = ("WaitAny", true),
+        [("System.Threading.Tasks.Task`1", "get_Result")] = ("TaskResult", true),
+        [("System.Runtime.CompilerServices.TaskAwaiter", "GetResult")] = ("AwaiterResult", false),
+        [("System.Runtime.CompilerServices.TaskAwaiter`1", "GetResult")] = ("AwaiterResult", false),
+        [("System.Threading.Tasks.Parallel", "For")] = ("ParallelFor", false),
+        [("System.Threading.Tasks.Parallel", "ForEach")] = ("ParallelForEach", false),
+        [("System.Threading.Tasks.Parallel", "Invoke")] = ("ParallelInvoke", false),
     };
 
-    /// <summary>Types whose calls run code outside the schedule, or wait in a way it doesn't see, by type and the names of those calls.</summary>
+    /// <summary>Types whose calls run code outside the schedule, or wait in a way it doesn't see, by type and the names of those calls: those <c>Points</c> has none in place of, as <c>Parallel.ForAsync</c> or a loop that takes its state.</summary>
     private static readonly Dictionary<string, string[]> Outside = new()
     {
-        ["System.Threading.Tasks.Task"] = ["Run"],
+        ["System.Threading.Tasks.Task"] = ["Run", "Wait", "WaitAll", "WaitAny"],
         ["System.Threading.Tasks.TaskFactory"] = ["StartNew"],
         ["System.Threading.Tasks.Parallel"] = ["For", "ForEach", "Invoke", "ForAsync", "ForEachAsync"],
         ["System.Threading.ThreadPool"] = ["QueueUserWorkItem", "UnsafeQueueUserWorkItem"],
-        ["System.Threading.Thread"] = ["Start"],
+        ["System.Threading.Thread"] = ["Start", "UnsafeStart", "Join"],
         ["System.Threading.SemaphoreSlim"] = ["Wait", "WaitAsync"],
         ["System.Threading.ManualResetEventSlim"] = ["Wait"],
         ["System.Threading.WaitHandle"] = ["WaitOne", "WaitAll", "WaitAny"],
@@ -115,9 +135,18 @@ internal sealed class SwitchPoints
             ?? throw new InvalidOperationException($"{sync.FileName} has no {Sync}.Points: a Proptastic.Sync before the build step rewrote plain code");
     }
 
-    /// <summary>Rewrites every method of <paramref name="module"/> with a body: how many places it rewrote. A module already rewritten is left as it is, and counts none.</summary>
-    internal int Rewrite(ModuleDefinition module)
+    /// <summary>Whether the module it rewrites now is the code under test, whose fields get points too: not the tests'.</summary>
+    private bool fields;
+
+    /// <summary>
+    /// Rewrites every method of <paramref name="module"/> with a body: how many places it rewrote.
+    /// The code under test, <paramref name="underTest"/>, gets a point before each read and write of
+    /// a field threads may share, too, as the scope of Java's agent does; the tests themselves, the
+    /// steps and what they hold, don't. A module already rewritten is left as it is, and counts none.
+    /// </summary>
+    internal int Rewrite(ModuleDefinition module, bool underTest)
     {
+        fields = underTest;
         if (Marked(module))
         {
             return 0;
@@ -158,9 +187,53 @@ internal sealed class SwitchPoints
             Il.Before(body, instruction, Said(module, $"{verb} {field.DeclaringType.Name}.{field.Name}", "Point"));
             return true;
         }
-        return instruction.OpCode.Code is (Code.Call or Code.Callvirt) && instruction.Operand is MethodReference called
+        if (FieldAt(module, body, instruction, where))
+        {
+            return true;
+        }
+        return instruction.OpCode.Code is (Code.Call or Code.Callvirt or Code.Newobj) && instruction.Operand is MethodReference called
             && Call(module, body, instruction, called, where);
     }
+
+    /// <summary>In the code under test, a point before <paramref name="instruction"/> where it reads or writes a field threads may share, <c>writes Counter.count at Counter.cs:12</c>: whether it was one.</summary>
+    private bool FieldAt(ModuleDefinition module, MethodBody body, Instruction instruction, Where where)
+    {
+        if (!fields || Shared(body.Method, instruction) is not { } shared)
+        {
+            return false;
+        }
+        var verb = instruction.OpCode.Code is Code.Stfld or Code.Stsfld ? "writes" : "reads";
+        Il.Before(body, instruction, Said(module, $"{verb} {shared.DeclaringType.Name}.{Plain(shared.Name)} {where.At(instruction)}", "Point"));
+        return true;
+    }
+
+    /// <summary>
+    /// The field <paramref name="instruction"/> reads or writes, where it's state threads may
+    /// share, as Java's agent puts a point before each such read and write: a field of a class of
+    /// this assembly, or a local a lambda captured, neither readonly nor a constant, read or written
+    /// outside its own type's constructor, with no <c>volatile.</c> before it, which has its point
+    /// already. Not a field of a struct, which a thread holds a copy of, nor of the state machine
+    /// the compiler writes for an async method or an iterator, nor its cache of lambdas.
+    /// </summary>
+    private static FieldDefinition? Shared(MethodDefinition method, Instruction instruction)
+    {
+        var field = instruction.OpCode.Code is Code.Ldfld or Code.Stfld or Code.Ldsfld or Code.Stsfld && instruction.Previous?.OpCode != OpCodes.Volatile
+            ? instruction.Operand as FieldDefinition
+            : null;
+        return field is null || field.IsInitOnly || field.IsLiteral || Unshared(method, field.DeclaringType) ? null : field;
+    }
+
+    /// <summary>Whether no two threads share <paramref name="type"/>'s fields as <paramref name="method"/> reaches them: in its own constructor, a struct's, or a state machine's.</summary>
+    private static bool Unshared(MethodDefinition method, TypeDefinition type) =>
+        (method.IsConstructor && method.DeclaringType == type) || type.IsValueType || Machine(type);
+
+    /// <summary>Whether <paramref name="type"/> is one the compiler writes that no two threads share: an async method's or an iterator's state machine, <c>&lt;Read&gt;d__3</c>, or the cache of a class's lambdas, <c>&lt;&gt;c</c>.</summary>
+    private static bool Machine(TypeDefinition type) =>
+        type.Name == "<>c" || (type.Name.StartsWith('<') && type.Name.Contains(">d__", StringComparison.Ordinal));
+
+    /// <summary>A field's name as written: a property's backing field, <c>&lt;Count&gt;k__BackingField</c>, as its property, <c>Count</c>; a captured local, <c>count</c>.</summary>
+    private static string Plain(string field) =>
+        field.StartsWith('<') && field.IndexOf('>', StringComparison.Ordinal) is var end and > 1 ? field[1..end] : field;
 
     /// <summary>Rewrites the call <paramref name="instruction"/> of <paramref name="called"/> where it's one of these: whether it was.</summary>
     private bool Call(ModuleDefinition module, MethodBody body, Instruction instruction, MethodReference called, Where where)
@@ -209,11 +282,7 @@ internal sealed class SwitchPoints
         {
             return false;
         }
-        MethodReference replacing = module.ImportReference(standing);
-        if (standing.HasGenericParameters && called.DeclaringType is GenericInstanceType generic)
-        {
-            replacing = new GenericInstanceMethod(replacing) { GenericArguments = { generic.GenericArguments[0] } };
-        }
+        var replacing = Instantiated(module.ImportReference(standing), standing, called);
         if (extra.Count == 0)
         {
             (instruction.OpCode, instruction.Operand) = (OpCodes.Call, replacing);
@@ -225,6 +294,22 @@ internal sealed class SwitchPoints
         return true;
     }
 
+    /// <summary><paramref name="replacing"/>, made for the generic arguments <paramref name="called"/> has, by its method or its type, where <paramref name="standing"/> is generic.</summary>
+    private static MethodReference Instantiated(MethodReference replacing, MethodDefinition standing, MethodReference called)
+    {
+        var arguments = (called as GenericInstanceMethod)?.GenericArguments ?? (called.DeclaringType as GenericInstanceType)?.GenericArguments;
+        if (!standing.HasGenericParameters || arguments is null)
+        {
+            return replacing;
+        }
+        var instance = new GenericInstanceMethod(replacing);
+        foreach (var argument in arguments)
+        {
+            instance.GenericArguments.Add(argument);
+        }
+        return instance;
+    }
+
     private static string ExtraType(List<Instruction> extra) => extra[0].OpCode == OpCodes.Ldstr ? "System.String" : "System.Object";
 
     /// <summary>
@@ -234,9 +319,10 @@ internal sealed class SwitchPoints
     private MethodDefinition? Standing(MethodReference called, string name, string? extra)
     {
         var takes = new List<string>();
-        if (called.HasThis)
+        if (called.HasThis && called.Name != ".ctor")
         {
-            takes.Add(Shape(called.DeclaringType, called.DeclaringType.IsValueType));
+            var instance = called.DeclaringType.GetElementType();
+            takes.Add(Shape(instance, false) + (instance.IsValueType ? "&" : ""));
         }
         takes.AddRange(called.Parameters.Select(parameter => Shape(parameter.ParameterType, false)));
         if (extra is not null)
@@ -247,15 +333,21 @@ internal sealed class SwitchPoints
             && method.Parameters.Select(parameter => Shape(parameter.ParameterType, false)).SequenceEqual(takes));
     }
 
-    /// <summary>A type as a parameter's is compared: generic arguments as their place, a value type's instance by its address.</summary>
-    private static string Shape(TypeReference type, bool byAddress)
+    /// <summary>
+    /// A type as a parameter's is compared: by name, with its generic arguments, each generic
+    /// parameter as <c>T</c> wherever it's declared; a generic type itself with a <c>T</c> for each
+    /// of its parameters; by address, with <c>&amp;</c>.
+    /// </summary>
+    private static string Shape(TypeReference type, bool byAddress) => type switch
     {
-        var element = type is ByReferenceType reference ? reference.ElementType : type;
-        var name = element is GenericInstanceType or GenericParameter || element.HasGenericParameters
-            ? element.GetElementType().FullName
-            : element.FullName;
-        return name + (byAddress || type is ByReferenceType ? "&" : "");
-    }
+        ByReferenceType reference => Shape(reference.ElementType, false) + "&",
+        _ when byAddress => Shape(type, false) + "&",
+        ArrayType array => Shape(array.ElementType, false) + "[]",
+        GenericParameter => "T",
+        GenericInstanceType generic => $"{generic.ElementType.FullName}<{string.Join(",", generic.GenericArguments.Select(argument => Shape(argument, false)))}>",
+        _ when type.HasGenericParameters => $"{type.FullName}<{string.Join(",", type.GenericParameters.Select(_ => "T"))}>",
+        _ => type.FullName,
+    };
 
     /// <summary>
     /// The instructions that load the caller, so a lock is named by the field holding it: the

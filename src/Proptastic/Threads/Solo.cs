@@ -43,6 +43,13 @@ internal sealed class Solo : IPoints
     {
     }
 
+    /// <summary>Takes <paramref name="work"/> here and now, to its end: alone, one order of a thread and another is one after the other.</summary>
+    public string Spawn(Func<System.Threading.Tasks.Task> work, Action<Action>? host)
+    {
+        Awaiting.Run(work);
+        return "spawned";
+    }
+
     public void Unswitched(string what)
     {
     }

@@ -41,7 +41,7 @@ public static partial class Points
     /// <summary>A point before what <paramref name="at"/> says, <c>increments at Counter.cs:12</c>.</summary>
     public static void Point(string at) => Scheduling.Current?.Point(at);
 
-    /// <summary>Says <paramref name="what"/>, <c>Task.Run at Bank.cs:12</c>, ran outside the schedule, which its pass says once.</summary>
+    /// <summary>Says <paramref name="what"/>, <c>Parallel.ForAsync at Bank.cs:12</c>, ran outside the schedule, which its pass says once.</summary>
     public static void Unswitched(string what) => Scheduling.Current?.Unswitched(what);
 
     /// <summary>In place of <c>Monitor.Enter(monitor)</c>.</summary>

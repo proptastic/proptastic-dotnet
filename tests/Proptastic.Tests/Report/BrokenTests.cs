@@ -31,4 +31,16 @@ public class BrokenTests
             ]
             """.ReplaceLineEndings("\n"),
             new Items("[", Three, "]").Rendered(0, 0, 10));
+
+    [Fact]
+    public void A_broken_record_puts_its_brace_under_its_name_with_no_space_after_the_open() =>
+        Assert.Equal(
+            """
+            Point {
+                X = 3,
+                Name = "alpha",
+            }
+            """.ReplaceLineEndings("\n"),
+            new Items("Point { ", [new Field("X = ", new Text("3")), new Field("Name = ", new Text("\"alpha\""))], " }")
+                .Rendered(0, 0, 10));
 }
