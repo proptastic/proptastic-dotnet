@@ -66,6 +66,13 @@ internal abstract class Dialect
     /// </summary>
     public virtual Spelled? Made(string type, IReadOnlyList<Spelled> arguments, IReadOnlyList<Field> initialized) => null;
 
+    /// <summary>
+    /// How a run that gave up shows building values that meet a filter, a line of the dialect's
+    /// code, on as many lines as it takes, combining two domains so every pair is ordered; null
+    /// where it's C#'s.
+    /// </summary>
+    public virtual string? Combining => null;
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {

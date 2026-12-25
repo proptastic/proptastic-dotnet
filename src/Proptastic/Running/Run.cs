@@ -459,14 +459,31 @@ internal sealed partial class Run(Asked asked)
         var discarded = count.Discarded;
         if (discarded > count.Limit * DiscardsPerTry && discards.Most is ({ } by, var most))
         {
-            var advice = by == "a filter"
-                ? $"a filter rejected {most:N0} of them. Draw values the filter keeps, or loosen it."
-                : $"{by} rejected {most:N0} of them. Draw values it holds for, or loosen it.";
-            var message = $"proptastic: {asked.Shown} gave up after {Counted(count.Tried + discarded, "try", "tries")}: " + advice;
+            var message = GaveUp(by, most, (count.Tried, discarded));
             Inconclusive(new Ending(Ending.GaveUp, [by], message), seed, (count.Tried, discarded));
             throw new PropertyFailedException(message);
         }
     }
+
+    /// <summary>
+    /// What a run that gave up says, as every edition says it: what rejected the most,
+    /// <paramref name="by"/>, its share and count, <paramref name="most"/>, how few were checked,
+    /// and how to build values that meet it, in the run's dialect.
+    /// </summary>
+    private string GaveUp(string by, int most, (int Checked, int Discarded) count)
+    {
+        var total = count.Checked + count.Discarded;
+        var percent = (int)Math.Round(100.0 * most / total, MidpointRounding.AwayFromZero);
+        var was = count.Checked == 1 ? "was" : "were";
+        var example = Dialect.Current?.Combining ?? "ForAll(Domain(Integers(), Integers(), (a, b) => (Math.Min(a, b), Math.Max(a, b))))";
+        return $"proptastic: {asked.Shown} gave up after {Counted(total, "try", "tries")}: {by} rejected {percent}% of them ({Grouped(most)}), "
+            + $"so only {Grouped(count.Checked)} {was} checked.\n"
+            + "Build values that meet it, in place of discarding the rest: combine domains so every value qualifies, as in\n"
+            + "  " + example.Replace("\n", "\n  ", StringComparison.Ordinal);
+    }
+
+    /// <summary><c>1,024</c>: a count with its thousands grouped, as every edition groups them.</summary>
+    private static string Grouped(int count) => count.ToString("N0", CultureInfo.InvariantCulture);
 
     /// <summary>What drawing from <paramref name="source"/> and running the body came to: the failure, if it failed.</summary>
     private Failed? Tried(Source source)

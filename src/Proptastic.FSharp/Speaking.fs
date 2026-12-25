@@ -405,6 +405,10 @@ type internal FSharpDialect(draws: Type list) =
             true
         | NotMine -> false
 
+    /// Building values that meet a filter, as F# combines two domains.
+    override _.Combining =
+        "forAll (domain {\n    let! a = integers ()\n    and! b = integers ()\n    return (min a b, max a b) })"
+
     /// A C# record as F# makes one: its constructor's arguments, then each member it sets by
     /// name, <c>new Loaded("a", Level = 1)</c>, as F# sets a <c>required</c> or <c>init</c> member.
     override _.Made(kind, arguments, initialized) =

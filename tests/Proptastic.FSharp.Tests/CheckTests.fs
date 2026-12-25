@@ -322,3 +322,26 @@ let ``a property that gives up leaves its event, as its F# test`` () =
     Assert.Equal("Assume", string told.["names"].[0])
     Assert.Equal("CheckTests#a property that gives up leaves its event, as its F# test", field "property")
     Assert.Equal(failure.Message, field "rendered")
+
+[<Fact>]
+let ``a property that gives up shows building values in F#`` () =
+    let failure =
+        Assert.Throws<Proptastic.PropertyFailedException>(fun () ->
+            forAll (integers ())
+            |> tries 1
+            |> check (fun number -> assume (number = 7 && number <> 7)))
+
+    Assert.EndsWith(
+        "\n  forAll (domain {\n      let! a = integers ()\n      and! b = integers ()\n      return (min a b, max a b) })",
+        failure.Message
+    )
+    // the example the message shows compiles, and every pair it draws is ordered
+    forAll (
+        domain {
+            let! a = integers ()
+            and! b = integers ()
+            return (min a b, max a b)
+        }
+    )
+    |> tries 20
+    |> check (fun (low, high) -> low <= high)

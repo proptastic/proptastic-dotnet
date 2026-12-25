@@ -45,13 +45,36 @@ public class AssumeTests
         Assert.Contains("shrunk counterexample: number = 101", failure, StringComparison.Ordinal);
     }
 
+    /// <summary>What a run that gave up shows of building values that meet it, after the line that says so.</summary>
+    private const string Combined =
+        "Build values that meet it, in place of discarding the rest: combine domains so every value qualifies, as in\n"
+        + "  ForAll(Domain(Integers(), Integers(), (a, b) => (Math.Min(a, b), Math.Max(a, b))))";
+
+    [Fact]
+    public void A_run_that_gave_up_says_its_share_and_how_many_were_checked()
+    {
+        var calls = 0;
+        var failure = Assert.Throws<PropertyFailedException>(
+            () => ForAll(Integers()).Seed(1).Tries(100).Allow("filter", "this is the run that gives up").Check(
+                number => Assume(++calls == 1),
+                "Rare")).Message;
+        Assert.StartsWith(
+            "proptastic: Rare gave up after 1,002 tries: Assume rejected 100% of them (1,001), so only 1 was checked.\n",
+            failure,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_example_a_run_that_gave_up_shows_compiles_and_draws_ordered_pairs() =>
+        ForAll(Domain(Integers(), Integers(), (a, b) => (Math.Min(a, b), Math.Max(a, b)))).Tries(20).Check(pair => Assert.True(pair.Item1 <= pair.Item2));
+
     [Fact]
     public void A_run_that_rejects_nearly_every_try_gives_up_naming_Assume()
     {
         var failure = Assert.Throws<PropertyFailedException>(
             () => ForAll(Integers()).Seed(1).Tries(10).Allow("filter", "this is the run that gives up").Check(number => Assume(number == 7), "Seven")).Message;
         Assert.Equal(
-            "proptastic: Seven gave up after 101 tries: Assume rejected 101 of them. Draw values it holds for, or loosen it.",
+            "proptastic: Seven gave up after 101 tries: Assume rejected 100% of them (101), so only 0 were checked.\n" + Combined,
             failure);
     }
 
@@ -98,7 +121,7 @@ public class AssumeTests
             () => ForAll(Integers()).Seed(1).Tries(10).Allow("filter", "this is the run that gives up")
                 .Check(number => Assert.SkipUnless(number == 7, "seven only"), "SevenBySkip")).Message;
         Assert.Equal(
-            "proptastic: SevenBySkip gave up after 101 tries: Assert.Skip rejected 101 of them. Draw values it holds for, or loosen it.",
+            "proptastic: SevenBySkip gave up after 101 tries: Assert.Skip rejected 100% of them (101), so only 0 were checked.\n" + Combined,
             failure);
     }
 
