@@ -36,7 +36,11 @@ lint:
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
-    dotnet build Proptastic.slnx --no-incremental -m:12
+    # every file compiled again, so each analyzer sees all of it: cleaned first, then built, as a
+    # parallel --no-incremental build cleans a project again each time one that references it
+    # rebuilds, mid-build, as Proptastic.Cover's three referencers did
+    dotnet clean Proptastic.slnx -m:12 -v q
+    dotnet build Proptastic.slnx -m:12
 
 # Runs the tests, or those the arguments pick: just test --filter-class '*SeedTests'
 [group('check')]
