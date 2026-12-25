@@ -1,0 +1,40 @@
+{
+  "schema" : "proptastic.events/v1",
+  "edition" : "csharp",
+  "reason" : "property-failed",
+  "property" : "BankAccountTests#ATransferWithAFeeKeepsTheTotal",
+  "run" : "72276b1fb7b9be90",
+  "started" : "2026-12-25T03:08:57.698Z",
+  "shrunk" : true,
+  "flaky" : false,
+  "counterexample" : {
+    "text" : "aliceHas = 50, bobHas = 0, amount = 50",
+    "values" : [ {
+      "name" : "aliceHas",
+      "text" : "50"
+    }, {
+      "name" : "bobHas",
+      "text" : "0"
+    }, {
+      "name" : "amount",
+      "text" : "50"
+    } ]
+  },
+  "assertion" : "Assert.Equal() Failure: Values differ\nExpected: 50\nActual:   51",
+  "rendered" : "ATransferWithAFeeKeepsTheTotal failed after 21 tries (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample: aliceHas = 50, bobHas = 0, amount = 50\n          fails for any: bobHas\n                 pin it: .Example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)\n                  rerun: PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal'",
+  "id" : "c92d8e870",
+  "tries" : 21,
+  "discarded" : 0,
+  "shrinkSteps" : 13,
+  "fromCorpus" : false,
+  "seed" : "0x4f1c2a9e7b3d5f60",
+  "pin" : ".Example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)",
+  "failsForAny" : [ "bobHas" ],
+  "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal'",
+  "location" : {
+    "path" : "Banking/BankAccountTests.cs",
+    "line" : 66
+  },
+  "statistics" : { },
+  "durationMs" : 106
+}

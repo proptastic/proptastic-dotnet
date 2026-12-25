@@ -14,8 +14,11 @@ internal static class Child
     /// </summary>
     private static readonly string[] Unset = ["COLUMNS", "NO_COLOR", "FORCE_COLOR", "TERM"];
 
-    /// <summary>What <paramref name="property"/>'s test printed, its output and error as one.</summary>
-    internal static string Run(Failing property)
+    /// <summary>
+    /// What <paramref name="property"/>'s test printed, its output and error as one; and
+    /// <paramref name="left"/>, where given, is shown the proptastic folder it ran in before it goes.
+    /// </summary>
+    internal static string Run(Failing property, Action<string>? left = null)
     {
         var folder = Directory.CreateTempSubdirectory("proptastic-docs-");
         try
@@ -24,6 +27,7 @@ internal static class Child
             var said = process.StandardOutput.ReadToEndAsync();
             var told = process.StandardError.ReadToEnd();
             process.WaitForExit();
+            left?.Invoke(folder.FullName);
             return said.Result + told;
         }
         finally
