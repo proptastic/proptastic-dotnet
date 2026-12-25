@@ -25,19 +25,3 @@ public class SortTests
     }
 }
 // end snippet
-
-/// <summary>Step 4: the counterexample pinned, so the property fails on it before drawing anything.</summary>
-[FailsOnPurpose("quickstart")]
-public class SortPinnedTests
-{
-    // snippet: quickstart-pinned
-    [Fact]
-    public void SortKeepsSize()
-    {
-        var ints = Lists(Integers());
-        ForAll(ints)
-            .Example([0, 0]) // the input proptastic found
-            .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
-    }
-    // end snippet
-}

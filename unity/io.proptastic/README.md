@@ -12,11 +12,13 @@ public class InventoryTests
     [Test]
     public void Adding_then_removing_leaves_the_count()
     {
-        ForAll(Integers(0, 99), Integers(1, 10)).Check((count, added) =>
+        var counts = Integers().AtLeast(0).AtMost(99);
+        var added = Integers().AtLeast(1).AtMost(10);
+        ForAll(counts, added).Check((count, more) =>
         {
             var inventory = new Inventory(count);
-            inventory.Add(added);
-            inventory.Remove(added);
+            inventory.Add(more);
+            inventory.Remove(more);
             Assert.AreEqual(count, inventory.Count);
         });
     }
@@ -32,7 +34,7 @@ assembly that uses it lists `Proptastic.dll` and `Proptastic.Sync.dll` in its as
 `precompiledReferences`, beside `nunit.framework.dll`.
 
 What differs from .NET 10, and why, is on the guide's Unity page:
-<https://docs.proptastic.io/csharp/unity/>. In short:
+<https://docs.proptastic.io/guides/unity/>. In short:
 
 - `Dates()` and `Times()` draw a `DateTime` and a `TimeSpan`, as .NET Standard has no `DateOnly`
   or `TimeOnly`.

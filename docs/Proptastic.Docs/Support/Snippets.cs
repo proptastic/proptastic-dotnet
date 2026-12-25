@@ -1,5 +1,5 @@
 // The snippets a page shows: each the code between `// snippet: <name>` and `// end snippet` in a
-// C# file of the docs, moved left as far as its lines all go.
+// C# or F# file of the docs, moved left as far as its lines all go.
 using Xunit;
 
 namespace Proptastic.Docs.Support;
@@ -25,11 +25,12 @@ internal static class Snippets
     }
 
     /// <summary>
-    /// The C# files snippets may be in: the docs' own, but for a build's and this folder's support;
-    /// and the Unity guide's, which Unity compiles and runs (<c>just unity-test</c>).
+    /// The C# and F# files snippets may be in: the docs' own, but for a build's and this folder's
+    /// support; and the Unity guide's, which Unity compiles and runs (<c>just unity-test</c>).
     /// </summary>
     private static IEnumerable<string> Sources() =>
-        Directory.EnumerateFiles(DocsFolder.Root, "*.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(DocsFolder.Root, "*.*", SearchOption.AllDirectories)
+            .Where(path => Path.GetExtension(path) is ".cs" or ".fs")
             .Where(path => !Segments(path).Any(segment => segment is "bin" or "obj" or "Support"))
             .Concat(Directory.EnumerateFiles(DocsFolder.UnityGuide, "*.cs"))
             .Order(StringComparer.Ordinal);
