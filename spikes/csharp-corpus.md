@@ -167,15 +167,15 @@ GameDemo is a Godot 4 game built with `Godot.NET.Sdk` 4.7.1. It ran under Godot 
 | 2 | Installed by project reference, as the README says until the first release, the library brings neither the `[StepBuilder]` generator (an interface marked with it silently generates nothing) nor the plain-code rewrite for threads | CommunityToolkit, BitFaster | dotnet #174 | dotnet #175, e4afc5f (README) |
 | 3 | A chain over several lines was registered at its `Check` line, so `example <id>`, `--accept` and `--at` found no `ForAll` there and refused | Humanizer | dotnet #168 | dotnet #169, fc8fce3 |
 | 4 | xUnit v3 before 4.0 refuses the testing platform's `--filter`, which the CLI used for a class, so a run with a changed class exited 3 | Humanizer | rs #337 | rs #338, 6c88cda |
-| 5 | `fuzz` gave an xUnit v3 app whose runner is the testing platform (`UseMicrosoftTestingPlatformRunner`) xUnit's `-method`, which it refuses, and said the test binary failed; and `--cover` never reached `proptastic-cover` on C# | Humanizer | rs #339 | rs #340 |
+| 5 | `fuzz` gave an xUnit v3 app whose runner is the testing platform (`UseMicrosoftTestingPlatformRunner`) xUnit's `-method`, which it refuses, and said the test binary failed; and `--cover` never reached `proptastic-cover` on C# | Humanizer | rs #339 | rs #340, 3fd1cfd |
 | 6 | `proptastic-cover` chose the code under test by a PDB beside it, so a project built with `DebugType` `embedded` was never rewritten, and fuzz searched blind while saying it was coverage-guided | Humanizer | dotnet #172 | dotnet #173, 1ca496c |
 | 7 | `Any<T>()` drew a record with `required` properties and no positional constructor as `new T()` every try, so a property over it passed without testing anything; `With` said the record didn't hold the property | GameDemo | dotnet #176 | dotnet #178, 8ef2608 (refused) |
-| 8 | An xUnit v3 test under VSTest printed a rerun line with `--filter-method`, which VSTest refuses as an unknown switch | GameDemo | dotnet #180 | dotnet #181 |
-| 9 | `--at`'s refusal says `forAll`, Java's word, on a C# file | Humanizer | rs #342 | rs #343 |
-| 10 | `run --statistics` shows no counts: `dotnet test` hides a passing test's output, though each event holds them | Humanizer | rs #341 | rs #345, printed from events (agreed with the coordinator) |
+| 8 | An xUnit v3 test under VSTest printed a rerun line with `--filter-method`, which VSTest refuses as an unknown switch | GameDemo | dotnet #180 | dotnet #181, 4bcbd45 |
+| 9 | `--at`'s refusal says `forAll`, Java's word, on a C# file | Humanizer | rs #342 | rs #343, 6b929b1 |
+| 10 | `run --statistics` shows no counts: `dotnet test` hides a passing test's output, though each event holds them | Humanizer | rs #341 | rs #345, 85ac57e, printed from events (agreed with the coordinator) |
 | 11 | `example <id>` on a stateful or threaded property pins `.Example(…).Via(…)`, but C#'s `StatefulProperty` and `ThreadedProperty` have no `Via`, so the pin doesn't compile and is backed out; a typed step's pin also needs a `using static` that `example` doesn't add | CommunityToolkit, BitFaster | dotnet #182 | contract |
 | 12 | Decision 192's elision is wrong through a `Map` or a `Domain(…, make)`: a part's redraw is credited to the printed item, so `values = [_]` is printed where `[0.0]` passes | dotnet-outdated, a fixture | — | contract |
-| 13 | A run inside Godot keeps its files under `.godot/mono/temp/bin`, a cache the CLI doesn't read, so in-engine counterexamples are lost to the person | GameDemo | dotnet #187 | dotnet #188 |
+| 13 | A run inside Godot keeps its files under `.godot/mono/temp/bin`, a cache the CLI doesn't read, so in-engine counterexamples are lost to the person | GameDemo | dotnet #187 | dotnet #188, 6cab469 |
 
 MSTest prints the rerun line with ` ---> ` and the inner exception glued to its end.
 `scripts/frameworks.sh` already cuts it from the samples' output. It's MSTest's own formatting,
@@ -253,7 +253,7 @@ network, and its value is in what it found once. What needs a Windows or a Mac:
 ## Is the gate met?
 
 Nearly. The edition runs seven real projects end to end, under every common test framework and
-runner, and in a game engine. Its failures read well, and its fixes are merged or merging: here
+runner, and in a game engine. Its failures read well, and its fixes are merged: here
 #169, #171, #173, #175, #178, #181 and #188, and in proptastic-rs #338, #340, #343 and #345. What a
 user meets on day one that's still open:
 
