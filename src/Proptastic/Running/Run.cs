@@ -34,6 +34,9 @@ internal sealed record Asked(
     /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>The model the property follows, <c>.Follows(…)</c>: its claim printed and its outcomes judged on a pass.</summary>
+    internal IFollowed? Following { get; init; }
+
     /// <summary>
     /// The test's name as a failure's header shows it: with the name its framework shows it by,
     /// where the code gives one, quoted after it, <c>Keeps_size ("sorting keeps every element")</c>
@@ -157,9 +160,11 @@ internal sealed partial class Run(Asked asked)
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
+        JudgedLater(trial);
         Judged(seed);
         var incomplete = Covered(count, tries, trial);
         determinism.AfterTries(AgainFor(seed));
+        Followed(seed, count);
         PrintPassed(count, inputs);
         Log(count.Budget is null ? "passed" : "budget", count, "-", (keeping, entries));
         PrintStatistics(count);
@@ -269,8 +274,7 @@ internal sealed partial class Run(Asked asked)
             GiveUpPast(count.Discarded, count.Limit, (count.Tried, source.Rejected));
             return;
         }
-        count.Tried++;
-        count.Entries += inputs.FromEntry ? 1 : 0;
+        Counted(count, inputs.FromEntry);
         classified.Add(lastTry);
         classified.Sizes.Add(source.Sizes);
         Require(lastTry);
@@ -279,10 +283,12 @@ internal sealed partial class Run(Asked asked)
         {
             Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
             var found = new Found(count.Tried, run.Seed);
+            JudgedLater(run, (found, source.Typed.Choices));
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
         determinism.Passed(count.Tried, source.Typed.Choices);
+        Kept(new Found(count.Tried, run.Seed), source.Typed.Choices);
     }
 
     /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>
@@ -390,7 +396,13 @@ internal sealed partial class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            if (Attempt(example.Values) is { } thrown and not Rejection)
+            var thrown = Attempt(example.Values);
+            if (thrown is null)
+            {
+                // an example is among the tries a model's outcomes are counted over
+                asked.Following?.Counted();
+            }
+            else if (thrown is not Rejection)
             {
                 var via = example.Via is { } text ? $" (via {Escaping.Quoted(text)})" : "";
                 var header = $"{asked.Shown} failed on example {place + 1} of {asked.Examples.Count}{via}";
@@ -482,7 +494,8 @@ internal sealed partial class Run(Asked asked)
 
     /// <summary><paramref name="rendered"/> led by the statement of the test's own source <paramref name="thrown"/> was thrown at, where it can be read (decision 191).</summary>
     private string Led(string rendered, Exception thrown) =>
-        thrown is Traced traced ? traced.Message + "\n\n" + rendered
+        thrown is Traced traced ? traced.Lead + "\n\n" + rendered
+        : thrown is Modelling.Unfollowed ? thrown.Message + "\n\n" + rendered
         : SourceLine.Of(thrown, asked.Identity?.Type, Settings.Width()) is { } line ? line + "\n\n" + rendered : rendered;
 
     private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)

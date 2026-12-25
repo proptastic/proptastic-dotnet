@@ -110,12 +110,13 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["statistics"] = Statistics();
         Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
+        asked.Following?.Said(@event);
         if (count.Random > 0)
         {
             @event["howSure"] = new JsonObject
             {
                 ["passed"] = count.Random,
-                ["unit"] = "tries",
+                ["unit"] = asked.Following?.Unit.Json ?? Unit.Tries.Json,
                 ["bound"] = 1 - Math.Pow(0.05, 1.0 / count.Random),
             };
         }
