@@ -130,6 +130,78 @@ public sealed class WatchTests : IDisposable
         }
     }
 
+    [Fact]
+    public void An_input_isnt_timed_while_what_runs_has_a_deadline_of_its_own()
+    {
+        var watch = Watch();
+        watch.Started(() => "1/9");
+        using (watch.Untimed())
+        {
+            now += Limit * 10;
+            Assert.False(watch.Look());
+        }
+        Assert.False(watch.Look());
+        now += Limit + TimeSpan.FromMilliseconds(1);
+        Assert.True(watch.Look());
+        Assert.Equal([3], exits);
+    }
+
+    [Fact]
+    public void An_input_untimed_before_stays_untimed_after()
+    {
+        var watch = Watch();
+        watch.Started(() => "1/9");
+        using (watch.Untimed())
+        {
+            watch.Untimed().Dispose();
+            now += Limit * 10;
+            Assert.False(watch.Look());
+        }
+        watch.Ended();
+        using (watch.Untimed())
+        {
+            watch.Started(() => "2/9");
+        }
+        now += Limit * 10;
+        Assert.True(watch.Look());
+        Assert.Equal("2/9\n", File.ReadAllText(Assert.Single(Hangs())));
+    }
+
+    [Fact]
+    public void A_replay_is_named_by_the_choices_it_replays_and_a_fresh_input_by_what_it_has_drawn()
+    {
+        var replay = Source.Replay([new Proptastic.Choices.Choice(7, 9), new Proptastic.Choices.Choice(1, 1)]);
+        Assert.Equal("7/9 1/1", replay.Naming().Text);
+        var fresh = Source.Random(5);
+        Assert.Equal("", fresh.Naming().Text);
+        fresh.Draw(Properties.Integers().AtLeast(0).AtMost(9));
+        Assert.Equal(fresh.Choices.Text, fresh.Naming().Text);
+        Assert.NotEqual("", fresh.Naming().Text);
+    }
+
+    [Fact]
+    public void An_input_running_as_the_process_ends_is_written_as_a_crash()
+    {
+        var watch = Watch();
+        Assert.False(watch.Crashed());
+        watch.Started(() => "5/9");
+        Assert.True(watch.Crashed());
+        Assert.Equal("crash-" + Proptastic.Files.FileNames.Hex("5/9", 4), Path.GetFileName(Assert.Single(Hangs())));
+        watch.Ended();
+        Assert.False(watch.Crashed());
+    }
+
+    [Fact]
+    public void A_hang_is_no_crash_as_it_ends_the_process()
+    {
+        var watch = Watch();
+        watch.Started(() => "5/9");
+        now += Limit * 2;
+        Assert.True(watch.Look());
+        Assert.False(watch.Crashed());
+        Assert.StartsWith("hang-", Path.GetFileName(Assert.Single(Hangs())), StringComparison.Ordinal);
+    }
+
     private sealed class Unheard : IAnswers
     {
         public bool Stopping => false;

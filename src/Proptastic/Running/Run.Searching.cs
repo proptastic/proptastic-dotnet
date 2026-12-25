@@ -123,7 +123,8 @@ internal sealed partial class Run
 
     /// <summary>
     /// What <paramref name="source"/>'s input did, watched for a hang where the process searches:
-    /// only while it runs, so never between inputs or while a find is shrunk.
+    /// only while it runs, so never between inputs or while a find is shrunk. A replay is named by
+    /// the choices it replays, one drawn afresh by what it has drawn so far.
     /// </summary>
     private Failed? Watched(Source source)
     {
@@ -131,7 +132,7 @@ internal sealed partial class Run
         {
             return Tried(source);
         }
-        watch.Started(() => source.Copied().Text);
+        watch.Started(() => source.Naming().Text);
         try
         {
             return Tried(source);
