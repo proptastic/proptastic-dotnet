@@ -8,7 +8,7 @@ namespace Proptastic.Tests.Explain;
 /// <summary>Which draws, and which parts of them, mattered to a failure (decisions 60, 192 and 197).</summary>
 public class ExplainTests
 {
-    private static string[] Facts(Action property) => Assert.Throws<PropertyFailedException>(property).Message.Split('\n')[1..];
+    private static string[] Facts(Action property) => Assert.Throws<PropertyFailedException>(property).Report().Split('\n')[1..];
 
     [Fact]
     public void A_draw_that_fails_for_any_value_is_named_and_its_parts_are_kept()
@@ -75,7 +75,7 @@ public class ExplainTests
                 "  shrunk counterexample: 0, 0",
                 "          fails for any: value 1 of 2, value 2 of 2",
                 "                 pin it: .Example(0, 0)",
-                "! value 1 of 2 has no name: name it in the check's parameters, or name its domain with .Named(\"…\")",
+                "  ! value 1 of 2 has no name: name it in the check's parameters, or name its domain with .Named(\"…\")",
             ],
             facts);
     }

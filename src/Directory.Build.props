@@ -1,0 +1,26 @@
+<Project>
+  <!-- The repository's settings first, then what every package of the library says on NuGet. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <!-- The project's own name, never a person's: a package is the project's. -->
+    <Authors>proptastic</Authors>
+    <Company>proptastic</Company>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://docs.proptastic.io</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/proptastic/proptastic-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>property-based-testing;testing;shrinking;generators;fuzzing;xunit;nunit;mstest</PackageTags>
+    <!-- SourceLink, which the SDK brings for GitHub: a debugger steps into the commit's source. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- The symbols beside the package, as NuGet.org serves them. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- A build in CI writes paths a debugger maps back to the source, the same on every machine. -->
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>
