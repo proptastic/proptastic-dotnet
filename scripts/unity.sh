@@ -2,7 +2,8 @@
 # The Unity package, unity/io.proptastic, and the Unity project that tests it, unity/tests.
 #
 #   scripts/unity.sh package            build the .NET Standard 2.1 library, the step builder and
-#                                       the switch points' rewrite into the package's Plugins
+#                                       the switch points' rewrite into the package's Plugins,
+#                                       and Zones with NodaTime into io.proptastic.zones's
 #   scripts/unity.sh test <unity> [dir] run the project's EditMode tests in <unity> (the editor's
 #                                       executable) in batch mode; results in unity/tests/results
 #   scripts/unity.sh player <unity> [dir]  build a Windows player with IL2CPP that runs the same
@@ -14,6 +15,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 package="$root/unity/io.proptastic"
+zones="$root/unity/io.proptastic.zones"
 project="$root/unity/tests"
 
 build() {
@@ -27,6 +29,18 @@ build() {
   # compiles switch points with
   dotnet build src/Proptastic.Unity -c Release -m:4 -v q -nologo
   cp src/Proptastic.Unity/bin/Release/netstandard2.1/Proptastic.Unity.dll "$package/Plugins/Editor/"
+  # io.proptastic.zones: Zones, and the NodaTime it draws, by NodaTime's own .NET Standard build
+  dotnet build src/Proptastic.Zones -c Release -f netstandard2.1 -m:4 -v q -nologo
+  cp src/Proptastic.Zones/bin/Release/netstandard2.1/Proptastic.Zones.dll "$zones/Plugins/"
+  # the NodaTime Zones' build restored, as its lock file holds it: Directory.Packages.props gives
+  # only a minimum
+  noda=$(grep -A3 '"NodaTime"' src/Proptastic.Zones/packages.lock.json | sed -n 's/.*"resolved": "\(.*\)".*/\1/p' | head -n 1)
+  [ -n "$noda" ] || { echo "unity: no NodaTime in src/Proptastic.Zones/packages.lock.json" >&2; exit 1; }
+  cp "${NUGET_PACKAGES:-$HOME/.nuget/packages}/nodatime/$noda/lib/netstandard2.0/NodaTime.dll" "$zones/Plugins/"
+  # NodaTime's licence and notice, from its repository at the tag of that version, which the
+  # package redistributes beside it (Apache License 2.0, section 4)
+  mkdir -p "$zones/Plugins/NodaTime"
+  cp unity/third-party/NodaTime/LICENSE.txt unity/third-party/NodaTime/NOTICE.txt "$zones/Plugins/NodaTime/"
   # what the tests share with the library's own: the transcript's properties, and what they and
   # the conformance scenarios are held to, in StreamingAssets, where a player finds them too
   tests="$project/Assets/Tests"
@@ -88,7 +102,7 @@ case "${1:-}" in
     run "$2" StandaloneWindows64 "${3:-}"
     ;;
   *)
-    sed -n '2,14p' "$0" >&2
+    sed -n '2,15p' "$0" >&2
     exit 2
     ;;
 esac

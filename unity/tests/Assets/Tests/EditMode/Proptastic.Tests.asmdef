@@ -15,7 +15,9 @@
   "precompiledReferences": [
     "nunit.framework.dll",
     "Proptastic.dll",
-    "Proptastic.Sync.dll"
+    "Proptastic.Sync.dll",
+    "Proptastic.Zones.dll",
+    "NodaTime.dll"
   ],
   "autoReferenced": false,
   "defineConstraints": [

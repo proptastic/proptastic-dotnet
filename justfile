@@ -33,6 +33,9 @@ fmt:
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
 lint:
+    # no build output in the repository: a built .dll, .pdb or package is the build's to make, and
+    # one committed by mistake ships what nobody reviewed, a third party's without its licence
+    ! git ls-files | grep -iE '\.(dll|pdb|nupkg|snupkg)$' || { echo 'lint: build output is tracked: git rm --cached it'; exit 1; }
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
