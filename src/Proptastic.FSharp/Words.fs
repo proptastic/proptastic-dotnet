@@ -190,6 +190,17 @@ type GivenOf =
     static member Paths(profile: PathProfile, _: GivenOf) = Properties.Paths profile
 
 /// <summary>
+/// The forms <c>lean</c> takes, found by its argument: a model's name, <c>lean "Counter"</c>, or a
+/// project at a path and its executable, <c>lean ("models/lean", "counter")</c>. Only
+/// proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type LeanOf =
+    static member Of(name: string, _: LeanOf) = Properties.Lean name
+
+    static member Of((project: string, executable: string), _: LeanOf) = Properties.Lean(project, executable)
+
+/// <summary>
 /// What a check may return, named for the compiler's message where it returns something else:
 /// a <c>bool</c>, false failing the try, or nothing. Only proptastic's own code calls it.
 /// </summary>
@@ -353,6 +364,42 @@ module Words =
     /// <summary>A health check that's fine for this property, and why: <c>allow "filter" "most strings aren't dates"</c>.</summary>
     let inline allow (check: string) (why: string) (property: ^P) : ^P =
         (^P: (member Allow: string * string -> ^P) (property, check, why))
+
+    /// <summary>
+    /// An outcome of the model the property follows that its draws can't reach, and why:
+    /// <c>unreachable "breach" "these orders are all far below the limit"</c>. A pass prints the
+    /// reason, and fails if the outcome comes up.
+    /// </summary>
+    let inline unreachable (outcome: string) (reason: string) (property: ^P) : ^P =
+        (^P: (member Unreachable: string * string -> ^P) (property, outcome, reason))
+
+    /// <summary>
+    /// Runs the property now against a model: a model and what the code answers for each try,
+    /// <c>follows (lean "Counter", Ops.counts)</c>. Each try's answer must be the model's, and
+    /// every outcome the model names must come up, or be said <c>unreachable</c>.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// forAll (lists (any&lt;Op&gt; ()))
+    /// |> follows (lean "Counter", Ops.counts)
+    /// </code></example>
+    let inline follows (model: ^M) (property: ^P) : unit =
+        (^P: (member Follows: ^M -> unit) (property, model))
+
+    /// <summary>What <c>lean</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline leanOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Of: ^A * ^W -> Model) (given, witness))
+
+    /// <summary>
+    /// A model Lean's Lake built: by its name, <c>lean "Counter"</c>, the program Lake built in
+    /// models/lean; or a project at a path and its executable, <c>lean ("models/lean", "counter")</c>.
+    /// </summary>
+    let inline lean given =
+        leanOf Unchecked.defaultof<LeanOf> given
+
+    /// <summary>A model in any language: an executable that speaks the model protocol, and its arguments, <c>command "python3" [ "model.py" ]</c>.</summary>
+    let command (executable: string) (arguments: string list) : Model =
+        Properties.Command(executable, Array.ofList arguments)
 
     /// <summary>Inside a check: skips the try unless <paramref name="condition"/> holds.</summary>
     let assume (condition: bool) = Properties.Assume condition

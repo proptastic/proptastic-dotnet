@@ -82,6 +82,19 @@ module internal Running =
         let run = Run(asked)
         Task.Run(fun () -> run.Check())
 
+    /// The chain followed against a model now, F#'s dialect spoken, for the test calling:
+    /// <paramref name="answer"/> the closure whose parameters name the draws, and
+    /// <paramref name="follow"/> what runs what's asked against the model.
+    let follow (chain: Chain) (types: Type list) (answer: obj) (follow: Asked -> unit) =
+        let struct (test, file, line) = Caller.at ()
+        let names = names answer types.Length
+
+        let asked =
+            chain.Asked(names, answer.GetType().Assembly, Action<obj array>(ignore), struct (test, file, line))
+
+        use _ = Dialect.Spoken(FSharpDialect types)
+        follow asked
+
     /// The test's assembly, for a run with no check of its own to read it from: the caller's.
     let tests () =
         let struct (test, file, line) = Caller.at ()

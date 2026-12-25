@@ -22,4 +22,11 @@ public class FSharpTests
             new("reading-bool", "Reading.ReadingTests.reversing twice is the list") { Project = Project },
             new("formats-non-canonical", "Formats.FormatsTests.only one text decodes to these bytes") { Project = Project },
             new("formats-paths-checkout", "Formats.FormatsTests.a checkout never writes into .git") { Project = Project });
+
+    [Fact]
+    [NeedsLean]
+    public void The_lean_failure_is_the_fsharp_pages() =>
+        Failing.Capture(
+            "fsharp-models",
+            new Failing("counter-lean", "Following.CounterLeanTests.the counter follows its Lean model") { Project = Project });
 }

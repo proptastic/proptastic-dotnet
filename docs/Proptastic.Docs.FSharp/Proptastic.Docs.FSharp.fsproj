@@ -14,6 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Support/FailsOnPurpose.fs" />
+    <Compile Include="Support/Models.fs" />
     <Compile Include="Sorter.fs" />
     <Compile Include="SortTests.fs" />
     <Compile Include="CheatsheetTests.fs" />
@@ -21,6 +22,7 @@
     <Compile Include="ReadingTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="CalendarTests.fs" />
+    <Compile Include="Following/CounterLeanTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

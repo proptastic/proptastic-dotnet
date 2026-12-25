@@ -38,6 +38,7 @@ internal static class Written
     {
         null => ModelJson.Null,
         ITlaValue said when tla => Specs.TlaJson.Of(Specs.TlaReader.Read(said.Tla)),
+        _ when Report.Dialect.Current is { } dialect && dialect.Plain(value, tla, out var plain) => Of(plain, tla),
         bool flag => ModelJson.Of(flag),
         string text => new ModelJson.Str(text),
         char single => new ModelJson.Str(single.ToString()),
