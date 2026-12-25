@@ -1,6 +1,6 @@
 // The concurrency guide in F#: an account whose withdrawal checks and takes under F#'s own lock
-// in two goes, its steps on two threads, a pin, the fix, and the account followed against
-// the same account taken one step at a time; then steps that await, and accounts steps open and later steps use.
+// in two goes, its steps on two threads, a pin, the fix, and the account followed against itself
+// one step at a time; then steps that await, and accounts steps open and later steps use.
 module Concurrency.SharedAccountTests
 
 open System.Collections.Generic
@@ -43,7 +43,7 @@ type HeldAccount(balance: int64) =
 // snippet: fsharp-concurrency-steps
 let amounts = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 100L
 
-/// Withdrawals from an account <c>opened</c> makes, recording whether it paid each.
+/// Withdrawals from the account opened makes, recording whether each paid.
 let withdrawals
     (opened: unit -> 'Account)
     (withdraw: 'Account -> int64 -> bool)
