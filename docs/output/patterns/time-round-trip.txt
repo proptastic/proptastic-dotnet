@@ -1,10 +1,10 @@
 failed Patterns.PatternsTests.ATimeReadsBackAsItWasWritten
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(time, Stamps.ReadTime(Stamps.Time(time)))   PatternsTests.cs:167
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(time.ToTimeSpan(), read.ToTimeSpan())   PatternsTests.cs:170
 
   ATimeReadsBackAsItWasWritten failed after 2 tries (seed 0x5eed)
     shrunk counterexample: time = 12:00
                    pin it: .Example(new TimeOnly(12, 0))
                     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.ATimeReadsBackAsItWasWritten'
   ---- Assert.Equal() Failure: Values differ
-  Expected: 12:00 PM
-  Actual:   12:00 AM
+  Expected: 12:00:00
+  Actual:   00:00:00

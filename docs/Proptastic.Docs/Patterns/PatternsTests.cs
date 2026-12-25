@@ -164,7 +164,11 @@ public class PatternsTests
     public void ATimeReadsBackAsItWasWritten()
     {
         ForAll(Times().Every(TimeSpan.FromMinutes(1)))
-            .Check(time => Assert.Equal(time, Stamps.ReadTime(Stamps.Time(time))));
+            .Check(time =>
+            {
+                var read = Stamps.ReadTime(Stamps.Time(time));
+                Assert.Equal(time.ToTimeSpan(), read.ToTimeSpan());
+            });
     }
     // end snippet
 

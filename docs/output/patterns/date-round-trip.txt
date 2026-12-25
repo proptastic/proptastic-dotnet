@@ -1,5 +1,5 @@
 failed Patterns.PatternsTests.ADateReadsBackAsItWasWritten
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(date, Stamps.ReadDate(text))   PatternsTests.cs:179
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(date, Stamps.ReadDate(text))   PatternsTests.cs:183
 
   ADateReadsBackAsItWasWritten failed after 7 tries (seed 0x5eed)
     shrunk counterexample: date = 2001-12-31
