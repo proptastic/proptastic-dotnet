@@ -58,7 +58,7 @@ internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Cl
 
     /// <summary>
     /// Each item on a line of its own, four spaces in, then the close where the open's line
-    /// starts. Each but the last ends with a comma, and the last too between brackets or braces,
+    /// starts, the space a record's braces have inside them on one line dropped. Each but the last ends with a comma, and the last too between brackets or braces,
     /// as C# takes one there; a call's or a tuple's parentheses don't, so the line still compiles.
     /// </summary>
     private string Broken(int indent, int width)
@@ -67,6 +67,6 @@ internal sealed record Items(string Open, IReadOnlyList<Spelled> Each, string Cl
         var pad = new string(' ', inner);
         var last = Close.EndsWith(')') ? "" : ",";
         var lines = Each.Select((item, place) => "\n" + pad + item.Rendered(inner, inner, width) + (place < Each.Count - 1 ? "," : last));
-        return Open + string.Concat(lines) + "\n" + new string(' ', indent) + Close;
+        return Open.TrimEnd() + string.Concat(lines) + "\n" + new string(' ', indent) + Close.TrimStart();
     }
 }
