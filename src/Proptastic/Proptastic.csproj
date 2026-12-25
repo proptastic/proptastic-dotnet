@@ -29,4 +29,9 @@
     <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" />
     <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
   </ItemGroup>
+  <!-- The build step that gives plain code switch points for steps on threads, run after every
+       build of a project that references Proptastic, directly or not. -->
+  <ItemGroup>
+    <None Include="buildTransitive/Proptastic.targets" Pack="true" PackagePath="buildTransitive" />
+  </ItemGroup>
 </Project>

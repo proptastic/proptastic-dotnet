@@ -268,12 +268,12 @@ public class ThreadsTests
     [Fact]
     public void A_thread_that_doesn_t_come_back_is_stuck()
     {
-        var sleepy = Steps(() => new Account()).Step("nap", _ => System.Threading.Thread.Sleep(2000));
+        var sleepy = Steps(() => new Account()).Step("nap", _ => new System.Threading.ManualResetEventSlim().Wait(2000));
         using var shorter = Proptastic.Stateful.Schedules.Stuck(TimeSpan.FromMilliseconds(300));
         var pinned = ForAll(sleepy).Threads(1).Example(Thread(Step("nap"))).Tries(0);
         Assert.Equal(
             """
-            thread 1 didn't come back to proptastic in 300 ms: it's waiting on something proptastic doesn't schedule (a lock not from Proptastic.Sync, a semaphore, a sleep, another thread), or it never ends. Take its locks from Proptastic.Sync. It's left running, holding the state, as .NET can't stop a thread
+            thread 1 didn't come back to proptastic in 300 ms: it's waiting on something proptastic doesn't schedule (a semaphore, an event, another thread or task, or a lock in code the build step didn't rewrite), or it never ends. It's left running, holding the state, as .NET can't stop a thread
 
             Stuck failed on example 1 of 1
               steps:

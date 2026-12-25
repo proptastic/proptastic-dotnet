@@ -17,6 +17,9 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 
     internal List<int> First { get; } = [];
 
+    /// <summary>What its steps ran outside it, as the rewritten code said: <c>Task.Run at Bank.cs:12</c>.</summary>
+    internal IReadOnlyList<string> Outside { get; init; } = [];
+
     /// <summary>The first steps it took, each with the handles it kept, as a failure shows them: <c>var counter1 = open()</c>.</summary>
     internal List<Said> FirstSaid { get; } = [];
 }
@@ -58,7 +61,9 @@ internal static class OnThreads
                 }
                 schedules++;
                 within++;
-                Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run, model);
+                var result = Schedule(steps, run, explorer, Hands.Shared);
+                searched?.RanOutside(result.Outside);
+                Judged(steps, result, run, model);
             }
             while (explorer.Next());
             full = new Explored(bound, within);
@@ -94,7 +99,7 @@ internal static class OnThreads
         return shared.Locked(held =>
         {
             hands.Kept(taking, held.LeftBehind);
-            return scheduled with { Calls = [.. held.Calls], Events = [.. held.Events], Ended = held.Ended };
+            return scheduled with { Calls = [.. held.Calls], Events = [.. held.Events], Ended = held.Ended, Outside = [.. held.Outside] };
         });
     }
 
@@ -280,7 +285,23 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
         return first ? $"every schedule with up to {bound} {preemptions}{onRuns}" : $"up to {bound}{onRuns}";
     }
 
-    /// <summary><c>passed on 2 threads, 100 runs (…) · no deadlock · held "never overdrawn" · each fits an order of its steps, one at a time</c>.</summary>
+    /// <summary>What the steps ran outside a schedule, each once, in the order met.</summary>
+    private readonly List<string> outside = [];
+
+    /// <summary>A schedule ran <paramref name="unswitched"/> outside it.</summary>
+    internal void RanOutside(IReadOnlyList<string> unswitched)
+    {
+        lock (outside)
+        {
+            outside.AddRange(unswitched.Where(what => !outside.Contains(what)));
+        }
+    }
+
+    /// <summary>
+    /// <c>passed on 2 threads, 100 runs (…) · no deadlock · held "never overdrawn" · each fits an
+    /// order of its steps, one at a time</c>, then what ran outside the schedules, so the pass
+    /// claims nothing of it: <c>· outside the schedules: Task.Run at Bank.cs:12</c>.
+    /// </summary>
     internal string Claim()
     {
         var checks = new List<string> { "no deadlock" };
@@ -289,6 +310,13 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
             checks.Add("held " + string.Join(", ", invariants.Select(Escaping.Quoted)));
         }
         checks.Add("each fits an order of its steps, one at a time" + (followed ? ", on the code and on the model" : ""));
+        lock (outside)
+        {
+            if (outside.Count > 0)
+            {
+                checks.Add("outside the schedules: " + string.Join(", ", outside));
+            }
+        }
         return $"passed on {Running.Run.Counted(count, "thread", "threads")}, {Running.Run.Counted(Ran, "run", "runs")} ({Bounds}) · {string.Join(" · ", checks)}";
     }
 }

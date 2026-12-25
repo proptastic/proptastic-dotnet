@@ -13,6 +13,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />
+    <Project Path="tests/SwitchedSample/SwitchedSample.csproj" />
     <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />

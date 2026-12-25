@@ -179,6 +179,10 @@ public sealed record ThreadedProperty<TState>
         {
             throw new ArgumentException(refusal);
         }
+        if (Rewriting.Refusal(tests) is { } unrewritten)
+        {
+            throw new InvalidOperationException(unrewritten);
+        }
         var searched = new Searched(count, [.. steps.Invariants.Select(invariant => invariant.Name)], model is not null);
         new Run(Asked(tests, at, searched, model)).Check();
     }

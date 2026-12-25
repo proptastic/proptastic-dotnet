@@ -26,8 +26,8 @@ internal static class Schedules
     /// <summary>The thread at <paramref name="thread"/>, from 0, which didn't come back to a point in <paramref name="wait"/>, said so.</summary>
     internal static string StuckMessage(int thread, TimeSpan wait) =>
         $"thread {thread + 1} didn't come back to proptastic in {Shown(wait)}: it's waiting on something proptastic doesn't schedule "
-        + "(a lock not from Proptastic.Sync, a semaphore, a sleep, another thread), or it never ends. Take its locks from "
-        + "Proptastic.Sync. It's left running, holding the state, as .NET can't stop a thread";
+        + "(a semaphore, an event, another thread or task, or a lock in code the build step didn't rewrite), or it never ends. "
+        + "It's left running, holding the state, as .NET can't stop a thread";
 
     /// <summary><c>10 seconds</c>, or <c>300 ms</c> short of a whole second.</summary>
     private static string Shown(TimeSpan wait) =>
@@ -225,6 +225,22 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
     }
 
     public bool Unlock(LockName name) => shared.Locked(control => control.LetGo(name, thread));
+
+    public Taken Wait(LockName name, bool timed, out bool pulsed)
+    {
+        shared.Locked(control => control.WaitOn(name, thread, timed));
+        // Once the schedule is over, nothing will pulse it: a wait that went on would wait again.
+        if (!shared.Within(thread))
+        {
+            throw new Abandoned();
+        }
+        pulsed = shared.Locked(control => !control.RanOut[thread]);
+        return Lock(name);
+    }
+
+    public void Pulse(LockName name, bool all) => shared.Locked(control => control.Pulse(name, all));
+
+    public void Unswitched(string what) => shared.Locked(control => control.Unswitched(what));
 }
 
 /// <summary>

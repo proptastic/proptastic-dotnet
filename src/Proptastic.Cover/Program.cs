@@ -9,7 +9,9 @@ namespace Proptastic.Cover;
 /// a build's output folder for fuzz's coverage, then compiles every method it rewrote. It says
 /// one line for each assembly, <c>covered\t&lt;name&gt;\t&lt;probes&gt;</c>, and exits 0; or says
 /// what went wrong on stderr and exits 1. Only <c>proptastic fuzz</c> runs it, on a build of its
-/// own.
+/// own. <c>proptastic-cover threads &lt;folder&gt; &lt;tests&gt;</c> gives the tests and the code
+/// under test switch points instead, saying <c>switched\t&lt;name&gt;\t&lt;places&gt;</c> for each,
+/// where the tests take steps on threads: what Proptastic's targets run after every build.
 /// </summary>
 internal static class Program
 {
@@ -20,10 +22,17 @@ internal static class Program
             Console.Error.WriteLine("proptastic-cover: name the build's folder and its test assembly: proptastic-cover <folder> <tests> [assembly…]");
             return 1;
         }
+        var threads = args[0] == "threads";
+        if (threads && args.Length != 3)
+        {
+            Console.Error.WriteLine("proptastic-cover: name the build's folder and its test assembly: proptastic-cover threads <folder> <tests>");
+            return 1;
+        }
         try
         {
-            var covered = Covering.Rewrite(args[0], args[1], [.. args.Skip(2)]);
-            var failures = Jit.Failures(args[0], covered.Where(one => one.Probes > 0).Select(one => one.Name));
+            var covered = threads ? Switching.Rewrite(args[1], args[2]) : Covering.Rewrite(args[0], args[1], [.. args.Skip(2)]);
+            var folder = threads ? args[1] : args[0];
+            var failures = Jit.Failures(folder, covered.Where(one => one.Probes > 0).Select(one => one.Name));
             if (failures.Count > 0)
             {
                 Console.Error.WriteLine("proptastic-cover: the rewritten code wouldn't compile:\n  " + string.Join("\n  ", failures));
@@ -31,7 +40,7 @@ internal static class Program
             }
             foreach (var one in covered)
             {
-                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"covered\t{one.Name}\t{one.Probes}"));
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{(threads ? "switched" : "covered")}\t{one.Name}\t{one.Probes}"));
             }
             return 0;
         }

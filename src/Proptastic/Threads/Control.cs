@@ -121,7 +121,7 @@ internal sealed class Locks
 /// time, every lock it asks for given at once; only once a thread is stuck are the others left
 /// waiting, with it, for good, as .NET can't stop a thread.
 /// </summary>
-internal sealed class Control(int threads, Explorer explorer)
+internal sealed partial class Control(int threads, Explorer explorer)
 {
     /// <summary>The thread whose turn it is: once the schedule is over, to finish its step.</summary>
     internal int? Running { get; set; }
@@ -167,6 +167,10 @@ internal sealed class Control(int threads, Explorer explorer)
     {
         Moves++;
         var options = Options(from);
+        if (options.Count == 0 && TimedOut() is { } woken)
+        {
+            options = [woken];
+        }
         if (options.Count == 0)
         {
             End(Done.All(done => done) ? null : new Stopped(Stop.Deadlock, Deadlock));
@@ -183,15 +187,17 @@ internal sealed class Control(int threads, Explorer explorer)
     /// <summary>The threads that could go on, neither done nor waiting for a lock: <paramref name="from"/> first, when it's running and could.</summary>
     private List<int> Options(int? from)
     {
-        var others = Enumerable.Range(0, Done.Length).Where(thread => thread != from && !Done[thread] && Waits[thread] is null);
+        var others = Enumerable.Range(0, Done.Length).Where(thread => thread != from && !Done[thread] && Waits[thread] is null && Signal[thread] is null);
         return [.. from is { } running ? [running] : System.Array.Empty<int>(), .. others];
     }
 
     /// <summary><c>deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"</c>.</summary>
     internal string Deadlock =>
         "deadlock: " + string.Join("; ", Enumerable.Range(0, Waits.Length)
-            .Where(thread => Waits[thread] is not null)
-            .Select(thread => $"thread {thread + 1} holds {Locks.HeldBy(thread)}, waits for {Waits[thread]!.Value.Name}"));
+            .Where(thread => Waits[thread] is not null || Signal[thread] is not null)
+            .Select(thread => Waits[thread] is { } waits
+                ? $"thread {thread + 1} holds {Locks.HeldBy(thread)}, waits for {waits.Name}"
+                : $"thread {thread + 1} holds {Locks.HeldBy(thread)}, waits on {Signal[thread]!.Value.Name}"));
 
     /// <summary><paramref name="next"/> goes on, saying where <paramref name="from"/>, the thread that was running, paused, if it could have gone on.</summary>
     private void Run(int next, int? from)

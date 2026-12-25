@@ -35,7 +35,7 @@ namespace Proptastic.Stateful
     /// await</c>. What the step starts elsewhere, by <c>Task.Run</c> or past a
     /// <c>ConfigureAwait(false)</c>, runs outside it, as code with no point does.
     /// </summary>
-    internal sealed class Awaiting : SynchronizationContext
+    internal sealed class Awaiting : StepContext
     {
         private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> posted = [];
 
