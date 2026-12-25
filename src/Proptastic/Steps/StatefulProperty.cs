@@ -100,6 +100,26 @@ public sealed partial record StatefulProperty<TState>
     /// a thread's first, and before each lock taken from <c>Proptastic.Sync</c>. The state is an
     /// object the code under test guards itself, shared by every thread.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// public sealed class Turnstile
+    /// {
+    ///     private readonly Proptastic.Sync.Lock guard = Lock("turnstile");
+    ///     private int count;
+    ///
+    ///     public int Pass()
+    ///     {
+    ///         using (guard.EnterScope())
+    ///         {
+    ///             return ++count;
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// var gate = Steps(() => new Turnstile()).Step("pass", turnstile => Record(turnstile.Pass()));
+    /// ForAll(gate).Threads(2).Tries(20).Check();
+    /// </code>
+    /// </example>
     public ThreadedProperty<TState> Threads(int count) =>
         new(steps, count, (tries, seed), refusal ?? ThreadedProperty<TState>.Refused(steps, count, examples.Count));
 

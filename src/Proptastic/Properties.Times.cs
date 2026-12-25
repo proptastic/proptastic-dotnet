@@ -9,5 +9,11 @@ public static partial class Properties
     /// shrinks toward midnight.
     /// </summary>
     /// <returns>The times.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Times())
+    ///     .Check(time => Assert.Equal(time, TimeOnly.FromTimeSpan(time.ToTimeSpan())));
+    /// </code>
+    /// </example>
     public static Times Times() => Proptastic.Times.All();
 }

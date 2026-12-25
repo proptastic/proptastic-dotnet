@@ -11,5 +11,11 @@ public static partial class Properties
     /// <c>00000000-0000-4000-8000-000000000000</c>.
     /// </summary>
     /// <returns>The UUIDs.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Uuids())
+    ///     .Check(id => Assert.Equal(id, Guid.Parse(id.ToString())));
+    /// </code>
+    /// </example>
     public static Domain<Guid> Uuids() => new Uuids();
 }

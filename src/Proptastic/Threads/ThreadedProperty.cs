@@ -19,7 +19,29 @@ public static partial class Properties
     /// </summary>
     /// <example>
     /// <code>
-    /// ForAll(account).Threads(2)
+    /// public sealed class Wallet
+    /// {
+    ///     private readonly Proptastic.Sync.Lock guard = Lock("wallet");
+    ///     private long balance = 100;
+    ///
+    ///     public bool Withdraw(long amount)
+    ///     {
+    ///         using (guard.EnterScope())
+    ///         {
+    ///             if (balance &lt; amount)
+    ///             {
+    ///                 return false;
+    ///             }
+    ///             balance -= amount;
+    ///             return true;
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// var wallets = Steps(() => new Wallet())
+    ///     .Step("withdraw", Integers&lt;long&gt;().AtLeast(1).AtMost(100),
+    ///         (wallet, amount) => Record(wallet.Withdraw(amount)));
+    /// ForAll(wallets).Threads(2)
     ///     .Example(Thread(Step("withdraw", 60L)), Thread(Step("withdraw", 60L)))
     ///     .Tries(0)
     ///     .Check();
@@ -31,6 +53,48 @@ public static partial class Properties
     /// The steps taken on one thread before the threads start, for <c>.Example(…)</c> on steps run
     /// on threads, before the <c>Thread(…)</c>s: <c>First(Step("deposit", 100L))</c>.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// public sealed class Till
+    /// {
+    ///     private readonly Proptastic.Sync.Lock guard = Lock("till");
+    ///     private long cash;
+    ///
+    ///     public void Deposit(long amount)
+    ///     {
+    ///         using (guard.EnterScope())
+    ///         {
+    ///             cash += amount;
+    ///         }
+    ///     }
+    ///
+    ///     public bool Withdraw(long amount)
+    ///     {
+    ///         using (guard.EnterScope())
+    ///         {
+    ///             if (cash &lt; amount)
+    ///             {
+    ///                 return false;
+    ///             }
+    ///             cash -= amount;
+    ///             return true;
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// var amounts = Integers&lt;long>().AtLeast(1).AtMost(100);
+    /// var tills = Steps(() => new Till())
+    ///     .Step("deposit", amounts, (till, amount) => till.Deposit(amount))
+    ///     .Step("withdraw", amounts, (till, amount) => Record(till.Withdraw(amount)));
+    /// ForAll(tills).Threads(2)
+    ///     .Example(
+    ///         First(Step("deposit", 100L)),
+    ///         Thread(Step("withdraw", 60L)),
+    ///         Thread(Step("withdraw", 60L)))
+    ///     .Tries(0)
+    ///     .Check();
+    /// </code>
+    /// </example>
     public static Part First(params Step[] steps) => new(true, [.. steps]);
 
     /// <summary>
@@ -38,6 +102,26 @@ public static partial class Properties
     /// order, when they run on threads: <c>Record(account.Withdraw(amount))</c>. It's compared by
     /// its type's <c>Equals</c>. Anywhere else it does nothing.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// public sealed class Counter
+    /// {
+    ///     private readonly Proptastic.Sync.Lock guard = Lock("counter");
+    ///     private int count;
+    ///
+    ///     public int Next()
+    ///     {
+    ///         using (guard.EnterScope())
+    ///         {
+    ///             return ++count;
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// var counters = Steps(() => new Counter()).Step("next", counter => Record(counter.Next()));
+    /// ForAll(counters).Threads(2).Tries(20).Check();
+    /// </code>
+    /// </example>
     public static void Record(object? value) => Recording.Record(value);
 
     /// <summary>
@@ -63,6 +147,11 @@ public static partial class Properties
     ///         }
     ///     }
     /// }
+    ///
+    /// var accounts = Steps(() => new Account())
+    ///     .Step("withdraw", Integers&lt;long&gt;().AtLeast(1).AtMost(100),
+    ///         (account, amount) => Record(account.Withdraw(amount)));
+    /// ForAll(accounts).Threads(2).Tries(20).Check();
     /// </code>
     /// </example>
     public static Lock Lock(string name)

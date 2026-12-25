@@ -8,6 +8,12 @@ public static partial class Properties
     /// <see cref="Paths(PathProfile)"/>. A counterexample shrinks toward <c>"a"</c>. Provisional.
     /// </summary>
     /// <returns>The paths.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Paths())
+    ///     .Check(path => Assert.Equal(path, string.Join('/', path.Split('/'))));
+    /// </code>
+    /// </example>
     public static Paths Paths() => Paths(PathProfile.Portable);
 
     /// <summary>
