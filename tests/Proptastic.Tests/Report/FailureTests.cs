@@ -140,6 +140,22 @@ public class FailureTests
     }
 
     [Fact]
+    public void A_record_with_a_computed_property_pins_by_its_constructor()
+    {
+        var failure = Failure(() => ForAll(Domain(Integers(), Integers(), (quantity, price) => new Order(quantity, price))).Seed(1)
+            .Check(order => Assert.True(order.Quantity < 3)));
+        Assert.Contains("                 pin it: .Example(new Order(3, 0))", failure.Split('\n'));
+    }
+
+    [Fact]
+    public void A_record_with_a_property_its_constructor_doesnt_set_has_no_constructor_pin()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(quantity => new Tagged(quantity) { Tag = "x" })).Seed(1)
+            .Check(tagged => Assert.True(tagged.Quantity < 3)));
+        Assert.DoesNotContain("new Tagged(", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_property_that_holds_returns()
     {
         ForAll(Lists(Integers())).Seed(1).Check(xs => Assert.Equal(xs.Count, xs.ToArray().Length));
@@ -158,4 +174,14 @@ public class FailureTests
     }
 
     internal sealed record Point(int X, string Name);
+
+    internal sealed record Order(int Quantity, int Price)
+    {
+        public long Total => (long)Quantity * Price;
+    }
+
+    internal sealed record Tagged(int Quantity)
+    {
+        public string Tag { get; init; } = "";
+    }
 }
