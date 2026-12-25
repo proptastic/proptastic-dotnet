@@ -10,6 +10,8 @@
   manifest and model JSON, byte for byte.
 - `StepBuilderTests`: a `[StepBuilder]` class, its steps written by the generator under Unity's
   C# 9.
+- `ThreadsTests`: steps on threads finding a lost update and a deadlock in `Assets/Races`, the
+  code under test the tests reference, in the editor, and refusing in a player.
 - `PropertyTests`: what differs, dates as `DateTime` and the refusal of a type `Integers<T>()`
   can't draw.
 

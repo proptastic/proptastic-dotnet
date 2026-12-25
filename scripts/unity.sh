@@ -1,8 +1,8 @@
 #!/bin/sh
 # The Unity package, unity/io.proptastic, and the Unity project that tests it, unity/tests.
 #
-#   scripts/unity.sh package            build the .NET Standard 2.1 library and the step builder
-#                                       into the package's Plugins folder
+#   scripts/unity.sh package            build the .NET Standard 2.1 library, the step builder and
+#                                       the switch points' rewrite into the package's Plugins
 #   scripts/unity.sh test <unity> [dir] run the project's EditMode tests in <unity> (the editor's
 #                                       executable) in batch mode; results in unity/tests/results
 #   scripts/unity.sh player <unity> [dir]  build a Windows player with IL2CPP that runs the same
@@ -23,6 +23,10 @@ build() {
   cp src/Proptastic/bin/Release/netstandard2.1/Proptastic.dll \
     src/Proptastic/bin/Release/netstandard2.1/Proptastic.Sync.dll "$package/Plugins/"
   cp src/Proptastic.Generators/bin/Release/netstandard2.0/Proptastic.Generators.dll "$package/Plugins/Analyzers/"
+  # the rewrite the package's post-processor, Unity.Proptastic.CodeGen, gives the editor's
+  # compiles switch points with
+  dotnet build src/Proptastic.Unity -c Release -m:4 -v q -nologo
+  cp src/Proptastic.Unity/bin/Release/netstandard2.1/Proptastic.Unity.dll "$package/Plugins/Editor/"
   # what the tests share with the library's own: the transcript's properties, and what they and
   # the conformance scenarios are held to, in StreamingAssets, where a player finds them too
   tests="$project/Assets/Tests"

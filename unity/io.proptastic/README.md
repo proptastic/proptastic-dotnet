@@ -24,8 +24,10 @@ public class InventoryTests
 ```
 
 The package holds proptastic built for .NET Standard 2.1, `Plugins/Proptastic.dll` and
-`Plugins/Proptastic.Sync.dll`, and the step builder, `Plugins/Analyzers/Proptastic.Generators.dll`,
-labelled `RoslynAnalyzer` so Unity runs it on every assembly that references the package. A test
+`Plugins/Proptastic.Sync.dll`; the step builder, `Plugins/Analyzers/Proptastic.Generators.dll`,
+labelled `RoslynAnalyzer` so Unity runs it on every assembly that references the package; and the
+post-processor that gives switch points, `Editor/CodeGen`, `Editor/Proptastic.Editor` and
+`Plugins/Editor/Proptastic.Unity.dll`, which needs Unity's `com.unity.nuget.mono-cecil`. A test
 assembly that uses it lists `Proptastic.dll` and `Proptastic.Sync.dll` in its asmdef's
 `precompiledReferences`, beside `nunit.framework.dll`.
 
@@ -36,8 +38,16 @@ What differs from .NET 10, and why, is on the guide's Unity page:
   or `TimeOnly`.
 - `Integers<T>()` takes any `struct` and refuses one it can't draw when the property runs.
 - There's no `Int128`, `UInt128` or `Half` to draw, and no zones.
-- The build step that puts switch points in code under test isn't there yet, so a race that
-  .NET 10 finds may pass in Unity.
+- Steps on threads, `.Threads(n)`, run in the editor. The package's post-processor,
+  `Unity.Proptastic.CodeGen`, gives what the editor compiles switch points, as the build step
+  does after `dotnet build`: every test assembly that references proptastic, and the project's
+  assemblies those tests reference, which the package's editor script lists in
+  `Library/Proptastic/CodeUnderTest.txt`. Before the editor has first compiled that script, the
+  list can't be read, a test assembly's compile warns, and only code compiled with
+  `PROPTASTIC_SWITCH_POINTS` defined gets them; the script then compiles the scripts again. An
+  assembly compiled with `PROPTASTIC_NO_SWITCH_POINTS` defined is kept as compiled, and tests
+  kept so switch only at `Proptastic.Sync`'s locks and atomics. A player's assemblies are never
+  rewritten, and steps on threads refuse to run there.
 - A failure's `↳` line, the statement of the test it failed at, and its event's `location` need
   the stack's file and line numbers. The editor has them in its Debug code optimisation, its
   default. A player built with IL2CPP has none unless its Player Settings' IL2CPP Stacktrace

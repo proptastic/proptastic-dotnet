@@ -24,6 +24,7 @@ obj/
 # copies of what it shares with the library's tests, and what Unity writes
 /unity/io.proptastic/Plugins/*.dll
 /unity/io.proptastic/Plugins/Analyzers/*.dll
+/unity/io.proptastic/Plugins/Editor/*.dll
 /unity/tests/Assets/Tests/EditMode/Shared/
 /unity/tests/Assets/Tests/EditMode/Shared.meta
 /unity/tests/Assets/Tests/Player/**/*.cs

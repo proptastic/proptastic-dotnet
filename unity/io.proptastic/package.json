@@ -6,9 +6,17 @@
   "unity": "6000.0",
   "documentationUrl": "https://docs.proptastic.io/csharp/unity/",
   "licensesUrl": "https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE",
-  "keywords": ["testing", "property-based testing", "fuzzing", "shrinking"],
+  "keywords": [
+    "testing",
+    "property-based testing",
+    "fuzzing",
+    "shrinking"
+  ],
   "author": {
     "name": "proptastic",
     "url": "https://docs.proptastic.io/"
+  },
+  "dependencies": {
+    "com.unity.nuget.mono-cecil": "1.11.6"
   }
 }
