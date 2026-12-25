@@ -8,8 +8,9 @@
          dependency, shipped in the package's tools folder, never one a test project gets.
          Pinned exactly, as a rewrite that changes changes what every search counts. -->
     <PackageVersion Include="Mono.Cecil" Version="[0.11.6]" />
-    <!-- Region zones' rules, from its bundled tz database: exact, as its version is what a failure names. -->
-    <PackageVersion Include="NodaTime" Version="[3.3.7]" />
+    <!-- Region zones' rules, from its bundled tz database: a minimum, so a project can take a newer
+         tz database without waiting for a release; a failure names the version it drew under. -->
+    <PackageVersion Include="NodaTime" Version="3.3.7" />
     <!-- The docs' amounts with a currency, a library of another's that the domains guide draws. -->
     <PackageVersion Include="NodaMoney" Version="2.11.0" />
     <!-- The F# package's floor: FSharp.Core 6, the first with task { }, so a project pinned there or later keeps its own. -->

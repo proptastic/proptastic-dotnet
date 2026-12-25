@@ -162,7 +162,7 @@
       "proptastic.zones": {
         "type": "Project",
         "dependencies": {
-          "NodaTime": "[3.3.7, 3.3.7]",
+          "NodaTime": "[3.3.7, )",
           "Proptastic": "[1.0.0, )"
         }
       },
@@ -180,7 +180,7 @@
       },
       "NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.3.7, 3.3.7]",
+        "requested": "[3.3.7, )",
         "resolved": "3.3.7",
         "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       }
