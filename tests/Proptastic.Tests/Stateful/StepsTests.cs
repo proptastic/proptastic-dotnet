@@ -50,6 +50,28 @@ public class StepsTests
     }
 
     [Fact]
+    public void An_assume_in_a_step_skips_that_step_not_the_try()
+    {
+        var taken = new List<string>();
+        var careful = Steps(() => new Purse())
+            .Step("pay", Cents(), (purse, cents) =>
+            {
+                purse.Cents += cents;
+                taken.Add($"pay {cents}");
+            })
+            .Step("spend", Cents(), (purse, cents) =>
+            {
+                Assume(purse.Cents >= cents);
+                purse.Cents -= cents;
+                taken.Add($"spend {cents}");
+            })
+            .Invariant("never in debt", purse => purse.Cents >= 0);
+        ForAll(careful).Example(Step("pay", 5L), Step("spend", 10L), Step("spend", 5L)).Tries(0).Check("Pinned");
+        Assert.Equal(["pay 5", "spend 5"], taken);
+        ForAll(careful).Seed(0x5eed).Check("Drawn");
+    }
+
+    [Fact]
     public void A_bug_that_needs_two_steps_keeps_both()
     {
         var twice = Steps(() => new Purse())
