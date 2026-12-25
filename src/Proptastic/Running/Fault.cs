@@ -20,6 +20,11 @@ internal sealed partial record Fault(Type Type, string? Place, string Shape)
         {
             return traced.Keyed(tests);
         }
+        if (thrown is Modelling.Unfollowed { Key: { } key })
+        {
+            // every answer the model doesn't give fails from the same place, its message printing both answers
+            return new Fault(thrown.GetType(), key, key);
+        }
         var frame = new StackTrace(thrown).GetFrames()
             .FirstOrDefault(frame => frame.GetMethod()?.DeclaringType?.Assembly == tests);
         var place = frame?.GetMethod() is { } method ? $"{method.DeclaringType}.{method.Name}@{frame.GetILOffset()}" : null;

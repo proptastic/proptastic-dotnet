@@ -41,7 +41,7 @@ public sealed record Step(string Name, IReadOnlyList<object?> Arguments);
 /// method returns a new property.
 /// </summary>
 /// <typeparam name="TState">The state the steps are taken on.</typeparam>
-public sealed record StatefulProperty<TState>
+public sealed partial record StatefulProperty<TState>
 {
     private readonly Steps<TState> steps;
     private ImmutableList<Script<TState>> examples = [];
@@ -117,10 +117,10 @@ public sealed record StatefulProperty<TState>
         {
             throw new ArgumentException(refusal);
         }
-        new Run(Asked(tests, (test, file, line))).Check();
+        new Run(Asked(tests, (test, file, line), steps)).Check();
     }
 
-    private Asked Asked(Assembly tests, (string Test, string File, int Line) at)
+    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)
     {
         var domain = new StepsDomain<TState>(steps);
         var asItGoes = steps.AsItGoes;

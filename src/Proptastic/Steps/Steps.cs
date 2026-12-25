@@ -53,6 +53,9 @@ public sealed partial record Steps<TState>
 
     internal ImmutableList<(string Name, Func<TState, bool> Holds)> Invariants { get; init; } = [];
 
+    /// <summary>What watches each step taken, as a spec the steps follow does; null when they follow none.</summary>
+    internal Watching<TState>? Watching { get; init; }
+
     /// <summary>Why the steps can't run, the first mistake said: reported when the property runs.</summary>
     private string? refusal;
 
