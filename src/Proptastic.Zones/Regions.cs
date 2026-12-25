@@ -29,8 +29,9 @@ public static class Regions
     static Regions() => TzDatabase.Version = Tzdb;
 
     /// <summary>
-    /// The version of the tz database the zones' rules come from, <c>2026f</c>: NodaTime's bundled
-    /// copy's, its <see cref="IDateTimeZoneProvider.VersionId"/> trimmed to the release.
+    /// The version of the tz database the zones' rules come from, such as <c>2026f</c>: the bundled
+    /// copy of the NodaTime the project resolves, 3.3.7 or later, its
+    /// <see cref="IDateTimeZoneProvider.VersionId"/> trimmed to the release.
     /// </summary>
     public static string Tzdb { get; } = Release(DateTimeZoneProviders.Tzdb.VersionId);
 

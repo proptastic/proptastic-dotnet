@@ -102,6 +102,11 @@ The library targets `net10.0`. Once it's released, `dotnet add package Proptasti
 [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
 declaration of each release.
 
+Region zones are a package of their own, `Proptastic.Zones`, which needs NodaTime 3.3.7 or later
+and takes its zones' rules from the tz database that NodaTime bundles. A newer NodaTime can change
+what a seed draws in a region zone, so a rerun line reproduces a failure only under the same
+NodaTime and tz database, the version its `tzdb` fact names.
+
 ## Status
 
 The C# edition is being built to the contract, and isn't released yet. It draws integers of every
