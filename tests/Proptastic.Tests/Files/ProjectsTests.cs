@@ -32,6 +32,24 @@ public class ProjectsTests
         Assert.Equal(Project, Projects.Of(mapped, AssemblyFolder));
     }
 
+    [Fact]
+    public void A_unity_project_is_the_folder_with_its_project_settings()
+    {
+        var unity = Directory.CreateTempSubdirectory("proptastic-unity").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(unity, "ProjectSettings"));
+            File.WriteAllText(Path.Combine(unity, "ProjectSettings", "ProjectVersion.txt"), "m_EditorVersion: 6000.7.1f1\n");
+            var tests = Directory.CreateDirectory(Path.Combine(unity, "Assets", "Tests", "EditMode")).FullName;
+            File.WriteAllText(Path.Combine(tests, "BankTests.cs"), "");
+            Assert.Equal(unity, Projects.Holding(Path.Combine(tests, "BankTests.cs")));
+        }
+        finally
+        {
+            Directory.Delete(unity, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("/_/nowhere/Nothing.cs")]

@@ -183,9 +183,12 @@ namespace Proptastic.Tests.Builds
         private static void ModelLines(StringBuilder transcript)
         {
             transcript.Append("== model json\n");
+            // a lone surrogate made as the program runs, as a drawn one is: IL2CPP keeps a string
+            // literal as UTF-8, where a lone surrogate is U+FFFD
+            var lone = new string((char)0xD800, 1);
             var values = new object?[]
             {
-                0, -1L, ulong.MaxValue, 1.5, -0.0, double.Epsilon, 1e21, 1.0f / 3, 12.50m, "a\u0001\"\\\u2028😀\ud800",
+                0, -1L, ulong.MaxValue, 1.5, -0.0, double.Epsilon, 1e21, 1.0f / 3, 12.50m, "a\u0001\"\\\u2028😀" + lone,
                 new DateTime(2024, 2, 29, 13, 45, 0), TimeSpan.FromMinutes(90), Guid.Empty, Side.Sell,
                 new List<int> { 1, 2 }, new Dictionary<string, int> { ["b"] = 1, ["a"] = 2 },
                 new Order("sku", 2, 9.99m, new List<byte> { 1 }, Guid.Empty),

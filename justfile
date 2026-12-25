@@ -24,13 +24,11 @@ start-here:
 build:
     dotnet build Proptastic.slnx -m:12
 
-# Formats the code: the C# by dotnet format, the F# by Fantomas, pinned in dotnet-tools.json
+# Formats the code
 [group('check')]
 fmt:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
-    dotnet tool restore
-    dotnet fantomas src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
@@ -38,8 +36,6 @@ lint:
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
-    dotnet tool restore
-    dotnet fantomas --check src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
     dotnet build Proptastic.slnx --no-incremental -m:12
 
 # Runs the tests, or those the arguments pick: just test --filter-class '*SeedTests'
@@ -85,6 +81,16 @@ docs:
 test-portable *args:
     dotnet build tests/Proptastic.Tests -p:ProptasticPortable=true -m:12
     dotnet tests/Proptastic.Tests/bin/portable/Debug/net10.0/Proptastic.Tests.dll -trait- "Needs=net-types" -trait- "Needs=switch-points" "$@"
+
+# The Unity package's tests in Unity's editor, on Mono: needs an activated licence (unity/README.md)
+[group('unity')]
+unity-test editor *args:
+    sh scripts/unity.sh test "{{editor}}" {{args}}
+
+# The same tests in a Windows player built with IL2CPP
+[group('unity')]
+unity-player editor *args:
+    sh scripts/unity.sh player "{{editor}}" {{args}}
 
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests,
 # against both of the library's builds

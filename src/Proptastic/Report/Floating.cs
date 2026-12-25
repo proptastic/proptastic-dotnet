@@ -63,9 +63,50 @@ internal static class Floating
 
     /// <summary>A finite double above 0, as Java 19 writes it.</summary>
     private static string Magnitude(double magnitude) =>
-        DecimalDigits.Written(DecimalDigits.Expansion(magnitude), text => double.Parse(text, CultureInfo.InvariantCulture) == magnitude);
+        DecimalDigits.Written(DecimalDigits.Expansion(magnitude), DecimalDigits.ReadsBackAs(magnitude));
 
     /// <summary>A finite float above 0, as Java 19 writes it.</summary>
     private static string Magnitude(float magnitude) =>
-        DecimalDigits.Written(DecimalDigits.Expansion(magnitude), text => float.Parse(text, CultureInfo.InvariantCulture) == magnitude);
+        DecimalDigits.Written(DecimalDigits.Expansion(magnitude), DecimalDigits.ReadsBackAs(magnitude));
+
+    /// <summary>
+    /// <paramref name="number"/> as .NET 10 writes it with <c>"R"</c>: the fewest digits that read
+    /// back, the closest of them, written out from 10^-4 up to, not including, 10^17, else in E
+    /// notation, <c>1E+17</c>, <c>1.5E-05</c>. Worked out here, as Unity's Mono writes the older
+    /// .NET Framework's digits.
+    /// </summary>
+    internal static string RoundTrip(double number) =>
+        RoundTrip(number, 17, () => DecimalDigits.Expansion(Math.Abs(number)).Shortest(1, DecimalDigits.ReadsBackAs(Math.Abs(number))));
+
+    /// <summary><paramref name="number"/> as .NET 10 writes a float with <c>"R"</c>: as a double is, E notation from 10^9.</summary>
+    internal static string RoundTrip(float number) =>
+        RoundTrip(number, 9, () => DecimalDigits.Expansion(Math.Abs(number)).Shortest(1, DecimalDigits.ReadsBackAs(Math.Abs(number))));
+
+    private static string RoundTrip(double number, int widest, Func<DecimalDigits> shortest)
+    {
+        var sign = IsNegative(number) ? "-" : "";
+        if (double.IsNaN(number) || double.IsInfinity(number) || number == 0)
+        {
+            return double.IsNaN(number) ? "NaN" : sign + (number == 0 ? "0" : "Infinity");
+        }
+        var (digits, exponent) = shortest().Plain();
+        return sign + LaidOut(digits, exponent, widest);
+    }
+
+    /// <summary>Digits, the first at 10^<paramref name="exponent"/>, written as .NET 10's <c>"R"</c> lays them out.</summary>
+    private static string LaidOut(string digits, int exponent, int widest)
+    {
+        if (exponent >= widest || exponent < -4)
+        {
+            var rest = digits.Length > 1 ? "." + digits[1..] : "";
+            var power = Math.Abs(exponent).ToString("00", CultureInfo.InvariantCulture);
+            return digits[0] + rest + "E" + (exponent < 0 ? "-" : "+") + power;
+        }
+        if (exponent < 0)
+        {
+            return "0." + new string('0', -exponent - 1) + digits;
+        }
+        var whole = exponent + 1;
+        return digits.Length <= whole ? digits + new string('0', whole - digits.Length) : digits[..whole] + "." + digits[whole..];
+    }
 }
