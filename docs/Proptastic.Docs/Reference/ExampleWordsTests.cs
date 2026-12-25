@@ -26,6 +26,19 @@ public class ExampleWordsTests
     }
 
     [Fact]
+    public void No_root_namespace_of_the_docs_is_a_word()
+    {
+        // A root namespace is in scope everywhere, and C# finds it before a static import: a
+        // namespace Domains makes every example's Domains(…) the namespace, not the word.
+        using var contract = JsonDocument.Parse(File.ReadAllText(Path.Combine(DocsFolder.Repository, "contract", "v1.json")));
+        var words = contract.RootElement.GetProperty("words").EnumerateArray()
+            .Select(word => Spelled(word.GetProperty("word").GetString()!)).ToHashSet(StringComparer.Ordinal);
+        var roots = typeof(ExampleWordsTests).Assembly.GetTypes()
+            .Select(type => type.Namespace?.Split('.')[0]).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        Assert.Empty(roots.Where(words.Contains).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void A_word_is_held_to_an_example_once_a_public_declaration_spells_it()
     {
         using var contract = JsonDocument.Parse("""

@@ -4,7 +4,7 @@ using Proptastic.Docs.Support;
 using Xunit;
 using static Proptastic.Properties;
 
-namespace Domains;
+namespace Trades;
 
 // snippet: trade-record
 public enum Side { Buy, Sell }
@@ -48,5 +48,5 @@ public class DomainsPageTests
 {
     [Fact]
     public void The_failures_are_the_domains_pages() =>
-        Failing.Capture("domains", new Failing("trade-value", "Domains.TradeTests.ATradesValueIsItsQuantityTimesItsPrice"));
+        Failing.Capture("domains", new Failing("trade-value", "Trades.TradeTests.ATradesValueIsItsQuantityTimesItsPrice"));
 }
