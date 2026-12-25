@@ -195,7 +195,7 @@ public sealed record ThreadedProperty<TState>
             source => [source.Draw(domain, Label.Draw)],
             values => OnThreads.Play(steps, (Threaded<TState>)values[0]!, searched, model),
             [null],
-            [.. examples.Select(example => new object?[] { example })],
+            [.. examples.Select(example => new Example([example]))],
             seed,
             tries ?? TriesByDefault,
             tests,

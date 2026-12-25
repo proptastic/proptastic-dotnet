@@ -55,6 +55,16 @@ for project in $projects; do
     exit 1
   }
   failure "$log" >"$dir/output.txt"
+  # an inherited test is a property of each class that runs it, named by that class (decision
+  # 214): where a sample lists the events its run must write, each is there, and no other
+  if [ -f "$dir/events.txt" ]; then
+    written=$(ls "$scratch/$project/events" | sed 's/-[0-9a-f]*[.]json$//' | sort)
+    if [ "$written" != "$(sort "$dir/events.txt")" ]; then
+      echo "$project: the events written aren't events.txt's:" >&2
+      echo "$written" >&2
+      exit 1
+    fi
+  fi
   if [ ! -s "$dir/output.txt" ]; then
     echo "$project: no failure found in what dotnet test printed:" >&2
     cat "$log" >&2

@@ -151,7 +151,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void However_short_the_budget_a_failing_check_fails()
+    public void A_check_that_always_fails_fails_under_a_spent_budget()
     {
         using var said = With(("PROPTASTIC_BUDGET", "1ms"));
         Assert.Throws<PropertyFailedException>(() => ForAll(Integers()).Seed(1).Check(
@@ -164,7 +164,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void A_discarded_first_try_under_a_spent_budget_still_runs_a_real_one()
+    public void A_discarded_first_try_is_not_the_one_that_is_left()
     {
         using var said = With(("PROPTASTIC_BUDGET", "1ms"));
         var calls = 0;
@@ -220,7 +220,7 @@ public class SettingsTests
     [InlineData("PT1M30S", 90_000)]
     public void A_budget_is_a_duration_as_every_edition_takes_it(string said, long milliseconds)
     {
-        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), Durations.Read(said));
+        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), Proptastic.Running.Durations.Read(said));
     }
 
     [Theory]
@@ -231,13 +231,13 @@ public class SettingsTests
     [InlineData("P")]
     public void Anything_else_is_no_duration(string said)
     {
-        Assert.Null(Durations.Read(said));
+        Assert.Null(Proptastic.Running.Durations.Read(said));
     }
 
     [Fact]
     public void A_budget_is_said_back_in_seconds_where_it_is_whole_else_milliseconds()
     {
-        Assert.Equal(("2s", "500ms", "90s"), (Durations.Said(TimeSpan.FromSeconds(2)), Durations.Said(TimeSpan.FromMilliseconds(500)), Durations.Said(TimeSpan.FromSeconds(90))));
+        Assert.Equal(("2s", "500ms", "90s"), (Proptastic.Running.Durations.Said(TimeSpan.FromSeconds(2)), Proptastic.Running.Durations.Said(TimeSpan.FromMilliseconds(500)), Proptastic.Running.Durations.Said(TimeSpan.FromSeconds(90))));
     }
 
     [Fact]
