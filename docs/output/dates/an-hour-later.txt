@@ -1,0 +1,15 @@
+failed Desk.DateFailures.AReminderComesAnHourAfterTheStart
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(Duration.FromHours(1), waited)   DatesTests.cs:233
+
+  AReminderComesAnHourAfterTheStart failed after 46 tries (seed 0x5eed)
+    shrunk counterexample:
+      start = 1985-12-31T23:15+05:30[Asia/Kathmandu]
+    tzdb:
+      2026f
+    pin it:
+      .Example(new ZonedDateTime(new LocalDateTime(1985, 12, 31, 23, 15, 0), DateTimeZoneProviders.Tzdb["Asia/Kathmandu"], Offset.FromHoursAndMinutes(5, 30)))
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.AReminderComesAnHourAfterTheStart'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 0:01:00:00
+  Actual:   0:00:45:00
