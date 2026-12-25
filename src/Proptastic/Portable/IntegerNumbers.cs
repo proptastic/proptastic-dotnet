@@ -18,9 +18,12 @@ internal static class IntegerNumbers<T>
 
     private static readonly Width? Type = Of();
 
-    /// <summary>Why <typeparamref name="T"/> can't be drawn, where it isn't an integer type; null where it is.</summary>
+    /// <summary>
+    /// Why <typeparamref name="T"/> can't be drawn, where it isn't an integer type, naming it as
+    /// C# writes it, <c>double</c>, as the person did; null where it is.
+    /// </summary>
     internal static string? Refused => Type is null
-        ? $"proptastic: Integers<{typeof(T).Name}>() can't draw a {typeof(T).Name}: it takes {Accepted}."
+        ? $"proptastic: Integers<{Stateful.Types.Named(typeof(T))}>() can't draw a {Stateful.Types.Named(typeof(T))}: it takes {Accepted}."
         : null;
 
     /// <summary>The least.</summary>

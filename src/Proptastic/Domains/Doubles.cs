@@ -57,12 +57,12 @@ public sealed class Doubles<T> : Domain<T>
 
     internal Doubles(string basis)
         : this(Numbers is null ? default : Numbers.Negated(Numbers.MaxValue), Numbers is null ? default : Numbers.MaxValue, true, (basis, basis),
-            Numbers is null ? $"proptastic: {basis} can't draw a {typeof(T).Name}: it takes {FloatingNumbers<T>.Accepted}." : null)
+            Numbers is null ? $"proptastic: {basis} can't draw a {Stateful.Types.Named(typeof(T))}: it takes {FloatingNumbers<T>.Accepted}." : null)
     {
     }
 
     /// <summary>The type's arithmetic, where it isn't refused.</summary>
-    private static FloatingNumbers<T> Known => Numbers ?? throw new NotSupportedException($"proptastic: Doubles can't draw a {typeof(T).Name}: it takes {FloatingNumbers<T>.Accepted}.");
+    private static FloatingNumbers<T> Known => Numbers ?? throw new NotSupportedException($"proptastic: Doubles can't draw a {Stateful.Types.Named(typeof(T))}: it takes {FloatingNumbers<T>.Accepted}.");
 
     private Doubles(T min, T max, bool specials, (string Basis, string Said) written, string? refusal)
     {

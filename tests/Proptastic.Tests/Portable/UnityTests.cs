@@ -111,7 +111,7 @@ public class UnityTests
             "proptastic: Integers<Guid>() can't draw a Guid: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
             Refused(Integers<Guid>()));
         Assert.Equal(
-            "proptastic: Integers<Double>() can't draw a Double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
+            "proptastic: Integers<double>() can't draw a double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
             Refused(Integers<double>()));
     }
 

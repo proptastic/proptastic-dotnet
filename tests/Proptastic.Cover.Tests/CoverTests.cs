@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading.Tasks;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 using Proptastic.Running;
 using Proptastic.Search;
 using Xunit;
@@ -151,6 +152,36 @@ public class CoverTests
         }
         Assert.Equal(["CoveredSample"], Covering.Chosen(folder, "Sample.Tests", []).Select(Path.GetFileNameWithoutExtension));
         Assert.Equal(["Packaged"], Covering.Chosen(folder, "Sample.Tests", ["Packaged"]).Select(Path.GetFileNameWithoutExtension));
+    }
+
+    [Fact]
+    public void A_referenced_project_with_its_pdb_embedded_is_rewritten_and_keeps_it_but_a_package_isnt()
+    {
+        var folder = Build();
+        var file = Path.Combine(folder, "CoveredSample.dll");
+        using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = true }))
+        {
+            module.Write(file, new WriterParameters { WriteSymbols = true, SymbolWriterProvider = new EmbeddedPortablePdbWriterProvider() });
+        }
+        File.Delete(Path.ChangeExtension(file, ".pdb"));
+        File.Copy(file, Path.Combine(folder, "Packaged.dll"));
+        File.WriteAllText(Path.Combine(folder, "Sample.Tests.deps.json"), """
+            {
+              "targets": { ".NETCoreApp,Version=v10.0": {
+                "CoveredSample/1.0.0": { "runtime": { "CoveredSample.dll": {} } },
+                "Packaged/2.0.0": { "runtime": { "lib/net10.0/Packaged.dll": {} } }
+              } },
+              "libraries": {
+                "CoveredSample/1.0.0": { "type": "project" },
+                "Packaged/2.0.0": { "type": "package" }
+              }
+            }
+            """);
+        var covered = Assert.Single(Covering.Rewrite(folder, "Sample.Tests", []));
+        Assert.True(covered.Probes > 50, $"{covered.Probes} probes");
+        Assert.False(File.Exists(Path.ChangeExtension(file, ".pdb")));
+        Assert.True(Covering.HasSymbols(file));
+        Assert.Empty(Jit.Failures(folder, ["CoveredSample"]));
     }
 
     [Fact]

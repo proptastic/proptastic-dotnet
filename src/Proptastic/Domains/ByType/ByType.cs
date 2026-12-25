@@ -96,6 +96,11 @@ internal sealed class ByType
             reachedBack = true;
             return back;
         }
+        if (Unset(type) is { Length: > 0 } unset)
+        {
+            throw new Refused(
+                $"proptastic: {Named(type)} has required members, {string.Join(", ", unset)}, which Any<{Named(type)}>() would leave unset: it draws a record through its positional constructor. Draw it with Domain(…, (…) => new {Named(type)} {{ … }})");
+        }
         if (IsRecord(type))
         {
             return WithBackReference(type);
@@ -241,6 +246,34 @@ internal sealed class ByType
         && (type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
             || (type.IsValueType && type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic) is not null))
         && Positional(type) is not null;
+
+    /// <summary>
+    /// The <c>required</c> members of <paramref name="type"/> its positional constructor doesn't
+    /// set, by name: none where it has none, or the constructor says it sets them.
+    /// </summary>
+    private static string[] Unset(Type type)
+    {
+        if (!Marked(type, RequiredMember) || (Positional(type) is { } positional && Marked(positional, SetsRequiredMembers)))
+        {
+            return [];
+        }
+        return [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
+            .Where(member => member is PropertyInfo or FieldInfo && Marked(member, RequiredMember))
+            .OrderBy(member => member.MetadataToken)
+            .Select(member => member.Name)];
+    }
+
+    private const string RequiredMember = "System.Runtime.CompilerServices.RequiredMemberAttribute";
+
+    private const string SetsRequiredMembers = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
+
+    /// <summary>
+    /// Whether <paramref name="member"/> carries the attribute named <paramref name="attribute"/>,
+    /// read by name: code built for .NET Standard, as Unity's is, marks <c>required</c> with an
+    /// attribute of its own, which isn't the runtime's type, or proptastic's.
+    /// </summary>
+    private static bool Marked(MemberInfo member, string attribute) =>
+        member.CustomAttributes.Any(data => data.AttributeType.FullName == attribute);
 
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
