@@ -65,19 +65,28 @@ public sealed class Strings : Domain<string>
     /// <returns>The strings.</returns>
     public Strings OfLength(int count) => Lengths(count, count, $"OfLength({count})");
 
-    /// <summary>From <paramref name="atLeast"/> to <paramref name="atMost"/> characters, either left out.</summary>
+    /// <summary>
+    /// From <paramref name="atLeast"/> to <paramref name="atMost"/> characters, either left out:
+    /// <c>OfLength(atLeast: 1, atMost: 8)</c>, the same as <c>OfLength(AtLeast(1), AtMost(8))</c>.
+    /// </summary>
     /// <param name="atLeast">The least length.</param>
     /// <param name="atMost">The most length.</param>
     /// <returns>The strings.</returns>
     public Strings OfLength(int? atLeast = null, int? atMost = null) =>
         Lengths(atLeast, atMost, Sizing.Written(atLeast, atMost).Replace("OfSize", "OfLength", StringComparison.Ordinal));
 
-    /// <summary>Within <paramref name="bound"/>: <c>OfLength(AtLeast(1))</c> or <c>OfLength(AtMost(8))</c>.</summary>
+    /// <summary>
+    /// Within <paramref name="bound"/>: <c>OfLength(AtLeast(1))</c> or <c>OfLength(AtMost(8))</c>,
+    /// the same as <c>OfLength(atLeast: 1)</c> or <c>OfLength(atMost: 8)</c>.
+    /// </summary>
     /// <param name="bound">The least or the most length.</param>
     /// <returns>The strings.</returns>
     public Strings OfLength(Bound bound) => OfLength([bound]);
 
-    /// <summary>Within both bounds: <c>OfLength(AtLeast(1), AtMost(8))</c>; where both say one end, the second.</summary>
+    /// <summary>
+    /// Within both bounds: <c>OfLength(AtLeast(1), AtMost(8))</c>, the same as
+    /// <c>OfLength(atLeast: 1, atMost: 8)</c>; where both say one end, the second.
+    /// </summary>
     /// <param name="first">The least or the most length.</param>
     /// <param name="second">The other.</param>
     /// <returns>The strings.</returns>
