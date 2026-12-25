@@ -48,6 +48,15 @@ module internal Caller =
         | at when at > 0 && called.Name = "Invoke" -> $"{called.DeclaringType.Name.Substring(0, at)} line {line}"
         | _ -> called.Name
 
+    /// The file a frame names, where it names one: an IL2CPP player built without file and line
+    /// numbers names every frame's <c>&lt;00000000000000000000000000000000&gt;</c>, which is no
+    /// path, and Mono's path methods refuse it.
+    let file (named: string) =
+        match named with
+        | null -> None
+        | named when named.StartsWith "<" -> None
+        | named -> Some named
+
     /// The test calling now: its method's name, as its framework says it, else the calling
     /// method's; and the file and line of the call, "" and 0 where the symbols don't say.
     let at () =
@@ -58,8 +67,11 @@ module internal Caller =
 
         let file, line =
             match frame with
-            | Some frame when not (isNull (frame.GetFileName())) -> frame.GetFileName(), frame.GetFileLineNumber()
-            | _ -> "", 0
+            | Some frame ->
+                match file (frame.GetFileName()) with
+                | Some named -> named, frame.GetFileLineNumber()
+                | None -> "", 0
+            | None -> "", 0
 
         let test =
             match name, frame with

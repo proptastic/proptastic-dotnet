@@ -16,6 +16,7 @@
     <Compile Include="ConformanceTests.fs" />
     <Compile Include="SharedShrinkTests.fs" />
     <Compile Include="FsUnitTests.fs" />
+    <Compile Include="CallerTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
