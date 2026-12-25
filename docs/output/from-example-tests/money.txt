@@ -1,0 +1,10 @@
+failed Migrating.MoneyTests.APriceReadsBackAsItsCents
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(cents, Money.Parse(Money.Format(cents)))   MoneyTests.cs:32
+
+  APriceReadsBackAsItsCents failed after 1 try (seed 0x5eed)
+    shrunk counterexample: cents = 1
+                   pin it: .Example(1)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Migrating.MoneyTests.APriceReadsBackAsItsCents'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 1
+  Actual:   10

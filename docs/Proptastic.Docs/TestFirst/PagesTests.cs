@@ -219,6 +219,8 @@ namespace TestFirst
                 new Failing("constant", "TestFirst.Constant.PagesTests.EveryItemHasAPlace"),
                 new Failing("last-page", "TestFirst.OneEach.LastPageTests.TheLastPageIsNeverEmpty"),
                 new Failing("round-down", "TestFirst.RoundDown.PagesTests.EveryItemHasAPlace"),
-                new Failing("round-up", "TestFirst.RoundUp.PagesTests.EveryItemHasAPlace"));
+                new Failing("round-up", "TestFirst.RoundUp.PagesTests.EveryItemHasAPlace"),
+                new Failing("refactor", "TestFirst.Refactor.PagesTests.TheLastPageIsNeverEmpty"),
+                new Failing("agrees", "TestFirst.Refactor.ReferenceTests.AgreesWithTheCodeItReplaces"));
     }
 }
