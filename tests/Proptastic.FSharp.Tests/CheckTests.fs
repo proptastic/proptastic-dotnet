@@ -239,6 +239,20 @@ let ``steps pinned by an example run it first`` () =
     Assert.Contains("failed on example 1 of 1", report)
 
 [<Fact>]
+let ``steps pinned by an example say where it came from`` () =
+    let report =
+        Failures.report (fun () ->
+            steps (fun () -> { Coins = 0 })
+            |> Steps.each (elements [ Add 1; Spend ]) apply
+            |> Steps.invariant "under 2" (fun purse -> purse.Coins < 2)
+            |> forAll
+            |> example [ Add 1; Add 1 ]
+            |> via "proptastic: c263c8df3"
+            |> check ())
+
+    Assert.Contains("failed on example 1 of 1 (via \"proptastic: c263c8df3\")", report)
+
+[<Fact>]
 let ``equality's laws hold of F#'s structural equality`` () =
     forAll (any<{| A: int; B: string |}>()) |> checkEquals
 
