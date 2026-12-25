@@ -7,7 +7,7 @@ using System.Reflection;
 namespace Proptastic.Search;
 
 /// <summary>
-/// The coverage map code rewritten for <c>fuzz</c> counts into (decision 66): <c>Hit(id)</c> at
+/// The coverage map code rewritten for <c>fuzz</c> counts into: <c>Hit(id)</c> at
 /// each probe the rewriter added, at a method's entry and at each place control can jump to. A
 /// pair of probes in a row, an edge, is one of 65,536 counters, its place the two ids mixed; a
 /// counter saturates rather than wraps, so a count's bucket stays true. Off a search the counts
