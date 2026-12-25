@@ -19,7 +19,7 @@ fail() {
   echo "package: $1" >&2
   failed=1
 }
-for id in Proptastic Proptastic.Zones Proptastic.FSharp; do
+for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp; do
   package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
   [ -n "$package" ] || { fail "$id: no package"; continue; }
   nuspec=$(unzip -p "$package" "$id.nuspec")
@@ -40,9 +40,21 @@ for id in Proptastic Proptastic.Sync Proptastic.FSharp; do
     unzip -l "$package" | grep -q " lib/$target/$id.dll\$" || fail "$id: no lib/$target/$id.dll"
   done
 done
+# A package reference brings what a project reference can't: the step builder as an analyzer, the
+# build step that rewrites plain code for steps on threads, and proptastic-cover, which it runs. The
+# build step goes under each framework the library is built for, never at buildTransitive's root,
+# which NuGet counts as fitting any framework, so a framework the library lacks gets NU1202.
+package=$(ls "$out"/Proptastic.[0-9]*.nupkg 2>/dev/null | head -n 1)
+contents=$(unzip -Z1 "$package")
+for path in analyzers/dotnet/cs/Proptastic.Generators.dll buildTransitive/net10.0/Proptastic.targets \
+  buildTransitive/netstandard2.1/Proptastic.targets tools/cover/proptastic-cover.dll \
+  tools/cover/proptastic-cover.runtimeconfig.json tools/cover/proptastic-cover.deps.json tools/cover/Mono.Cecil.dll; do
+  printf '%s\n' "$contents" | grep -qxF "$path" || fail "Proptastic: no $path"
+done
+printf '%s\n' "$contents" | grep -q '^buildTransitive/[^/]*$' && fail "Proptastic: a build step at buildTransitive's root, which fits any framework"
 # NuGet shows the README on its own, so a link in it must be absolute.
 if grep -nE '\]\((\.|[A-Za-z0-9_-]+(/|\.md|\)))' README.md | grep -vE '\]\((https?:|#)'; then
   fail "README.md: a relative link, which NuGet's page can't follow; make it absolute"
 fi
-[ "$failed" -eq 0 ] && echo "package: Proptastic, Proptastic.Zones and Proptastic.FSharp hold what NuGet expects"
+[ "$failed" -eq 0 ] && echo "package: Proptastic, Proptastic.Sync, Proptastic.Zones and Proptastic.FSharp hold what NuGet expects"
 exit $failed
