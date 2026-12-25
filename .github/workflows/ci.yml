@@ -74,6 +74,37 @@ jobs:
       # and always in CI, so here they never skip. The runners' own Java runs it.
       - shell: bash
         run: echo "PROPTASTIC_TEST_TLC=$(sh scripts/tlc.sh "$RUNNER_TEMP/tlc")" >> "$GITHUB_ENV"
+      # The docs' Lean models, docs/Proptastic.Docs/models/lean, built by `lake build` on Linux, which
+      # checks their proofs; the docs' tests that follow them run where PROPTASTIC_TEST_LEAN=1, so
+      # here they never skip. A .lake restored here was built from these sources, so needs no Lean;
+      # otherwise the Lean lean-toolchain names, pinned by checksum, as proptastic's CI pins it: a
+      # new version there needs its checksum here, from the release's assets.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Linux'
+        id: lean
+        with:
+          path: docs/Proptastic.Docs/models/lean/.lake
+          key: lean-${{ runner.os }}-${{ hashFiles('docs/Proptastic.Docs/models/lean/**/*.lean', 'docs/Proptastic.Docs/models/lean/lakefile.toml', 'docs/Proptastic.Docs/models/lean/lean-toolchain', 'docs/Proptastic.Docs/models/lean/lake-manifest.json') }}
+      - if: runner.os == 'Linux' && steps.lean.outputs.cache-hit != 'true'
+        env:
+          LEAN_VERSION: 4.36.0
+          LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+        working-directory: docs/Proptastic.Docs/models/lean
+        run: |
+          if [ "$(cat lean-toolchain)" != "leanprover/lean4:v$LEAN_VERSION" ]; then
+            echo "lean-toolchain isn't v$LEAN_VERSION: pin its version and checksum here" >&2
+            exit 1
+          fi
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fsSL -o "$archive" \
+            "https://github.com/leanprover/lean4/releases/download/v$LEAN_VERSION/lean-$LEAN_VERSION-linux.tar.zst"
+          echo "$LEAN_SHA256  $archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/lean"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
+          rm "$archive"
+          "$RUNNER_TEMP/lean/bin/lake" build
+      - if: runner.os == 'Linux'
+        run: echo "PROPTASTIC_TEST_LEAN=1" >> "$GITHUB_ENV"
       - run: just ci
       # each test framework's sample, its failure as samples/frameworks/*/output.txt shows it, and
       # its rerun line run again; on Linux only, as the output is the same on each

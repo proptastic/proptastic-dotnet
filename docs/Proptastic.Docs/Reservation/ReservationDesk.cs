@@ -90,7 +90,8 @@ public class ReservationDesk
     /// Whether an order of <paramref name="amount"/> fits beside
     /// <paramref name="held"/>, within the limit.
     /// </summary>
-    public bool CanExecute(long held, long amount) => held + amount <= limit;
+    public virtual bool CanExecute(long held, long amount) =>
+        held + amount <= limit;
 
     /// <summary>
     /// What an order is checked beside: the position and every reservation.

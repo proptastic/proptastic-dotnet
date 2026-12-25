@@ -1,0 +1,10 @@
+failed Following.CounterLeanTests.TheCounterFollowsItsLeanModel
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow model Counter 0.1.0 (Lean)
+  model Counter said [1, 2, 3, 4], code said [1, 2, 3, 0] (outcome counting)
+
+  TheCounterFollowsItsLeanModel failed after 4 tries (seed 0x5eed)
+    shrunk counterexample: ops = [Increment, Increment, Increment, Increment]
+                   pin it: .Example([Op.Increment, Op.Increment, Op.Increment, Op.Increment])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Following.CounterLeanTests.TheCounterFollowsItsLeanModel'
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Counter 0.1.0 (Lean)
+  model Counter said [1, 2, 3, 4], code said [1, 2, 3, 0] (outcome counting)
