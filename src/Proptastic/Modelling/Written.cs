@@ -234,5 +234,21 @@ internal static class Read
     private static ModelJson Number(string raw) =>
         raw.IndexOfAny(['.', 'e', 'E']) < 0
             ? new ModelJson.Whole(BigInteger.Parse(raw, CultureInfo.InvariantCulture))
-            : new ModelJson.Float(double.Parse(raw, CultureInfo.InvariantCulture));
+            : new ModelJson.Float(Floating(raw));
+
+    /// <summary>
+    /// A JSON number as a double, one past <c>double.MaxValue</c> an infinity, as .NET 10 reads it:
+    /// Unity's Mono throws there, as .NET Framework did.
+    /// </summary>
+    private static double Floating(string raw)
+    {
+        try
+        {
+            return double.Parse(raw, CultureInfo.InvariantCulture);
+        }
+        catch (OverflowException)
+        {
+            return raw.StartsWith('-') ? double.NegativeInfinity : double.PositiveInfinity;
+        }
+    }
 }
