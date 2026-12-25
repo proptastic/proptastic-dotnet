@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Proptastic.FSharp</RootNamespace>
+    <PackageId>Proptastic.FSharp</PackageId>
+    <Description>Property-based testing for F#: proptastic's words as functions that pipe, over F# values, and failures and pins written in F#.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageTags>$(PackageTags);fsharp;f#</PackageTags>
+    <!-- FSharp.Core is a package a test project already has: the oldest with what this uses,
+         so a project on an older one isn't made to move. -->
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <!-- Nullness is C#'s rule 17; F# values are never null, and the core's checks hold at its edge. -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Proptastic.FSharp.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Speaking.fs" />
+    <Compile Include="Caller.fs" />
+    <Compile Include="Returned.fs" />
+    <Compile Include="Running.fs" />
+    <Compile Include="Properties.fs" />
+    <Compile Include="Any.fs" />
+    <Compile Include="Words.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+</Project>

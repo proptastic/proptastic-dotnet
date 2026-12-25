@@ -79,17 +79,23 @@ internal sealed record Identity(Type Type, string Method)
     /// </summary>
     internal static Identity? Of(string method)
     {
-        var library = typeof(Identity).Assembly;
         var caller = new StackTrace(false).GetFrames()
             .Select(frame => frame.GetMethod()?.DeclaringType)
-            .FirstOrDefault(type => type is not null && type.Assembly != library);
+            .FirstOrDefault(type => type is not null && !Library(type.Assembly));
         return Written(caller) is { } type ? new Identity(TestClasses.Of(type), method) : null;
     }
 
-    /// <summary>The class <paramref name="type"/> is written in: itself, or for a type the compiler made, the one it's made in.</summary>
+    /// <summary>The library's own assemblies: itself and the packages that give it another language's words, which a test calls through.</summary>
+    internal static bool Library(Assembly assembly) =>
+        assembly == typeof(Identity).Assembly || assembly.GetName().Name == "Proptastic.FSharp";
+
+    /// <summary>
+    /// The class <paramref name="type"/> is written in: itself, or for a type the compiler made, the
+    /// one it's made in: C#'s are marked so, and F#'s closures have an <c>@</c> in their name.
+    /// </summary>
     private static Type? Written(Type? type)
     {
-        while (type is not null && type.IsDefined(typeof(CompilerGeneratedAttribute), false) && type.DeclaringType is not null)
+        while (type is not null && (type.IsDefined(typeof(CompilerGeneratedAttribute), false) || type.Name.Contains('@', StringComparison.Ordinal)) && type.DeclaringType is not null)
         {
             type = type.DeclaringType;
         }

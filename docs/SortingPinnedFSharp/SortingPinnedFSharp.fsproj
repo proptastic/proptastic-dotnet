@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The F# quickstart's test file after its step 4, as a reader's project has it: SortTests, with
+    the counterexample pinned. A project of its own, so the failure Proptastic.Docs captures from it
+    names the reader's module and file, SortTests and SortTests.fs, beside the first one's.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <Nullable>disable</Nullable>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Proptastic.Docs.FSharp/Support/FailsOnPurpose.fs" Link="Support/FailsOnPurpose.fs" />
+    <Compile Include="../Proptastic.Docs.FSharp/Sorter.fs" Link="Sorter.fs" />
+    <Compile Include="SortTests.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+  </ItemGroup>
+</Project>

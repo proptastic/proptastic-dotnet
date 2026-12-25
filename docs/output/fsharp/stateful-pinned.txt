@@ -1,0 +1,6 @@
+failed Banking.AccountTests.a pinned run of steps
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "never below zero" broke after step 1: Withdraw 1
+
+  a pinned run of steps failed on example 1 of 1
+    steps: 1. Withdraw 1
+  ---- Proptastic.Stateful.Traced : invariant "never below zero" broke after step 1: Withdraw 1

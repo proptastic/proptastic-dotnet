@@ -100,7 +100,7 @@ public sealed partial record Property<T>
     }
 
     /// <summary><paramref name="comparer"/>'s laws, run as <paramref name="called"/>, then its warning, once.</summary>
-    private void Ordered(string called, IComparer<T> comparer, Assembly tests, (string Test, string File, int Line) at)
+    internal void Ordered(string called, IComparer<T> comparer, Assembly tests, (string Test, string File, int Line) at)
     {
         var laws = new OrderLaws<T>(comparer);
         try
@@ -117,7 +117,7 @@ public sealed partial record Property<T>
     }
 
     /// <summary>The laws <paramref name="check"/> over three draws from the domain, <c>a</c>, <c>b</c> and <c>c</c>, run as <paramref name="called"/>.</summary>
-    private void Laws(string called, Action<T, T, T> check, Assembly tests, (string Test, string File, int Line) at)
+    internal void Laws(string called, Action<T, T, T> check, Assembly tests, (string Test, string File, int Line) at)
     {
         if (chain.Examples.Count > 0)
         {
