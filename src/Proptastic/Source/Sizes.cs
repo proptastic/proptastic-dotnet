@@ -2,8 +2,9 @@ using System.Collections.Generic;
 
 namespace Proptastic;
 
+// The run's statistics are decision 100.
 /// <summary>
-/// The sizes a try's sized values came out at, for the run's statistics (decision 100): a list's,
+/// The sizes a try's sized values came out at, for the run's statistics: a list's,
 /// set's or map's elements, a byte string's bytes, a string's code points. A sized domain calls
 /// <see cref="Sizing"/> before it draws and <see cref="Sized"/> once it knows its size; the source
 /// knows which of the property's draws is drawing, and how many sized values deep it is, so a
