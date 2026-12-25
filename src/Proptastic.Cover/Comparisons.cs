@@ -119,12 +119,17 @@ internal sealed class Comparisons
     /// <summary>
     /// How wide the int <paramref name="producer"/> pushes is, 32 or 64, where the IL says: a
     /// constant, a local, an argument, a field, a call's result, a conversion or an array's
-    /// element; null for anything else, a value worked out on the stack among them.
+    /// element, a byte's, a short's or a char's widened to 32 as the stack holds them; null for
+    /// anything else, a value worked out on the stack among them.
     /// </summary>
     internal static int? Width(MethodDefinition method, Instruction producer) => producer.OpCode.Code switch
     {
         Code.Ldc_I4 or Code.Conv_I4 or Code.Conv_U4 or Code.Conv_Ovf_I4 or Code.Conv_Ovf_U4 or Code.Conv_Ovf_I4_Un
             or Code.Conv_Ovf_U4_Un or Code.Ldelem_I4 or Code.Ldelem_U4 or Code.Ldind_I4 or Code.Ldind_U4 => 32,
+        Code.Conv_I1 or Code.Conv_U1 or Code.Conv_I2 or Code.Conv_U2 or Code.Conv_Ovf_I1 or Code.Conv_Ovf_U1 or Code.Conv_Ovf_I2
+            or Code.Conv_Ovf_U2 or Code.Conv_Ovf_I1_Un or Code.Conv_Ovf_U1_Un or Code.Conv_Ovf_I2_Un or Code.Conv_Ovf_U2_Un
+            or Code.Ldelem_I1 or Code.Ldelem_U1 or Code.Ldelem_I2 or Code.Ldelem_U2 or Code.Ldind_I1 or Code.Ldind_U1
+            or Code.Ldind_I2 or Code.Ldind_U2 => 32,
         Code.Ldc_I8 or Code.Conv_I8 or Code.Conv_U8 or Code.Conv_Ovf_I8 or Code.Conv_Ovf_U8 or Code.Conv_Ovf_I8_Un
             or Code.Conv_Ovf_U8_Un or Code.Ldelem_I8 or Code.Ldind_I8 => 64,
         Code.Ldloc => Of(((VariableDefinition)producer.Operand).VariableType),

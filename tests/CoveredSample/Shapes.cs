@@ -97,6 +97,11 @@ public static class Shapes
 
     public static bool Before(int first, int second) => first < second;
 
+    private static readonly byte[] Header = [0xCA, 0xFE];
+
+    // A byte array's element is loaded by ldelem.u1, widened to an int on the stack.
+    public static bool Headed(byte[] bytes) => bytes[1] == Header[1];
+
     public static bool Word(string text) => text == "proptastic";
 
     public static bool NotWord(string text) => text != "other";
