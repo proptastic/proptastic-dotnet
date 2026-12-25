@@ -85,6 +85,9 @@ internal abstract class Dialect
         return false;
     }
 
+    /// <summary>What a pin that names a step by its name notes, where typed pins come from in the dialect; null where it's C#'s, <c>[StepBuilder]</c>.</summary>
+    public virtual string? TypedPins => null;
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {

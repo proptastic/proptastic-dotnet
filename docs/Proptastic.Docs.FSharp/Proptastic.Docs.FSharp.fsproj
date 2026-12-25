@@ -21,6 +21,7 @@
     <Compile Include="AccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
+    <Compile Include="Following/CounterSpecTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

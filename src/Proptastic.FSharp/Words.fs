@@ -158,6 +158,17 @@ type LeanOf =
     static member Of((project: string, executable: string), _: LeanOf) = Properties.Lean(project, executable)
 
 /// <summary>
+/// The forms <c>spec</c> takes its name in, found by its type: a name, <c>spec "Reserve" …</c>,
+/// whose graph is models/tla/Reserve.dot, or a name and a graph at a path of its own,
+/// <c>spec ("Reserve", "specs/Reserve.dot") …</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type SpecOf =
+    static member Of(name: string, _: SpecOf) = struct (name, (null: string))
+
+    static member Of((name: string, graph: string), _: SpecOf) = struct (name, graph)
+
+/// <summary>
 /// What a check may return, named for the compiler's message where it returns something else:
 /// a <c>bool</c>, false failing the try, or nothing. Only proptastic's own code calls it.
 /// </summary>
@@ -353,6 +364,23 @@ module Words =
     /// </summary>
     let inline lean given =
         leanOf Unchecked.defaultof<LeanOf> given
+
+    /// <summary>What <c>spec</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline specOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Of: ^A * ^W -> struct (string * string)) (given, witness))
+
+    /// <summary>
+    /// A TLA+ spec a stateful test follows, <c>|> follows (spec "Counter" variables within)</c>:
+    /// by its name, the graph TLC dumped in models/tla, or with none, each step judged by TLC; or
+    /// a name and a graph at a path, <c>spec ("Reserve", "specs/Reserve.dot") …</c>.
+    /// <paramref name="variables"/> gives the spec's variables from the state, as a record,
+    /// <c>fun counter -> {| i = counter.Get() |}</c>, and <paramref name="within"/> says whether
+    /// the state is within the config's constants.
+    /// </summary>
+    let inline spec given (variables: 'State -> 'Variables) (within: 'State -> bool) : Spec<'State> =
+        let struct (name, graph) = specOf Unchecked.defaultof<SpecOf> given
+        Properties.Spec(name, Func<'State, 'Variables>(variables), Func<'State, bool>(within), graph)
 
     /// <summary>A model in any language: an executable that speaks the model protocol, and its arguments, <c>command "python3" [ "model.py" ]</c>.</summary>
     let command (executable: string) (arguments: string list) : Model =

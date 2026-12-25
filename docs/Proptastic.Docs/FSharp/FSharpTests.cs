@@ -27,4 +27,14 @@ public class FSharpTests
         Failing.Capture(
             "fsharp-models",
             new Failing("counter-lean", "Following.CounterLeanTests.the counter follows its Lean model") { Project = Project });
+
+    [Fact]
+    public void The_spec_failures_are_the_fsharp_pages()
+    {
+        Assert.SkipWhen(Tlc.Jar is null, Tlc.Skipped);
+        Failing.Capture(
+            "fsharp-specs",
+            new("counter-spec", "Following.CounterSpecTests.the counter follows its spec") { Project = Project, Under = Tlc.Setting() },
+            new("past-the-graph", "Following.CounterSpecTests.the counter follows its spec past the graph") { Project = Project, Under = Tlc.Setting() });
+    }
 }
