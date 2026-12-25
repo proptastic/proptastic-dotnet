@@ -64,7 +64,7 @@ public class MatchingTests
     }
 
     private static string Refusal(string pattern) =>
-        Assert.ThrowsAny<ArgumentException>(() => Strings().Matching(pattern)).Message;
+        Assert.Throws<ArgumentException>(() => Strings().Matching(pattern)).Message;
 
     [Fact]
     public void Every_draw_matches_in_full()
