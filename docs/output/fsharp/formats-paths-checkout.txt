@@ -1,0 +1,10 @@
+failed Formats.FormatsTests.a checkout never writes into .git
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.NotEqual<string>(".git", name.ToLowerInvariant())   FormatsTests.fs:65
+
+  a checkout never writes into .git failed after 100 tries (seed 0x5eed)
+    shrunk counterexample: path = ".Git"
+                   pin it: |> example ".Git"
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Formats.FormatsTests.a checkout never writes into .git'
+  ---- Assert.NotEqual() Failure: Strings are equal
+  Expected: Not ".git"
+  Actual:       ".git"
