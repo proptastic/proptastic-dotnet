@@ -10,5 +10,12 @@ public static partial class Properties
     /// bound nearest it.
     /// </summary>
     /// <returns>The big integers.</returns>
+    /// <example>
+    /// <code>
+    /// var invariant = CultureInfo.InvariantCulture;
+    /// ForAll(BigIntegers())
+    ///     .Check(n => Assert.Equal(n, BigInteger.Parse(n.ToString(invariant), invariant)));
+    /// </code>
+    /// </example>
     public static BigIntegers BigIntegers() => new("BigIntegers()", null, null);
 }

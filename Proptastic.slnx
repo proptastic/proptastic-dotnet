@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/docs/">
     <Project Path="docs/Proptastic.Docs/Proptastic.Docs.csproj" />
+    <Project Path="docs/Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
   </Folder>

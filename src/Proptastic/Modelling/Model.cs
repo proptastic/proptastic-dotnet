@@ -52,7 +52,10 @@ namespace Proptastic
         /// <code>
         /// // The leap-year rule, a program of the repository's own that speaks the model protocol.
         /// var rule = Command("dotnet", "models/leap/Leap.dll");
-        /// ForAll(Integers().AtLeast(1).AtMost(3_000)).Follows(rule, year => DateTime.IsLeapYear(year));
+        /// Assert.Equal("dotnet models/leap/Leap.dll", rule.ToString());
+        /// // Once it's built, a property follows it:
+        /// // ForAll(Integers().AtLeast(1).AtMost(3_000))
+        /// //     .Follows(rule, year => DateTime.IsLeapYear(year));
         /// </code>
         /// </example>
         public static Model Command(string executable, params string[] arguments) =>
@@ -66,6 +69,13 @@ namespace Proptastic
         /// directory. A model that isn't built skips the property, naming how to build it, or fails
         /// it under <c>CI</c> or where <c>PROPTASTIC_MODEL_UNAVAILABLE_SKIP=off</c>.
         /// </summary>
+        /// <example>
+        /// <code>
+        /// var desk = Lean("TradingDesk");
+        /// Assert.Equal("Lean(TradingDesk)", desk.ToString());
+        /// // ForAll(orders).Follows(desk, order => …) runs it, once Lake has built models/lean.
+        /// </code>
+        /// </example>
         public static Model Lean(string name) => new(new Program.Lean(null, Model.Executable(name), name));
 
         /// <summary>

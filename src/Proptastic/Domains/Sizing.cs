@@ -121,6 +121,12 @@ public abstract class Sized<T, TSelf> : Domain<T>
     /// <summary>Exactly <paramref name="count"/> elements.</summary>
     /// <param name="count">The size.</param>
     /// <returns>The sized domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()).OfSize(3))
+    ///     .Check(xs => Assert.Equal(3, xs.Count));
+    /// </code>
+    /// </example>
     public TSelf OfSize(int count) => Resized(Sizing.Of(count, count, $"OfSize({count})"));
 
     /// <summary>
@@ -154,11 +160,23 @@ public abstract class Sized<T, TSelf> : Domain<T>
 
     /// <summary>At least one element.</summary>
     /// <returns>The sized domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()).NonEmpty())
+    ///     .Check(xs => Assert.Equal(xs.Max(), xs.Order().Last()));
+    /// </code>
+    /// </example>
     public TSelf NonEmpty() => Resized(Sizing.NonEmpty());
 
     /// <summary>About <paramref name="average"/> elements on average, within the bounds.</summary>
     /// <param name="average">The average size.</param>
     /// <returns>The sized domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()).AverageSize(100))
+    ///     .Check(xs => Assert.Equal(xs.Count, xs.Order().Count()));
+    /// </code>
+    /// </example>
     public TSelf AverageSize(double average) => Resized(Sizing.Averaging(average));
 
     private TSelf OfSize(Bound[] bounds)

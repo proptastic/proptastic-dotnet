@@ -88,6 +88,12 @@ public sealed class Times : Domain<TimeOnly>
     /// </summary>
     /// <param name="step">The grid's step.</param>
     /// <returns>The times.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Times().Every(TimeSpan.FromMinutes(15)))
+    ///     .Check(slot => Assert.Equal(0, slot.Minute % 15));
+    /// </code>
+    /// </example>
     public Times Every(TimeSpan step)
     {
         var stepSaid = step.ToString("c", CultureInfo.InvariantCulture);

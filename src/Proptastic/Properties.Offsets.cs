@@ -13,5 +13,11 @@ public static partial class Properties
     /// decides what an offset past them means, as a parser of another system's offsets must.
     /// </summary>
     /// <returns>The offsets.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Offsets()).Check(offset =>
+    ///     Assert.InRange(offset, TimeSpan.FromHours(-18), TimeSpan.FromHours(18)));
+    /// </code>
+    /// </example>
     public static Domain<TimeSpan> Offsets() => new Offsets();
 }

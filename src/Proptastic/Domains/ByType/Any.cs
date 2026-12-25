@@ -42,6 +42,14 @@ public sealed class Any<T> : Domain<T>
     /// <param name="property">The property, named as <c>trade =&gt; trade.Quantity</c>.</param>
     /// <param name="domain">What to draw it from.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// public record Trade(string Symbol, int Quantity);
+    ///
+    /// ForAll(Any&lt;Trade>().With(trade => trade.Quantity, Integers().AtLeast(1)))
+    ///     .Check(trade => Assert.True(trade.Quantity >= 1));
+    /// </code>
+    /// </example>
     public Any<T> With<TProperty>(Expression<Func<T, TProperty>> property, Domain<TProperty> domain) => With<T, TProperty>(property, domain);
 
     /// <summary>

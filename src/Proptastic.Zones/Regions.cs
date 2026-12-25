@@ -43,6 +43,12 @@ public static class Regions
     /// the database's version.
     /// </summary>
     /// <returns>The zones.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Zones())
+    ///     .Check(zone => Assert.Same(zone, DateTimeZoneProviders.Tzdb[zone.Id]));
+    /// </code>
+    /// </example>
     public static RegionZones Zones() => new();
 
     /// <summary>
@@ -55,6 +61,12 @@ public static class Regions
     /// <param name="dateTimes">The date-times.</param>
     /// <param name="zones">The zones they're placed in.</param>
     /// <returns>The zoned date-times.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(DateTimes().InZones(Zones()))
+    ///     .Check(zoned => Assert.Equal(zoned, zoned.ToInstant().InZone(zoned.Zone)));
+    /// </code>
+    /// </example>
     public static ZonedDateTimes InZones(this DateTimes dateTimes, Domain<DateTimeZone> zones)
     {
         ArgumentNullException.ThrowIfNull(dateTimes);
