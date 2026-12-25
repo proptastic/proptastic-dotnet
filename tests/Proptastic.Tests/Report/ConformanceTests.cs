@@ -37,7 +37,27 @@ public partial class ConformanceTests
         ["C10"] = () => ForAll(Lists(Integers().AtLeast(0).AtMost(100)).OfSize(5))
             .Seed(1)
             .Check(waits => Assert.True(waits.Sum() < 9)),
+        ["C11"] = () => ForAll(AddingPositives())
+            .Example(Step("add", 0), Step("add", 1), Step("add", 1))
+            .Seed(1)
+            .Check(),
     };
+
+    /// <summary>A counter, the state of scenario C11's steps, with no text of its own.</summary>
+    private sealed class Counter
+    {
+        public int Value { get; set; }
+    }
+
+    /// <summary>Scenario C11's steps: <c>add</c> skips itself, by <c>Assume</c>, unless its integer is positive.</summary>
+    private static Steps<Counter> AddingPositives() =>
+        Steps(() => new Counter())
+            .Step("add", Integers(), (counter, amount) =>
+            {
+                Assume(amount > 0);
+                counter.Value += amount;
+            })
+            .Invariant("stays below 2", counter => counter.Value < 2);
 
     /// <summary>The scenarios the C# edition doesn't run yet: none.</summary>
     private static readonly string[] NotYet = [];
@@ -88,8 +108,53 @@ public partial class ConformanceTests
             Masked(report));
     }
 
+    [Fact]
+    public void The_masks_take_a_stacked_fact_with_the_lines_under_it()
+    {
+        var report = """
+            Adds_up failed on example 1 of 1
+              steps:
+                1. add(1)
+                2. add(1)
+              pin it:
+                .Example(Step("add", 1), Step("add", 1))
+                // typed pins come from [StepBuilder]
+              failed at:
+                ConformanceTests.cs:133
+              saved:
+                proptastic/events/e.json
+            """;
+        Assert.Equal(
+            ["<test> failed on example 1 of 1", "  steps:", "    1. add(1)", "    2. add(1)", "  pin it: <pin>"],
+            Masked(report));
+    }
+
     private static List<string> Masked(string report) =>
-        [.. report.Split('\n').Where(line => !Facts().IsMatch(line)).Select(MaskedLine)];
+        [.. Unstacked(report).Where(line => !Facts().IsMatch(line)).Select(MaskedLine)];
+
+    /// <summary>
+    /// The report's lines, each stacked fact's value, the lines indented under its key, put on the
+    /// key's line, as a fact that fits is printed: so the masks see a fact one way, stacked or not.
+    /// </summary>
+    private static List<string> Unstacked(string report)
+    {
+        var lines = new List<string>();
+        var stackedAt = -1;
+        foreach (var line in report.Split('\n'))
+        {
+            if (stackedAt >= 0 && IndentOf(line) > stackedAt)
+            {
+                lines[^1] += " " + line.Trim();
+                continue;
+            }
+            var stacked = Stacked().Match(line);
+            stackedAt = stacked.Success ? stacked.Groups["indent"].Length : -1;
+            lines.Add(line);
+        }
+        return lines;
+    }
+
+    private static int IndentOf(string line) => line.Length - line.TrimStart(' ').Length;
 
     private static string MaskedLine(string line)
     {
@@ -112,6 +177,9 @@ public partial class ConformanceTests
 
     [GeneratedRegex("(?<before>counterexample: |, )(?<name>[a-z][A-Za-z0-9_]*) = ")]
     private static partial Regex DrawNames();
+
+    [GeneratedRegex("^(?<indent> *)(?<key>pin it|rerun|failed at|saved):$")]
+    private static partial Regex Stacked();
 
     [GeneratedRegex("^(?<key> *pin it: ).*$")]
     private static partial Regex Pin();
