@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Proptastic.Running;
 
 namespace Proptastic.Stateful;
@@ -169,6 +170,11 @@ internal static class Play
         if (Skips(thrown))
         {
             return null;
+        }
+        if (Assumptions.Of(thrown) is not null)
+        {
+            // a framework's assumption discards the whole try, as it does outside steps
+            ExceptionDispatchInfo.Throw(thrown);
         }
         var ending = thrown is HandleTypes or Empty || Assertions.Failed(thrown) ? Ending.Failed : Ending.Threw;
         var trace = new Trace([.. taken, drawn.Said.Keeping(kept)], Trace.StateText(state), ending);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Nodes;
 using Proptastic.Running;
@@ -73,5 +74,44 @@ public class AssumeTests
     {
         Assume(true);
         Assert.ThrowsAny<Exception>(() => Assume(false));
+    }
+
+    [Fact]
+    public void XUnits_own_assumption_discards_a_try_as_Assume_does()
+    {
+        var checkedOdd = 0;
+        ForAll(Integers()).Seed(1).Tries(50).Allow("nondeterministic", "counts its checks").Check(
+            number =>
+            {
+                Assert.SkipUnless(number % 2 != 0, "odd numbers only");
+                checkedOdd++;
+            },
+            "OddBySkip");
+        Assert.Equal(50, checkedOdd);
+        Assert.True((int)Event()["discarded"]! > 0);
+    }
+
+    [Fact]
+    public void A_run_xunits_assumption_rejects_gives_up_naming_it()
+    {
+        var failure = Assert.Throws<PropertyFailedException>(
+            () => ForAll(Integers()).Seed(1).Tries(10).Allow("filter", "this is the run that gives up")
+                .Check(number => Assert.SkipUnless(number == 7, "seven only"), "SevenBySkip")).Message;
+        Assert.Equal(
+            "proptastic: SevenBySkip gave up after 101 tries: Assert.Skip rejected 101 of them. Draw values it holds for, or loosen it.",
+            failure);
+    }
+
+    [Fact]
+    public void XUnits_assumption_in_a_step_discards_the_try()
+    {
+        var steps = Steps(() => new List<int>())
+            .Step("add", Integers(), (list, number) =>
+            {
+                Assert.SkipWhen(number == 0, "not zero");
+                list.Add(number);
+            })
+            .Invariant("no zeros", list => !list.Contains(0));
+        ForAll(steps).Seed(1).Tries(20).Check();
     }
 }
