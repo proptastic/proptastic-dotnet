@@ -16,6 +16,9 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
     internal Stopped? Ended { get; init; }
 
     internal List<int> First { get; } = [];
+
+    /// <summary>The first steps it took, each with the handles it kept, as a failure shows them: <c>var counter1 = open()</c>.</summary>
+    internal List<Said> FirstSaid { get; } = [];
 }
 
 /// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
@@ -107,6 +110,7 @@ internal static class OnThreads
                 continue;
             }
             scheduled.First.Add(index);
+            scheduled.FirstSaid.Add(run.First[index].Said.Keeping([.. took.Kept]));
             var number = scheduled.First.Count;
             var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
             if (took.Ending == Ended.Failed || broken >= 0)
@@ -205,7 +209,7 @@ internal static class OnThreads
         {
             Threads = new Interleaving(
                 result.Events,
-                [.. result.First.Select(index => run.First[index].Said)],
+                [.. result.FirstSaid],
                 [.. run.Threads.Select(steps => (IReadOnlyList<Said>)[.. steps.Select(step => step.Said)])],
                 key),
         };
