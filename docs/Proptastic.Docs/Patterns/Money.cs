@@ -29,7 +29,7 @@ public static class Stamps
     {
         var year = ISOWeek.GetYear(date.ToDateTime(TimeOnly.MinValue));
         var monthAndDay = date.ToString("MM-dd", CultureInfo.InvariantCulture);
-        return $"{year:D4}-{monthAndDay}";
+        return $"{year:0000}-{monthAndDay}";
     }
 
     public static DateOnly ReadDate(string text) =>
