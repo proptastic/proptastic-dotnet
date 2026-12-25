@@ -39,6 +39,14 @@ public sealed partial record Property<T>
     /// <param name="test">The test's name, which keys the random stream; the compiler gives it.</param>
     /// <param name="file">The file the property is in; the compiler gives it.</param>
     /// <param name="line">The line the property is on; the compiler gives it.</param>
+    /// <example>
+    /// <code>
+    /// public record Point(int X, int Y);
+    ///
+    /// ForAll(Domain(Integers(), Integers(), (x, y) => new Point(x, y)))
+    ///     .CheckEquals();
+    /// </code>
+    /// </example>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void CheckEquals([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
         Laws("CheckEquals()", EqualityLaws.Check, Assembly.GetCallingAssembly(), (test, file, line));
@@ -58,6 +66,12 @@ public sealed partial record Property<T>
     /// <param name="test">The test's name, which keys the random stream; the compiler gives it.</param>
     /// <param name="file">The file the property is in; the compiler gives it.</param>
     /// <param name="line">The line the property is on; the compiler gives it.</param>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings())
+    ///     .CheckOrdering(StringComparer.Ordinal);
+    /// </code>
+    /// </example>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void CheckOrdering(IComparer<T> comparer, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {

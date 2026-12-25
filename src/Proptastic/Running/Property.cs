@@ -29,12 +29,26 @@ public sealed partial record Property<T>
     }
 
     /// <summary>An input to check before any random try, as a failure's <c>pin it</c> line writes it.</summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()))
+    ///     .Example([0, 0]) // the input a failure's pin it line gave
+    ///     .Check(xs => Assert.Equal(xs.Count, xs.Order().Count()));
+    /// </code>
+    /// </example>
     public Property<T> Example(T value) => this with { chain = chain.Example(value) };
 
     /// <summary>
     /// Inputs to check before any random try, in order, each as <see cref="Example(T)"/> checks
     /// it: <c>.Examples([0, -1, int.MaxValue])</c>, or the rows a test framework's own data feeds.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers())
+    ///     .Examples([0, -1, int.MaxValue, int.MinValue])
+    ///     .Check(n => Assert.Equal(n, int.Parse(n.ToString(), CultureInfo.CurrentCulture)));
+    /// </code>
+    /// </example>
     public Property<T> Examples(IEnumerable<T> values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -46,12 +60,33 @@ public sealed partial record Property<T>
     /// it says so. The <c>mutastic:</c> prefix is kept for the counterexamples mutastic proposes.
     /// </summary>
     /// <exception cref="InvalidOperationException">No example comes before it.</exception>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings())
+    ///     .Example("a\tb").Via("issue 123")
+    ///     .Check(text => Assert.Equal(text, string.Join('\t', text.Split('\t'))));
+    /// </code>
+    /// </example>
     public Property<T> Via(string text) => this with { chain = chain.Via(text) };
 
     /// <summary>The seed the random tries are drawn from: a new one each run unless said. <c>PROPTASTIC_SEED</c> wins over it.</summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()))
+    ///     .Seed(0x5eed)
+    ///     .Check(xs => Assert.Equal(xs, xs.AsEnumerable().Reverse().Reverse()));
+    /// </code>
+    /// </example>
     public Property<T> Seed(ulong value) => this with { chain = chain with { Seed = new Seed(value) } };
 
     /// <summary>How many random tries to make: 100 unless said. <c>PROPTASTIC_TRIES</c> wins over it.</summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Sets(Integers()))
+    ///     .Tries(500)
+    ///     .Check(set => Assert.Equal(set.Count, set.Distinct().Count()));
+    /// </code>
+    /// </example>
     public Property<T> Tries(int count) => this with { chain = chain with { Tries = count } };
 
     /// <summary>
@@ -59,6 +94,15 @@ public sealed partial record Property<T>
     /// moving the test keeps its entries: letters, digits, <c>.</c>, <c>_</c> and <c>-</c>, as a
     /// folder's name is. <c>ForAll(Strings()).Id("strings-round-trip").Check(text => …)</c>.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// static string RoundTrip(string text) =>
+    ///     Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text));
+    /// ForAll(Strings())
+    ///     .Id("strings-round-trip")
+    ///     .Check(text => Assert.Equal(text, RoundTrip(text)));
+    /// </code>
+    /// </example>
     public Property<T> Id(string name) => this with { chain = chain.Keyed(name) };
 
     /// <summary>
@@ -66,6 +110,14 @@ public sealed partial record Property<T>
     /// them all: <c>ForAll(Integers().AtLeast(1).AtMost(12), Booleans()).Exhaustively()</c>. Draws
     /// with more than 100,000 are refused; the seed draws nothing.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().AtLeast(1).AtMost(12), Booleans())
+    ///     .Exhaustively()
+    ///     .Check((month, leap) =>
+    ///         Assert.InRange(DateTime.DaysInMonth(leap ? 2024 : 2023, month), 28, 31));
+    /// </code>
+    /// </example>
     public Property<T> Exhaustively() => this with { chain = chain with { Exhaustively = true } };
 
     /// <summary>
@@ -73,6 +125,13 @@ public sealed partial record Property<T>
     /// aren't dates")</c>. The check isn't made. The checks are <c>filter</c>, <c>large</c>,
     /// <c>slow</c> and <c>nondeterministic</c>.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().Filter(n => n % 5 == 0))
+    ///     .Allow("filter", "the check is of multiples of five, one number in five")
+    ///     .Check(n => Assert.Equal(0, n % 5));
+    /// </code>
+    /// </example>
     public Property<T> Allow(string check, string why) => this with { chain = chain.Allowing(check, why) };
 
     /// <summary>
@@ -83,6 +142,12 @@ public sealed partial record Property<T>
     /// <paramref name="file"/>, finds the project whose folder holds the corpus, and it and
     /// <paramref name="line"/> say where the property is in the manifest. The compiler gives all three.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Strings())
+    ///     .Check(text => Assert.Equal(text.Length, (text + text).Length / 2));
+    /// </code>
+    /// </example>
     public void Check(Action<T> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);

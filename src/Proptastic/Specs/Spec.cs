@@ -54,6 +54,20 @@ public static partial class Properties
     /// whether the state is within the constants TLC checked the spec with: a step to one that
     /// isn't left the model, and the rest of its run is counted, not checked.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// public sealed class Desk
+    /// {
+    ///     public int Position { get; set; }
+    /// }
+    ///
+    /// var reserve = Spec("Reserve",
+    ///     (Desk desk) => new { position = desk.Position },
+    ///     desk => desk.Position &lt;= 100);
+    /// Assert.Equal("Spec(Reserve)", reserve.ToString());
+    /// // ForAll(steps).Follows(reserve) runs the steps on TLC's graph, models/tla/Reserve.dot.
+    /// </code>
+    /// </example>
     public static Spec<TState> Spec<TState, TVariables>(string name, Func<TState, TVariables> variables, Func<TState, bool> within, string? graph = null)
     {
         ArgumentNullException.ThrowIfNull(variables);

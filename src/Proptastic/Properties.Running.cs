@@ -3,6 +3,12 @@ namespace Proptastic;
 public static partial class Properties
 {
     /// <summary>A property of one draw from <paramref name="domain"/>: <c>ForAll(Lists(Integers())).Check(xs => …)</c>.</summary>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers()))
+    ///     .Check(xs => Assert.Equal(xs.Count, xs.Order().Count()));
+    /// </code>
+    /// </example>
     public static Property<T> ForAll<T>(Domain<T> domain) => new(domain);
 
     /// <summary>A property of a draw from each of 2 domains, in order.</summary>

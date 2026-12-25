@@ -10,6 +10,12 @@ public static partial class Properties
     /// <c>LessThan</c>. A failure shrinks toward 0, or the bound nearest it.
     /// </summary>
     /// <returns>The integers.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers(), Integers())
+    ///     .Check((a, b) => Assert.Equal(a + b, b + a));
+    /// </code>
+    /// </example>
     public static Integers<int> Integers() => new("Integers()");
 
     /// <summary>Every value of the integer type <typeparamref name="T"/>: <c>Integers&lt;long&gt;()</c>.</summary>

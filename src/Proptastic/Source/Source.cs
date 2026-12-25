@@ -116,6 +116,16 @@ public sealed partial class Source
     /// <typeparam name="T">What the domain draws.</typeparam>
     /// <param name="domain">The domain to draw from.</param>
     /// <returns>The value.</returns>
+    /// <example>
+    /// <code>
+    /// var ranges = Domain(source =>
+    /// {
+    ///     var low = source.Draw(Integers().AtLeast(0).AtMost(100));
+    ///     return (Low: low, High: source.Draw(Integers().AtLeast(low).AtMost(200)));
+    /// });
+    /// ForAll(ranges).Check(range => Assert.True(range.Low &lt;= range.High));
+    /// </code>
+    /// </example>
     public T Draw<T>(Domain<T> domain)
     {
         ArgumentNullException.ThrowIfNull(domain);

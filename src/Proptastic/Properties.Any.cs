@@ -12,5 +12,12 @@ public static partial class Properties
     /// </summary>
     /// <typeparam name="T">What to draw.</typeparam>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// public record Trade(string Symbol, int Quantity);
+    ///
+    /// ForAll(Any&lt;Trade>()).Check(trade => Assert.Equal(trade, trade with { }));
+    /// </code>
+    /// </example>
     public static Any<T> Any<T>() => new();
 }

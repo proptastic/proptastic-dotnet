@@ -47,6 +47,12 @@ public abstract partial class Domain<T>
     /// <typeparam name="TMapped">What the transform makes.</typeparam>
     /// <param name="transform">What to make of each value.</param>
     /// <returns>The mapped domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().Map(n => (long)n * 2))
+    ///     .Check(even => Assert.Equal(0, even % 2));
+    /// </code>
+    /// </example>
     public Domain<TMapped> Map<TMapped>(Func<T, TMapped> transform) =>
         new Mapped<T, TMapped>(this, transform);
 
@@ -56,6 +62,12 @@ public abstract partial class Domain<T>
     /// </summary>
     /// <param name="keep">Whether to keep a value.</param>
     /// <returns>The filtered domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().Filter(n => n % 2 == 0))
+    ///     .Check(even => Assert.Equal(0, even % 2));
+    /// </code>
+    /// </example>
     public Domain<T> Filter(Func<T, bool> keep) => new Filtered<T>(this, keep, ("a filter", ".Filter(…)"));
 
     /// <summary>
@@ -68,6 +80,12 @@ public abstract partial class Domain<T>
     /// </summary>
     /// <param name="values">The values left out.</param>
     /// <returns>The domain without them.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().Excluding(0))
+    ///     .Check(n => Assert.Equal(1, n / n));
+    /// </code>
+    /// </example>
     public virtual Domain<T> Excluding(params T[] values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -82,6 +100,12 @@ public abstract partial class Domain<T>
     /// <typeparam name="TPicked">What the picked domain draws.</typeparam>
     /// <param name="pick">The domain each value picks.</param>
     /// <returns>The dependent domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().AtLeast(0).AtMost(9).FlatMap(n => Lists(Booleans()).OfSize(n)))
+    ///     .Check(flags => Assert.InRange(flags.Count, 0, 9));
+    /// </code>
+    /// </example>
     public Domain<TPicked> FlatMap<TPicked>(Func<T, Domain<TPicked>> pick) =>
         new FlatMapped<T, TPicked>(this, pick);
 
@@ -91,6 +115,13 @@ public abstract partial class Domain<T>
     /// </summary>
     /// <param name="values">The edges.</param>
     /// <returns>The domain with its edges.</returns>
+    /// <example>
+    /// <code>
+    /// static bool Leap(int year) => year % 4 == 0 &amp;&amp; (year % 100 != 0 || year % 400 == 0);
+    /// var years = Integers().AtLeast(1).AtMost(3000).Edges(1900, 2000, 2100);
+    /// ForAll(years).Check(year => Assert.Equal(Leap(year), DateTime.IsLeapYear(year)));
+    /// </code>
+    /// </example>
     public Domain<T> Edges(params T[] values) => new Edges<T>(this, values);
 
     /// <summary>
@@ -102,6 +133,13 @@ public abstract partial class Domain<T>
     /// </summary>
     /// <param name="form">The C# that makes a value.</param>
     /// <returns>The domain, written as said.</returns>
+    /// <example>
+    /// <code>
+    /// var versions = Integers().AtLeast(0).AtMost(99).Map(minor => new Version(1, minor))
+    ///     .WrittenAs(version => $"new Version(\"{version}\")");
+    /// ForAll(versions).Check(version => Assert.Equal(version, Version.Parse(version.ToString())));
+    /// </code>
+    /// </example>
     public Domain<T> WrittenAs(Func<T, string> form)
     {
         ArgumentNullException.ThrowIfNull(form);
@@ -115,6 +153,12 @@ public abstract partial class Domain<T>
     /// </summary>
     /// <param name="label">The draw's name.</param>
     /// <returns>The named domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Integers().AtLeast(0).Named("amount"))
+    ///     .Check(amount => Assert.True(amount >= 0));
+    /// </code>
+    /// </example>
     public Domain<T> Named(string label) => new NamedDomain<T>(this, label);
 }
 

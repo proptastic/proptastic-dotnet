@@ -93,6 +93,12 @@ public sealed class Decimals : Domain<decimal>
     /// <summary>At most <paramref name="most"/> places after the point, 0 to 28: <c>Places(2)</c> for cents. A bound with more places rounds into the range.</summary>
     /// <param name="most">The most places.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Decimals().AtLeast(0).AtMost(1000).Places(2))
+    ///     .Check(price => Assert.Equal(price, Math.Round(price, 2)));
+    /// </code>
+    /// </example>
     public Decimals Places(int most) => new($"{said}.Places({most})", low, high, most);
 
     /// <summary>

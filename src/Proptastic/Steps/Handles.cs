@@ -31,6 +31,21 @@ public sealed partial class Handles<T> : Argument<T>
     /// Keeps <paramref name="value"/>, which the step being taken made, for later steps to draw,
     /// and returns it: <c>accounts.Keep(bank.Open())</c>. Outside a step it keeps nothing.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var accounts = Handles&lt;int>("account");
+    /// var bank = Steps(() => new List&lt;long>())
+    ///     .Step("open", balances =>
+    ///     {
+    ///         balances.Add(0);
+    ///         accounts.Keep(balances.Count - 1);
+    ///     })
+    ///     .Step("deposit", accounts, Integers&lt;long>().AtLeast(1).AtMost(100),
+    ///         (balances, account, cents) => balances[account] += cents)
+    ///     .Invariant("one balance an account", balances => balances.Count >= 0);
+    /// ForAll(bank).Check();
+    /// </code>
+    /// </example>
     public T Keep(T value)
     {
         Pool.Current?.Keep(value, name);
@@ -42,6 +57,23 @@ public sealed partial class Handles<T> : Argument<T>
     /// each live handle holding a value equal to it goes, by <c>Equals</c>, and no later step draws
     /// it. Outside a step it does nothing.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var accounts = Handles&lt;int>("account");
+    /// var bank = Steps(() => (Open: new HashSet&lt;int>(), Next: new int[1]))
+    ///     .Step("open", held =>
+    ///     {
+    ///         held.Open.Add(held.Next[0]);
+    ///         accounts.Keep(held.Next[0]++);
+    ///     })
+    ///     .Step("close", accounts, (held, account) =>
+    ///     {
+    ///         Assert.True(held.Open.Remove(account));
+    ///         accounts.Drop(account);
+    ///     });
+    /// ForAll(bank).Check();
+    /// </code>
+    /// </example>
     public void Drop(T value) => Pool.Current?.Drop(name, kept => EqualityComparer<T>.Default.Equals((T)kept!, value));
 
     Drawer Argument<T>.Drawer(Type state) =>
@@ -99,6 +131,21 @@ public static partial class Properties
     /// Values steps make that later steps use, named <paramref name="name"/>, a word a number can
     /// follow: <c>var accounts = Handles&lt;long&gt;("account")</c>.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var accounts = Handles&lt;int>("account");
+    /// var bank = Steps(() => new List&lt;long>())
+    ///     .Step("open", balances =>
+    ///     {
+    ///         balances.Add(0);
+    ///         accounts.Keep(balances.Count - 1);
+    ///     })
+    ///     .Step("deposit", accounts, Integers&lt;long>().AtLeast(1).AtMost(100),
+    ///         (balances, account, cents) => balances[account] += cents)
+    ///     .Invariant("no balance below zero", balances => balances.All(cents => cents >= 0));
+    /// ForAll(bank).Check();
+    /// </code>
+    /// </example>
     public static Handles<T> Handles<T>(string name) => new(name);
 
     /// <summary>
@@ -107,5 +154,22 @@ public static partial class Properties
     /// <c>Step("deposit", Handle("account", 1), 5L)</c>. A replay takes its own run's value kept
     /// under that number, and skips the step while it hasn't kept one.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var accounts = Handles&lt;int>("account");
+    /// var bank = Steps(() => new List&lt;long>())
+    ///     .Step("open", balances =>
+    ///     {
+    ///         balances.Add(0);
+    ///         accounts.Keep(balances.Count - 1);
+    ///     })
+    ///     .Step("deposit", accounts, Integers&lt;long>().AtLeast(1).AtMost(100),
+    ///         (balances, account, cents) => balances[account] += cents)
+    ///     .Invariant("no balance below zero", balances => balances.All(cents => cents >= 0));
+    /// ForAll(bank).Tries(0)
+    ///     .Example(Step("open"), Step("deposit", Handle("account", 1), 5L))
+    ///     .Check();
+    /// </code>
+    /// </example>
     public static KeptHandle Handle(string name, int number) => new(name, number);
 }

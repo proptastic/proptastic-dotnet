@@ -7,18 +7,36 @@ public static partial class Properties
 {
     /// <summary><c>false</c> and <c>true</c>, each as likely, <c>false</c> the simpler.</summary>
     /// <returns>The booleans.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Booleans(), Booleans())
+    ///     .Check((a, b) => Assert.Equal(!(a &amp;&amp; b), !a || !b));
+    /// </code>
+    /// </example>
     public static Domain<bool> Booleans() => new Booleans();
 
     /// <summary>One of <paramref name="values"/>, each as likely, the first the simplest.</summary>
     /// <typeparam name="T">What each value is.</typeparam>
     /// <param name="values">The values.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Elements("buy", "sell", "hold"))
+    ///     .Check(side => Assert.Contains(side, new[] { "buy", "sell", "hold" }));
+    /// </code>
+    /// </example>
     public static Domain<T> Elements<T>(params T[] values) => new Elements<T>(values);
 
     /// <summary>A value from one of <paramref name="domains"/>, each as likely unless weighted, the first the simplest.</summary>
     /// <typeparam name="T">What each domain draws.</typeparam>
     /// <param name="domains">The domains.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(OneOf(Integers().AtMost(-1), Integers().AtLeast(1)))
+    ///     .Check(n => Assert.Equal(1, n / n));
+    /// </code>
+    /// </example>
     public static Domain<T> OneOf<T>(params Domain<T>[] domains) => new OneOf<T>(domains);
 
     /// <summary><paramref name="domain"/>, weighing <paramref name="weight"/> in a <c>OneOf</c>.</summary>
@@ -26,12 +44,24 @@ public static partial class Properties
     /// <param name="weight">Its weight, 1 or more.</param>
     /// <param name="domain">The domain.</param>
     /// <returns>The weighted domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(OneOf(Weighted(9, Integers().AtLeast(0)), Weighted(1, Integers().AtMost(-1))))
+    ///     .Check(n => Assert.Equal(n &lt; 0, Math.Sign(n) == -1));
+    /// </code>
+    /// </example>
     public static Domain<T> Weighted<T>(int weight, Domain<T> domain) => new Weighted<T>(weight, domain);
 
     /// <summary>Your own domain: each value drawn from the <see cref="Source"/> the function is handed, in the order written.</summary>
     /// <typeparam name="T">What it draws.</typeparam>
     /// <param name="body">How to draw a value.</param>
     /// <returns>The domain.</returns>
+    /// <example>
+    /// <code>
+    /// var points = Domain(source => (X: source.Draw(Integers()), Y: source.Draw(Integers())));
+    /// ForAll(points).Check(point => Assert.Equal(point, (point.X, point.Y)));
+    /// </code>
+    /// </example>
     public static Domain<T> Domain<T>(Func<Source, T> body) => new Made<T>(body);
 
     /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
