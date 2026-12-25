@@ -1,0 +1,10 @@
+failed Cheatsheet.CheatsheetTests.BySetKeepsSize
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, BySet(xs).Count)   CheatsheetTests.cs:103
+
+  BySetKeepsSize failed after 11 tries (seed 0x5eed)
+    shrunk counterexample: xs = [0, 0]
+                   pin it: .Example([0, 0])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Cheatsheet.CheatsheetTests.BySetKeepsSize'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   1
