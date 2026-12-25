@@ -15,7 +15,38 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
+    <!-- Built first, and run before compiling: it writes the doc comments' examples as tests. -->
+    <ProjectReference Include="../Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
     <ProjectReference Include="../Sorting/Sorting.csproj" />
     <ProjectReference Include="../SortingFixed/SortingFixed.csproj" Aliases="Fixed" />
   </ItemGroup>
+  <!--
+    Each example in the library's doc comments, as a test of this project (the contract's D9): the
+    documentation files the compiler wrote for Proptastic and Proptastic.Zones, read by
+    Proptastic.Docs.Examples into a test class per type, compiled here and run by `dotnet test`. A
+    design-time build, an editor's or dotnet format's, resolves no references to read, so skips it.
+  -->
+  <Target Name="WriteDocExamples" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <DocExamplesFolder>$(IntermediateOutputPath)examples/</DocExamplesFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <DocExamplesTool Include="@(ReferencePath->'%(OriginalItemSpec)')" Condition="'%(ReferencePath.Filename)' == 'Proptastic.Docs.Examples'" />
+      <DocExamplesFrom Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.xml' And ('%(Filename)' == 'Proptastic' Or '%(Filename)' == 'Proptastic.Zones')" />
+    </ItemGroup>
+    <Error Condition="'@(DocExamplesFrom->Count())' != '2'" Text="Proptastic.Docs needs Proptastic's and Proptastic.Zones' documentation files, and has: @(DocExamplesFrom)" />
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; exec &quot;@(DocExamplesTool)&quot; &quot;$(DocExamplesFolder)&quot; @(DocExamplesFrom->'&quot;%(FullPath)&quot;', ' ')" />
+    <ItemGroup>
+      <Compile Include="$(DocExamplesFolder)*.g.cs" />
+    </ItemGroup>
+  </Target>
+  <!--
+    The build step a reader's project gets from the package, rewritten by the tool as built here, so
+    an example of steps on threads switches inside plain code as a reader's test does.
+  -->
+  <PropertyGroup>
+    <ProptasticCoverTool>$(MSBuildThisFileDirectory)../../src/Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/proptastic-cover.dll</ProptasticCoverTool>
+  </PropertyGroup>
+  <Import Project="../../src/Proptastic/buildTransitive/Proptastic.targets" />
 </Project>

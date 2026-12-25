@@ -90,6 +90,12 @@ public sealed class Doubles<T> : Domain<T>
     /// range is always finite.
     /// </summary>
     /// <returns>The finite domain.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Doubles().Finite())
+    ///     .Check(x => Assert.True(double.IsFinite(x)));
+    /// </code>
+    /// </example>
     public Doubles<T> Finite() => new(min, max, false, (basis, $"{written}.Finite()"), refusal);
 
     /// <summary><paramref name="bound"/> or more.</summary>

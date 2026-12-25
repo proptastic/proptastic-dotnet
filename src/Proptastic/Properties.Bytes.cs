@@ -9,5 +9,11 @@ public static partial class Properties
     /// shrinks toward the empty array and prints in hex, <c>[0xCA, 0xFE]</c>.
     /// </summary>
     /// <returns>The byte strings.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Bytes()).Check(data =>
+    ///     Assert.Equal(data, Convert.FromBase64String(Convert.ToBase64String(data))));
+    /// </code>
+    /// </example>
     public static Bytes Bytes() => new(new Sizing());
 }

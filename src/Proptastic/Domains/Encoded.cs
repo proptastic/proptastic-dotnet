@@ -36,6 +36,22 @@ public sealed class InBase64 : Domain<string>
     /// of it, which is the point: a signature or a hash over the text then differs for the same bytes.
     /// </summary>
     /// <returns>The malformed text.</returns>
+    /// <example>
+    /// <code>
+    /// static bool Canonical(string text)
+    /// {
+    ///     try
+    ///     {
+    ///         return Convert.ToBase64String(Convert.FromBase64String(text)) == text;
+    ///     }
+    ///     catch (FormatException)
+    ///     {
+    ///         return false;
+    ///     }
+    /// }
+    /// ForAll(Bytes().InBase64().NonCanonical()).Check(text => Assert.False(Canonical(text)));
+    /// </code>
+    /// </example>
     public Domain<string> NonCanonical() => new NonCanonical(bytes, base64);
 
     /// <summary>The bytes, then their encoding, which draws nothing.</summary>

@@ -10,9 +10,18 @@ public static partial class Properties
     /// Skips this try unless <paramref name="condition"/> holds: the try is discarded, as a
     /// filter's is, and never fails. A run that discards more than 10 tries for each it was asked
     /// for gives up, so draw values that hold where most don't.
-    /// <c>ForAll(Integers(), Integers()).Check((a, b) => { Assume(b != 0); Assert.Equal(a, a / b * b + a % b); })</c>.
     /// </summary>
     /// <param name="condition">What this try's input must meet to be checked.</param>
+    /// <example>
+    /// <code>
+    /// var small = Integers().AtLeast(-1000).AtMost(1000);
+    /// ForAll(small, small).Check((a, b) =>
+    /// {
+    ///     Assume(b != 0);
+    ///     Assert.Equal(a, a / b * b + a % b);
+    /// });
+    /// </code>
+    /// </example>
     public static void Assume(bool condition)
     {
         if (!condition)
@@ -29,6 +38,15 @@ public static partial class Properties
     /// </summary>
     /// <param name="condition">Whether this try counts under the label.</param>
     /// <param name="label">What the table calls the tries it holds on.</param>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers())).Check(xs =>
+    /// {
+    ///     Classify(xs.Count == 0, "empty");
+    ///     Assert.Equal(xs.Count, xs.Order().Count());
+    /// });
+    /// </code>
+    /// </example>
     public static void Classify(bool condition, string label)
     {
         ArgumentNullException.ThrowIfNull(label);
@@ -45,6 +63,15 @@ public static partial class Properties
     /// <param name="percent">The share of tries asked for, above 0 and at most 100.</param>
     /// <param name="condition">Whether this try counts under the label.</param>
     /// <param name="label">What the share is of.</param>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers())).Check(basket =>
+    /// {
+    ///     Require(10, basket.Count >= 2, "two or more");
+    ///     Assert.Equal(basket.Count, basket.Order().Count());
+    /// });
+    /// </code>
+    /// </example>
     public static void Require(double percent, bool condition, string label)
     {
         ArgumentNullException.ThrowIfNull(label);
@@ -62,6 +89,15 @@ public static partial class Properties
     /// top of the score, is reached. Outside a check it does nothing.
     /// </summary>
     /// <param name="score">How near this try is to what's sought: higher is nearer. Not NaN.</param>
+    /// <example>
+    /// <code>
+    /// ForAll(Lists(Integers().AtLeast(0).AtMost(100))).Check(basket =>
+    /// {
+    ///     Target(basket.Count);
+    ///     Assert.Equal(basket.Count, basket.Order().Count());
+    /// });
+    /// </code>
+    /// </example>
     public static void Target(double score) => Target(score, "");
 
     /// <summary>Scores this try, as <see cref="Target(double)"/> does, for one of several scores a property climbs, each by its label.</summary>

@@ -12,6 +12,14 @@ public sealed partial record Steps<TState>
     /// on the state: <c>.Step("clear", purse =&gt; …)</c>. A step whose assertion fails fails,
     /// <c>step 3 failed: clear()</c>; one that throws anything else, <c>step 3 threw: clear()</c>.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// var counter = Steps(() => new int[1])
+    ///     .Step("add", count => count[0]++)
+    ///     .Invariant("never below zero", count => count[0] >= 0);
+    /// ForAll(counter).Check();
+    /// </code>
+    /// </example>
     public Steps<TState> Step(string name, Action<TState> take)
     {
         ArgumentNullException.ThrowIfNull(name);

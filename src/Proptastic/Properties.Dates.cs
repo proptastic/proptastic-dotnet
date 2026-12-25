@@ -9,5 +9,11 @@ public static partial class Properties
     /// failure shrinks toward Monday 1 January 2001, or the allowed day nearest it.
     /// </summary>
     /// <returns>The dates.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Dates())
+    ///     .Check(date => Assert.Equal(date, DateOnly.FromDayNumber(date.DayNumber)));
+    /// </code>
+    /// </example>
     public static Dates Dates() => Proptastic.Dates.All();
 }

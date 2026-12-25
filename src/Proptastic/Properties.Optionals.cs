@@ -10,6 +10,12 @@ public static partial class Properties
     /// <typeparam name="T">A value type, such as <c>int</c> or a struct of your own.</typeparam>
     /// <param name="values">The domain of each value there is.</param>
     /// <returns>The optional values.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Optionals(Integers()))
+    ///     .Check(n => Assert.Equal(n ?? 0, n.GetValueOrDefault()));
+    /// </code>
+    /// </example>
     public static Domain<T?> Optionals<T>(Domain<T> values)
         where T : struct => new Optionals<T, T?>(values, value => value, null);
 

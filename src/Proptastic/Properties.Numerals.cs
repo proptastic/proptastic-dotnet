@@ -10,5 +10,12 @@ public static partial class Properties
     /// shrinks toward <c>"0"</c>, or among the edges toward <c>"-"</c>.
     /// </summary>
     /// <returns>The numerals.</returns>
+    /// <example>
+    /// <code>
+    /// var invariant = CultureInfo.InvariantCulture;
+    /// ForAll(Numerals()).Check(text =>
+    ///     Assert.Null(Xunit.Record.Exception(() => decimal.TryParse(text, invariant, out _))));
+    /// </code>
+    /// </example>
     public static Domain<string> Numerals() => new Numerals();
 }

@@ -107,6 +107,12 @@ public sealed class Dates : Domain<DateOnly>
     /// <summary>Only dates on <paramref name="weekdays"/>: <c>.On(DayOfWeek.Monday)</c>. Drawn by construction.</summary>
     /// <param name="weekdays">The days of the week kept.</param>
     /// <returns>The dates.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Dates().On(DayOfWeek.Saturday, DayOfWeek.Sunday))
+    ///     .Check(day => Assert.True(day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday));
+    /// </code>
+    /// </example>
     public Dates On(params DayOfWeek[] weekdays)
     {
         ArgumentNullException.ThrowIfNull(weekdays);
@@ -123,6 +129,12 @@ public sealed class Dates : Domain<DateOnly>
     /// </summary>
     /// <param name="system">The serial system.</param>
     /// <returns>The serials.</returns>
+    /// <example>
+    /// <code>
+    /// ForAll(Dates().InSerials(Serial.OleAutomation))
+    ///     .Check(serial => Assert.Equal(serial, DateTime.FromOADate(serial).ToOADate()));
+    /// </code>
+    /// </example>
     public Domain<double> InSerials(Serial system)
     {
         var range = Serials.Range(said, days.Bounds, bounds.Low is not null, system);
