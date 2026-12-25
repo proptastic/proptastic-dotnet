@@ -33,7 +33,7 @@ internal sealed record Sizing
 
     /// <summary>The sizes as a domain's shape writes them: <c>[0,100]</c>, and <c>~7</c> for an average.</summary>
     internal string Shape =>
-        FormattableString.Invariant($"[{Least},{Most}]") + (Average is { } average ? "~" + average.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : "");
+        FormattableString.Invariant($"[{Least},{Most}]") + (Average is { } average ? "~" + Report.Floating.RoundTrip(average) : "");
 
     /// <summary>
     /// Sized from <paramref name="lower"/> to <paramref name="upper"/>, either unsaid, written as

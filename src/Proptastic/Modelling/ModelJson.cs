@@ -180,7 +180,7 @@ internal static class Floats
     /// <summary>A number's shortest digits, and the power of ten its first digit stands at: 1234.5 is <c>12345</c> at 3.</summary>
     private static (string Digits, int Exponent) Shortest(double magnitude)
     {
-        var shortest = magnitude.ToString("R", CultureInfo.InvariantCulture);
+        var shortest = Floating.RoundTrip(magnitude);
         var parts = shortest.Split('E');
         var power = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 0;
         var whole = parts[0].Split('.');
