@@ -137,7 +137,7 @@ public sealed record ThreadedProperty<TState>
         {
             throw new ArgumentException(refusal);
         }
-        var searched = new Searched();
+        var searched = new Searched(count, [.. steps.Invariants.Select(invariant => invariant.Name)]);
         new Run(Asked(tests, (test, file, line), searched)).Check();
     }
 

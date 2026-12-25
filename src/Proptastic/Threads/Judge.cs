@@ -19,7 +19,7 @@ internal sealed record Scheduled<TState>(TState State, Pool Pool)
 }
 
 /// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
-internal sealed record Bound(int? Most, int Schedules);
+internal sealed record Explored(int? Most, int Schedules);
 
 /// <summary>Steps played on threads: each run on every schedule within the bound, each schedule judged.</summary>
 internal static class OnThreads
@@ -39,7 +39,7 @@ internal static class OnThreads
     /// </summary>
     internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null)
     {
-        var (schedules, full) = (0, new Bound(null, 0));
+        var (schedules, full) = (0, new Explored(null, 0));
         for (var bound = 0; bound <= MostPreemptions; bound++)
         {
             var explorer = new Explorer(bound);
@@ -48,7 +48,7 @@ internal static class OnThreads
             {
                 if (schedules == MostSchedules)
                 {
-                    searched?.Add(full.Most is null ? new Bound(null, within) : full);
+                    searched?.Add(full.Most is null ? new Explored(null, within) : full);
                     return schedules;
                 }
                 schedules++;
@@ -56,7 +56,7 @@ internal static class OnThreads
                 Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run);
             }
             while (explorer.Next());
-            full = new Bound(bound, within);
+            full = new Explored(bound, within);
         }
         searched?.Add(full);
         return schedules;
@@ -118,8 +118,8 @@ internal static class OnThreads
 
     /// <summary>
     /// Fails, with the interleaving, when the schedule <paramref name="result"/> of
-    /// <paramref name="run"/> ended before every thread was done, or left the state breaking an
-    /// invariant.
+    /// <paramref name="run"/> ended before every thread was done, left the state breaking an
+    /// invariant, or gave answers no order of its steps, one at a time, gives.
     /// </summary>
     internal static void Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run)
     {
@@ -132,6 +132,10 @@ internal static class OnThreads
         {
             var name = steps.Invariants[broken].Name;
             throw Traced($"invariant {Escaping.Quoted(name)} broke after the threads' steps", "invariant " + name, run, result);
+        }
+        if (NoOrder.Of(new Linearizer<TState>(steps, run, result)) is var (message, key))
+        {
+            throw Traced(message, key, run, result);
         }
     }
 
@@ -170,13 +174,20 @@ internal static class OnThreads
         };
 }
 
-/// <summary>What the runs of a pass of steps on threads searched (decision 40).</summary>
-internal sealed class Searched
+/// <summary>
+/// What the runs of a pass of steps on threads searched (decision 40), and what the pass claims of
+/// it: <c>passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · no
+/// deadlock · each fits an order of its steps, one at a time</c>, then how sure it is of runs
+/// drawn as these were.
+/// </summary>
+/// <param name="count">The threads each run was played on.</param>
+/// <param name="invariants">The invariants the state the threads left held, by name.</param>
+internal sealed class Searched(int count, IReadOnlyList<string> invariants)
 {
-    private readonly List<Bound> runs = [];
+    private readonly List<Explored> runs = [];
 
     /// <summary>One run's search.</summary>
-    internal void Add(Bound run)
+    internal void Add(Explored run)
     {
         lock (runs)
         {
@@ -201,7 +212,7 @@ internal sealed class Searched
     {
         get
         {
-            List<Bound> all;
+            List<Explored> all;
             lock (runs)
             {
                 all = [.. runs];
@@ -225,5 +236,17 @@ internal sealed class Searched
         }
         var preemptions = bound == 1 ? "preemption" : "preemptions";
         return first ? $"every schedule with up to {bound} {preemptions}{onRuns}" : $"up to {bound}{onRuns}";
+    }
+
+    /// <summary><c>passed on 2 threads, 100 runs (…) · no deadlock · held "never overdrawn" · each fits an order of its steps, one at a time</c>.</summary>
+    internal string Claim()
+    {
+        var checks = new List<string> { "no deadlock" };
+        if (invariants.Count > 0)
+        {
+            checks.Add("held " + string.Join(", ", invariants.Select(Escaping.Quoted)));
+        }
+        checks.Add("each fits an order of its steps, one at a time");
+        return $"passed on {Running.Run.Counted(count, "thread", "threads")}, {Running.Run.Counted(Ran, "run", "runs")} ({Bounds}) · {string.Join(" · ", checks)}";
     }
 }
