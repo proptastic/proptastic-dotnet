@@ -10,6 +10,8 @@ failed Domains.TradeTests.ATradesValueIsItsQuantityTimesItsPrice
           PriceInCents = 999760,
           ValueInCents = -2147482816,
        }
+    pin it:
+      .Example(new Trade("AAPL", Side.Buy, 2148, 999760))
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Domains.TradeTests.ATradesValueIsItsQuantityTimesItsPrice'
   ---- Assert.Equal() Failure: Values differ

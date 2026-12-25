@@ -42,7 +42,8 @@ public class LayoutTests
     public void ANameHasNoControlCharacters()
     {
         ForAll(Strings().From("ab" + RightToLeft))
-            .Check(name => Assert.DoesNotContain(RightToLeft, name));
+            .Check(name =>
+                Assert.DoesNotContain(RightToLeft, name, StringComparison.Ordinal));
     }
     // end snippet
 }
