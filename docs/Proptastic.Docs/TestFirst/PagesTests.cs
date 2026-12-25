@@ -178,7 +178,7 @@ namespace TestFirst.Green
                 .Example(/* items */ 1, /* perPage */ 1)
                 .Example(/* items */ 2, /* perPage */ 1)
                 .Example(/* items */ 1, /* perPage */ 2)
-                .Example(/* items */ 623409131, /* perPage */ 1524074518)
+                .Example(/* items */ 2, /* perPage */ int.MaxValue)
                 .Check((items, perPage) =>
                 {
                     int pages = Pages.Count(items, perPage);
