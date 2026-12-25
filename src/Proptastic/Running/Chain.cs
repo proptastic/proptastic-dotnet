@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Reflection;
 
 namespace Proptastic.Running;
 
@@ -57,15 +58,27 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
 
     /// <summary>What the check runs: <paramref name="body"/> over each input the chain draws or was given.</summary>
     internal Asked Asked(Delegate check, Action<object?[]> body, (string Test, string File, int Line) at) =>
+        Asked(
+            Names.Of(check, [.. Draws.Select(drawing => drawing.Name)]),
+            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
+            body,
+            at);
+
+    /// <summary>
+    /// What the check runs, as another language's entry points ask it: <paramref name="names"/>,
+    /// the check's parameters' names, each draw's own where null, and <paramref name="tests"/>,
+    /// the test's assembly, as that language reads them from its check.
+    /// </summary>
+    internal Asked Asked(IReadOnlyList<string?> names, Assembly tests, Action<object?[]> body, (string Test, string File, int Line) at) =>
         new(
             at.Test,
             source => [.. Draws.Select(drawing => drawing.Draw(source))],
             body,
-            Names.Of(check, [.. Draws.Select(drawing => drawing.Name)]),
+            [.. names.Select((name, place) => name ?? Draws[place].Name)],
             Examples,
             Seed,
             Tries,
-            check.Method.DeclaringType?.Assembly ?? throw new ArgumentException("a check needs a method", nameof(check)),
+            tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
             string.Join(",", Draws.Select(drawing => drawing.Shape)),

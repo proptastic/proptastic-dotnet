@@ -9,6 +9,8 @@
     <InternalsVisibleTo Include="Proptastic.Tests" />
     <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
     <InternalsVisibleTo Include="Proptastic.Zones" />
+    <InternalsVisibleTo Include="Proptastic.FSharp" />
+    <InternalsVisibleTo Include="Proptastic.FSharp.Tests" />
   </ItemGroup>
   <!-- The locks steps on threads see, which the code under test takes too: a package of its own. -->
   <ItemGroup>

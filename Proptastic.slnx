@@ -4,6 +4,7 @@
     <Project Path="src/Proptastic.Cover/Proptastic.Cover.csproj" />
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
+    <Project Path="src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
     <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </Folder>
   <Folder Name="/docs/">
@@ -20,6 +21,7 @@
     <Project Path="tests/SwitchedSample/SwitchedSample.csproj" />
     <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj" />
+    <Project Path="tests/Proptastic.FSharp.Tests/Proptastic.FSharp.Tests.fsproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />
   </Folder>
 </Solution>
