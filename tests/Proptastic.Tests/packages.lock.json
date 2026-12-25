@@ -150,7 +150,7 @@
       "proptastic": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "proptastic.generators": {
@@ -163,7 +163,7 @@
         "type": "Project",
         "dependencies": {
           "NodaTime": "[3.3.7, )",
-          "Proptastic": "[1.0.0, )"
+          "Proptastic": "[1.4.0, )"
         }
       },
       "requiredsample": {
@@ -172,7 +172,7 @@
       "switchedsample": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "Microsoft.CodeAnalysis.Analyzers": {

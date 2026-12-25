@@ -19,7 +19,7 @@
       "proptastic": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "proptastic.sync": {
@@ -36,7 +36,7 @@
       "proptastic": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "proptastic.sync": {
