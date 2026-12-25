@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Numerics;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Proptastic.Modelling;
+using Proptastic.Tests.Isolation;
 using Xunit;
 
 namespace Proptastic.Tests.Modelling;
@@ -34,6 +34,7 @@ public class ModelJsonTests
 
     private sealed record Close : Order;
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Every_whole_number_is_exact_and_every_other_number_floating_point()
     {
@@ -66,11 +67,12 @@ public class ModelJsonTests
         Assert.Equal(written, Floats.Written(value));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Text_dates_and_enums_are_strings()
     {
         Assert.Equal("[\"x\",\"c\",\"2000-02-29\",\"PT25H\",\"Buy\",\"SELL\"]", Line(new object[] { "x", 'c', new DateOnly(2000, 2, 29), TimeSpan.FromHours(25), Side.Buy, Side.Sell }));
-        Assert.Equal("\"12:30:00\"", Line(new TimeOnly(12, 30)));
+        Assert.Equal("\"12:30:00\"", Line(new TimeOnly(12, 30, 0)));
         Assert.Equal(
             ["PT0S", "PT1H30M", "PT1.5S", "PT-1M-30S", "PT-0.5S", "PT0.0000001S"],
             new[] { TimeSpan.Zero, TimeSpan.FromMinutes(90), TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(-90), TimeSpan.FromSeconds(-0.5), TimeSpan.FromTicks(1) }.Select(Written.Iso));
@@ -119,7 +121,7 @@ public class ModelJsonTests
         Assert.IsType<ModelJson.Whole>(Read.Of("-0"));
         Assert.Equal(new ModelJson.Float(1.5), Read.Of("1.5"));
         Assert.Equal(new ModelJson.Float(-2000), Read.Of("-2e3"));
-        Assert.ThrowsAny<JsonException>(() => Read.Of("[1,"));
+        Assert.ThrowsAny<Json.JsonException>(() => Read.Of("[1,"));
     }
 
     [Fact]

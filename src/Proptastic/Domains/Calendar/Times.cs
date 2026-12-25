@@ -65,7 +65,7 @@ public sealed class Times : Domain<TimeOnly>
     public Times GreaterThan(TimeOnly time)
     {
         var word = Word(nameof(GreaterThan), time);
-        return time == TimeOnly.MaxValue
+        return time.Ticks == Time.LastTick
             ? throw new ArgumentException($"proptastic: {word} has no values, because no time of day is later than {Time.Of(time)}.")
             : new(word, (new Time(Time.Through(time).Nanos + 1), bounds.High), grid);
     }
@@ -76,7 +76,7 @@ public sealed class Times : Domain<TimeOnly>
     public Times LessThan(TimeOnly time)
     {
         var word = Word(nameof(LessThan), time);
-        return time == TimeOnly.MinValue
+        return time.Ticks == 0
             ? throw new ArgumentException($"proptastic: {word} has no values, because no time of day is sooner than {Time.Of(time)}.")
             : new(word, (bounds.Low, new Time(Time.Of(time).Nanos - 1)), grid);
     }

@@ -175,6 +175,7 @@ public class RelationsTests
         Assert.Null(Relations.Nudged([], 0));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Whole_numbers_of_every_width_compare_as_numbers()
     {

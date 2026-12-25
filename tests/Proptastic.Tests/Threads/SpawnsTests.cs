@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -101,6 +102,7 @@ public sealed class Spawner : IDisposable
 /// <summary>Threads the code starts, by <c>Task.Run</c>, the pool, a thread of its own or <c>Parallel</c>, each a thread of the schedule's own.</summary>
 public sealed class SpawnsTests
 {
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_race_with_a_task_the_step_started_is_found_in_its_own_column()
     {
@@ -112,6 +114,7 @@ public sealed class SpawnsTests
         Assert.Matches(@"thread 1\s+spawned 1", failure);
     }
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void Work_on_tasks_threads_the_pool_and_loops_holds_on_every_schedule_when_whole()
     {
@@ -121,6 +124,7 @@ public sealed class SpawnsTests
         ForAll(Steps(() => new Spawner()).StepAsync("bump", async spawner => Record(await spawner.Awaits()))).Threads(1).Example(Thread(Step("bump"), Step("bump"))).Tries(0).Check();
     }
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_race_inside_a_parallel_loop_is_found() =>
         Assert.StartsWith(
@@ -134,6 +138,7 @@ public sealed class SpawnsTests
     public void Work_no_step_waits_for_is_let_go_once_the_steps_are_done() =>
         ForAll(Steps(() => new Spawner()).Step("forget", spawner => spawner.Forgets())).Threads(2).Example(Thread(Step("forget")), Thread(Step("forget"))).Tries(0).Check();
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_throw_from_pool_work_fails_the_schedule_as_it_would_end_the_process() =>
         Assert.StartsWith(
@@ -143,6 +148,7 @@ public sealed class SpawnsTests
                 "Throws"),
             StringComparison.Ordinal);
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_step_holding_a_lock_a_task_it_waits_for_takes_is_a_deadlock() =>
         Assert.StartsWith(

@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Proptastic.Choices;
+using Proptastic.Report;
+using Proptastic.Tests.Isolation;
+using Xunit;
+using static Proptastic.Properties;
+
+namespace Proptastic.Tests.Portable;
+
+/// <summary>
+/// What the library's .NET Standard 2.1 build, Unity's, does its own way: Dates() and Times() as
+/// DateTime and TimeSpan, and a type Integers can't draw refused when the property runs. Each is a
+/// registered difference; every other test holds this build to what .NET 10's does.
+/// </summary>
+public class UnityTests
+{
+    public record Booking(DateTime Day, TimeSpan Opens, TimeSpan Lasts);
+
+    private static readonly Domain<Booking> Bookings = Any<Booking>()
+        .With(booking => booking.Day, Dates())
+        .With(booking => booking.Opens, Times())
+        .With(booking => booking.Lasts, Durations());
+
+    private static List<T> Drawn<T>(Domain<T> domain) =>
+        [.. Enumerable.Range(0, 200).Select(draw => Source.Random(0x5eed + (ulong)draw).Draw(domain))];
+
+    private static string Failure<T>(Domain<T> domain, Action<T> check)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Seed(0x5eed).Check(check)).Message;
+    }
+
+    [Fact]
+    public void Dates_draws_a_date_time_at_midnight_and_times_a_time_of_day()
+    {
+        Assert.All(Drawn(Dates()), day => Assert.Equal(TimeSpan.Zero, day.TimeOfDay));
+        Assert.All(Drawn(Times()), time => Assert.InRange(time, TimeSpan.Zero, TimeSpan.FromDays(1) - TimeSpan.FromTicks(1)));
+    }
+
+    [Fact]
+    public void By_type_a_date_time_and_a_time_span_are_still_date_times_and_durations()
+    {
+        Assert.Equal(Drawn(DateTimes()), Drawn(Any<DateTime>()));
+        Assert.Equal(Drawn(Durations()), Drawn(Any<TimeSpan>()));
+        Assert.NotEqual(Drawn(Dates()), Drawn(Any<DateTime>()));
+    }
+
+    [Fact]
+    public void A_date_and_a_time_take_the_choices_net_10s_take()
+    {
+        Assert.Equal([0UL, 1], Dates().PlainChoices(new DateTime(2001, 1, 2)));
+        Assert.Equal([0UL, 43_200, 0], Times().PlainChoices(TimeSpan.FromHours(12)));
+        var source = Source.Replay([new(1, 1), new(5, 11)]);
+        source.Draw(Times());
+        Assert.Equal("0/0 43200/86399 0/1", new ChoiceSequence(source.Typed.Plain!).Text);
+    }
+
+    [Fact]
+    public void A_time_prints_as_a_duration_beside_one_and_a_date_as_a_date_time()
+    {
+        var failure = Failure(Bookings, booking => Assert.False(booking.Opens >= TimeSpan.FromHours(12) && booking.Lasts >= TimeSpan.FromHours(1)));
+        Assert.Contains("    booking = Booking { Day = _, Opens = PT12H, Lasts = PT1H }\n", failure, StringComparison.Ordinal);
+        Assert.Contains(
+            "        new DateTime(2001, 1, 1, 0, 0, 0),\n        TimeSpan.FromSeconds(43200),\n        TimeSpan.FromSeconds(3600)\n",
+            failure,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_of_dates_prints_each_as_a_date_time()
+    {
+        var failure = Failure(Lists(Dates()), days => Assert.DoesNotContain(days, day => day.Year < 2002));
+        Assert.Contains("shrunk counterexample: days = [2001-01-01T00:00]\n", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example([new DateTime(2001, 1, 1, 0, 0, 0)])", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pinned_leap_day_replays_its_choices_and_prints_as_the_drawn_one()
+    {
+        var leapDay = new DateTime(2024, 2, 29);
+        Assert.Equal(leapDay, Source.Replay([.. Dates().PlainChoices(leapDay)!.Select(choice => new Choice(choice, ulong.MaxValue))]).Draw(Dates()));
+        var drawn = Failure(Dates().AtLeast(leapDay).AtMost(leapDay), day => Assert.NotEqual(leapDay, day));
+        using var own = OwnFoldersAttribute.Fresh();
+        var pinned = Assert.Throws<PropertyFailedException>(() =>
+            ForAll(Dates()).Example(leapDay).Seed(0x5eed).Check(day => Assert.NotEqual(leapDay, day))).Message;
+        Assert.Contains("shrunk counterexample: day = 2024-02-29T00:00\n", drawn, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new DateTime(2024, 2, 29, 0, 0, 0))", drawn, StringComparison.Ordinal);
+        Assert.EndsWith("  counterexample: day = 2024-02-29T00:00", pinned, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_type_integers_cant_draw_is_refused_naming_it()
+    {
+        Assert.Equal(
+            "proptastic: Integers<DateTime>() can't draw a DateTime: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
+            Refused(Integers<DateTime>()));
+        Assert.Equal(
+            "proptastic: Integers<Guid>() can't draw a Guid: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
+            Refused(Integers<Guid>()));
+        Assert.Equal(
+            "proptastic: Integers<Double>() can't draw a Double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
+            Refused(Integers<double>()));
+    }
+
+    private static string Refused<T>(Domain<T> domain)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.ThrowsAny<Exception>(() => ForAll(domain).Check(_ => { })).Message;
+    }
+}

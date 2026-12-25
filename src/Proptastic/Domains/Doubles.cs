@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if NET
 using System.Numerics;
-using Proptastic.Report;
+#endif
 
 namespace Proptastic;
 
@@ -19,7 +20,11 @@ namespace Proptastic;
 /// </summary>
 /// <typeparam name="T"><c>double</c> or <c>float</c>.</typeparam>
 public sealed class Doubles<T> : Domain<T>
+#if NET
     where T : struct, IBinaryFloatingPointIeee754<T>, IMinMaxValue<T>
+#else
+    where T : struct
+#endif
 {
     /// <summary>Fractions in sixteenths: short to print, exact in binary.</summary>
     private const ulong Sixteenths = 16;
@@ -39,26 +44,8 @@ public sealed class Doubles<T> : Domain<T>
     /// <summary>2^63, the first double past <c>long</c>'s range.</summary>
     private const double TwoTo63 = 9_223_372_036_854_775_808.0;
 
-    private static readonly double[] DoubleEdges =
-    [
-        0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 1.15, -1.15, 0.29, -0.29, 4.35, -4.35, 0.5, -0.5, 1.5, 2.5, -2.5,
-        0.49999999999999994, 9_007_199_254_740_992.0, 9_007_199_254_740_994.0, 2.2250738585072014E-308, 1.0e7, 0.001,
-    ];
-
-    private static readonly float[] FloatEdges =
-    [
-        0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f, 1.15f, -1.15f, 0.29f, -0.29f, 4.35f, -4.35f, 0.5f, -0.5f, 1.5f, 2.5f, -2.5f,
-        0.49999997f, 16_777_216f, 16_777_218f, 1.17549435E-38f, 1.0e7f, 0.001f,
-    ];
-
-    /// <summary>
-    /// The finite edges, in the contract's order, each the nearest of its type: the amounts of
-    /// money binary can't hold, then rounding ties and the values printing turns on. A float takes
-    /// its own where a double's would round to another edge, or to zero (decision 157).
-    /// </summary>
-    private static readonly T[] FiniteEdges = typeof(T) == typeof(float)
-        ? [.. FloatEdges.Select(T.CreateTruncating)]
-        : [.. DoubleEdges.Select(T.CreateTruncating)];
+    /// <summary>The type's arithmetic: null where it's neither double nor float, as only .NET Standard 2.1's constraint lets through.</summary>
+    private static readonly FloatingNumbers<T>? Numbers = FloatingNumbers<T>.Of;
 
     private readonly T min;
     private readonly T max;
@@ -69,21 +56,28 @@ public sealed class Doubles<T> : Domain<T>
     private readonly string? refusal;
 
     internal Doubles(string basis)
-        : this(-T.MaxValue, T.MaxValue, true, (basis, basis), null)
+        : this(Numbers is null ? default : Numbers.Negated(Numbers.MaxValue), Numbers is null ? default : Numbers.MaxValue, true, (basis, basis),
+            Numbers is null ? $"proptastic: {basis} can't draw a {typeof(T).Name}: it takes {FloatingNumbers<T>.Accepted}." : null)
     {
     }
+
+    /// <summary>The type's arithmetic, where it isn't refused.</summary>
+    private static FloatingNumbers<T> Known => Numbers ?? throw new NotSupportedException($"proptastic: Doubles can't draw a {typeof(T).Name}: it takes {FloatingNumbers<T>.Accepted}.");
 
     private Doubles(T min, T max, bool specials, (string Basis, string Said) written, string? refusal)
     {
         (this.min, this.max, this.specials, this.refusal) = (min, max, specials, refusal);
         (basis, this.written) = written;
-        edges = [.. FiniteEdges.Where(edge => edge >= min && edge <= max)];
+        // the edges, each the nearest of its type, in the contract's order: the amounts of money
+        // binary can't hold, then rounding ties and the values printing turns on; a float takes its
+        // own where a double's would round to another edge, or to zero (decision 157)
+        edges = Numbers is null ? [] : [.. Numbers.Edges.Where(edge => !Numbers.Less(edge, min) && !Numbers.Less(max, edge))];
     }
 
     internal override string? Refusal => refusal;
 
     internal override string Shape =>
-        $"{basis}[{Floating.Written(min)},{Floating.Written(max)}]" + (specials ? "+special" : "");
+        $"{basis}[{Known.Written(min)},{Known.Written(max)}]" + (specials ? "+special" : "");
 
     /// <summary>
     /// Finite numbers only: no NaN, no infinities, no -0.0 and no subnormal special. A bounded
@@ -101,24 +95,24 @@ public sealed class Doubles<T> : Domain<T>
     /// <summary><paramref name="bound"/> or more.</summary>
     /// <param name="bound">The least value.</param>
     /// <returns>The bounded domain.</returns>
-    public Doubles<T> AtLeast(T bound) => Bounded($"AtLeast({Floating.Written(bound)})", bound, max);
+    public Doubles<T> AtLeast(T bound) => Bounded($"AtLeast({Known.Written(bound)})", bound, max);
 
     /// <summary><paramref name="bound"/> or less.</summary>
     /// <param name="bound">The most value.</param>
     /// <returns>The bounded domain.</returns>
-    public Doubles<T> AtMost(T bound) => Bounded($"AtMost({Floating.Written(bound)})", min, bound);
+    public Doubles<T> AtMost(T bound) => Bounded($"AtMost({Known.Written(bound)})", min, bound);
 
     /// <summary>More than <paramref name="bound"/>: from the next number above it.</summary>
     /// <param name="bound">The value every one drawn is above.</param>
     /// <returns>The bounded domain.</returns>
     public Doubles<T> GreaterThan(T bound) =>
-        Bounded($"GreaterThan({Floating.Written(bound)})", T.BitIncrement(bound), max);
+        Bounded($"GreaterThan({Known.Written(bound)})", Known.BitIncrement(bound), max);
 
     /// <summary>Less than <paramref name="bound"/>: up to the next number below it.</summary>
     /// <param name="bound">The value every one drawn is below.</param>
     /// <returns>The bounded domain.</returns>
     public Doubles<T> LessThan(T bound) =>
-        Bounded($"LessThan({Floating.Written(bound)})", min, T.BitDecrement(bound));
+        Bounded($"LessThan({Known.Written(bound)})", min, Known.BitDecrement(bound));
 
     /// <summary>
     /// The number the choices give: a plain one, else a special or an edge in its place; then,
@@ -130,7 +124,7 @@ public sealed class Doubles<T> : Domain<T>
     {
         ArgumentNullException.ThrowIfNull(source);
         var drawn = Plainly(source);
-        if (!T.IsFinite(drawn) || source.Hint is not { } hint)
+        if (!Known.IsFinite(drawn) || source.Hint is not { } hint)
         {
             return drawn;
         }
@@ -151,12 +145,12 @@ public sealed class Doubles<T> : Domain<T>
         T moved;
         if ((hint >> 1) % 3 == 0)
         {
-            moved = up ? T.BitIncrement(drawn) : T.BitDecrement(drawn);
+            moved = up ? Known.BitIncrement(drawn) : Known.BitDecrement(drawn);
         }
         else
         {
-            var step = T.ScaleB(T.One, (int)((hint >> 3) % 121) - 60);
-            moved = up ? drawn + step : drawn - step;
+            var step = Known.PowerOfTwo((int)((hint >> 3) % 121) - 60);
+            moved = up ? Known.Add(drawn, step) : Known.Subtract(drawn, step);
         }
         var least = AtMostByTotalOrder(min, moved) ? moved : min;
         return AtMostByTotalOrder(least, max) ? least : max;
@@ -164,17 +158,17 @@ public sealed class Doubles<T> : Domain<T>
 
     /// <summary>Whether <paramref name="lower"/> is at most <paramref name="upper"/> by IEEE 754's total order: -0.0 below 0.0.</summary>
     private static bool AtMostByTotalOrder(T lower, T upper) =>
-        lower < upper || (lower == upper && (T.IsNegative(lower) || !T.IsNegative(upper)));
+        Known.Less(lower, upper) || (Known.Same(lower, upper) && (Known.IsNegative(lower) || !Known.IsNegative(upper)));
 
     /// <summary>The number the choices give: a plain one, else a special or an edge in its place.</summary>
     private T Plainly(Source source)
     {
-        var value = T.CreateTruncating(Number(source, double.CreateTruncating(min), double.CreateTruncating(max)));
+        var value = Known.FromDouble(Number(source, Known.ToDouble(min), Known.ToDouble(max)));
         // After the number, so a special is always more choices than the number beside it:
         // shrinking prefers fewer, and lowering the flag leaves that number.
         if (specials && source.Flag(Special))
         {
-            return Specials()[(int)source.Even(4)];
+            return Known.Specials[(int)source.Even(4)];
         }
         // Then, where any is in range, the finite edges' own flag and which, so a domain with none
         // draws as it always did (decision 145).
@@ -188,18 +182,15 @@ public sealed class Doubles<T> : Domain<T>
     private Doubles<T> Bounded(string word, T least, T most)
     {
         var said = $"{written}.{word}";
-        if (refusal is null && !T.IsNaN(least) && !T.IsNaN(most) && least <= most)
+        if (refusal is null && !Known.IsNaN(least) && !Known.IsNaN(most) && !Known.Less(most, least))
         {
             return new Doubles<T>(least, most, false, (basis, said), null);
         }
-        var (shownLeast, shownMost) = (Floating.Written(least), Floating.Written(most));
+        var (shownLeast, shownMost) = (Known.Written(least), Known.Written(most));
         var noValues = $"proptastic: {said} has no values, because {shownLeast} is above {shownMost}.\n"
             + $"Swap the bounds, or drop one:\n  {basis}.AtLeast({shownMost}).AtMost({shownLeast})";
         return new Doubles<T>(min, max, specials, (basis, said), refusal ?? noValues);
     }
-
-    /// <summary>NaN, the infinities, -0.0 and the smallest subnormal, in that order.</summary>
-    private static T[] Specials() => [T.NaN, T.PositiveInfinity, T.NegativeInfinity, T.NegativeZero, T.Epsilon];
 
     /// <summary>
     /// A finite number in <paramref name="least"/> to <paramref name="most"/>: a whole one, one

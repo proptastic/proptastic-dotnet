@@ -100,7 +100,7 @@ internal static class Hosts
     /// The host, from the process's entry assembly, whether that's the tests' own, as it is on the
     /// Microsoft Testing Platform, and the assemblies loaded: each test framework's own.
     /// </summary>
-    internal static Host Of(string? entry, bool entryIsTests, IReadOnlySet<string> loaded)
+    internal static Host Of(string? entry, bool entryIsTests, ISet<string> loaded)
     {
         if (entry == "testhost")
         {

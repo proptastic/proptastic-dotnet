@@ -196,9 +196,11 @@ public static partial class Points
     public static bool UnsafeQueueUserWorkItem(WaitCallback callBack, object? state) =>
         Scheduling.Current is null ? ThreadPool.UnsafeQueueUserWorkItem(callBack, state) : QueueUserWorkItem(callBack, state);
 
+#if NET
     /// <summary>In place of <c>ThreadPool.UnsafeQueueUserWorkItem(callBack, state, preferLocal)</c>.</summary>
     public static bool UnsafeQueueUserWorkItem<TState>(Action<TState> callBack, TState state, bool preferLocal) =>
         Scheduling.Current is null ? ThreadPool.UnsafeQueueUserWorkItem(callBack, state, preferLocal) : QueueUserWorkItem(callBack, state, preferLocal);
+#endif
 
     /// <summary>In place of <c>task.Wait()</c>.</summary>
     public static void TaskWait(Task task, object? owner) => _ = Joined(task, owner, Timeout.Infinite, default, () => Plain(task.Wait));
@@ -283,7 +285,7 @@ public static partial class Points
         var done = new TaskCompletionSource<TResult>();
         if (cancellationToken.IsCancellationRequested)
         {
-            done.SetCanceled(cancellationToken);
+            done.TrySetCanceled(cancellationToken);
             return done.Task;
         }
         var name = points.Spawn(() => Settled(work, done, cancellationToken), null);

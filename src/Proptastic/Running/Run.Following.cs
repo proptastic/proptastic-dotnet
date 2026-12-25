@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Text.Json.Nodes;
+using Proptastic.Json;
 using Proptastic.Report;
 
 namespace Proptastic.Running;

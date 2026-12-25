@@ -43,8 +43,6 @@ internal sealed class ByType
     /// <summary>The overrides a property was drawn from, as <c>Record.Property</c>.</summary>
     private readonly HashSet<string> used = [];
 
-    private readonly NullabilityInfoContext nullability = new();
-
     /// <summary>Whether a back reference was handed out while making the domain in hand.</summary>
     private bool reachedBack;
 
@@ -285,7 +283,7 @@ internal sealed class ByType
             return overridden;
         }
         var domain = Domain(parameter.ParameterType);
-        var mayBeNull = !parameter.ParameterType.IsValueType && nullability.Create(parameter).WriteState == NullabilityState.Nullable;
+        var mayBeNull = !parameter.ParameterType.IsValueType && ParameterNulls.MayBeNull(parameter);
         if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(

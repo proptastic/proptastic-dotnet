@@ -21,11 +21,21 @@ internal readonly record struct Time(ulong Nanos) : IComparable<Time>
     /// <summary>Nanoseconds in a .NET tick.</summary>
     internal const ulong Tick = 100;
 
-    /// <summary>The first nanosecond of <paramref name="time"/>'s tick.</summary>
-    internal static Time Of(TimeOnly time) => new((ulong)time.Ticks * Tick);
+    /// <summary>The day's last tick, 23:59:59.9999999.</summary>
+    internal const long LastTick = (long)(Day / Tick) - 1;
+
+    /// <summary>
+    /// The first nanosecond of <paramref name="time"/>'s tick. A time of day is a
+    /// <c>TimeSpan</c> on .NET Standard 2.1, which has no <c>TimeOnly</c>: one outside the day
+    /// is refused, as <c>TimeOnly</c> refuses it.
+    /// </summary>
+    internal static Time Of(TimeOnly time) =>
+        time.Ticks is >= 0 and <= LastTick
+            ? new((ulong)time.Ticks * Tick)
+            : throw new ArgumentOutOfRangeException(nameof(time), time, "proptastic: a time of day is from midnight to the day's last tick");
 
     /// <summary>The last nanosecond of <paramref name="time"/>'s tick, what an upper bound at it reaches.</summary>
-    internal static Time Through(TimeOnly time) => new((ulong)time.Ticks * Tick + Tick - 1);
+    internal static Time Through(TimeOnly time) => new(Of(time).Nanos + Tick - 1);
 
     /// <summary>The first nanosecond of this one's tick, as a bound is said.</summary>
     internal Time Floored => new(Nanos - Nanos % Tick);

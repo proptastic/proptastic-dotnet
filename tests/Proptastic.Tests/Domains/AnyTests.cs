@@ -95,6 +95,7 @@ public class AnyTests
         Assert.Contains("pin it: .Example(new Trade(\"\", 0, Side.Buy))", failure, StringComparison.Ordinal);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Every_scalar_is_drawn()
     {
@@ -109,6 +110,7 @@ public class AnyTests
         Assert.Contains(".Example(new Packet((sbyte)0, (short)0, 'a', new Rune('a'), 0.0f, [], 0UL))", failure, StringComparison.Ordinal);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_char_and_a_rune_draw_as_strings_draw_a_character()
     {
@@ -205,6 +207,7 @@ public class AnyTests
     /// <summary>Each value <paramref name="domain"/> draws from the first tries' seeds, as <paramref name="word"/> draws from the same seeds.</summary>
     private static void DrawsAsItsWord<T>(Domain<T> domain, Domain<T> word) => Assert.Equal(Drawn(word, 200), Drawn(domain, 200));
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Each_date_time_decimal_and_guid_type_draws_as_its_word()
     {
@@ -218,6 +221,7 @@ public class AnyTests
         DrawsAsItsWord(Any<TimeSpan>(), Durations());
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_record_of_them_draws_each_and_pins()
     {

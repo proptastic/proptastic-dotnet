@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Proptastic.Sync;
@@ -21,7 +20,7 @@ namespace Proptastic.Sync;
 /// <param name="initial">What it holds first.</param>
 public sealed class Atomic<T>(T initial)
 {
-    private readonly System.Threading.Lock gate = new();
+    private readonly ThreadingLock gate = new();
     private T held = initial;
 
     /// <summary>What it holds, as <c>Volatile.Read</c> gives it: <c>reads</c> on a schedule.</summary>
@@ -83,32 +82,8 @@ public sealed class Atomic<T>(T initial)
 /// each wraps on overflow and gives what it holds after, one point on a schedule before it, named
 /// by its verb, <c>paused before it adds at Counter.cs:12</c>.
 /// </summary>
-public static class Atomics
+public static partial class Atomics
 {
-    /// <summary>Adds <paramref name="value"/>, as <c>Interlocked.Add</c> does: what it holds after. <c>adds</c> on a schedule.</summary>
-    public static T Add<T>(this Atomic<T> atomic, T value, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        where T : INumberBase<T>
-    {
-        System.ArgumentNullException.ThrowIfNull(atomic);
-        return atomic.Updated("adds", now => unchecked(now + value), (file, line)).Now;
-    }
-
-    /// <summary>Adds one, as <c>Interlocked.Increment</c> does: what it holds after. <c>increments</c> on a schedule.</summary>
-    public static T Increment<T>(this Atomic<T> atomic, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        where T : INumberBase<T>
-    {
-        System.ArgumentNullException.ThrowIfNull(atomic);
-        return atomic.Updated("increments", now => unchecked(now + T.One), (file, line)).Now;
-    }
-
-    /// <summary>Takes one away, as <c>Interlocked.Decrement</c> does: what it holds after. <c>decrements</c> on a schedule.</summary>
-    public static T Decrement<T>(this Atomic<T> atomic, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        where T : INumberBase<T>
-    {
-        System.ArgumentNullException.ThrowIfNull(atomic);
-        return atomic.Updated("decrements", now => unchecked(now - T.One), (file, line)).Now;
-    }
-
     /// <summary>A point before what <paramref name="verb"/> says at the caller's <paramref name="file"/> and <paramref name="line"/>, on the calling thread's schedule if it's on one: <c>reads at Counter.cs:12</c>.</summary>
     internal static void Point(string verb, string file, int line) =>
         Scheduling.Current?.Point($"{verb} at {Path.GetFileName(file.Replace('\\', '/'))}:{line}");

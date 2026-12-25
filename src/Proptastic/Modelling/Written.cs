@@ -7,8 +7,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using Proptastic.Json;
 
 namespace Proptastic.Modelling;
 
@@ -46,7 +45,9 @@ internal static class Written
         double number => new ModelJson.Float(number),
         float number => new ModelJson.Float(number),
         decimal number => new ModelJson.Float((double)number),
+#if NET
         Half number => new ModelJson.Float((double)number),
+#endif
         BigInteger whole => new ModelJson.Whole(whole),
         Int128 whole => new ModelJson.Whole(whole),
         UInt128 whole => new ModelJson.Whole(whole),
@@ -69,8 +70,10 @@ internal static class Written
 
     private static string? Timed(object value) => value switch
     {
+#if NET
         DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         TimeOnly time => time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture).TrimEnd('.'),
+#endif
         DateTime moment => moment.ToString("O", CultureInfo.InvariantCulture),
         DateTimeOffset moment => moment.ToString("O", CultureInfo.InvariantCulture),
         TimeSpan length => Iso(length),
@@ -113,7 +116,7 @@ internal static class Written
     private static string EnumName(Enum named)
     {
         var name = named.ToString();
-        return named.GetType().GetField(name)?.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()?.Name ?? name;
+        return Renamed(named.GetType().GetField(name), "JsonStringEnumMemberNameAttribute") ?? name;
     }
 
     private static bool IsSet(object value) =>
@@ -162,7 +165,49 @@ internal static class Written
     }
 
     private static string Named(PropertyInfo property) =>
-        property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);
+        Renamed(property, "JsonPropertyNameAttribute") ?? CamelCase(property.Name);
+
+    /// <summary>
+    /// The name System.Text.Json's attribute <paramref name="attribute"/> gives
+    /// <paramref name="member"/>, where it has one: found by its name, so a project without
+    /// System.Text.Json, as a Unity project is, has none, and one with it names as it did.
+    /// </summary>
+    private static string? Renamed(MemberInfo? member, string attribute) =>
+        member?.GetCustomAttributesData()
+            .FirstOrDefault(data => data.AttributeType.FullName == "System.Text.Json.Serialization." + attribute)
+            ?.ConstructorArguments.FirstOrDefault().Value as string;
+
+    /// <summary>
+    /// <paramref name="name"/> in camel case as System.Text.Json's policy writes it: its leading
+    /// capitals lower case, but for the last of a run a lower-case letter follows, so
+    /// <c>URLValue</c> is <c>urlValue</c> and <c>Id</c> is <c>id</c>.
+    /// </summary>
+    internal static string CamelCase(string name)
+    {
+        if (name.Length == 0 || !char.IsUpper(name[0]))
+        {
+            return name;
+        }
+        var letters = name.ToCharArray();
+        for (var place = 0; place < letters.Length; place++)
+        {
+            if (place == 1 && !char.IsUpper(letters[place]))
+            {
+                break;
+            }
+            var hasNext = place + 1 < letters.Length;
+            if (place > 0 && hasNext && !char.IsUpper(letters[place + 1]))
+            {
+                if (letters[place + 1] == ' ')
+                {
+                    letters[place] = char.ToLowerInvariant(letters[place]);
+                }
+                break;
+            }
+            letters[place] = char.ToLowerInvariant(letters[place]);
+        }
+        return new string(letters);
+    }
 
     /// <summary>Whether <paramref name="type"/> is a record deriving from an abstract record: a sum type's variant.</summary>
     private static bool IsVariant(Type type) =>
@@ -173,21 +218,17 @@ internal static class Written
 internal static class Read
 {
     /// <summary><paramref name="line"/> as JSON; it throws a <see cref="JsonException"/> where it isn't.</summary>
-    internal static ModelJson Of(string line)
-    {
-        using var document = JsonDocument.Parse(line);
-        return Of(document.RootElement);
-    }
+    internal static ModelJson Of(string line) => Of(JsonNode.Parse(line));
 
-    private static ModelJson Of(JsonElement element) => element.ValueKind switch
+    private static ModelJson Of(JsonNode? node) => node switch
     {
-        JsonValueKind.Null => ModelJson.Null,
-        JsonValueKind.True => ModelJson.Of(true),
-        JsonValueKind.False => ModelJson.Of(false),
-        JsonValueKind.String => new ModelJson.Str(element.GetString()!),
-        JsonValueKind.Number => Number(element.GetRawText()),
-        JsonValueKind.Array => new ModelJson.Arr([.. element.EnumerateArray().Select(Of)]),
-        _ => new ModelJson.Obj([.. element.EnumerateObject().Select(member => (member.Name, Of(member.Value)))]),
+        null => ModelJson.Null,
+        JsonValue { Is: JsonValue.Shape.Text } text => new ModelJson.Str(text.Said),
+        JsonValue { Said: "true" } => ModelJson.Of(true),
+        JsonValue { Said: "false" } => ModelJson.Of(false),
+        JsonValue number => Number(number.Said),
+        JsonArray items => new ModelJson.Arr([.. items.Select(Of)]),
+        _ => new ModelJson.Obj([.. ((JsonObject)node).Select(member => (member.Key, Of(member.Value)))]),
     };
 
     private static ModelJson Number(string raw) =>

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+#if !PROPTASTIC_PORTABLE
 using System.Numerics;
+#endif
 using System.Text.Json.Nodes;
 using Proptastic.Report;
 using Proptastic.Tests.Contract;
@@ -82,7 +84,11 @@ public class BoundNamesTests
     }
 
     private static void Followed<T>(string type)
+#if PROPTASTIC_PORTABLE
+        where T : struct, IFormattable
+#else
         where T : IBinaryInteger<T>, IMinMaxValue<T>
+#endif
     {
         Assert.SkipUnless(Serve.Runs, Serve.Skipped);
         using var serve = Serve.Started("decision-188", "csharp", type);
@@ -91,7 +97,11 @@ public class BoundNamesTests
 
     /// <summary>Whole numbers of a type, half of them at the model's edges for it.</summary>
     private static Property<T> Numbers<T>(string type)
+#if PROPTASTIC_PORTABLE
+        where T : struct, IFormattable
+#else
         where T : IBinaryInteger<T>, IMinMaxValue<T>
+#endif
     {
         T[] edges = [.. Edges().Where(edge => edge.Type == type).Select(edge => (T)edge.Number)];
         Assert.True(edges.Length > 0, NoCsharp);
