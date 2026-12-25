@@ -4,7 +4,7 @@ using System.ComponentModel;
 namespace Proptastic.Search;
 
 /// <summary>
-/// What code rewritten for coverage calls at each comparison (decision 71). While a search runs
+/// What code rewritten for coverage calls at each comparison. While a search runs
 /// it keeps what an input's first comparisons compared with, which the search reads after each
 /// input and tries as values: the magic number or string a branch waits for. A comparison with a
 /// constant keeps the constant alone, as the input's own side changes from one input to the next;

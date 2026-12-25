@@ -38,9 +38,10 @@ internal sealed record Sizing
     /// <summary>
     /// Sized from <paramref name="lower"/> to <paramref name="upper"/>, either unsaid, written as
     /// <paramref name="written"/>. An unsaid upper bound is 100 or twice the lower, whichever is
-    /// more, so a large least still varies.
+    /// more, so a large least still varies. A refusal suggests the bounds swapped as they were
+    /// written: as <see cref="Bound"/>s where <paramref name="bounds"/>, else as named numbers.
     /// </summary>
-    internal Sizing Of(int? lower, int? upper, string written)
+    internal Sizing Of(int? lower, int? upper, string written, bool bounds = false)
     {
         var least = lower ?? 0;
         var most = upper ?? (least > int.MaxValue / 2 ? int.MaxValue : Math.Max(2 * least, MaxSize));
@@ -51,7 +52,7 @@ internal sealed record Sizing
         if (least > most)
         {
             var swapped = $"proptastic: {written} has no {Words.Noun}s, because {least} is above {most}.\n"
-                + $"Swap the bounds, or drop one:\n  {Words.Word}(atLeast: {most}, atMost: {least})";
+                + $"Swap the bounds, or drop one:\n  {Words.Word}({(bounds ? $"AtLeast({most}), AtMost({least})" : $"atLeast: {most}, atMost: {least}")})";
             return this with { Refusal = Refusal ?? swapped };
         }
         return this with { Least = least, Most = most };
@@ -85,6 +86,9 @@ internal sealed record Sizing
             return extra / (extra + 1);
         }
     }
+
+    /// <summary>How <paramref name="word"/> with <paramref name="bounds"/> writes itself where a refusal quotes it: <c>OfSize(AtLeast(50), AtMost(1))</c>.</summary>
+    internal static string Written(string word, Bound[] bounds) => $"{word}({string.Join(", ", (object[])bounds)})";
 
     /// <summary>How the size words write themselves where a refusal quotes them.</summary>
     internal static string Written(int? atLeast, int? atMost) =>
@@ -121,14 +125,32 @@ public abstract class Sized<T, TSelf> : Domain<T>
 
     /// <summary>
     /// From <paramref name="atLeast"/> to <paramref name="atMost"/> elements, either left out:
-    /// <c>OfSize(atLeast: 1, atMost: 50)</c>. A least without a most is at most 100 or twice the
-    /// least, whichever is more.
+    /// <c>OfSize(atLeast: 1, atMost: 50)</c>, the same as <c>OfSize(AtLeast(1), AtMost(50))</c>.
+    /// A least without a most is at most 100 or twice the least, whichever is more.
     /// </summary>
     /// <param name="atLeast">The least size.</param>
     /// <param name="atMost">The most size.</param>
     /// <returns>The sized domain.</returns>
     public TSelf OfSize(int? atLeast = null, int? atMost = null) =>
         Resized(Sizing.Of(atLeast, atMost, Sizing.Written(atLeast, atMost)));
+
+    /// <summary>
+    /// Within <paramref name="bound"/>: <c>OfSize(AtLeast(1))</c> or <c>OfSize(AtMost(50))</c>, the
+    /// same as <c>OfSize(atLeast: 1)</c> or <c>OfSize(atMost: 50)</c>. A least without a most is at
+    /// most 100 or twice the least, whichever is more.
+    /// </summary>
+    /// <param name="bound">The least or the most size.</param>
+    /// <returns>The sized domain.</returns>
+    public TSelf OfSize(Bound bound) => OfSize([bound]);
+
+    /// <summary>
+    /// Within both bounds: <c>OfSize(AtLeast(1), AtMost(50))</c>, the same as
+    /// <c>OfSize(atLeast: 1, atMost: 50)</c>; where both say one end, the second.
+    /// </summary>
+    /// <param name="first">The least or the most size.</param>
+    /// <param name="second">The other.</param>
+    /// <returns>The sized domain.</returns>
+    public TSelf OfSize(Bound first, Bound second) => OfSize([first, second]);
 
     /// <summary>At least one element.</summary>
     /// <returns>The sized domain.</returns>
@@ -138,4 +160,14 @@ public abstract class Sized<T, TSelf> : Domain<T>
     /// <param name="average">The average size.</param>
     /// <returns>The sized domain.</returns>
     public TSelf AverageSize(double average) => Resized(Sizing.Averaging(average));
+
+    private TSelf OfSize(Bound[] bounds)
+    {
+        foreach (var bound in bounds)
+        {
+            ArgumentNullException.ThrowIfNull(bound);
+        }
+        var (least, most) = Bound.Ends(bounds);
+        return Resized(Sizing.Of(least, most, Sizing.Written("OfSize", bounds), bounds: true));
+    }
 }

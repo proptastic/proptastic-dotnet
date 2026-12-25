@@ -177,7 +177,7 @@ internal static class Play
     }
 
     /// <summary>Whether <paramref name="thrown"/> skips the step: a handle that isn't live, or an assumption that doesn't hold.</summary>
-    private static bool Skips(Exception thrown) => thrown is NotLive or Rejection;
+    private static bool Skips(Exception thrown) => thrown is NotLive;
 
     /// <summary>Each invariant, after <paramref name="taken"/>: the first that doesn't hold ends the run.</summary>
     private static void Holding<TState>(Steps<TState> steps, TState state, List<Said> taken)
