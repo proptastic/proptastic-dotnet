@@ -77,7 +77,7 @@ public class HealthTests
         var health = new Health(new Dictionary<string, string>());
         for (var draw = 0; draw < Health.Window; draw++)
         {
-            health.Count(10, false, Drawing.Took(TimeSpan.FromMilliseconds(20)));
+            health.Count(10, false, DrawClock.Took(TimeSpan.FromMilliseconds(20)));
         }
         Assert.Empty(health.Judge());
         Assert.Equal(
@@ -91,7 +91,7 @@ public class HealthTests
             """.ReplaceLineEndings("\n"),
             health.Slowly("Draws_slowly", new Seed(0x5eed), [new Fact("rerun", "PROPTASTIC_SEED=0x5eed dotnet test")])!.ReplaceLineEndings("\n"));
         var allowed = new Health(new Dictionary<string, string> { ["slow"] = "it's a big model" });
-        allowed.Count(10, false, Drawing.Took(TimeSpan.FromSeconds(2)));
+        allowed.Count(10, false, DrawClock.Took(TimeSpan.FromSeconds(2)));
         Assert.Null(allowed.Slowly("Draws_slowly", new Seed(0x5eed), []));
     }
 
@@ -101,7 +101,7 @@ public class HealthTests
         var health = new Health(new Dictionary<string, string>());
         for (var draw = 0; draw < Health.Window; draw++)
         {
-            health.Count(10, false, Drawing.Took(TimeSpan.FromMilliseconds(10)));
+            health.Count(10, false, DrawClock.Took(TimeSpan.FromMilliseconds(10)));
         }
         Assert.Null(health.Slowly("Draws_in_a_second", new Seed(0x5eed), []));
     }
@@ -110,7 +110,7 @@ public class HealthTests
     public void A_slow_warning_with_no_rerun_line_has_none()
     {
         var health = new Health(new Dictionary<string, string>());
-        health.Count(10, false, Drawing.Took(TimeSpan.FromSeconds(1.5)));
+        health.Count(10, false, DrawClock.Took(TimeSpan.FromSeconds(1.5)));
         Assert.StartsWith(
             "proptastic: Draws_once drew slowly (seed 0x2a)\n  ! slow: drawing the first 1 ",
             health.Slowly("Draws_once", new Seed(0x2a), [])!.ReplaceLineEndings("\n"),
