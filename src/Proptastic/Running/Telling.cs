@@ -86,42 +86,49 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["seed"] = seed.ToString();
         @event["corpus"] = count.Entries;
         @event["profile"] = Settings.Profile();
-        if (incomplete.Count > 0)
-        {
-            @event["incomplete"] = new JsonArray([.. incomplete.Select(label => (JsonNode?)new JsonObject
-            {
-                ["label"] = label.Label,
-                ["held"] = label.Held,
-                ["tries"] = label.Tries,
-                ["needs"] = label.Asked,
-                ["leans"] = label.Leans,
-                ["chance"] = label.Chance,
-                ["certainty"] = Settings.Certainty(),
-            })]);
-        }
-        if (count.Targets is { } targets)
-        {
-            @event["targets"] = new JsonObject(targets.Select(target => KeyValuePair.Create(target.Key, (JsonNode?)target.Value)));
-        }
         if (count.Budget is { } budget)
         {
             @event["budget"] = budget;
         }
         @event["statistics"] = Statistics();
         Sizes(@event);
+        if (count.Targets is { } targets)
+        {
+            @event["targets"] = new JsonObject(targets.Select(target => KeyValuePair.Create(target.Key, (JsonNode?)target.Value)));
+        }
         @event["durationMs"] = clock.ElapsedMilliseconds;
+        if (incomplete.Count > 0)
+        {
+            @event["incomplete"] = Incomplete(incomplete);
+        }
         asked.Following?.Said(@event);
         if (count.Random > 0)
         {
-            @event["howSure"] = new JsonObject
-            {
-                ["passed"] = count.Random,
-                ["unit"] = asked.Following?.Unit.Json ?? Unit.Tries.Json,
-                ["bound"] = 1 - Math.Pow(0.05, 1.0 / count.Random),
-            };
+            @event["howSure"] = HowSure(count.Random);
         }
         keeping?.Event(@event);
     }
+
+    /// <summary>Each label a pass covered too little, as an event holds it.</summary>
+    private static JsonArray Incomplete(IReadOnlyList<Unsure> incomplete) =>
+        new([.. incomplete.Select(label => (JsonNode?)new JsonObject
+        {
+            ["label"] = label.Label,
+            ["held"] = label.Held,
+            ["tries"] = label.Tries,
+            ["needs"] = label.Asked,
+            ["leans"] = label.Leans,
+            ["chance"] = label.Chance,
+            ["certainty"] = Settings.Certainty(),
+        })]);
+
+    /// <summary>How sure the pass is, from <paramref name="random"/> tries drawn at random: the numbers its <c>how sure:</c> line is worked from.</summary>
+    private JsonObject HowSure(int random) => new()
+    {
+        ["passed"] = random,
+        ["unit"] = asked.Following?.Unit.Json ?? Unit.Tries.Json,
+        ["bound"] = 1 - Math.Pow(0.05, 1.0 / random),
+    };
 
     /// <summary>
     /// Where the check failed, the line of the test its failure's <c>↳</c> line names, as the
@@ -135,49 +142,51 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
     /// <summary>The property failed on an input the run found, or on the counterexample its last run saved.</summary>
     internal void Failed(Finding found)
     {
-        var @event = Failure((found.Failed.Values, found.Failed.Thrown), found.Said, (found.Shrink.Shrunk, found.Shrink.Flaky));
+        var @event = Head("property-failed");
         @event["id"] = found.Id;
         @event["tries"] = found.Count.Tries;
         @event["discarded"] = found.Count.Discarded;
         @event["shrinkSteps"] = found.Shrink.Steps;
         @event["fromCorpus"] = found.Count.FromCorpus;
         @event["seed"] = found.Seed.ToString();
+        @event["shrunk"] = found.Shrink.Shrunk;
+        @event["flaky"] = found.Shrink.Flaky;
+        @event["counterexample"] = Counterexample(found.Failed.Values, found.Failed.Thrown, found.Said);
         @event["pin"] = found.Said.Pin;
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
         @event["rerun"] = found.Said.Rerun;
+        @event["assertion"] = found.Failed.Thrown.Message is { Length: > 0 } message ? message : null;
         @event["location"] = Location(found.Failed.Thrown);
         @event["statistics"] = Statistics();
         Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
+        @event["rendered"] = found.Said.Rendered;
         keeping?.Event(@event);
     }
 
     /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>
     internal void ExampleFailed(int example, (object?[] Values, Exception Thrown) failed, Said said)
     {
-        var @event = Failure(failed, said, (Shrunk: false, Flaky: false));
+        var @event = Head("property-failed");
         @event["example"] = example;
+        @event["shrunk"] = false;
+        @event["flaky"] = false;
+        @event["counterexample"] = Counterexample(failed.Values, failed.Thrown, said);
+        @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;
+        @event["rendered"] = said.Rendered;
         keeping?.Event(@event);
     }
 
-    private JsonObject Failure((object?[] Values, Exception Thrown) failed, Said said, (bool Shrunk, bool Flaky) shrink)
+    /// <summary>The counterexample as an event holds it: its text, and each value's name and text.</summary>
+    private JsonObject Counterexample(object?[] values, Exception thrown, Said said) => new()
     {
-        var @event = Head("property-failed");
-        @event["shrunk"] = shrink.Shrunk;
-        @event["flaky"] = shrink.Flaky;
-        @event["counterexample"] = new JsonObject
+        ["text"] = said.Counterexample,
+        ["values"] = new JsonArray([.. values.Select((value, place) => (JsonNode?)new JsonObject
         {
-            ["text"] = said.Counterexample,
-            ["values"] = new JsonArray([.. failed.Values.Select((value, place) => (JsonNode?)new JsonObject
-            {
-                ["name"] = asked.Names[place],
-                ["text"] = failed.Thrown is Traced traced ? traced.Trace.Text(raw: true) : Shown.Decimal(value),
-            })]),
-        };
-        @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;
-        @event["rendered"] = said.Rendered;
-        return @event;
-    }
+            ["name"] = asked.Names[place],
+            ["text"] = thrown is Traced traced ? traced.Trace.Text(raw: true) : Shown.Decimal(value),
+        })]),
+    };
 
     /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
     private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
