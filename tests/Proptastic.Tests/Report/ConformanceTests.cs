@@ -41,6 +41,9 @@ public partial class ConformanceTests
             .Example(Step("add", 0), Step("add", 1), Step("add", 1))
             .Seed(1)
             .Check(),
+        ["C12"] = () => ForAll(Lists(Domain(Integers().AtLeast(0).AtMost(5), Integers().AtLeast(0).AtMost(5), (major, minor) => $"{major}.{minor}")))
+            .Seed(1)
+            .Check(versions => Assert.All(versions, version => Assert.StartsWith("0", version, StringComparison.Ordinal))),
     };
 
     /// <summary>A counter, the state of scenario C11's steps, with no text of its own.</summary>
@@ -74,6 +77,23 @@ public partial class ConformanceTests
         var ids = Section("conformance", "scenarios").AsArray().Select(scenario => (string)scenario!["id"]!);
         Assert.Equal(ids.Order(), Scenarios.Keys.Concat(NotYet).Order());
     }
+
+    /// <summary>
+    /// Unity's copy of the scenarios, which only Unity runs (unity/tests), names every scenario the
+    /// contract has: a new one fails here, in CI, rather than in Unity, which CI doesn't run.
+    /// </summary>
+    [Fact]
+    public void Unitys_scenarios_are_the_contracts()
+    {
+        var ids = Section("conformance", "scenarios").AsArray().Select(scenario => (string)scenario!["id"]!);
+        var unitys = UnityScenario().Matches(System.IO.File.ReadAllText(PathOf("unity/tests/Assets/Tests/EditMode/ConformanceTests.cs")))
+            .Select(match => match.Groups["id"].Value);
+        Assert.Equal(ids.Order(), unitys.Order());
+    }
+
+    /// <summary>A scenario's entry in Unity's dictionary of them, <c>["C12"] = () =&gt;</c>.</summary>
+    [GeneratedRegex(@"\[""(?<id>C[0-9]+)""\] = \(\) =>")]
+    private static partial Regex UnityScenario();
 
     [Fact]
     public void Each_scenario_reports_what_the_contract_says()

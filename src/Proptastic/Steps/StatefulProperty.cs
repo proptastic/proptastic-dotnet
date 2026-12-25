@@ -44,7 +44,7 @@ public sealed record Step(string Name, IReadOnlyList<object?> Arguments);
 public sealed partial record StatefulProperty<TState>
 {
     private readonly Steps<TState> steps;
-    private ImmutableList<Script<TState>> examples = [];
+    private ImmutableList<Example> examples = [];
     private Seed? seed;
     private int? tries;
 
@@ -91,6 +91,25 @@ public sealed partial record StatefulProperty<TState>
         }
         return Pinned([.. records.Select(record => new Step(steps.Kinds[0].Name.Name, [record]))]);
     }
+
+    /// <summary>
+    /// Where the example before came from, <c>.Example(Step("deposit", "alice", 1L)).Via("issue
+    /// 123")</c>: a failure on it says so, as on any property. <c>proptastic example</c> pins a
+    /// counterexample with it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No example comes before it.</exception>
+    /// <example>
+    /// <code>
+    /// var purse = Steps(() => new long[1])
+    ///     .Step("add", Integers&lt;long&gt;().AtLeast(1).AtMost(10), (total, amount) => total[0] += amount)
+    ///     .Invariant("never negative", total => total[0] >= 0);
+    /// ForAll(purse)
+    ///     .Example(Step("add", 7L)).Via("issue 12")
+    ///     .Tries(0)
+    ///     .Check();
+    /// </code>
+    /// </example>
+    public StatefulProperty<TState> Via(string text) => refusal is null ? this with { examples = Chain.Saying(examples, text) } : this;
 
     /// <summary>
     /// Runs the steps on <paramref name="count"/> threads at once, 1 to 8, sharing one state: each
@@ -154,7 +173,7 @@ public sealed partial record StatefulProperty<TState>
             source => [asItGoes ? new Script<TState>(source) : source.Draw(domain, Label.Draw)],
             values => Play.Of(steps, (Script<TState>)values[0]!),
             [null],
-            [.. examples.Select(example => new Example([example]))],
+            examples,
             seed,
             tries ?? StatefulTries.ByDefault(steps.Kinds.Count),
             tests,
@@ -165,7 +184,7 @@ public sealed partial record StatefulProperty<TState>
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>
     private StatefulProperty<TState> Pinned(IReadOnlyList<Step> given) =>
-        Pinning(steps, given) is ({ } drawn, _) ? this with { examples = examples.Add(new Script<TState>(drawn)) } : Refused(Pinning(steps, given).Refusal!);
+        Pinning(steps, given) is ({ } drawn, _) ? this with { examples = examples.Add(new Example([new Script<TState>(drawn)])) } : Refused(Pinning(steps, given).Refusal!);
 
     /// <summary><paramref name="given"/> as the steps of <paramref name="steps"/> they pin; or why not, where one names no step, or gives a step what it doesn't take.</summary>
     internal static (List<DrawnStep<TState>>? Steps, string? Refusal) Pinning(Steps<TState> steps, IReadOnlyList<Step> given)

@@ -92,6 +92,12 @@ internal static class Elision
     private static List<IReadOnlyList<int>> Inside(IReadOnlyList<IReadOnlyList<int>> ways, int place) =>
         [.. ways.Where(way => way.Count > 1 && way[0] == place).Select(way => (IReadOnlyList<int>)[.. way.Skip(1)])];
 
+    /// <summary>
+    /// The part of <paramref name="value"/> at <paramref name="way"/>, on one line as a failure
+    /// prints it; null where there's none, as a value of another shape has other items.
+    /// </summary>
+    internal static string? Item(Spelled value, IReadOnlyList<int> way) => Part(value, way)?.Flat;
+
     /// <summary>The part <paramref name="way"/> leads to, item by item; null where it leads nowhere.</summary>
     private static Spelled? Part(Spelled value, IReadOnlyList<int> way)
     {

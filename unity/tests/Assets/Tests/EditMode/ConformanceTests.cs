@@ -40,6 +40,15 @@ namespace Proptastic.Tests
                 .Example(Step("add", 0), Step("add", 1), Step("add", 1))
                 .Seed(1)
                 .Check(),
+            ["C12"] = () => ForAll(Lists(Domain(Integers().AtLeast(0).AtMost(5), Integers().AtLeast(0).AtMost(5), (major, minor) => $"{major}.{minor}")))
+                .Seed(1)
+                .Check(versions =>
+                {
+                    foreach (var version in versions)
+                    {
+                        Assert.That(version.StartsWith("0", System.StringComparison.Ordinal));
+                    }
+                }),
         };
 
         private static readonly Regex Facts = new Regex("^ *(?<key>rerun|failed at|saved): .*$");

@@ -25,6 +25,12 @@ namespace Proptastic.Cover.Tests.Samples
 
         [Fact]
         public Microsoft.FSharp.Control.FSharpAsync<Property<int>> Async() => new();
+
+        [Fact]
+        public Proptastic.FSharp.Property<int> FSharp() => new();
+
+        [Fact]
+        public Proptastic.FSharp.StatefulProperty<List<int>> FSharpStateful() => new();
     }
 
     public class Kept
@@ -79,6 +85,21 @@ namespace Microsoft.FSharp.Control
 {
     /// <summary>A stand-in for F#'s Async, which the scan knows by its full name.</summary>
     public sealed class FSharpAsync<T>
+    {
+    }
+}
+
+namespace Proptastic.FSharp
+{
+    /// <summary>A stand-in for the F# package's property, which <c>forAll</c> returns there.</summary>
+    // The stand-in has the F# package's own name, the vocabulary's word, as the scan knows it by.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1716", Justification = "The vocabulary's word")]
+    public sealed class Property<T>
+    {
+    }
+
+    /// <summary>A stand-in for the F# package's stateful property.</summary>
+    public sealed class StatefulProperty<TState>
     {
     }
 }
