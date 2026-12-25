@@ -33,6 +33,7 @@ public sealed class Lists<T> : Sized<List<T>, Lists<T>>
     public override List<T> Draw(Source source)
     {
         System.ArgumentNullException.ThrowIfNull(source);
+        var depth = source.Sizing();
         var list = source.Open(Label.List);
         var drawn = new List<T>();
         while (drawn.Count < Sizing.Least)
@@ -49,6 +50,7 @@ public sealed class Lists<T> : Sized<List<T>, Lists<T>>
             drawn.Add(source.Draw(elements, Label.Element, flag));
         }
         source.Close(list);
+        source.Sized(depth, Label.List, drawn.Count);
         return drawn;
     }
 }
@@ -83,6 +85,7 @@ public sealed class Sets<T> : Sized<HashSet<T>, Sets<T>>
     public override HashSet<T> Draw(Source source)
     {
         System.ArgumentNullException.ThrowIfNull(source);
+        var depth = source.Sizing();
         var set = source.Open(Label.Set);
         var drawn = new HashSet<T>();
         var draws = 0;
@@ -100,6 +103,7 @@ public sealed class Sets<T> : Sized<HashSet<T>, Sets<T>>
             drawn.Add(source.Draw(elements, Label.Element, flag));
         }
         source.Close(set);
+        source.Sized(depth, Label.Set, drawn.Count);
         return drawn;
     }
 }
@@ -137,6 +141,7 @@ public sealed class Maps<TKey, TValue> : Sized<Dictionary<TKey, TValue>, Maps<TK
     public override Dictionary<TKey, TValue> Draw(Source source)
     {
         System.ArgumentNullException.ThrowIfNull(source);
+        var depth = source.Sizing();
         var map = source.Open(Label.Map);
         var drawn = new Dictionary<TKey, TValue>();
         var draws = 0;
@@ -154,6 +159,7 @@ public sealed class Maps<TKey, TValue> : Sized<Dictionary<TKey, TValue>, Maps<TK
             Entry(source, flag, drawn);
         }
         source.Close(map);
+        source.Sized(depth, Label.Map, drawn.Count);
         return drawn;
     }
 

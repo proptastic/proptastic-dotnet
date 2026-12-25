@@ -1,28 +1,41 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Threading;
 
 namespace Proptastic.Report;
 
 /// <summary>
 /// How a value of one type is printed and written, for a type <see cref="Shown"/> has no case of
 /// its own for: each spelling in a file of its own, under <c>Report/Spellings</c>, found by its type, so a
-/// new domain's values print without a change to <see cref="Shown"/>.
+/// new domain's values print without a change to <see cref="Shown"/>. A package of proptastic's
+/// own, such as <c>Proptastic.Zones</c>, has its spellings found by its name, where the project
+/// references it: before any of its code runs, so its values print as a test's own code makes them.
 /// </summary>
 internal abstract class Spelling
 {
-    private static readonly Lazy<FrozenDictionary<Type, Spelling>> ByType = new(Found);
+    private static readonly Lock Gate = new();
+
+    /// <summary>proptastic's own packages, whose spellings are found where the project references one.</summary>
+    private static readonly string[] Packages = ["Proptastic.Zones"];
+
+    /// <summary>The spellings found in the library and each package it can load; null until asked for.</summary>
+    private static volatile FrozenDictionary<Type, Spelling>? found;
+
+    private static FrozenDictionary<Type, Spelling> ByType => found ?? Found();
 
     /// <summary>Every spelling the library has, by the type it prints.</summary>
-    internal static IReadOnlyDictionary<Type, Spelling> All => ByType.Value;
+    internal static IReadOnlyDictionary<Type, Spelling> All => ByType;
 
     /// <summary>The spelling for <paramref name="value"/>'s type, or the nearest type it derives from, or null.</summary>
     internal static Spelling? For(object value)
     {
         for (var type = value.GetType(); type is not null; type = type.BaseType)
         {
-            if (ByType.Value.TryGetValue(type, out var spelling))
+            if (ByType.TryGetValue(type, out var spelling))
             {
                 return spelling;
             }
@@ -42,11 +55,34 @@ internal abstract class Spelling
     /// <summary><paramref name="value"/> as C# writes it, or null where it has no literal.</summary>
     internal abstract Spelled? Written(object value);
 
-    private static FrozenDictionary<Type, Spelling> Found() =>
-        Concrete().Select(type => (Spelling)Activator.CreateInstance(type, nonPublic: true)!).ToFrozenDictionary(spelling => spelling.Type);
+    private static FrozenDictionary<Type, Spelling> Found()
+    {
+        lock (Gate)
+        {
+            return found ??= Scanned().SelectMany(Concrete)
+                .Select(type => (Spelling)Activator.CreateInstance(type, nonPublic: true)!)
+                .ToFrozenDictionary(spelling => spelling.Type);
+        }
+    }
 
-    private static IEnumerable<Type> Concrete() =>
-        typeof(Spelling).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(Spelling)) && !type.IsAbstract && !type.IsGenericTypeDefinition);
+    /// <summary>The library's assembly, then each of its packages the project references.</summary>
+    private static IEnumerable<Assembly> Scanned() => [typeof(Spelling).Assembly, .. Packages.SelectMany(Loaded)];
+
+    /// <summary>The package <paramref name="name"/>, or none where the project doesn't reference it.</summary>
+    private static IEnumerable<Assembly> Loaded(string name)
+    {
+        try
+        {
+            return [Assembly.Load(name)];
+        }
+        catch (FileNotFoundException)
+        {
+            return [];
+        }
+    }
+
+    private static IEnumerable<Type> Concrete(Assembly assembly) =>
+        assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(Spelling)) && !type.IsAbstract && !type.IsGenericTypeDefinition);
 }
 
 /// <summary>A spelling for the values of <typeparamref name="T"/>.</summary>

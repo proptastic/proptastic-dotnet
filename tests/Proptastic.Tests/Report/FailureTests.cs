@@ -12,7 +12,7 @@ namespace Proptastic.Tests.Report;
 /// <summary>What a failure prints: the test's name, the draws' names, the pin line, and nothing on a pass.</summary>
 public class FailureTests
 {
-    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message;
+    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report();
 
     [Fact]
     public void The_header_names_the_test_and_its_seed()
@@ -85,7 +85,7 @@ public class FailureTests
             await Task.Yield();
             Assert.Equal(xs.Count, xs.Distinct().Count());
         }));
-        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Message.Split('\n')[1..]);
+        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Report().Split('\n')[1..]);
     }
 
     [Fact]
@@ -96,14 +96,14 @@ public class FailureTests
             await Task.Delay(0);
             Assert.True(text.Length <= limit);
         }));
-        Assert.Contains("limit = -1, text = \"\"", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("limit = -1, text = \"\"", failure.Report(), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task An_async_check_that_holds_completes()
     {
         var tried = 0;
-        await ForAll(Integers()).Tries(20).CheckAsync(async number =>
+        await ForAll(Integers()).Tries(20).Allow("nondeterministic", "counts its checks").CheckAsync(async number =>
         {
             await Task.Yield();
             Interlocked.Increment(ref tried);

@@ -39,8 +39,9 @@ internal sealed partial class Shrinker
     }
 
     /// <summary>
-    /// The choices from <paramref name="at"/> lowered as one number: to 0, else by binary search,
-    /// then by stepping down a few at a time from the least failing value it found.
+    /// The choices from <paramref name="at"/> lowered as one number (decision 215): to 0, else by
+    /// binary search, then by binary search among the numbers of the least failing one's parity,
+    /// then by stepping down a few; where a step fails, all again from the first search.
     /// </summary>
     private bool LowerWide(int at, int length)
     {
@@ -54,7 +55,17 @@ internal sealed partial class Shrinker
         {
             return true;
         }
-        var (low, high) = (zero, value);
+        var high = AmongParity(at, Halved(at, zero, value));
+        while (SteppedDown(at, high) is { } lower)
+        {
+            high = AmongParity(at, Halved(at, zero, lower));
+        }
+        return WideIndices.Precedes(high, value);
+    }
+
+    /// <summary>The least failing number a binary search finds from <paramref name="low"/>, which passes, to <paramref name="high"/>, which fails.</summary>
+    private ulong[] Halved(int at, ulong[] low, ulong[] high)
+    {
         while (MoreThanOneApart(low, high))
         {
             var mid = Midpoint(low, high);
@@ -67,20 +78,76 @@ internal sealed partial class Shrinker
                 low = mid;
             }
         }
-        ulong step = 1;
-        while (step <= StepsDown)
+        return high;
+    }
+
+    /// <summary>
+    /// The least failing number a binary search finds among those of <paramref name="high"/>'s
+    /// parity, 2k + p, by k: where the sign or a pair alternates with each index, the search over
+    /// every number lands on one that passes each time it halves. 1 is tried first where p is 1;
+    /// 0, where it's 0, was tried already.
+    /// </summary>
+    private ulong[] AmongParity(int at, ulong[] high)
+    {
+        var parity = high[^1] & 1;
+        var least = Doubled(new ulong[high.Length], parity);
+        if (parity == 1 && WideIndices.Precedes(least, high) && AttemptWide(at, least))
         {
-            if (Less(high, step) is { } lower && AttemptWide(at, lower))
+            return least;
+        }
+        var (low, upper) = (new ulong[high.Length], Halving(high));
+        while (MoreThanOneApart(low, upper))
+        {
+            var mid = Midpoint(low, upper);
+            if (AttemptWide(at, Doubled(mid, parity)))
             {
-                high = lower;
-                step = 1;
+                upper = mid;
             }
             else
             {
-                step++;
+                low = mid;
             }
         }
-        return WideIndices.Precedes(high, value);
+        return Doubled(upper, parity);
+    }
+
+    /// <summary>The first of 1 up to <see cref="StepsDown"/> below <paramref name="high"/> that still fails; null where none does.</summary>
+    private ulong[]? SteppedDown(int at, ulong[] high)
+    {
+        for (ulong step = 1; step <= StepsDown; step++)
+        {
+            if (Less(high, step) is { } lower && AttemptWide(at, lower))
+            {
+                return lower;
+            }
+        }
+        return null;
+    }
+
+    /// <summary><paramref name="number"/> halved, rounded down: its k, as 2k + p.</summary>
+    private static ulong[] Halving(ulong[] number)
+    {
+        var half = new ulong[number.Length];
+        ulong above = 0;
+        for (var place = 0; place < number.Length; place++)
+        {
+            half[place] = (above << 63) | (number[place] >> 1);
+            above = number[place] & 1;
+        }
+        return half;
+    }
+
+    /// <summary>2 <paramref name="half"/> + <paramref name="parity"/>, which fits, as <paramref name="half"/> is a halving.</summary>
+    private static ulong[] Doubled(ulong[] half, ulong parity)
+    {
+        var number = new ulong[half.Length];
+        var below = parity;
+        for (var place = half.Length - 1; place >= 0; place--)
+        {
+            number[place] = (half[place] << 1) | below;
+            below = half[place] >> 63;
+        }
+        return number;
     }
 
     /// <summary>The best with the choices from <paramref name="at"/> written as <paramref name="limbs"/>, if they're all still in it.</summary>

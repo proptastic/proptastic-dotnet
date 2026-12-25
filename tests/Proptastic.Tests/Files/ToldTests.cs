@@ -69,7 +69,7 @@ public class ToldTests
         Assert.Empty(SchemaOf("events").Problems(failed));
         var saved = File.ReadAllLines(Assert.Single(Directory.GetFiles(Path.Combine(Kept, "counterexamples"))));
         Assert.Equal(saved[0], "id=" + (string)failed["id"]!);
-        Assert.Equal(failure.Message, (string)failed["rendered"]!);
+        Assert.Equal(failure.Report(), (string)failed["rendered"]!);
         Assert.Equal(["other"], failed["failsForAny"]!.AsArray().Select(name => (string)name!));
         Assert.Equal("2147483646", (string)failed["counterexample"]!["values"]![0]!["text"]!);
         Assert.Contains("int.MaxValue - 1", (string)failed["counterexample"]!["text"]!, StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public class ToldTests
         var asked = new Asked(
             "Keeps", _ => [], _ => { }, [], [], null, null, typeof(ToldTests).Assembly,
             new Identity(typeof(Generic<int>), "Keeps"));
-        new Telling(asked, Keeping.For(asked)).Manifest(new Seed(0x5eed), "chain", 1);
+        new Telling(asked, Keeping.For(asked)).Manifest(new Seed(0x5eed), "chain", 1, null);
         var manifest = Manifest();
         Assert.Empty(SchemaOf("manifest").Problems(manifest));
         var line = manifest["properties"]![0]!;
