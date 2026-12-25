@@ -4,6 +4,9 @@
     <PackageId>Proptastic.Zones</PackageId>
     <Description>Region zones for proptastic: Zones() and DateTimes().InZones(…), their rules NodaTime's bundled tz database.</Description>
     <IsPackable>true</IsPackable>
+    <!-- .NET Standard 2.1 too, the profile Unity compiles against, for io.proptastic.zones -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NodaTime" />
@@ -13,5 +16,8 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Proptastic.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'netstandard2.1'">
+    <Compile Remove="Portable/**" />
   </ItemGroup>
 </Project>

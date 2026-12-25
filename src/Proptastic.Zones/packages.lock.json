@@ -1,6 +1,31 @@
 {
   "version": 2,
   "dependencies": {
+    ".NETStandard,Version=v2.1": {
+      "NodaTime": {
+        "type": "Direct",
+        "requested": "[3.3.7, 3.3.7]",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw==",
+        "dependencies": {
+          "System.Runtime.CompilerServices.Unsafe": "6.1.2"
+        }
+      },
+      "System.Runtime.CompilerServices.Unsafe": {
+        "type": "Transitive",
+        "resolved": "6.1.2",
+        "contentHash": "2hBr6zdbIBTDE3EhK7NSVNdX58uTK6iHW/P/Axmm9sl1xoGSLqDvMtpecn226TNwHByFokYwJmt/aQQNlO5CRw=="
+      },
+      "proptastic": {
+        "type": "Project",
+        "dependencies": {
+          "Proptastic.Sync": "[1.0.0, )"
+        }
+      },
+      "proptastic.sync": {
+        "type": "Project"
+      }
+    },
     "net10.0": {
       "NodaTime": {
         "type": "Direct",
