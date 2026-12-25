@@ -21,6 +21,15 @@ internal sealed record Typed(Choice[] Choices, Spans Spans, Choice[]? Plain = nu
 
     /// <summary>Whether a draw found an edge its domain's plain path also draws.</summary>
     internal bool Edged => Plain is not null;
+
+    /// <summary>
+    /// What drew each choice that is a whole-number domain's own value, by where it is; null where
+    /// none is, or the choices weren't drawn by domains.
+    /// </summary>
+    internal IReadOnlyDictionary<int, WholeKind>? Kinds { get; init; }
+
+    /// <summary>What drew the choice at <paramref name="at"/>, where a whole-number domain drew it as its own value.</summary>
+    internal WholeKind? KindAt(int at) => Kinds?.GetValueOrDefault(at);
 }
 
 /// <summary>Which of two comes first.</summary>
