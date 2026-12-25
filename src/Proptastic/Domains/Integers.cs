@@ -73,21 +73,32 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
 
     /// <summary>
     /// The choices that draw <paramref name="number"/>, for a search that saw it compared with:
-    /// its index in this domain's order, so an int's 1000 is choice 1999; null
-    /// where the type or the range doesn't hold it.
+    /// its index in this domain's order, so an int's 1000 is choice 1999; read at the type's
+    /// width where the type doesn't hold it as it is, as IL compares a byte or an sbyte as an int,
+    /// so a byte's -54 is 0xCA and an sbyte's 0xCA is -54; null where neither reading is in the
+    /// range.
     /// </summary>
-    IReadOnlyList<ulong>? Search.IFitting.Fitted(long number)
+    IReadOnlyList<ulong>? Search.IFitting.Fitted(long number) =>
+        AtWidth(number, out var value) && value >= min && value <= max ? PlainChoices(value) : null;
+
+    /// <summary>
+    /// <paramref name="number"/> as a <typeparamref name="T"/>: as it is where the type holds it,
+    /// else its two's complement where the type's width, at most 64 bits, holds it signed or
+    /// unsigned: whether it's either.
+    /// </summary>
+    private static bool AtWidth(long number, out T value)
     {
-        T value;
         try
         {
             value = T.CreateChecked(number);
+            return true;
         }
         catch (OverflowException)
         {
-            return null;
+            value = T.CreateTruncating(number);
         }
-        return value < min || value > max ? null : PlainChoices(value);
+        var bits = T.Zero.GetByteCount() * 8;
+        return bits == 64 || (bits < 64 && number >= -(1L << (bits - 1)) && number < 1L << bits);
     }
 
     /// <summary>A number's domain fits no string.</summary>
