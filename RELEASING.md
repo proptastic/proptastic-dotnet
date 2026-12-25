@@ -31,20 +31,28 @@ together: the C# edition's first is numbered as the train whose features it ship
    and deletes them ([changes/README.md](changes/README.md)); the release notes,
    `release-notes/X.Y.Z.md`, written from that section ([Release notes](#release-notes)); and the
    package's version.
-2. **The tag,** once the pull request is merged and its commit is green on Linux, Windows and
-   macOS, on the squash commit. A push to main runs every job, macOS's among them:
+2. **The full run,** once the pull request is merged: pull requests and pushes to main run no
+   Mac, so the squash commit must pass the full run, Linux, Windows and macOS, before anything is
+   tagged or built. The nightly runs main; to run it now, start it from main while main is still
+   that commit, or from a branch made at it. `scripts/full-run.sh` stops the release, naming what
+   to run, until a full run passed on that exact commit (where it runs in a workflow, its job
+   needs `permissions: actions: read`):
    ```sh
-   gh run list --workflow ci.yml --branch main --limit 1 --json headSha,status,conclusion,url
+   gh workflow run ci.yml --ref main
+   GITHUB_REPOSITORY=proptastic/proptastic-dotnet sh scripts/full-run.sh <release commit> ci.yml
+   ```
+3. **The tag,** on the squash commit, once the full run passed on it:
+   ```sh
    git tag vX.Y.Z <release commit> && git push origin vX.Y.Z
    ```
-3. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
-4. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
+4. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
+5. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
    the changelog's section; `notes` fails, and nothing is created, without them:
    ```sh
    sh scripts/changelog.sh notes X.Y.Z > notes.md &&
      gh release create vX.Y.Z --title vX.Y.Z --notes-file notes.md
    ```
-5. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
+6. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
    again and moves its released version to X.Y.Z, so the `<NewIn>` badges for what X.Y.Z brings
    show nothing.
 

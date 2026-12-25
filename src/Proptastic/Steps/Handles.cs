@@ -15,7 +15,7 @@ namespace Proptastic;
 /// skipped, as one whose precondition doesn't hold, so shrinking that deletes the step that kept
 /// one makes the steps that used it use another, or skips them. A failure names each by its name
 /// and its number, <c>var account1 = open()</c> then <c>deposit(account1, 1)</c>, and pins it
-/// <c>Handle("account", 1)</c>.
+/// <c>Handle("account", 1)</c>. On threads, a thread draws the handles the first steps kept.
 /// </summary>
 /// <typeparam name="T">The values kept.</typeparam>
 // Handles is the vocabulary's word in every edition; that it's a keyword in Visual Basic matters

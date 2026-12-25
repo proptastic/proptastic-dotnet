@@ -47,6 +47,18 @@ internal static class Folders
         return project is not null ? Path.Combine(project, ProjectFolder.Name, "corpus") : Path.Combine(kept, "corpus");
     }
 
+    /// <summary>
+    /// Where a search keeps its inputs (decision 56): <c>fuzz</c> beside the corpus, in the
+    /// folder that holds it, <c>.proptastic/fuzz</c> in the project's folder unless
+    /// <c>PROPTASTIC_CORPUS</c> moves it; where the corpus is off, <c>.proptastic/fuzz</c> in the
+    /// project's folder, <paramref name="project"/>, or with no project found, <c>fuzz</c> in
+    /// proptastic's folder, <paramref name="kept"/>.
+    /// </summary>
+    internal static string Fuzz(string? project, string kept) =>
+        Corpus(project, kept) is { } corpus && Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(corpus)) is { } beside
+            ? Path.Combine(beside, "fuzz")
+            : project is not null ? Path.Combine(project, ProjectFolder.Name, "fuzz") : Path.Combine(kept, "fuzz");
+
     /// <summary><paramref name="said"/> as a full path, a relative one taken from <paramref name="project"/>, else the working folder.</summary>
     private static string From(string? project, string said) =>
         project is not null ? Path.GetFullPath(said, project) : Path.GetFullPath(said);

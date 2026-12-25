@@ -170,6 +170,89 @@ internal sealed class Climb
 /// <summary>Changes to a choice, for <c>Target</c>'s climb: each leaves a choice any domain can replay, within its bound.</summary>
 internal static class Mutations
 {
+    /// <summary>The longest span a search deletes, duplicates or copies.</summary>
+    private const int Span = 8;
+
+    /// <summary>
+    /// <paramref name="from"/> changed one to four times, each a choice changed as
+    /// <see cref="Changed"/> changes one, a span deleted or duplicated, spliced with one of
+    /// <paramref name="others"/>, or a span of one copied over, as Java's <c>Mutations.mutated</c>
+    /// does, for a search (decision 69).
+    /// </summary>
+    internal static Choice[] Mutated(Splittable random, Choice[] from, IReadOnlyList<Choice[]> others)
+    {
+        var next = from;
+        for (var change = random.Below(4); change >= 0; change--)
+        {
+            var other = others.Count == 0 ? from : others[random.Below(others.Count)];
+            next = Once(random, next, other);
+        }
+        return next;
+    }
+
+    private static Choice[] Once(Splittable random, Choice[] from, Choice[] other)
+    {
+        if (from.Length == 0)
+        {
+            return other;
+        }
+        return random.Below(5) switch
+        {
+            0 => Deleted(random, from),
+            1 => Duplicated(random, from),
+            2 => Spliced(random, from, other),
+            3 => Copied(random, from, other),
+            _ => ChangedOne(random, from),
+        };
+    }
+
+    private static Choice[] ChangedOne(Splittable random, Choice[] from)
+    {
+        var at = random.Below(from.Length);
+        var copy = from.ToArray();
+        copy[at] = copy[at] with { Value = Changed(random, from[at].Value, from[at].Bound) };
+        return copy;
+    }
+
+    private static Choice[] Deleted(Splittable random, Choice[] from)
+    {
+        var span = Math.Min(from.Length, random.Below(Span) + 1);
+        var at = random.Below(from.Length - span + 1);
+        return [.. from[..at], .. from[(at + span)..]];
+    }
+
+    private static Choice[] Duplicated(Splittable random, Choice[] from)
+    {
+        var span = Math.Min(from.Length, random.Below(Span) + 1);
+        var at = random.Below(from.Length - span + 1);
+        return [.. from[..(at + span)], .. from[at..(at + span)], .. from[(at + span)..]];
+    }
+
+    /// <summary><paramref name="from"/> up to a point, then <paramref name="other"/>'s from there.</summary>
+    private static Choice[] Spliced(Splittable random, Choice[] from, Choice[] other)
+    {
+        var cut = random.Below(from.Length + 1);
+        var theirs = Math.Min(cut, other.Length);
+        return [.. from[..cut], .. other[theirs..]];
+    }
+
+    /// <summary>A span of <paramref name="other"/>'s written over <paramref name="from"/>'s at the same place.</summary>
+    private static Choice[] Copied(Splittable random, Choice[] from, Choice[] other)
+    {
+        if (other.Length == 0)
+        {
+            return from;
+        }
+        var at = random.Below(other.Length);
+        var span = Math.Min(other.Length - at, random.Below(Span) + 1);
+        if (at >= from.Length)
+        {
+            return from;
+        }
+        var end = Math.Min(at + span, from.Length);
+        return [.. from[..at], .. other[at..end], .. from[end..]];
+    }
+
     /// <summary>
     /// <paramref name="value"/> changed within <c>[0, bound]</c>, unsigned: one up or down, a step of
     /// up to 16 either way, doubled, halved, to its bound or to 0, or anywhere, as Java's

@@ -81,7 +81,9 @@ internal static class StepSources
             parameter.Handle is { } handle ? Handles(read, handle) : parameter.Name);
         var names = string.Concat(step.Parameters.Select(parameter => ", " + parameter.Name));
         var call = $"{State}.{step.Name}({string.Join(", ", step.Parameters.Select(parameter => parameter.Name))})";
-        var taken = step.Keeps is { } kept ? $"{Handles(read, kept)}.Keep({call})" : call;
+        var result = step.Awaits ? $"await {call}" : call;
+        var kept = step.Keeps is { } keeps ? $"{Handles(read, keeps)}.Keep({result})" : result;
+        var taken = step.Awaits ? $"{Library}.Properties.Awaited(async () => {kept})" : kept;
         source.AppendLine($"    /// <summary>The step <see cref=\"{read.Interface}.{step.Name}\"/>, each argument drawn from its own.</summary>");
         source.AppendLine($"    public {read.Name}Steps<TState> {step.Name}({string.Join(", ", drawn)}) =>");
         source.AppendLine($"        new(Steps.Built(\"{step.Name}\", \"{read.Owner}\"{string.Concat(arguments.Select(argument => ", " + argument))}, ({State}{names}) => {taken}));");
@@ -106,9 +108,13 @@ internal static class StepSources
             var parameters = string.Concat(Enumerable.Range(0, arity).Select(place => $", {Library}.Argument<{Generics[place]}> {Places[place]}"));
             var action = "global::System.Action<TState" + string.Concat(Generics.Take(arity).Select(generic => ", " + generic)) + ">";
             var passed = string.Concat(Places.Take(arity).Select(place => ", " + place));
+            var awaiting = "global::System.Func<TState" + string.Concat(Generics.Take(arity).Select(generic => ", " + generic)) + ", global::System.Threading.Tasks.Task>";
             source.AppendLine();
             source.AppendLine("    /// <summary>A step written by hand, as on any steps.</summary>");
             source.AppendLine($"    public {type} Step{generics}(string name{parameters}, {action} take) => new(Steps.Step(name{passed}, take));");
+            source.AppendLine();
+            source.AppendLine("    /// <summary>A step that awaits written by hand, as on any steps.</summary>");
+            source.AppendLine($"    public {type} StepAsync{generics}(string name{parameters}, {awaiting} take) => new(Steps.StepAsync(name{passed}, take));");
         }
     }
 
