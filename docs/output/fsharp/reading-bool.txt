@@ -1,0 +1,7 @@
+failed Reading.ReadingTests.reversing twice is the list
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ forAll (lists (integers ())) |> check (fun xs -> List.rev xs = xs) returned false   Reading.fs:24
+
+  reversing twice is the list failed after 1 try (seed 0x5eed)
+    shrunk counterexample: xs = [0; 1]
+                   pin it: |> example [0; 1]
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Reading.ReadingTests.reversing twice is the list'

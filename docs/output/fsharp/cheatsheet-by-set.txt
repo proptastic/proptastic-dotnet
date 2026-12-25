@@ -1,0 +1,7 @@
+failed Cheatsheet.CheatsheetTests.by set keeps size
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ |> check (fun xs -> List.length (bySet xs) = List.length xs) returned false   Cheatsheet.fs:107
+
+  by set keeps size failed after 1 try (seed 0x5eed)
+    shrunk counterexample: xs = [0; 0]
+                   pin it: |> example [0; 0]
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Cheatsheet.CheatsheetTests.by set keeps size'

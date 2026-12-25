@@ -1,0 +1,8 @@
+failed Sorting.Tests.SortPinnedTests.sort keeps size
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(List.length xs, List.length (sort xs))   SortPinnedTests.fs:15
+
+  sort keeps size failed on example 1 of 1
+    counterexample: xs = [0; 0]
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   1

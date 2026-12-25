@@ -23,6 +23,8 @@
     <ProjectReference Include="../Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
     <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../DeskModel/DeskModel.csproj" ReferenceOutputAssembly="false" />
+    <!-- Built first, so its properties that fail on purpose run for their captures (FSharpTests). -->
+    <ProjectReference Include="../Proptastic.Docs.FSharp/Proptastic.Docs.FSharp.fsproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Races/Races.csproj" />
     <ProjectReference Include="../Sorting/Sorting.csproj" />
     <ProjectReference Include="../SortingFixed/SortingFixed.csproj" Aliases="Fixed" />

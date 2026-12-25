@@ -10,6 +10,7 @@
   <Folder Name="/docs/">
     <Project Path="docs/Proptastic.Docs/Proptastic.Docs.csproj" />
     <Project Path="docs/Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
+    <Project Path="docs/Proptastic.Docs.FSharp/Proptastic.Docs.FSharp.fsproj" />
     <Project Path="docs/DeskModel/DeskModel.csproj" />
     <Project Path="docs/LeapYear/LeapYear.csproj" />
     <Project Path="docs/Races/Races.csproj" />
