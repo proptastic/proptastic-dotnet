@@ -78,13 +78,15 @@ package:
 docs:
     sh scripts/docs.sh
 
-# Runs the tests against the library's .NET Standard 2.1 build, Unity's, on .NET 10: every test
-# but those that need what that build hasn't (tests/Proptastic.Tests/Isolation/Needs.cs), each
+# Runs the tests, and the F# package's, against the .NET Standard 2.1 builds, Unity's, on .NET 10:
+# every test but those that need what that build hasn't (tests/Proptastic.Tests/Isolation/Needs.cs), each
 # Builds/transcript.txt holding both builds to the same draws, shrinks and files
 [group('check')]
 test-portable *args:
     dotnet build tests/Proptastic.Tests -p:ProptasticPortable=true -m:12
     dotnet tests/Proptastic.Tests/bin/portable/Debug/net10.0/Proptastic.Tests.dll -trait- "Needs=net-types" -trait- "Needs=switch-points" "$@"
+    dotnet build tests/Proptastic.FSharp.Tests -p:ProptasticPortable=true -m:12
+    dotnet tests/Proptastic.FSharp.Tests/bin/portable/Debug/net10.0/Proptastic.FSharp.Tests.dll
 
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests,
 # against both of the library's builds
