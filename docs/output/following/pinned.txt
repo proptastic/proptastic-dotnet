@@ -1,0 +1,10 @@
+failed Following.CountingTests.TheCounterFollowsItsModelPinned
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "Get() is the model's I" broke after step 4: increment()
+
+  TheCounterFollowsItsModelPinned failed on example 1 of 1
+    steps:
+      1. increment()
+      2. increment()
+      3. increment()
+      4. increment()    ← Get() = 0, model I = 4
+  ---- Proptastic.Stateful.Traced : invariant "Get() is the model's I" broke after step 4: increment()
