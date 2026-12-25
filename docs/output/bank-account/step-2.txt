@@ -1,0 +1,11 @@
+failed Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(totalBefore, bank.Total())   BankAccountTests.cs:66
+
+  ATransferWithAFeeKeepsTheTotal failed after 21 tries (seed 0x4f1c2a9e7b3d5f60)
+    shrunk counterexample: aliceHas = 50, bobHas = 0, amount = 50
+            fails for any: bobHas
+                   pin it: .Example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)
+                    rerun: PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 50
+  Actual:   51
