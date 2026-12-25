@@ -146,6 +146,9 @@ internal sealed partial class Run(Asked asked)
     /// <summary>Whether the run's budget ran out, after which nothing runs again.</summary>
     private bool ranOut;
 
+    /// <summary>The tries each rejecter discarded, for a run that gives up to name the one that discarded the most.</summary>
+    private readonly Discards discards = new();
+
     /// <summary>Where the run tells a failure with no counterexample (decision 218): none in a search, which claims no pass.</summary>
     private Telling? told;
 
@@ -291,7 +294,8 @@ internal sealed partial class Run(Asked asked)
         if (source.Rejected is not null)
         {
             count.Discarded++;
-            GiveUpPast(count, source.Rejected, run.Seed);
+            discards.Add(source.Rejected);
+            GiveUpPast(count, run.Seed);
             return;
         }
         Counted(count, inputs.FromEntry);
@@ -448,21 +452,18 @@ internal sealed partial class Run(Asked asked)
 
     /// <summary>
     /// Gives up once more tries were rejected than 10 for each of <paramref name="count"/>'s limit,
-    /// naming what rejected the last, <paramref name="by"/>: a filter, <c>Assume</c> or a test
-    /// framework's assumption.
+    /// naming what rejected the most: a filter, <c>Assume</c> or a test framework's assumption.
     /// </summary>
-    private void GiveUpPast(Count count, string? by, Seed seed)
+    private void GiveUpPast(Count count, Seed seed)
     {
         var discarded = count.Discarded;
-        if (discarded > count.Limit * DiscardsPerTry)
+        if (discarded > count.Limit * DiscardsPerTry && discards.Most is ({ } by, var most))
         {
-            var assumed = by is Rejection.Assumed || Assumptions.Names(by);
-            var rejecter = assumed ? by! : "a filter";
-            var advice = assumed
-                ? $"{by} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
-                : $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.";
+            var advice = by == "a filter"
+                ? $"a filter rejected {most:N0} of them. Draw values the filter keeps, or loosen it."
+                : $"{by} rejected {most:N0} of them. Draw values it holds for, or loosen it.";
             var message = $"proptastic: {asked.Shown} gave up after {Counted(count.Tried + discarded, "try", "tries")}: " + advice;
-            Inconclusive(new Ending(Ending.GaveUp, [rejecter], message), seed, (count.Tried, discarded));
+            Inconclusive(new Ending(Ending.GaveUp, [by], message), seed, (count.Tried, discarded));
             throw new PropertyFailedException(message);
         }
     }

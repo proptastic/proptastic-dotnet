@@ -69,6 +69,37 @@ public class InconclusiveTests
     }
 
     [Fact]
+    public void A_run_that_gave_up_names_what_discarded_the_most_not_the_last()
+    {
+        var calls = 0;
+        var failure = Assert.Throws<PropertyFailedException>(
+            () => ForAll(Integers()).Tries(1).Check(
+                number =>
+                {
+                    // Assert.Skip discards the first 10 tries, Assume the 11th, the last
+                    if (++calls <= 10)
+                    {
+                        Assert.Skip("not this one");
+                    }
+                    Assume(false);
+                },
+                "Mixed"));
+        Assert.Equal(["Assert.Skip"], Names(Told("gaveUp", failure)));
+        Assert.Contains("Assert.Skip rejected 10 of them.", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Of_two_rejecters_that_discarded_as_many_the_first_to_reach_it_is_named()
+    {
+        var tally = new Discards();
+        tally.Add("Assume");
+        tally.Add(".Filter(…)");
+        tally.Add(".Filter(…)");
+        tally.Add("Assume");
+        Assert.Equal(("a filter", 2), tally.Most);
+    }
+
+    [Fact]
     public void A_filter_that_gave_up_is_named_a_filter()
     {
         var failure = Assert.Throws<PropertyFailedException>(
