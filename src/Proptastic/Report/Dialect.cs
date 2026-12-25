@@ -73,6 +73,18 @@ internal abstract class Dialect
     /// </summary>
     public virtual string? Combining => null;
 
+    /// <summary>
+    /// Whether <paramref name="value"/> is a value of the dialect's own, which a model's JSON (the
+    /// <c>modelJson</c> binding, E15), or where <paramref name="tla"/> a spec's state, writes as
+    /// the C# value <paramref name="plain"/>: an option as what it holds, a sum type's case as a C#
+    /// variant is written, a map as a dictionary and a set as a set.
+    /// </summary>
+    public virtual bool Plain(object value, bool tla, out object? plain)
+    {
+        plain = null;
+        return false;
+    }
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {

@@ -76,6 +76,18 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
                 (Running.awaiting<'Result>(fun values -> box (check (Running.value<'T> values 0))))
         )
 
+    /// <summary>An outcome of the model it follows that its draws can't reach, and why: printed, and a failure if it comes up.</summary>
+    member _.Unreachable(outcome: string, reason: string) =
+        Property<'T>(inner.Unreachable(outcome, reason))
+
+    /// <summary>
+    /// Runs it now against a model: each try's answer, what <paramref name="answer"/> gives,
+    /// must be the model's, and every outcome the model names must come up.
+    /// </summary>
+    member this.Follows((model: Model, answer: 'T -> 'Answer)) =
+        Running.follow inner.Chained this.Types answer (fun asked ->
+            inner.Followed(asked, model, fun values -> box (answer (Running.value<'T> values 0))))
+
     /// <summary>Runs it now as the laws of equality over three values it draws.</summary>
     member _.CheckEquals() =
         let tests, at = Running.tests ()
@@ -158,6 +170,19 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
                 (Running.awaiting<'Result>(fun values ->
                     box (check (Running.value<'T1> values 0) (Running.value<'T2> values 1))))
         )
+
+    /// <summary>An outcome of the model it follows that its draws can't reach, and why.</summary>
+    member _.Unreachable(outcome: string, reason: string) =
+        Property<'T1, 'T2>(inner.Unreachable(outcome, reason))
+
+    /// <summary>Runs it now against a model, each try's answer what <paramref name="answer"/> gives for its two draws.</summary>
+    member this.Follows((model: Model, answer: 'T1 -> 'T2 -> 'Answer)) =
+        Running.follow inner.Chained this.Types answer (fun asked ->
+            inner.Followed(
+                asked,
+                model,
+                fun values -> box (answer (Running.value<'T1> values 0) (Running.value<'T2> values 1))
+            ))
 
 /// <summary>A property of 3 draws, one from each domain of the tuple <c>forAll</c> took, its check taking each in order: <c>forAll (lists (integers ()), integers ()) |> check (fun xs n -> …)</c>.</summary>
 [<Sealed>]

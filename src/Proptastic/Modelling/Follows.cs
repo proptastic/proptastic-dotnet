@@ -48,6 +48,10 @@ public sealed partial record Property<T>
         Follows(asked => Follow.Starting(asked, model), answer, (test, file, line));
     }
 
+    /// <summary>Runs <paramref name="asked"/> against <paramref name="model"/>, the code's answer to each try <paramref name="answer"/>'s: as another language's entry points follow one.</summary>
+    internal void Followed(Asked asked, Model model, Func<object?[], object?> answer) =>
+        Follow.Run(asked, (started => Follow.Starting(started, model), ModelSkip.Skip), unreachable, answer);
+
     /// <summary><see cref="Follows{TAnswer}(Model, Func{T, TAnswer}, string, string, int)"/>, its model the one <paramref name="start"/> starts.</summary>
     internal void Follows<TAnswer>(Func<Asked, ModelSession> start, Func<T, TAnswer> answer, (string Test, string File, int Line) at, Action<string>? skip = null) =>
         Follow.Run(chain.Asked(answer, _ => { }, at), (start, skip ?? ModelSkip.Skip), unreachable, values => answer((T)values[0]!));
@@ -66,8 +70,12 @@ public sealed partial record Property<T1, T2>
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(answer);
         var asked = chain.Asked(answer, _ => { }, (test, file, line));
-        Follow.Run(asked, (start => Follow.Starting(start, model), ModelSkip.Skip), unreachable, values => answer((T1)values[0]!, (T2)values[1]!));
+        Followed(asked, model, values => answer((T1)values[0]!, (T2)values[1]!));
     }
+
+    /// <summary>Runs <paramref name="asked"/> against <paramref name="model"/>, as <see cref="Property{T}.Followed"/> does.</summary>
+    internal void Followed(Asked asked, Model model, Func<object?[], object?> answer) =>
+        Follow.Run(asked, (started => Follow.Starting(started, model), ModelSkip.Skip), unreachable, answer);
 }
 
 /// <summary>A property run against a model: its session started, each try asked of it, and the model stopped once the run is done.</summary>

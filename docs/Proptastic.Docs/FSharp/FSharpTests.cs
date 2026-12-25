@@ -20,4 +20,11 @@ public class FSharpTests
             new("stateful-pinned", "Banking.AccountTests.a pinned run of steps") { Project = Project },
             new("reading-two-draws", "Reading.ReadingTests.first takes at most the count") { Project = Project },
             new("reading-bool", "Reading.ReadingTests.reversing twice is the list") { Project = Project });
+
+    [Fact]
+    [NeedsLean]
+    public void The_lean_failure_is_the_fsharp_pages() =>
+        Failing.Capture(
+            "fsharp-models",
+            new Failing("counter-lean", "Following.CounterLeanTests.the counter follows its Lean model") { Project = Project });
 }
