@@ -46,6 +46,66 @@ internal static partial class Escaping
     }
 
     /// <summary>
+    /// <paramref name="text"/> as C# that makes it, for a pin: its literal, <see cref="Quoted"/>,
+    /// but on .NET Standard 2.1, whose code may be compiled by IL2CPP, which keeps a string
+    /// literal as UTF-8 and so turns a lone surrogate into U+FFFD, a string with one is joined from
+    /// literals and its lone surrogates made as the program runs:
+    /// <c>"a" + new string(new[] { (char)0xD800 }) + "b"</c>.
+    /// </summary>
+    internal static string Pinned(string text)
+    {
+#if NET
+        return Quoted(text);
+#else
+        var built = new List<string>();
+        var literal = new StringBuilder();
+        var lone = new List<string>();
+        foreach (var point in Points(text))
+        {
+            if (point is >= 0xD800 and <= 0xDFFF)
+            {
+                Joined(built, literal);
+                lone.Add("(char)0x" + point.ToString("X4", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                Joined(built, lone);
+                literal.Append(Literal(point));
+            }
+        }
+        Joined(built, literal);
+        Joined(built, lone);
+        return built.Count == 0 ? "\"\"" : string.Join(" + ", built);
+#endif
+    }
+
+#if !NET
+    /// <summary>
+    /// Adds the literal so far to <paramref name="built"/>. A <c>char</c> isn't joined to a string
+    /// literal as one, which the compiler would fold into the literal: a run of lone surrogates is
+    /// a string of its own, <c>new string(new[] { (char)0xD800 })</c>.
+    /// </summary>
+    private static void Joined(List<string> built, StringBuilder literal)
+    {
+        if (literal.Length > 0)
+        {
+            built.Add("\"" + literal + "\"");
+            literal.Clear();
+        }
+    }
+
+    /// <summary>Adds the run of lone surrogates so far to <paramref name="built"/>, as a string made of them.</summary>
+    private static void Joined(List<string> built, List<string> lone)
+    {
+        if (lone.Count > 0)
+        {
+            built.Add("new string(new[] { " + string.Join(", ", lone) + " })");
+            lone.Clear();
+        }
+    }
+#endif
+
+    /// <summary>
     /// <paramref name="text"/> with each escaped code point as its escape, a line feed, tab or
     /// carriage return as its short one as in <see cref="Quoted"/>, and the rest as it is: its
     /// quotes and backslashes too, as its own words wrote them.
