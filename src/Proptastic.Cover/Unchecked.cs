@@ -24,8 +24,14 @@ internal sealed record UncheckedTest(string Test, string Property, string? File,
 /// </summary>
 internal static class Unchecked
 {
-    /// <summary>The property types not yet checked, in <c>Proptastic</c>, as metadata names them, but for their arity.</summary>
+    /// <summary>The property types not yet checked, as metadata names them, but for their arity.</summary>
     private static readonly HashSet<string> Properties = new(StringComparer.Ordinal) { "Property", "StatefulProperty", "ThreadedProperty" };
+
+    /// <summary>
+    /// The namespaces a property type is in: the core's, which C# and F# alike can return, and the
+    /// F# package's, whose <c>forAll</c> returns its own.
+    /// </summary>
+    private static readonly HashSet<string> Namespaces = new(StringComparer.Ordinal) { "Proptastic", "Proptastic.FSharp" };
 
     /// <summary>The types a test may wrap what it returns in, which the test framework awaits and then drops.</summary>
     private static readonly HashSet<string> Wrappers = new(StringComparer.Ordinal)
@@ -79,7 +85,7 @@ internal static class Unchecked
             return null;
         }
         var element = generic.ElementType;
-        if (element.Namespace == "Proptastic" && Properties.Contains(Unarity(element.Name)))
+        if (Namespaces.Contains(element.Namespace) && Properties.Contains(Unarity(element.Name)))
         {
             return Unarity(element.Name);
         }
