@@ -53,7 +53,7 @@ public sealed class Dates : Domain<DateOnly>
     public Dates GreaterThan(DateOnly date)
     {
         var word = Word(nameof(GreaterThan), date);
-        return date == DateOnly.MaxValue
+        return DayOf(date) == Limits.Item2
             ? throw new ArgumentException($"proptastic: {word} has no values, because no date is later than {DayOf(date)}.")
             : new(word, (DayOf(date).Plus(1), bounds.High), leaving);
     }
@@ -64,7 +64,7 @@ public sealed class Dates : Domain<DateOnly>
     public Dates LessThan(DateOnly date)
     {
         var word = Word(nameof(LessThan), date);
-        return date == DateOnly.MinValue
+        return DayOf(date) == Limits.Item1
             ? throw new ArgumentException($"proptastic: {word} has no values, because no date is sooner than {DayOf(date)}.")
             : new(word, (bounds.Low, DayOf(date).Plus(-1)), leaving);
     }
@@ -75,12 +75,15 @@ public sealed class Dates : Domain<DateOnly>
     /// </summary>
     /// <param name="values">The dates left out.</param>
     /// <returns>The dates.</returns>
-    public override Dates Excluding(params DateOnly[] values)
+    public new Dates Excluding(params DateOnly[] values)
     {
         ArgumentNullException.ThrowIfNull(values);
         var left = values.Select(DayOf).ToHashSet();
         return Leave("Excluding(…)", left.Contains);
     }
+
+    /// <summary>These dates without <paramref name="values"/>, as <see cref="Excluding(DateOnly[])"/> says, where a domain of any type asks.</summary>
+    private protected override Domain<DateOnly> Without(DateOnly[] values) => Excluding(values);
 
     /// <summary>
     /// These dates but those on <paramref name="weekdays"/>:

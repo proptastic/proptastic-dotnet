@@ -144,7 +144,11 @@ public class GuideTests
 
     /// <summary>What <paramref name="domain"/> draws from the choices it fits <paramref name="number"/> to.</summary>
     private static T Fitted<T>(Integers<T> domain, long number)
+#if PROPTASTIC_PORTABLE
+        where T : struct
+#else
         where T : System.Numerics.IBinaryInteger<T>, System.Numerics.IMinMaxValue<T>
+#endif
     {
         var choices = ((IFitting)domain).Fitted(number);
         Assert.NotNull(choices);

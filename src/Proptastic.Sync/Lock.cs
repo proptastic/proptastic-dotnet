@@ -19,7 +19,7 @@ namespace Proptastic.Sync;
 /// </remarks>
 public sealed class Lock
 {
-    private readonly System.Threading.Lock real = new();
+    private readonly ThreadingLock real = new();
 
     /// <summary>A lock named by where it's made, <c>Lock made at Account.cs:9</c>: <paramref name="file"/> and <paramref name="line"/> are the caller's.</summary>
     public Lock([CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

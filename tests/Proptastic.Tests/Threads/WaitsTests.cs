@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using Proptastic.Stateful;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -200,6 +201,7 @@ public sealed class WaitsTests
         ForAll(Steps(() => new Guards()).Step("hit", guards => Record(guards.ByEvent()))).Threads(2).Example(Thread(Step("hit"), Step("hit")), Thread(Step("hit"))).Tries(0).Check();
     }
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_take_waits_for_the_event_a_put_sets() =>
         ForAll(Steps(() => new Handover()).Step("put", handover => handover.Put()).Step("take", handover => Record(handover.Take())))
@@ -208,6 +210,7 @@ public sealed class WaitsTests
             .Tries(0)
             .Check();
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_countdown_and_a_barrier_wait_for_the_other_thread_on_every_schedule()
     {
@@ -228,6 +231,7 @@ public sealed class WaitsTests
         while (explorer.Next());
     }
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_semaphore_nothing_releases_is_a_deadlock_named_by_its_field() =>
         Assert.StartsWith(
@@ -245,6 +249,7 @@ public sealed class WaitsTests
             .Tries(0)
             .Check();
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_barrier_short_of_a_thread_is_a_deadlock() =>
         Assert.StartsWith(
@@ -277,6 +282,7 @@ public sealed class WaitsTests
             .Check();
     }
 
+    [Trait(Needs.Trait, Needs.SwitchPoints)]
     [Fact]
     public void A_first_step_that_waits_on_what_no_step_gives_is_a_deadlock() =>
         Assert.StartsWith(

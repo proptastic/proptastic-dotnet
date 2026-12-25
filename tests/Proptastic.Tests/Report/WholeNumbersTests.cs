@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Proptastic.Report;
+using Proptastic.Tests.Isolation;
 using Xunit;
 
 namespace Proptastic.Tests.Report;
@@ -70,6 +71,7 @@ public class WholeNumbersTests
         { "UInt128", "7", "7", "UInt128.Parse(\"7\")" },
     };
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Theory]
     [MemberData(nameof(Wide))]
     public void Each_128_bit_number_is_shown_and_pinned_as_the_proposal_says(string type, string value, string shown, string source)

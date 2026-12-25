@@ -43,8 +43,6 @@ internal sealed class ByType
     /// <summary>The overrides a property was drawn from, as <c>Record.Property</c>.</summary>
     private readonly HashSet<string> used = [];
 
-    private readonly NullabilityInfoContext nullability = new();
-
     /// <summary>Whether a back reference was handed out while making the domain in hand.</summary>
     private bool reachedBack;
 
@@ -255,16 +253,27 @@ internal sealed class ByType
     /// </summary>
     private static string[] Unset(Type type)
     {
-        if (type.GetCustomAttribute<RequiredMemberAttribute>() is null
-            || Positional(type)?.GetCustomAttribute<System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute>() is not null)
+        if (!Marked(type, RequiredMember) || (Positional(type) is { } positional && Marked(positional, SetsRequiredMembers)))
         {
             return [];
         }
         return [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
-            .Where(member => member is PropertyInfo or FieldInfo && member.GetCustomAttribute<RequiredMemberAttribute>() is not null)
+            .Where(member => member is PropertyInfo or FieldInfo && Marked(member, RequiredMember))
             .OrderBy(member => member.MetadataToken)
             .Select(member => member.Name)];
     }
+
+    private const string RequiredMember = "System.Runtime.CompilerServices.RequiredMemberAttribute";
+
+    private const string SetsRequiredMembers = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
+
+    /// <summary>
+    /// Whether <paramref name="member"/> carries the attribute named <paramref name="attribute"/>,
+    /// read by name: code built for .NET Standard, as Unity's is, marks <c>required</c> with an
+    /// attribute of its own, which isn't the runtime's type, or proptastic's.
+    /// </summary>
+    private static bool Marked(MemberInfo member, string attribute) =>
+        member.CustomAttributes.Any(data => data.AttributeType.FullName == attribute);
 
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
@@ -307,7 +316,7 @@ internal sealed class ByType
             return overridden;
         }
         var domain = Domain(parameter.ParameterType);
-        var mayBeNull = !parameter.ParameterType.IsValueType && nullability.Create(parameter).WriteState == NullabilityState.Nullable;
+        var mayBeNull = !parameter.ParameterType.IsValueType && ParameterNulls.MayBeNull(parameter);
         if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(

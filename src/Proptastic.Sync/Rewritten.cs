@@ -27,10 +27,6 @@ public static partial class Points
     [ThreadStatic]
     private static Dictionary<object, (int Depth, bool Real)>? holdings;
 
-    /// <summary>The scopes <see cref="EnterScope"/> gave this thread, innermost last: the lock, and whether the schedule had it.</summary>
-    [ThreadStatic]
-    private static Stack<(System.Threading.Lock Held, bool Scheduled)>? scopes;
-
     private static readonly ConditionalWeakTable<object, LockName> Names = [];
 
     /// <summary>Whether an await here goes on where it was: on a schedule, or inside a step that awaits.</summary>
@@ -98,9 +94,11 @@ public static partial class Points
     {
         switch (monitor)
         {
+#if NET
             case System.Threading.Lock held:
                 LockEnter(held, owner);
                 return true;
+#endif
             case Lock own:
                 own.Enter();
                 return true;
@@ -112,7 +110,9 @@ public static partial class Points
     /// <summary>Tries to take <paramref name="monitor"/> as the lock it is, in <paramref name="millisecondsTimeout"/>, where it's one: whether it did. Null where it isn't.</summary>
     private static bool? TriedAsLock(object monitor, object? owner, int millisecondsTimeout) => monitor switch
     {
+#if NET
         System.Threading.Lock held => LockTryEnter(held, millisecondsTimeout, owner),
+#endif
         Lock own => own.TryEnter(millisecondsTimeout),
         _ => null,
     };
@@ -120,7 +120,9 @@ public static partial class Points
     /// <summary>Tries to take <paramref name="monitor"/> as the lock it is, in <paramref name="timeout"/>, where it's one.</summary>
     private static bool? TriedAsLock(object monitor, object? owner, TimeSpan timeout) => monitor switch
     {
+#if NET
         System.Threading.Lock held => LockTryEnter(held, timeout, owner),
+#endif
         Lock own => own.TryEnter(timeout),
         _ => null,
     };
@@ -148,9 +150,11 @@ public static partial class Points
     {
         switch (monitor)
         {
+#if NET
             case System.Threading.Lock held:
                 LockExit(held);
                 return;
+#endif
             case Lock own:
                 own.Exit();
                 return;
@@ -179,40 +183,6 @@ public static partial class Points
     /// <summary>In place of <c>Monitor.PulseAll(monitor)</c>.</summary>
     public static void MonitorPulseAll(object monitor) => Pulsed(monitor, true);
 
-    /// <summary>In place of <c>held.Enter()</c> on a <see cref="System.Threading.Lock"/>.</summary>
-    public static void LockEnter(System.Threading.Lock held, object? owner)
-    {
-        ArgumentNullException.ThrowIfNull(held);
-        if (Entered(held, owner, (points, name) => points.Lock(name)) is null or Taken.Held)
-        {
-            held.Enter();
-        }
-    }
-
-    /// <summary>In place of <c>held.TryEnter()</c>.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, object? owner) => LockTried(held, owner, Waiting.Once) ?? held.TryEnter();
-
-    /// <summary>In place of <c>held.TryEnter(millisecondsTimeout)</c>: on a schedule it tries until no thread can go on.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, int millisecondsTimeout, object? owner) =>
-        LockTried(held, owner, For(millisecondsTimeout)) ?? held.TryEnter(millisecondsTimeout);
-
-    /// <summary>In place of <c>held.TryEnter(timeout)</c>: on a schedule it tries until no thread can go on.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, TimeSpan timeout, object? owner) =>
-        LockTried(held, owner, For(timeout)) ?? held.TryEnter(timeout);
-
-    /// <summary>Takes <paramref name="held"/> on a schedule, as <paramref name="waiting"/> says, and the real one where the schedule gave it: whether it did. Null off a schedule.</summary>
-    private static bool? LockTried(System.Threading.Lock held, object? owner, Waiting waiting)
-    {
-        ArgumentNullException.ThrowIfNull(held);
-        return Entered(held, owner, (points, name) => waiting == Waiting.Untimed ? points.Lock(name) : points.TryLock(name, waiting)) switch
-        {
-            null => null,
-            Taken.Held => held.TryEnter(),
-            Taken.Busy => false,
-            _ => true,
-        };
-    }
-
     /// <summary><paramref name="millisecondsTimeout"/> as a wait on a schedule reads it, where no time passes: infinite, zero, or neither.</summary>
     internal static Waiting For(int millisecondsTimeout)
     {
@@ -227,40 +197,6 @@ public static partial class Points
 
     /// <summary><paramref name="timeout"/> as a wait on a schedule reads it.</summary>
     internal static Waiting For(TimeSpan timeout) => For(Milliseconds(timeout));
-
-    /// <summary>In place of <c>held.Exit()</c>.</summary>
-    public static void LockExit(System.Threading.Lock held)
-    {
-        ArgumentNullException.ThrowIfNull(held);
-        if (Exited(held) is not false)
-        {
-            held.Exit();
-        }
-    }
-
-    /// <summary>In place of <c>held.EnterScope()</c>, which <c>lock</c> on a <see cref="System.Threading.Lock"/> compiles to.</summary>
-    public static System.Threading.Lock.Scope EnterScope(System.Threading.Lock held, object? owner)
-    {
-        ArgumentNullException.ThrowIfNull(held);
-        var taken = Entered(held, owner, (points, name) => points.Lock(name));
-        (scopes ??= new()).Push((held, taken is not null));
-        return taken is null or Taken.Held ? held.EnterScope() : default;
-    }
-
-    /// <summary>In place of a scope's <c>Dispose()</c>: lets go of the lock the innermost scope took.</summary>
-    public static void ExitScope(ref System.Threading.Lock.Scope scope)
-    {
-        if (scopes is not { Count: > 0 } open)
-        {
-            scope.Dispose();
-            return;
-        }
-        var (held, scheduled) = open.Pop();
-        if (!scheduled || Exited(held) is not false)
-        {
-            scope.Dispose();
-        }
-    }
 
     /// <summary>In place of <c>Thread.Sleep(millisecondsTimeout)</c>: on a schedule a point, as no time passes there.</summary>
     public static void Sleep(int millisecondsTimeout, string at)
@@ -291,25 +227,11 @@ public static partial class Points
         return task.ConfigureAwait(continueOnCapturedContext || Kept);
     }
 
-    /// <summary>In place of <c>task.ConfigureAwait(options)</c>.</summary>
-    public static ConfiguredTaskAwaitable ConfigureAwait(Task task, ConfigureAwaitOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(task);
-        return task.ConfigureAwait(Kept ? options | ConfigureAwaitOptions.ContinueOnCapturedContext : options);
-    }
-
     /// <summary>In place of <c>task.ConfigureAwait(continueOnCapturedContext)</c> on a task of a result.</summary>
     public static ConfiguredTaskAwaitable<T> ConfigureAwait<T>(Task<T> task, bool continueOnCapturedContext)
     {
         ArgumentNullException.ThrowIfNull(task);
         return task.ConfigureAwait(continueOnCapturedContext || Kept);
-    }
-
-    /// <summary>In place of <c>task.ConfigureAwait(options)</c> on a task of a result.</summary>
-    public static ConfiguredTaskAwaitable<T> ConfigureAwait<T>(Task<T> task, ConfigureAwaitOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(task);
-        return task.ConfigureAwait(Kept ? options | ConfigureAwaitOptions.ContinueOnCapturedContext : options);
     }
 
     /// <summary>
@@ -418,7 +340,7 @@ public static partial class Points
     /// </summary>
     internal static string Called(object held, object? owner)
     {
-        var prefix = held is System.Threading.Lock or Lock or SemaphoreSlim or ManualResetEventSlim or CountdownEvent or Barrier or WaitHandle or ReaderWriterLockSlim or WaitHandle[]? ""
+        var prefix = held is ThreadingLock or Lock or SemaphoreSlim or ManualResetEventSlim or CountdownEvent or Barrier or WaitHandle or ReaderWriterLockSlim or WaitHandle[]? ""
             : "monitor of ";
         if (owner is not null && !ReferenceEquals(owner, held) && Holder(held, owner) is { } field)
         {

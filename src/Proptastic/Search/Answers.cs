@@ -28,7 +28,7 @@ internal interface IAnswers
 internal sealed class Stdio : IAnswers
 {
     private readonly Stream output = Console.OpenStandardOutput();
-    private readonly Lock writing = new();
+    private readonly ThreadingLock writing = new();
     private bool said;
     private volatile bool stopped;
 

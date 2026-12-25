@@ -78,9 +78,18 @@ package:
 docs:
     sh scripts/docs.sh
 
-# Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
+# Runs the tests against the library's .NET Standard 2.1 build, Unity's, on .NET 10: every test
+# but those that need what that build hasn't (tests/Proptastic.Tests/Isolation/Needs.cs), each
+# Builds/transcript.txt holding both builds to the same draws, shrinks and files
 [group('check')]
-check: lint hooks test
+test-portable *args:
+    dotnet build tests/Proptastic.Tests -p:ProptasticPortable=true -m:12
+    dotnet tests/Proptastic.Tests/bin/portable/Debug/net10.0/Proptastic.Tests.dll -trait- "Needs=net-types" -trait- "Needs=switch-points" "$@"
+
+# Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests,
+# against both of the library's builds
+[group('check')]
+check: lint hooks test test-portable
 
 # What CI runs on every pull request
 [group('ci')]

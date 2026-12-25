@@ -28,6 +28,7 @@ public class WideTests
     /// A 128-bit number's index alternates the sign, so only odd indices fail here: a binary search
     /// over every index lands on a passing even one each time it halves, and crawls.
     /// </summary>
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Theory]
     [MemberData(nameof(Seeds))]
     public void A_wide_number_at_least_a_bound_ends_at_the_bound(ulong seed)
@@ -37,6 +38,7 @@ public class WideTests
             Shrunk(() => ForAll(Integers<Int128>()).Seed(seed).Check(number => Assert.True(number < 1000))));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_wide_value_shrinks_as_one_number()
     {

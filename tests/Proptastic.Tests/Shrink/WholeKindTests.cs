@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Proptastic.Choices;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -46,6 +47,7 @@ public class WholeKindTests
         return new End($"{endFirst}, {endSecond}", shrunk.Runs, shrunk.Steps);
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void An_amount_moves_between_one_type_with_one_top_and_neither_below_0()
     {
@@ -95,6 +97,7 @@ public class WholeKindTests
 
     private static WholeKind? KindOf<T>(Domain<T> domain) => Assert.Single(KindsOf(domain) ?? []);
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_kind_is_said_for_a_whole_number_domain_s_own_value_in_one_choice()
     {

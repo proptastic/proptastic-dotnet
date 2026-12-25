@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Proptastic.Choices;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -49,6 +50,7 @@ public class IntegersTests
         Assert.Equal(sbyte.MinValue, Drawn(Integers<sbyte>(), 255));
     }
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void A_128_bit_integer_takes_two_choices_the_most_significant_first()
     {

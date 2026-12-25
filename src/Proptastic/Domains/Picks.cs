@@ -22,7 +22,7 @@ internal sealed class Elements<T>(IReadOnlyList<T> values, string? refusal = nul
     internal override string Shape => $"Elements({values.Count})";
 
     /// <summary>The values without every copy of <paramref name="excluded"/>, so the rest keep their order and none is drawn. Refused if none is left.</summary>
-    public override Domain<T> Excluding(params T[] excluded)
+    private protected override Domain<T> Without(T[] excluded)
     {
         ArgumentNullException.ThrowIfNull(excluded);
         var left = values.Where(value => !excluded.Contains(value)).ToList();
