@@ -47,9 +47,9 @@ internal static class Rewriting
     {
         (false, _) => $"proptastic: steps on threads need the editor: run {tests} in EditMode or PlayMode there. "
             + "A player's code never has switch points added.",
-        (true, true) => $"proptastic: steps on threads need switch points in the code {tests} tests, and the editor compiled it before it "
-            + $"had listed that code: let the editor compile again, which it starts on its own, then run {tests} again; "
-            + "or define PROPTASTIC_SWITCH_POINTS for that code.",
+        (true, true) => $"proptastic: steps on threads need switch points in the code {tests} tests, and the editor hasn't added them yet: "
+            + $"let it compile again, which it starts on its own, then run {tests} again. "
+            + "If this comes back, define PROPTASTIC_SWITCH_POINTS for that code.",
         (true, false) => $"proptastic: steps on threads need switch points, which the io.proptastic package adds as the editor compiles {tests}, "
             + "and it didn't: read the Console for its post-processor's error, then let the editor compile again.",
     };

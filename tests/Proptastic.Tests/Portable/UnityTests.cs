@@ -123,8 +123,8 @@ public class UnityTests
             "proptastic: steps on threads need the editor: run Game.Tests in EditMode or PlayMode there. A player's code never has switch points added.",
             Rewriting.InUnity("Game.Tests", editor: false, rewritten: false));
         Assert.Equal(
-            "proptastic: steps on threads need switch points in the code Game.Tests tests, and the editor compiled it before it had listed that code: "
-                + "let the editor compile again, which it starts on its own, then run Game.Tests again; or define PROPTASTIC_SWITCH_POINTS for that code.",
+            "proptastic: steps on threads need switch points in the code Game.Tests tests, and the editor hasn't added them yet: "
+                + "let it compile again, which it starts on its own, then run Game.Tests again. If this comes back, define PROPTASTIC_SWITCH_POINTS for that code.",
             Rewriting.InUnity("Game.Tests", editor: true, rewritten: true));
         Assert.Equal(
             "proptastic: steps on threads need switch points, which the io.proptastic package adds as the editor compiles Game.Tests, "
