@@ -1,0 +1,13 @@
+failed Concepts.LayoutTests.ALongOrderStaysUnderAMillion
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(prices.Sum(), 0, 999_999)   LayoutTests.cs:36
+
+  ALongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
+    shrunk counterexample:
+      prices = [_, _, _, _, _, _, _, _, _, 550000]
+    pin it:
+      .Example([50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 550000])
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.LayoutTests.ALongOrderStaysUnderAMillion'
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 999999)
+  Actual: 1000000

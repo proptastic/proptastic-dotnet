@@ -12,6 +12,12 @@ namespace Proptastic.Docs.Support;
 /// <param name="Seed">The seed it runs with.</param>
 internal sealed record Failing(string Name, string Test, string Seed = "0x5eed")
 {
+    /// <summary>
+    /// The name <c>dotnet test</c> shows it by, where its framework gives it one of its own, such as
+    /// xUnit's <c>DisplayName</c>; else its full name.
+    /// </summary>
+    internal string? Shown { get; init; }
+
     /// <summary>The variables it runs under, beyond the seed's.</summary>
     internal IReadOnlyDictionary<string, string> Under { get; init; } = new Dictionary<string, string>();
 
@@ -25,7 +31,7 @@ internal sealed record Failing(string Name, string Test, string Seed = "0x5eed")
         foreach (var property in failing)
         {
             var printed = Child.Run(property);
-            var block = Printed.Failure(printed, property.Test);
+            var block = Printed.Failure(printed, property.Shown ?? property.Test);
             Assert.True(block is not null, $"{page}/{property.Name} didn't fail alone, so a page can't show it:\n{printed}");
             var name = $"{property.Name}.txt";
             DocsFolder.Hold(Path.Combine(DocsFolder.Output, page, name), Printed.Masked(block!), $"output/{page}/{name}");
