@@ -1,0 +1,5 @@
+↳ Assert.That(inventory.Total, Is.EqualTo(counts.Sum()))   InventoryTests.cs:22
+
+Adding_keeps_every_item failed after 1 try (seed 0x5eed)
+  shrunk counterexample: counts = [100]
+                 pin it: .Example([100])

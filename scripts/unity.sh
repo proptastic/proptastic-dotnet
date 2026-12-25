@@ -33,6 +33,9 @@ build() {
   mkdir -p "$tests/EditMode/Shared" "$project/Assets/StreamingAssets/Proptastic"
   cp tests/Proptastic.Tests/Builds/Transcript.cs "$tests/EditMode/Shared/"
   cp tests/Proptastic.Tests/Builds/transcript.txt contract/v1.json "$project/Assets/StreamingAssets/Proptastic/"
+  # what the docs show the guide's property print, which its test holds a run to
+  mkdir -p "$project/Assets/StreamingAssets/Proptastic/captures"
+  cp "$project"/captures/*.txt "$project/Assets/StreamingAssets/Proptastic/captures/"
   # the player's tests are the editor's, in an assembly a player is built with
   find "$tests/Player" -name '*.cs' -delete
   (cd "$tests/EditMode" && find . -name '*.cs' -exec cp --parents {} "$tests/Player/" \;)
@@ -45,7 +48,7 @@ run() {
   build
   dir=$(copied "${3:-}")
   mkdir -p "$project/results"
-  rm -f "$dir/tests/results.xml" "$dir/tests/transcript-unity.txt"
+  rm -rf "$dir/tests/results.xml" "$dir/tests/transcript-unity.txt" "$dir/tests/captured"
   status=0
   # Debug code, as the editor compiles it by default: batch mode compiles Release, where Mono
   # gives a throw the line of the block's end, and the failure's ↳ line is lost
@@ -55,6 +58,7 @@ run() {
   cp "$dir/tests/results.xml" "$project/results/$platform.xml" 2>/dev/null || true
   cp "$dir/tests/editor.log" "$project/results/$platform.log" 2>/dev/null || true
   [ -f "$dir/tests/transcript-unity.txt" ] && cp "$dir/tests/transcript-unity.txt" "$project/results/"
+  [ -d "$dir/tests/captured" ] && cp -r "$dir/tests/captured" "$project/results/"
   grep -o '<test-run [^>]*' "$project/results/$platform.xml" 2>/dev/null | grep -o 'total="[0-9]*" passed="[0-9]*" failed="[0-9]*"' || true
   exit $status
 }

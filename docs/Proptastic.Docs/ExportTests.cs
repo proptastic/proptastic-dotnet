@@ -23,7 +23,7 @@ public class ExportTests
         var export = new SortedDictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal)
         {
             ["coloured"] = Captures("ansi"),
-            ["outputs"] = Captures("txt"),
+            ["outputs"] = With(Captures("txt"), UnityCaptures()),
             ["snippets"] = Snippets.All(),
         };
         var json = JsonSerializer.Serialize(export, Written).ReplaceLineEndings("\n") + "\n";
@@ -37,6 +37,26 @@ public class ExportTests
             .SelectMany(snippet => snippet.Value.Split('\n').Where(line => line.Length > Snippets.Width).Select(line => $"{snippet.Key}: {line}"))
             .ToList();
         Assert.True(wide.Count == 0, $"wider than {Snippets.Width}:\n{string.Join('\n', wide)}");
+    }
+
+    /// <summary>
+    /// What the Unity guide's properties printed in Unity, by <c>unity/&lt;name&gt;</c>: held there
+    /// by the guide's tests, as <c>dotnet test</c> can't run them.
+    /// </summary>
+    private static SortedDictionary<string, string> UnityCaptures() =>
+        new(Directory.EnumerateFiles(DocsFolder.UnityCaptures, "*.txt")
+                .ToDictionary(file => $"unity/{Path.GetFileNameWithoutExtension(file)}", File.ReadAllText),
+            StringComparer.Ordinal);
+
+    /// <summary><paramref name="captures"/> with <paramref name="more"/>, whose names a docs page's can't be.</summary>
+    private static SortedDictionary<string, string> With(SortedDictionary<string, string> captures, SortedDictionary<string, string> more)
+    {
+        foreach (var (name, text) in more)
+        {
+            Assert.False(captures.ContainsKey(name), $"docs/output has {name}, which is the Unity guide's");
+            captures[name] = text;
+        }
+        return captures;
     }
 
     /// <summary>Each capture under <c>docs/output/</c> with the extension <paramref name="kind"/>, by <c>&lt;page&gt;/&lt;name&gt;</c>.</summary>

@@ -38,6 +38,7 @@ obj/
 /unity/tests/[Ll]ogs/
 /unity/tests/[Uu]ser[Ss]ettings/
 /unity/tests/results/
+/unity/tests/captured/
 /unity/tests/*.csproj
 /unity/tests/*.sln
 /unity/tests/*.slnx
