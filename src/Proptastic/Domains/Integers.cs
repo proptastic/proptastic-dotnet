@@ -56,7 +56,7 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
         var left = all.Without(excluded.Select(Key));
         whole = left ?? all;
         // A character drawn as a number is still a character, not a whole number's own value (decision 216).
-        kind = typeof(T) == typeof(char) ? null : new WholeKind(typeof(T), Key(min), Key(max), Key(T.Zero));
+        kind = typeof(T) == typeof(char) ? null : new WholeKind(typeof(T), Key(min), Key(max), Key(IntegerNumbers<T>.Zero));
         this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
     }
 
