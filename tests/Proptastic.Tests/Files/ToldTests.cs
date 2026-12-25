@@ -63,9 +63,11 @@ public class ToldTests
     [Fact]
     public void A_failure_leaves_its_event_with_its_counterexample_id_and_report()
     {
+        var failing = Line() + 2;
         var failure = Assert.Throws<PropertyFailedException>(
             () => ForAll(Integers(), Integers()).Seed(1).Check((big, other) => Assert.True(big < int.MaxValue - 1)));
         var failed = Event();
+        Assert.Equal(("Files/ToldTests.cs", failing), ((string)failed["location"]!["path"]!, (int)failed["location"]!["line"]!));
         Assert.Empty(SchemaOf("events").Problems(failed));
         var saved = File.ReadAllLines(Assert.Single(Directory.GetFiles(Path.Combine(Kept, "counterexamples"))));
         Assert.Equal(saved[0], "id=" + (string)failed["id"]!);
