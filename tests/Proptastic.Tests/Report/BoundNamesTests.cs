@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Text.Json.Nodes;
 using Proptastic.Report;
 using Proptastic.Tests.Contract;
+using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -29,6 +30,10 @@ public class BoundNamesTests
         Assert.SkipUnless(Serve.Runs, Serve.Skipped);
         var edges = Edges();
         Assert.True(edges.Count > 0, NoCsharp);
+#if PROPTASTIC_PORTABLE
+        // .NET Standard 2.1 has no Int128 or UInt128 to draw, so none to write
+        edges = [.. edges.Where(edge => edge.Type is not ("Int128" or "UInt128"))];
+#endif
         var differ = edges.Where(edge => WholeNumbers.Of(edge.Number) != (edge.Shown, edge.Source)).Take(5).ToList();
         Assert.Empty(differ);
     }
@@ -63,9 +68,11 @@ public class BoundNamesTests
     [Fact]
     public void Each_byte_is_the_models() => Followed<byte>("byte");
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Each_Int128_is_the_models() => Followed<Int128>("Int128");
 
+    [Trait(Needs.Trait, Needs.NetTypes)]
     [Fact]
     public void Each_UInt128_is_the_models() => Followed<UInt128>("UInt128");
 

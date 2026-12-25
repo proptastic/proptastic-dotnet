@@ -819,24 +819,24 @@ Sell  <- 1/1
 0/0 84431/86399 0/1
 0/0 54643/86399 0/1
 == failure
-↳ Assert.True(numbers.Sum(number => (long)number) < 1000)   BuildsTests.cs:115
+↳ throw new InvalidOperationException("too much")   Transcript.cs:122
 
 Failures failed after 3 tries (seed 0x5eed)
   shrunk counterexample: numbers = [1000]
                  pin it: .Example([1000])
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"BuildsTests#Failures","run":_,"started":_,"id":"c29d92704","tries":3,"discarded":0,"shrinkSteps":80,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"numbers = [1000]","values":[{"name":"numbers","text":"[1000]"}]},"pin":".Example([1000])","failsForAny":[],"rerun":null,"assertion":"Assert.True() Failure\nExpected: True\nActual:   False","location":{"path":"Builds/BuildsTests.cs","line":115},"statistics":{},"sizes":{"numbers":{"p50":3,"p90":4,"p99":4}},"durationMs":_,"rendered":"Failures failed after 3 tries (seed 0x5eed)\n  shrunk counterexample: numbers = [1000]\n                 pin it: .Example([1000])"}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c610fb6e0","tries":3,"discarded":0,"shrinkSteps":80,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"numbers = [1000]","values":[{"name":"numbers","text":"[1000]"}]},"pin":".Example([1000])","failsForAny":[],"rerun":null,"assertion":"too much","location":{"path":_,"line":122},"statistics":{},"sizes":{"numbers":{"p50":3,"p90":4,"p99":4}},"durationMs":_,"rendered":"Failures failed after 3 tries (seed 0x5eed)\n  shrunk counterexample: numbers = [1000]\n                 pin it: .Example([1000])"}
 == failure
-↳ Assert.Equal(first, first + second - second)   BuildsTests.cs:116
+↳ throw new InvalidOperationException("not undone")   Transcript.cs:129
 
 Failures failed after 1 try (seed 0x5eed)
   shrunk counterexample: first = 0.0, second = NaN
           fails for any: first
                  pin it: .Example(/* first */ 0.0, /* second */ double.NaN)
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"BuildsTests#Failures","run":_,"started":_,"id":"cd1903f38","tries":1,"discarded":0,"shrinkSteps":4,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"first = 0.0, second = NaN","values":[{"name":"first","text":"0.0"},{"name":"second","text":"NaN"}]},"pin":".Example(/* first */ 0.0, /* second */ double.NaN)","failsForAny":["first"],"rerun":null,"assertion":"Assert.Equal() Failure: Values differ\nExpected: 0\nActual:   NaN","location":{"path":"Builds/BuildsTests.cs","line":116},"statistics":{},"durationMs":_,"rendered":"Failures failed after 1 try (seed 0x5eed)\n  shrunk counterexample: first = 0.0, second = NaN\n          fails for any: first\n                 pin it: .Example(/* first */ 0.0, /* second */ double.NaN)"}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c2e88f932","tries":1,"discarded":0,"shrinkSteps":4,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"first = 0.0, second = NaN","values":[{"name":"first","text":"0.0"},{"name":"second","text":"NaN"}]},"pin":".Example(/* first */ 0.0, /* second */ double.NaN)","failsForAny":["first"],"rerun":null,"assertion":"not undone","location":{"path":_,"line":129},"statistics":{},"durationMs":_,"rendered":"Failures failed after 1 try (seed 0x5eed)\n  shrunk counterexample: first = 0.0, second = NaN\n          fails for any: first\n                 pin it: .Example(/* first */ 0.0, /* second */ double.NaN)"}
 == failure
-↳ Assert.True(order.Quantity * order.Price < 100)   BuildsTests.cs:117
+↳ throw new InvalidOperationException("too dear")   Transcript.cs:136
 
 Failures failed after 5 tries (seed 0x5eed)
   shrunk counterexample:
@@ -844,19 +844,19 @@ Failures failed after 5 tries (seed 0x5eed)
   pin it:
     .Example(new Order("", 100, 1m, [], Guid.Parse("00000000-0000-4000-8000-000000000000")))
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"BuildsTests#Failures","run":_,"started":_,"id":"c4eb72f1d","tries":5,"discarded":0,"shrinkSteps":128,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }","values":[{"name":"order","text":"Order { Sku = \"\", Quantity = 100, Price = 1, Notes = [], Id = 00000000-0000-4000-8000-000000000000 }"}]},"pin":".Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))","failsForAny":[],"rerun":null,"assertion":"Assert.True() Failure\nExpected: True\nActual:   False","location":{"path":"Builds/BuildsTests.cs","line":117},"statistics":{},"sizes":{"order":{"p50":4,"p90":18,"p99":23}},"durationMs":_,"rendered":"Failures failed after 5 tries (seed 0x5eed)\n  shrunk counterexample:\n    order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }\n  pin it:\n    .Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))"}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c12afef55","tries":5,"discarded":0,"shrinkSteps":128,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }","values":[{"name":"order","text":"Order { Sku = \"\", Quantity = 100, Price = 1, Notes = [], Id = 00000000-0000-4000-8000-000000000000 }"}]},"pin":".Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))","failsForAny":[],"rerun":null,"assertion":"too dear","location":{"path":_,"line":136},"statistics":{},"sizes":{"order":{"p50":4,"p90":18,"p99":23}},"durationMs":_,"rendered":"Failures failed after 5 tries (seed 0x5eed)\n  shrunk counterexample:\n    order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }\n  pin it:\n    .Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))"}
 == failure
-↳ Assert.DoesNotContain("\u202e", text, StringComparison.Ordinal)   BuildsTests.cs:118
+↳ throw new InvalidOperationException("reversed")   Transcript.cs:143
 
 Failures failed after 62 tries (seed 0x5eed)
   shrunk counterexample: text = "\u202e"
                  pin it: .Example("\u202e")
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"BuildsTests#Failures","run":_,"started":_,"id":"c2a7c3ca4","tries":62,"discarded":0,"shrinkSteps":4,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"text = \"\\u202e\"","values":[{"name":"text","text":"\"\\u202e\""}]},"pin":".Example(\"\\u202e\")","failsForAny":[],"rerun":null,"assertion":"Assert.DoesNotContain() Failure: Sub-string found\n         ↓ (pos 0)\nString: \"‮\"\nFound:  \"‮\"","location":{"path":"Builds/BuildsTests.cs","line":118},"statistics":{},"sizes":{"text":{"p50":5,"p90":19,"p99":34}},"durationMs":_,"rendered":"Failures failed after 62 tries (seed 0x5eed)\n  shrunk counterexample: text = \"\\u202e\"\n                 pin it: .Example(\"\\u202e\")"}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"cbf281291","tries":62,"discarded":0,"shrinkSteps":4,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"text = \"\\u202e\"","values":[{"name":"text","text":"\"\\u202e\""}]},"pin":".Example(\"\\u202e\")","failsForAny":[],"rerun":null,"assertion":"reversed","location":{"path":_,"line":143},"statistics":{},"sizes":{"text":{"p50":5,"p90":19,"p99":34}},"durationMs":_,"rendered":"Failures failed after 62 tries (seed 0x5eed)\n  shrunk counterexample: text = \"\\u202e\"\n                 pin it: .Example(\"\\u202e\")"}
 == failure
 passed
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-passed","property":"BuildsTests#Failures","run":_,"started":_,"tries":100,"discarded":0,"seed":"0x5eed","corpus":0,"profile":"local","statistics":{},"durationMs":_,"howSure":{"passed":100,"unit":"tries","bound":0.029513049607039932}}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-passed","property":"Transcript#Failures","run":_,"started":_,"tries":100,"discarded":0,"seed":"0x5eed","corpus":0,"profile":"local","statistics":{},"durationMs":_,"howSure":{"passed":100,"unit":"tries","bound":0.029513049607039932}}
 == failure
 invariant "never in debt" broke after step 1: spend(1)
 
@@ -864,14 +864,14 @@ Failures failed after 1 try (seed 0x5eed)
   shrunk steps: 1. spend(1)
         pin it: .Example(Step("spend", 1L))  // typed pins come from [StepBuilder]
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"BuildsTests#Failures","run":_,"started":_,"id":"c9d5a1cee","tries":1,"discarded":0,"shrinkSteps":0,"fromCorpus":false,"seed":"0x5eed","shrunk":false,"flaky":false,"counterexample":{"text":"1. spend(1)","values":[{"name":null,"text":"1. spend(1)"}]},"pin":".Example(Step(\"spend\", 1L))","failsForAny":[],"rerun":null,"assertion":"invariant \"never in debt\" broke after step 1: spend(1)","location":null,"statistics":{},"durationMs":_,"rendered":"Failures failed after 1 try (seed 0x5eed)\n  shrunk steps: 1. spend(1)\n        pin it: .Example(Step(\"spend\", 1L))  // typed pins come from [StepBuilder]"}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"cb8ca574b","tries":1,"discarded":0,"shrinkSteps":0,"fromCorpus":false,"seed":"0x5eed","shrunk":false,"flaky":false,"counterexample":{"text":"1. spend(1)","values":[{"name":null,"text":"1. spend(1)"}]},"pin":".Example(Step(\"spend\", 1L))","failsForAny":[],"rerun":null,"assertion":"invariant \"never in debt\" broke after step 1: spend(1)","location":null,"statistics":{},"durationMs":_,"rendered":"Failures failed after 1 try (seed 0x5eed)\n  shrunk steps: 1. spend(1)\n        pin it: .Example(Step(\"spend\", 1L))  // typed pins come from [StepBuilder]"}
 == failure
 passed
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-passed","property":"BuildsTests#Failures","run":_,"started":_,"tries":100,"discarded":0,"seed":"0x5eed","corpus":0,"profile":"local","statistics":{},"durationMs":_,"howSure":{"passed":100,"unit":"tries","bound":0.029513049607039932}}
+{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-passed","property":"Transcript#Failures","run":_,"started":_,"tries":100,"discarded":0,"seed":"0x5eed","corpus":0,"profile":"local","statistics":{},"durationMs":_,"howSure":{"passed":100,"unit":"tries","bound":0.029513049607039932}}
 == manifest
 {"schema":"proptastic.manifest/v1","edition":"csharp","properties":[
-{"id":"Proptastic.Tests.Builds.BuildsTests#Failures","class":"Proptastic.Tests.Builds.BuildsTests","method":"Failures","signature":"Failures","key":"Proptastic.Tests.Builds.BuildsTests#Failures","domains":"Integers<Int32>()[-2147483648,2147483647]","seed":"0x5eed","seeded":"chain","tries":100,"budget":null,"profile":"local","at":{"path":"Builds/BuildsTests.cs","line":121},"task":null,"displayName":null}
+{"id":"Proptastic.Tests.Builds.Transcript#Failures","class":"Proptastic.Tests.Builds.Transcript","method":"Failures","signature":"Failures","key":"Proptastic.Tests.Builds.Transcript#Failures","domains":"Integers<Int32>()[-2147483648,2147483647]","seed":"0x5eed","seeded":"chain","tries":100,"budget":null,"profile":"local","at":{"path":_,"line":154},"task":null,"displayName":null}
 ]}
 == model json
 0
