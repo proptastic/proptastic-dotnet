@@ -1,0 +1,19 @@
+failed Nested.SearchTreeTests.RemovingAKeyKeepsTheOthers
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(others, Keys(Remove(tree, key)).ToList())   SearchTreeTests.cs:69
+
+  RemovingAKeyKeepsTheOthers failed after 21 tries (seed 0x5eed)
+    shrunk counterexample:
+      tree = Tree {
+          Left = Tree { Left = null, Key = 0, Right = null },
+          Key = 1,
+          Right = Tree { Left = null, Key = 2, Right = null },
+      },
+      key = 1
+    pin it:
+      .Example(/* tree */ new Tree(new Tree(null, 0, null), 1, new Tree(null, 2, null)), /* key */ 1)
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Nested.SearchTreeTests.RemovingAKeyKeepsTheOthers'
+  ---- Assert.Equal() Failure: Collections differ
+                ↓ (pos 1)
+  Expected: [0, 2]
+  Actual:   [0]
