@@ -1,0 +1,10 @@
+failed Concepts.EveryValueTests.AnUrgentBuyOfUpToTwoLotsIsFree
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(lots > 2 || Fee(Side.Buy, lots, true) == 0)   EveryValueTests.cs:34
+
+  AnUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: lots = 2
+                   pin it: .Example(2)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.EveryValueTests.AnUrgentBuyOfUpToTwoLotsIsFree'
+  ---- Assert.True() Failure
+  Expected: True
+  Actual:   False

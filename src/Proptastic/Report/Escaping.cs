@@ -45,13 +45,17 @@ internal static partial class Escaping
         return quoted.Append('"').ToString();
     }
 
-    /// <summary><paramref name="text"/> with each escaped code point as its escape and the rest as it is.</summary>
+    /// <summary>
+    /// <paramref name="text"/> with each escaped code point as its escape, a line feed, tab or
+    /// carriage return as its short one as in <see cref="Quoted"/>, and the rest as it is: its
+    /// quotes and backslashes too, as its own words wrote them.
+    /// </summary>
     internal static string Visible(string text)
     {
         var visible = new StringBuilder();
         foreach (var point in Points(text))
         {
-            visible.Append(Escaped(point) ? Escape(point) : char.ConvertFromUtf32(point));
+            visible.Append(Short(point) ?? (Escaped(point) ? Escape(point) : char.ConvertFromUtf32(point)));
         }
         return visible.ToString();
     }
@@ -80,12 +84,19 @@ internal static partial class Escaping
     {
         '"' => "\\\"",
         '\\' => "\\\\",
-        '\n' => "\\n",
-        '\t' => "\\t",
-        '\r' => "\\r",
+        _ when Short(point) is { } escape => escape,
         _ when Escaped(point) => Escape(point),
         _ when point is >= 0xD800 and <= 0xDFFF => Escape(point),
         _ => char.ConvertFromUtf32(point),
+    };
+
+    /// <summary>The contract's short escape for <paramref name="point"/>, <c>\n</c> for a line feed; null where it has none.</summary>
+    private static string? Short(int point) => point switch
+    {
+        '\n' => "\\n",
+        '\t' => "\\t",
+        '\r' => "\\r",
+        _ => null,
     };
 
     /// <summary>C#'s escape for <paramref name="point"/>: <c>\u202e</c>, or <c>\U000e0001</c> past the first plane.</summary>
