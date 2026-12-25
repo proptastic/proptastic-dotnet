@@ -14,7 +14,7 @@ public class FSharpTests
         Failing.Capture(
             "fsharp",
             new("quickstart-first", "Sorting.Tests.SortTests.sort keeps size") { Project = Project },
-            new("quickstart-pinned", "Sorting.Tests.SortPinnedTests.sort keeps size") { Project = Project },
+            new("quickstart-pinned", "Sorting.Tests.SortTests.sort keeps size") { Project = "SortingPinnedFSharp" },
             new("cheatsheet-by-set", "Cheatsheet.CheatsheetTests.by set keeps size") { Project = Project },
             new("stateful-account", "Banking.AccountTests.the balance never goes below zero") { Project = Project },
             new("stateful-pinned", "Banking.AccountTests.a pinned run of steps") { Project = Project },

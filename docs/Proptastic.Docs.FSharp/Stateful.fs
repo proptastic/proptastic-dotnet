@@ -1,5 +1,6 @@
 // A stateful test in F#: an account's steps as a union, drawn by any, taken by one function, and
-// an invariant the bug breaks, as the stateful testing page shows.
+// an invariant the bug breaks, as the stateful testing page shows; and a cart's named steps,
+// whose total a bug in any of them would break.
 module Banking.AccountTests
 
 open Proptastic.Docs.Support
@@ -56,13 +57,41 @@ let ``a pinned run of steps`` () =
     |> check ()
 // end snippet
 
+// snippet: fsharp-stateful-cart
+type Cart() =
+    let prices = ResizeArray<int>()
+    member val Total = 0 with get, set
+    member _.Prices = List.ofSeq prices
+
+    member cart.Add(price, count) =
+        for _ in 1..count do
+            prices.Add price
+
+        cart.Total <- cart.Total + price * count
+
+    member cart.Remove price =
+        if prices.Remove price then
+            cart.Total <- cart.Total - price
+
+    member cart.Clear() =
+        prices.Clear()
+        cart.Total <- 0
+
+// end snippet
+
 [<Fact>]
-let ``named steps with arguments`` () =
+let ``the total is the prices' sum`` () =
     // snippet: fsharp-stateful-named
-    steps (fun () -> ResizeArray<int>())
-    |> Steps.step "push" (integers ()) (fun stack item -> stack.Add item)
-    |> Steps.step "clear" () (fun stack -> stack.Clear())
-    |> Steps.invariant "never negative" (fun stack -> stack.Count >= 0)
+    let prices = integers () |> Domain.atLeast 0 |> Domain.atMost 1000
+    let counts = integers () |> Domain.atLeast 1 |> Domain.atMost 5
+
+    steps Cart
+    |> Steps.step "add" (prices, counts) (fun cart price count ->
+        cart.Add(price, count))
+    |> Steps.step "remove" prices (fun cart price -> cart.Remove price)
+    |> Steps.step "clear" () (fun cart -> cart.Clear())
+    |> Steps.invariant "the total is the prices' sum" (fun cart ->
+        cart.Total = List.sum cart.Prices)
     |> forAll
     |> check ()
 // end snippet

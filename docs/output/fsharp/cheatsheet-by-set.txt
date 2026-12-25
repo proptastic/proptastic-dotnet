@@ -1,5 +1,5 @@
 failed Cheatsheet.CheatsheetTests.by set keeps size
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ |> check (fun xs -> List.length (bySet xs) = List.length xs) returned false   Cheatsheet.fs:108
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ List.length (bySet xs) = List.length xs returned false   CheatsheetTests.fs:108
 
   by set keeps size failed after 1 try (seed 0x5eed)
     shrunk counterexample: xs = [0; 0]

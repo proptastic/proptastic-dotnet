@@ -16,10 +16,9 @@
     <Compile Include="Support/FailsOnPurpose.fs" />
     <Compile Include="Sorter.fs" />
     <Compile Include="SortTests.fs" />
-    <Compile Include="SortPinnedTests.fs" />
-    <Compile Include="Cheatsheet.fs" />
+    <Compile Include="CheatsheetTests.fs" />
     <Compile Include="Stateful.fs" />
-    <Compile Include="Reading.fs" />
+    <Compile Include="ReadingTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

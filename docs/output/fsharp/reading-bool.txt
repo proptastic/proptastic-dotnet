@@ -1,5 +1,5 @@
 failed Reading.ReadingTests.reversing twice is the list
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ forAll (lists (integers ())) |> check (fun xs -> List.rev xs = xs) returned false   Reading.fs:26
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ List.rev xs = xs returned false   ReadingTests.fs:26
 
   reversing twice is the list failed after 1 try (seed 0x5eed)
     shrunk counterexample: xs = [0; 1]

@@ -16,6 +16,8 @@
     <Project Path="docs/Races/Races.csproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
+    <Project Path="docs/SortingPinned/SortingPinned.csproj" />
+    <Project Path="docs/SortingPinnedFSharp/SortingPinnedFSharp.fsproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />

@@ -1,11 +1,15 @@
-// Step 4 of the quickstart in F#: the counterexample pinned, so the property fails on it before
-// drawing anything.
-module Sorting.Tests.SortPinnedTests
+// The F# quickstart's test file after its step 4, as a reader's project has it: SortTests, with
+// the counterexample its property found pinned, so it fails on that before drawing anything.
+module Sorting.Tests.SortTests
 
 open Proptastic.Docs.Support
 open Proptastic.FSharp
 open Sorting.Sorter
 open Xunit
+
+[<Fact>]
+let ``sorts three numbers`` () =
+    Assert.Equal<int list>([ 1; 2; 3 ], sort [ 3; 1; 2 ])
 
 [<FailsOnPurpose("quickstart")>]
 // snippet: fsharp-quickstart-pinned
