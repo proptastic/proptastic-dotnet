@@ -23,7 +23,8 @@ public sealed class UncheckedAnalyzer : DiagnosticAnalyzer
         "this {0} is built and dropped, so it runs nothing and its test passes: end it with .Check(…)",
         "Proptastic.Usage",
         DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/proptastic/proptastic-dotnet#what-the-compiler-says");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [NeverChecked];

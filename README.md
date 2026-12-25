@@ -138,6 +138,20 @@ deterministic build (`ContinuousIntegrationBuild`), which writes source paths as
 is looked for under each folder above the test assembly. A relative `PROPTASTIC_DIR` or
 `PROPTASTIC_CORPUS` is taken from the project's folder.
 
+## What the compiler says
+
+The package carries a Roslyn analyzer, so a few mistakes show at build time, each by its id:
+
+- **PT0001 to PT0012**, errors: an interface marked `[StepBuilder]` that can't be a step builder,
+  and why (a generic interface, no step, an overloaded step, a name taken, a generic step, too
+  many arguments, …). Each message says what to change.
+- **PT0013**, a warning: a property built and never checked, such as
+  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`. It runs nothing, so its test
+  passes whatever the code does. End the chain with `.Check(…)`; or, if it's meant to be checked
+  later, keep it in a variable or return it, which the analyzer leaves alone. It's a warning, so a
+  project that treats warnings as errors fails to build on it; to silence it in one place, use
+  `#pragma warning disable PT0013` with a comment saying why.
+
 ## Contributing
 
 Issues and pull requests are welcome. `just start-here` says what the repository is and where things
