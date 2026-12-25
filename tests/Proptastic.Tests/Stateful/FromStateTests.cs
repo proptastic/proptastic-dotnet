@@ -52,7 +52,7 @@ public class FromStateTests
         var failure = Failure(ForAll(empty), "Empty");
         Assert.StartsWith("proptastic: ", failure, StringComparison.Ordinal);
         Assert.Contains("\nstep 1 failed: spend(…)\n", failure, StringComparison.Ordinal);
-        Assert.DoesNotContain("pin it", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Seed(", failure, StringComparison.Ordinal);
     }
 
     [Fact]
