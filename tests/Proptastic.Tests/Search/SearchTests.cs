@@ -14,6 +14,7 @@ namespace Proptastic.Tests.Search;
 /// A check <c>fuzz</c> armed through <c>PROPTASTIC_FUZZ</c>: it searches in place of its tries,
 /// answering in protocol 1's words, unguided, as the C# edition counts no branches yet.
 /// </summary>
+[Collection(nameof(OneMap))]
 public class SearchTests
 {
     private static string Kept => Settings.Said("PROPTASTIC_DIR")!;
