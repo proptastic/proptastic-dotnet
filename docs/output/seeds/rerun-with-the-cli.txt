@@ -1,0 +1,10 @@
+failed Concepts.ReadingTests.ABasketCostsUnderAThousand
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(basket.Total, 0, 999)   ReadingTests.cs:31
+
+  ABasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: basket = Basket [500, 500]
+                   pin it: .Seed(0x5eed)  // no source form for this input
+                    rerun: proptastic run --only='Concepts.ReadingTests#ABasketCostsUnderAThousand' --seed=0x5eed
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 999)
+  Actual: 1000

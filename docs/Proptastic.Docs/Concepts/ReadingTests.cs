@@ -1,4 +1,5 @@
-// Reading a failure: a basket that's a class, not a record, so its pin is the seed.
+// Reading a failure: a pinned example that fails, and a basket that's a class, not a record, so its
+// pin is the seed.
 using Proptastic.Docs.Support;
 using Xunit;
 using static Proptastic.Properties;
@@ -30,11 +31,26 @@ public class ReadingTests
         ForAll(baskets).Check(basket => Assert.InRange(basket.Total, 0, 999));
     }
     // end snippet
+
+    // snippet: a-pin-that-fails
+    [Fact]
+    public void SortBySetKeepsSize()
+    {
+        ForAll(Lists(Integers()))
+            .Example([0, 0])
+            .Check(xs => Assert.Equal(xs.Count, SortBySet(xs).Count));
+    }
+    // end snippet
+
+    private static List<int> SortBySet(List<int> xs) => [.. xs.ToHashSet().Order()];
 }
 
 public class ReadingPageTests
 {
     [Fact]
     public void The_failures_are_the_reading_pages() =>
-        Failing.Capture("reading", new Failing("a-basket", "Concepts.ReadingTests.ABasketCostsUnderAThousand"));
+        Failing.Capture(
+            "reading",
+            new("a-basket", "Concepts.ReadingTests.ABasketCostsUnderAThousand"),
+            new("a-pin-that-fails", "Concepts.ReadingTests.SortBySetKeepsSize"));
 }
