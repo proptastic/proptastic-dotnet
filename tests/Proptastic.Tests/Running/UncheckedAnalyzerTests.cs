@@ -73,6 +73,7 @@ public class UncheckedAnalyzerTests
     /// <summary>A test class of xUnit's, with <paramref name="members"/>, and NUnit's and MSTest's attributes as stand-ins.</summary>
     private static string Tested(string members) => """
         using System.Collections.Generic;
+        using System.Threading.Tasks;
         using Proptastic;
         using Xunit;
         using static Proptastic.Properties;
@@ -92,11 +93,13 @@ public class UncheckedAnalyzerTests
     {
         Assert.Equal(
             [
-                "14: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
-                "16: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
-                "18: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
-                "20: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
-                "22: PT0013 this StatefulProperty is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "15: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "17: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "19: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "21: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "23: PT0013 this StatefulProperty is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "25: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
+                "27: PT0013 this Property is returned by a test, never checked, so it runs nothing and its test passes: end it with .Check(…)",
             ],
             await Said(Tested("""
                 [Fact]
@@ -109,6 +112,10 @@ public class UncheckedAnalyzerTests
                 public Property<int> MSTest() => ForAll(Integers());
                 [NUnit.Framework.Test]
                 public StatefulProperty<List<int>> NUnit() => ForAll(Steps(() => new List<int>()).Step("add", Integers(), (list, item) => list.Add(item)));
+                [Fact]
+                public async Task<Property<int>> Awaited() { await Task.Yield(); return ForAll(Integers()); }
+                [Fact]
+                public ValueTask<Property<int>> Valued() => new(ForAll(Integers()));
                 """)));
     }
 
@@ -127,6 +134,8 @@ public class UncheckedAnalyzerTests
                 public void Rows(int least) => ForAll(Integers().AtLeast(least)).Check(number => { });
                 [Fact]
                 public void CheckedByACall() => CheckedIn(ForAll(Integers()));
+                [Fact]
+                public async Task Awaits() { await Task.Yield(); ForAll(Integers()).Check(number => { }); }
                 [Fact]
                 public void CheckedByACallLater()
                 {

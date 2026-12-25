@@ -56,7 +56,7 @@ public sealed class UncheckedAnalyzer : DiagnosticAnalyzer
     private static void Method(SymbolAnalysisContext context)
     {
         var method = (IMethodSymbol)context.Symbol;
-        if (Property(method.ReturnType) is { } type && method.GetAttributes().Any(IsTest))
+        if (Property(Awaited(method.ReturnType)) is { } type && method.GetAttributes().Any(IsTest))
         {
             context.ReportDiagnostic(
                 Diagnostic.Create(NeverChecked, method.Locations.FirstOrDefault(), type.Name, "is returned by a test, never checked"));
@@ -75,6 +75,17 @@ public sealed class UncheckedAnalyzer : DiagnosticAnalyzer
         }
         return false;
     }
+
+    /// <summary>
+    /// What <paramref name="type"/> gives when awaited, where it's a <c>Task</c>, <c>ValueTask</c> or
+    /// F#'s <c>Async</c> of one, which a test framework awaits and drops; else itself.
+    /// </summary>
+    private static ITypeSymbol? Awaited(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } wrapper
+            && wrapper.Name is "Task" or "ValueTask" or "FSharpAsync"
+            && wrapper.ContainingNamespace?.ToDisplayString() is "System.Threading.Tasks" or "Microsoft.FSharp.Control"
+            ? wrapper.TypeArguments[0]
+            : type;
 
     /// <summary><paramref name="type"/>, where it's a property not yet checked; else none.</summary>
     private static INamedTypeSymbol? Property(ITypeSymbol? type) =>

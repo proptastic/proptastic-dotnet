@@ -146,12 +146,21 @@ The package carries a Roslyn analyzer, so a few mistakes show at build time, eac
   and why (a generic interface, no step, an overloaded step, a name taken, a generic step, too
   many arguments, …). Each message says what to change.
 - **PT0013**, a warning: a property built and never checked, such as
-  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`, or a test that returns one,
-  `[Fact] public Property<int> Sorts() => ForAll(…)`. It runs nothing, so its test passes whatever
-  the code does. End the chain with `.Check(…)`; or, if it's meant to be checked later, keep it in
-  a variable or return it from a method that isn't a test, which the analyzer leaves alone. It's a warning, so a
-  project that treats warnings as errors fails to build on it; to silence it in one place, use
+  `ForAll(Lists(Integers())).Example([0, 0]);` with no `.Check(…)`, or a test that returns one, or
+  a `Task`, `ValueTask` or F# `Async` of one: `[Fact] public Property<int> Sorts() => ForAll(…)`.
+  It runs nothing, so its test passes whatever the code does. End the chain with `.Check(…)`, or
+  `|> check (fun … -> …)` in F#; or, if it's meant to be checked later, keep it in a variable or
+  return it from a method that isn't a test, which is left alone. It's a warning, so a project that
+  treats warnings as errors fails to build on it; to silence it in one place in C#, use
   `#pragma warning disable PT0013` with a comment saying why.
+
+F# loads no Roslyn analyzer, so for F# (and any language but C#) the package's build step reads the
+compiled tests after each build and gives PT0013 for a test that returns a property, at its file
+and line. It runs on every build, one that compiles nothing included, so the warning stays until
+the test is fixed; it runs whether or not `ProptasticRewrite` is off. It's an error where
+`TreatWarningsAsErrors` or `WarningsAsErrors` names it, and is left out where `NoWarn` names
+PT0013 or `<ProptasticUnchecked>false</ProptasticUnchecked>`. A property dropped in the middle of
+an F# test is F#'s own warning, FS0020.
 
 ## Contributing
 
