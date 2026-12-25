@@ -1,0 +1,71 @@
+using System.Threading;
+
+namespace Proptastic.Sync;
+
+/// <summary>
+/// What this assembly's types call so that steps on threads can switch inside the code under
+/// test: .NET code can't be rewritten without an agent, so the code takes these types in place of
+/// .NET's own, and each calls the schedule here before what it does. proptastic's steps on threads
+/// set it on each thread of its own that takes a schedule's steps; nothing else does, so off a
+/// schedule there are none, and each type does the plain thing for the cost of one look at a
+/// thread-static.
+/// </summary>
+internal interface IPoints
+{
+    /// <summary>A point before what <paramref name="at"/> says, <c>reaches Account.cs:12</c>, which a preemption there names, <c>paused before it reaches Account.cs:12</c>.</summary>
+    void Point(string at);
+
+    /// <summary>Takes <paramref name="name"/>, a point first, waiting while another thread holds it.</summary>
+    Taken Lock(LockName name);
+
+    /// <summary>Tries to take <paramref name="name"/>, a point first, without waiting.</summary>
+    Taken TryLock(LockName name);
+
+    /// <summary>Lets <paramref name="name"/> go, so a thread waiting for it can go on: whether this thread held it on the schedule.</summary>
+    bool Unlock(LockName name);
+}
+
+/// <summary>Where the code under test finds the points of the schedule its thread takes steps on.</summary>
+internal static class Scheduling
+{
+    /// <summary>The points of the schedule the calling thread takes steps on: none off one, and none on a thread a step starts, which runs outside it.</summary>
+    [System.ThreadStatic]
+    private static IPoints? current;
+
+    internal static IPoints? Current
+    {
+        get => current;
+        set => current = value;
+    }
+}
+
+/// <summary>How a lock asked of a schedule went.</summary>
+internal enum Taken
+{
+    /// <summary>The schedule gave it: the caller takes its own lock too.</summary>
+    Held,
+
+    /// <summary>Another thread holds it.</summary>
+    Busy,
+
+    /// <summary>The schedule is over: the thread finishes its step without the lock, which a thread left waiting may hold.</summary>
+    Over,
+}
+
+/// <summary>A lock as a schedule knows it: a serial no other lock in the process has, and what it's called.</summary>
+internal sealed class LockName
+{
+    private static long serials;
+
+    /// <summary>A lock called <paramref name="called"/>: <c>"account"</c>, quoted, for one given a name, or <c>Lock made at Account.cs:9</c>.</summary>
+    internal LockName(string called)
+    {
+        Serial = Interlocked.Increment(ref serials);
+        Called = called;
+    }
+
+    internal long Serial { get; }
+
+    /// <summary>What a failure calls it.</summary>
+    internal string Called { get; }
+}
