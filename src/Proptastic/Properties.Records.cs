@@ -64,6 +64,17 @@ public static partial class Properties
     /// </example>
     public static Domain<T> Domain<T>(Func<Source, T> body) => new Made<T>(body);
 
+    /// <summary>A value made from one drawn from the domain, in a field's span, as a record of one field.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, T>(Domain<TA> first, Func<TA, T> make) =>
+        Record(
+            source => make(source.Draw(first, Label.Field)),
+            first.Refusal);
+
     /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
     /// <typeparam name="TA">The first field.</typeparam>
     /// <typeparam name="TB">The second field.</typeparam>
@@ -89,6 +100,63 @@ public static partial class Properties
         Record(
             source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field), source.Draw(third, Label.Field)),
             first.Refusal ?? second.Refusal ?? third.Refusal);
+
+    /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="TB">The second field.</typeparam>
+    /// <typeparam name="TC">The third field.</typeparam>
+    /// <typeparam name="TD">The fourth field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="second">The second field's domain.</param>
+    /// <param name="third">The third field's domain.</param>
+    /// <param name="fourth">The fourth field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, TB, TC, TD, T>(Domain<TA> first, Domain<TB> second, Domain<TC> third, Domain<TD> fourth, Func<TA, TB, TC, TD, T> make) =>
+        Record(
+            source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field), source.Draw(third, Label.Field), source.Draw(fourth, Label.Field)),
+            first.Refusal ?? second.Refusal ?? third.Refusal ?? fourth.Refusal);
+
+    /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="TB">The second field.</typeparam>
+    /// <typeparam name="TC">The third field.</typeparam>
+    /// <typeparam name="TD">The fourth field.</typeparam>
+    /// <typeparam name="TE">The fifth field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="second">The second field's domain.</param>
+    /// <param name="third">The third field's domain.</param>
+    /// <param name="fourth">The fourth field's domain.</param>
+    /// <param name="fifth">The fifth field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, TB, TC, TD, TE, T>(Domain<TA> first, Domain<TB> second, Domain<TC> third, Domain<TD> fourth, Domain<TE> fifth, Func<TA, TB, TC, TD, TE, T> make) =>
+        Record(
+            source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field), source.Draw(third, Label.Field), source.Draw(fourth, Label.Field), source.Draw(fifth, Label.Field)),
+            first.Refusal ?? second.Refusal ?? third.Refusal ?? fourth.Refusal ?? fifth.Refusal);
+
+    /// <summary>A value made from one drawn from each domain, in order, each in a field's span.</summary>
+    /// <typeparam name="TA">The first field.</typeparam>
+    /// <typeparam name="TB">The second field.</typeparam>
+    /// <typeparam name="TC">The third field.</typeparam>
+    /// <typeparam name="TD">The fourth field.</typeparam>
+    /// <typeparam name="TE">The fifth field.</typeparam>
+    /// <typeparam name="TF">The sixth field.</typeparam>
+    /// <typeparam name="T">What it makes.</typeparam>
+    /// <param name="first">The first field's domain.</param>
+    /// <param name="second">The second field's domain.</param>
+    /// <param name="third">The third field's domain.</param>
+    /// <param name="fourth">The fourth field's domain.</param>
+    /// <param name="fifth">The fifth field's domain.</param>
+    /// <param name="sixth">The sixth field's domain.</param>
+    /// <param name="make">What to make of the fields.</param>
+    /// <returns>The domain.</returns>
+    public static Domain<T> Domain<TA, TB, TC, TD, TE, TF, T>(Domain<TA> first, Domain<TB> second, Domain<TC> third, Domain<TD> fourth, Domain<TE> fifth, Domain<TF> sixth, Func<TA, TB, TC, TD, TE, TF, T> make) =>
+        Record(
+            source => make(source.Draw(first, Label.Field), source.Draw(second, Label.Field), source.Draw(third, Label.Field), source.Draw(fourth, Label.Field), source.Draw(fifth, Label.Field), source.Draw(sixth, Label.Field)),
+            first.Refusal ?? second.Refusal ?? third.Refusal ?? fourth.Refusal ?? fifth.Refusal ?? sixth.Refusal);
 
     /// <summary>A record: what <paramref name="fields"/> draws, in a record's span.</summary>
     private static Made<T> Record<T>(Func<Source, T> fields, string? refusal) =>
