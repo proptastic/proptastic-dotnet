@@ -43,6 +43,14 @@ public class AnyTests
         public int Amount { get; } = Amount > 0 ? Amount : throw new ArgumentOutOfRangeException(nameof(Amount));
     }
 
+    public abstract record Bid(string Sku);
+
+    public record Market(string Sku, int Quantity) : Bid(Sku);
+
+    public record Limit(string Sku, int Quantity, int Most) : Bid(Sku);
+
+    public abstract record Unbuilt;
+
     public sealed class Plain(int value)
     {
         public int Value => value;
@@ -237,4 +245,16 @@ public class AnyTests
         Assert.All(offsets, booking => Assert.InRange(booking.Hold, TimeSpan.FromHours(-18), TimeSpan.FromHours(18)));
         Assert.All(offsets, booking => Assert.Equal(0, booking.Hold.Ticks % TimeSpan.TicksPerMinute));
     }
+
+    [Fact]
+    public void An_abstract_record_is_one_of_the_records_that_derive_from_it() =>
+        Assert.Equal([typeof(Limit), typeof(Market)], Drawn(Any<Bid>(), 200).Select(bid => bid.GetType()).Distinct().OrderBy(type => type.Name));
+
+    [Fact]
+    public void Its_first_record_is_the_simplest() =>
+        Assert.Contains("Market", Failure(Any<Bid>()), StringComparison.Ordinal);
+
+    [Fact]
+    public void An_abstract_record_with_no_records_of_its_own_is_refused() =>
+        Assert.StartsWith("proptastic: no domain for Unbuilt", Refusal(Any<Unbuilt>()), StringComparison.Ordinal);
 }
