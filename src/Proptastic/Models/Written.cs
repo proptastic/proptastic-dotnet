@@ -1,0 +1,181 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Proptastic.Models;
+
+/// <summary>Why a value couldn't be written as a model's JSON.</summary>
+internal sealed class NotWritten(string reason) : Exception(reason);
+
+/// <summary>
+/// A C# value as a model's JSON (the <c>modelJson</c> binding, E15): every integer type up to
+/// <c>Int128</c>, <c>UInt128</c> and <c>BigInteger</c> an exact whole number; <c>float</c>,
+/// <c>double</c> and <c>decimal</c> floating point; a <c>char</c> a string of one character; a
+/// date or time its ISO 8601 text; an enum's value its name; any set a set, any other collection
+/// an array, in order, and a tuple an array; a dictionary an object, its keys as strings. A record
+/// that derives from an abstract record is a sum type's variant, tagged with its type's name,
+/// <c>{"Deposit": {"amount": 5}}</c>, or <c>"Close"</c> with no properties; any other object is
+/// its public properties, each named in camel case as Java's components are, or as
+/// <c>[JsonPropertyName]</c> names it.
+/// </summary>
+internal static class Written
+{
+    internal static ModelJson Of(object? value) => value switch
+    {
+        null => ModelJson.Null,
+        bool flag => ModelJson.Of(flag),
+        string text => new ModelJson.Str(text),
+        char single => new ModelJson.Str(single.ToString()),
+        Rune rune => new ModelJson.Str(rune.ToString()),
+        double number => new ModelJson.Float(number),
+        float number => new ModelJson.Float(number),
+        decimal number => new ModelJson.Float((double)number),
+        Half number => new ModelJson.Float((double)number),
+        BigInteger whole => new ModelJson.Whole(whole),
+        Int128 whole => new ModelJson.Whole(whole),
+        UInt128 whole => new ModelJson.Whole(whole),
+        Enum named => new ModelJson.Str(EnumName(named)),
+        _ when Whole(value) is { } whole => new ModelJson.Whole(whole),
+        _ when Timed(value) is { } text => new ModelJson.Str(text),
+        ITuple tuple => new ModelJson.Arr([.. Enumerable.Range(0, tuple.Length).Select(place => Of(tuple[place]))]),
+        IDictionary map => Map(map),
+        IEnumerable items when IsSet(value) => new ModelJson.SetOf([.. items.Cast<object?>().Select(Of)]),
+        IEnumerable items => new ModelJson.Arr([.. items.Cast<object?>().Select(Of)]),
+        _ => Object(value),
+    };
+
+    private static BigInteger? Whole(object value) => value switch
+    {
+        sbyte or byte or short or ushort or int or uint or long or nint => new BigInteger(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+        ulong or nuint => new BigInteger(Convert.ToUInt64(value, CultureInfo.InvariantCulture)),
+        _ => null,
+    };
+
+    private static string? Timed(object value) => value switch
+    {
+        DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        TimeOnly time => time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture).TrimEnd('.'),
+        DateTime moment => moment.ToString("O", CultureInfo.InvariantCulture),
+        DateTimeOffset moment => moment.ToString("O", CultureInfo.InvariantCulture),
+        TimeSpan length => Iso(length),
+        Guid id => id.ToString(),
+        _ => null,
+    };
+
+    /// <summary>A length of time as Java's <c>Duration</c> writes it: <c>PT25H</c>, <c>PT1H30M</c>, <c>PT1.5S</c>, <c>PT-1M-30S</c>, <c>PT0S</c>.</summary>
+    internal static string Iso(TimeSpan length)
+    {
+        if (length == TimeSpan.Zero)
+        {
+            return "PT0S";
+        }
+        var seconds = length.Ticks / TimeSpan.TicksPerSecond;
+        var fraction = length.Ticks % TimeSpan.TicksPerSecond;
+        var written = new StringBuilder("PT");
+        Part(written, seconds / 3600, "H");
+        Part(written, seconds % 3600 / 60, "M");
+        if (seconds % 60 == 0 && fraction == 0)
+        {
+            return written.ToString();
+        }
+        written.Append(seconds % 60 == 0 && fraction < 0 ? "-0" : (seconds % 60).ToString(CultureInfo.InvariantCulture));
+        if (fraction != 0)
+        {
+            written.Append('.').Append(Math.Abs(fraction).ToString("D7", CultureInfo.InvariantCulture).TrimEnd('0'));
+        }
+        return written.Append('S').ToString();
+    }
+
+    private static void Part(StringBuilder written, long count, string unit)
+    {
+        if (count != 0)
+        {
+            written.Append(count.ToString(CultureInfo.InvariantCulture)).Append(unit);
+        }
+    }
+
+    private static string EnumName(Enum named)
+    {
+        var name = named.ToString();
+        return named.GetType().GetField(name)?.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()?.Name ?? name;
+    }
+
+    private static bool IsSet(object value) =>
+        value.GetType().GetInterfaces().Any(face => face.IsGenericType
+            && (face.GetGenericTypeDefinition() == typeof(ISet<>) || face.GetGenericTypeDefinition() == typeof(IReadOnlySet<>)));
+
+    /// <summary>A dictionary as an object, its keys as strings: a string as it is, a whole number in decimal, a boolean, an enum by its name; refused for any other key.</summary>
+    private static ModelJson.Obj Map(IDictionary map)
+    {
+        var members = new List<(string, ModelJson)>();
+        foreach (DictionaryEntry entry in map)
+        {
+            var key = Of(entry.Key) switch
+            {
+                ModelJson.Str text => text.Value,
+                ModelJson.Whole or ModelJson.Literal => Of(entry.Key).Line,
+                var other => throw new NotWritten($"a map's key is written as a string, a number or an enum's name, not {other.Line}"),
+            };
+            members.Add((key, Of(entry.Value)));
+        }
+        return new ModelJson.Obj([.. members.OrderBy(member => member.Item1, StringComparer.Ordinal)]);
+    }
+
+    /// <summary>An object's public properties; a variant of an abstract record tagged with its type's name.</summary>
+    private static ModelJson Object(object value)
+    {
+        var type = value.GetType();
+        var fields = Properties(type).Select(property => (Named(property), Of(property.GetValue(value)))).ToList();
+        if (!IsVariant(type))
+        {
+            return new ModelJson.Obj(fields);
+        }
+        return fields.Count == 0 ? new ModelJson.Str(type.Name) : new ModelJson.Obj([(type.Name, new ModelJson.Obj(fields))]);
+    }
+
+    private static IEnumerable<PropertyInfo> Properties(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0 && property.Name != "EqualityContract" && property.GetMethod is not null);
+
+    private static string Named(PropertyInfo property) =>
+        property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);
+
+    /// <summary>Whether <paramref name="type"/> is a record deriving from an abstract record: a sum type's variant.</summary>
+    private static bool IsVariant(Type type) =>
+        type.BaseType is { IsAbstract: true } parent && parent != typeof(object) && parent.GetMethod("<Clone>$") is not null;
+}
+
+/// <summary>A model's line read as its JSON: whole numbers exact, any other number floating point.</summary>
+internal static class Read
+{
+    /// <summary><paramref name="line"/> as JSON; it throws a <see cref="JsonException"/> where it isn't.</summary>
+    internal static ModelJson Of(string line)
+    {
+        using var document = JsonDocument.Parse(line);
+        return Of(document.RootElement);
+    }
+
+    private static ModelJson Of(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Null => ModelJson.Null,
+        JsonValueKind.True => ModelJson.Of(true),
+        JsonValueKind.False => ModelJson.Of(false),
+        JsonValueKind.String => new ModelJson.Str(element.GetString()!),
+        JsonValueKind.Number => Number(element.GetRawText()),
+        JsonValueKind.Array => new ModelJson.Arr([.. element.EnumerateArray().Select(Of)]),
+        _ => new ModelJson.Obj([.. element.EnumerateObject().Select(member => (member.Name, Of(member.Value)))]),
+    };
+
+    private static ModelJson Number(string raw) =>
+        raw.IndexOfAny(['.', 'e', 'E']) < 0
+            ? new ModelJson.Whole(BigInteger.Parse(raw, CultureInfo.InvariantCulture))
+            : new ModelJson.Float(double.Parse(raw, CultureInfo.InvariantCulture));
+}
