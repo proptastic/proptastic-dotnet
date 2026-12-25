@@ -20,12 +20,28 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just package       # pack each package and check what NuGet shows of it
+just docs          # the API reference, built with docfx into artifacts/reference
 ```
+
+What every package says on NuGet is `src/Directory.Build.props`'s: the project, never a person, as
+its author, the licence, the docs and repository URLs, the README, tags, SourceLink and a symbols
+package. A link in README.md is absolute, as NuGet shows it apart from the repository. `just
+package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
+release's.
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the
 Microsoft Testing Platform. CI runs on Linux, Windows and macOS, as a failure must print the same
 on each.
+
+The API reference is DocFX's, built from the `///` doc comments every public declaration must
+have (`GenerateDocumentationFile` with warnings as errors), by `docs/reference/docfx.json`. DocFX
+is pinned as a local tool in `dotnet-tools.json`; `just docs` builds the reference, failing on a
+warning, and CI runs it on every pull request. A public declaration only proptastic's own code
+calls is marked `[EditorBrowsable(EditorBrowsableState.Never)]`, as Java's is `@Internal`, and
+the reference leaves it out (`docs/reference/filter.yml`). Publishing the reference is a
+release's, not CI's.
 
 Each test gets folders of its own for what proptastic saves and reads back, as a settings scope
 over the environment's: `tests/Proptastic.Tests/Isolation/OwnFolders.cs`, on every test of the
@@ -42,6 +58,16 @@ which fails them without one; elsewhere they're reported skipped:
 ```sh
 export PROPTASTIC_TEST_SERVE="$(sh scripts/fetch-serve.sh contract/serve/SHA256SUMS)"
 ```
+
+The C# the docs show is in `docs/`, a test project and the libraries it tests, `just test` runs
+with the rest. A page or the README shows a region of its code, `// snippet: name` to
+`// end snippet`, and a failure only as `dotnet test` printed it: each property that fails on
+purpose is marked `[FailsOnPurpose]`, skipped in a plain run, and its page's test runs it alone,
+in a `dotnet test` of its own, and holds what it printed to `docs/output/<page>/<name>.txt`.
+`docs/csharp.json` is every snippet and capture, which proptastic's site pins at a commit. Each
+C# block of the README follows a marker, `<!-- snippet: a b -->` or `<!-- capture: … -->`, and
+`ReadmeTests` holds it to what it names. A change to what a failure prints fails those tests
+until `just docs-output` writes them again: read the diff.
 
 ## Code conventions
 

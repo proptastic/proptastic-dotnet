@@ -68,7 +68,7 @@ public partial class ConformanceTests
                 using var own = OwnFoldersAttribute.Fresh();
                 var failure = Assert.Throws<PropertyFailedException>(property);
                 var expected = scenario["report"]!.AsArray().Select(line => (string)line!);
-                Assert.Equal((id, string.Join('\n', expected)), (id, string.Join('\n', Masked(failure.Message))));
+                Assert.Equal((id, string.Join('\n', expected)), (id, string.Join('\n', Masked(failure.Report()))));
             }
         }
     }

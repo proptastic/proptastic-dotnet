@@ -1,0 +1,7 @@
+failed Sort_keeps_size
+  Proptastic.PropertyFailedException : ↳ Assert.That(Sort(xs), Has.Count.EqualTo(xs.Count))   SortTests.cs:9
+
+Sort_keeps_size failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .Example([0, 0])
+                  rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter 'FullyQualifiedName=SortTests.Sort_keeps_size'

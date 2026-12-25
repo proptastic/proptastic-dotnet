@@ -16,7 +16,7 @@ public class SavedTests
 
     private static string Failure(int limit, ulong seed) =>
         Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Seed(seed).Check(number => Assert.True(number < limit), "A_failure_is_replayed")).Message;
+            () => ForAll(Integers()).Seed(seed).Check(number => Assert.True(number < limit), "A_failure_is_replayed")).Report();
 
     [Fact]
     public void A_failure_is_saved_and_replayed_first_by_the_next_run()
@@ -44,7 +44,7 @@ public class SavedTests
     {
         Failure(100, 0x5eed);
         var tried = new List<int>();
-        ForAll(Integers()).Seed(1).Tries(3).Check(tried.Add, "A_failure_is_replayed");
+        ForAll(Integers()).Seed(1).Tries(3).Allow("nondeterministic", "counts its checks").Check(tried.Add, "A_failure_is_replayed");
         Assert.Empty(SavedFiles());
         Assert.Equal(4, tried.Count);
         Assert.Equal(100, tried[0]);
