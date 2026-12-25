@@ -115,6 +115,13 @@ internal sealed partial class Run(Asked asked)
     /// <summary>The tz database the saved counterexample that failed again was saved under, if it says.</summary>
     private string? savedUnder;
 
+    /// <summary>
+    /// The failure <paramref name="message"/> reports, its cause <paramref name="thrown"/>; but a
+    /// check that returned false caused it alone, as the message says, so it has no cause to show.
+    /// </summary>
+    private static PropertyFailedException Failed(string message, Exception thrown) =>
+        thrown is ReturnedFalse ? new(message) : new(message, thrown);
+
     /// <summary>What a flaky failure warns, on its <c>!</c> lines, as every edition says it.</summary>
     internal const string FlakyWarning =
         "flaky: the same input passed and failed, so the result depends on more than the input:\n"
@@ -420,7 +427,7 @@ internal sealed partial class Run(Asked asked)
                 var counterexample = traced?.Trace.Text() ?? Counterexample(example.Values);
                 var rendered = Block.Of(header, [new(traced is null ? "counterexample" : "steps", counterexample)], [], Settings.Width());
                 telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
-                throw new PropertyFailedException(Agent.Shown(Led(rendered, thrown), "a pinned example failed"), thrown);
+                throw Failed(Agent.Shown(Led(rendered, thrown), "a pinned example failed"), thrown);
             }
         }
     }
@@ -532,7 +539,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("rerun", rerun));
         }
         var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (new PropertyFailedException(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
+        return (Failed(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
     }
 
     /// <summary>The failure's first fact: a stateful test's shrunk steps, else its counterexample, shrunk or not.</summary>

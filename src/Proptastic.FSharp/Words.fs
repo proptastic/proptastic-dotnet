@@ -575,7 +575,7 @@ module Domain =
     /// <paramref name="domain"/> refined by its word <paramref name="said"/>, called on it, or on
     /// the C# domain an F# one converts: a list's <c>Lists</c>, a string's <c>Strings</c>.
     /// </summary>
-    let private refined (said: Sizes) (domain: Domain<'T>) : Domain<'T> =
+    let private refined (said: Sizes) (domain: obj) : obj =
         let call (target: obj) =
             match
                 target
@@ -599,20 +599,19 @@ module Domain =
             let convert = kind.GetProperty("Convert", flags).GetValue domain
 
             Activator.CreateInstance(kind, flags ||| BindingFlags.Public, null, [| call inner; convert |], null)
-            :?> Domain<'T>
         else
-            call domain :?> Domain<'T>
+            call domain
 
     /// <summary>Collections of a size: <c>Domain.ofSize 5</c>, <c>Domain.ofSize (AtMost 10)</c>, <c>Domain.ofSize (AtLeast 1, AtMost 50)</c>.</summary>
-    let ofSize (size: 'Size) (domain: Domain<'T>) : Domain<'T> =
-        refined (sizes "ofSize" (box size)) domain
+    let ofSize (size: 'Size) (domain: 'D :> Domain<'T>) : 'D =
+        refined (sizes "ofSize" (box size)) domain :?> 'D
 
     /// <summary>Strings of a length: <c>Domain.ofLength 5</c>, <c>Domain.ofLength (AtLeast 1)</c>, <c>Domain.ofLength (AtLeast 1, AtMost 50)</c>.</summary>
-    let ofLength (length: 'Size) (domain: Domain<'T>) : Domain<'T> =
-        refined (sizes "ofLength" (box length)) domain
+    let ofLength (length: 'Size) (domain: 'D :> Domain<'T>) : 'D =
+        refined (sizes "ofLength" (box length)) domain :?> 'D
 
     /// <summary>Collections or strings with something in them.</summary>
-    let nonEmpty (domain: Domain<'T>) : Domain<'T> =
+    let nonEmpty (domain: 'D :> Domain<'T>) : 'D =
         refined
             {
                 Word = "nonEmpty"
@@ -620,9 +619,10 @@ module Domain =
                 Arguments = [||]
             }
             domain
+        :?> 'D
 
     /// <summary>Collections of about <paramref name="average"/> elements.</summary>
-    let averageSize (average: float) (domain: Domain<'T>) : Domain<'T> =
+    let averageSize (average: float) (domain: 'D :> Domain<'T>) : 'D =
         refined
             {
                 Word = "averageSize"
@@ -630,6 +630,7 @@ module Domain =
                 Arguments = [| average |]
             }
             domain
+        :?> 'D
 
     /// <summary>
     /// An <c>any</c> with one member, a record's field or a union case's, given a domain of its
@@ -692,3 +693,41 @@ module Steps =
     /// </summary>
     let inline step (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
         stepOf Unchecked.defaultof<StepOf> name arguments take steps
+
+/// <summary>
+/// The alphabets <c>Domain.from</c> takes, as C#'s <c>Properties</c> has them:
+/// <c>strings () |> Domain.from [ Alphabets.uppercase; Alphabets.digits ]</c>.
+/// </summary>
+[<RequireQualifiedAccess>]
+module Alphabets =
+    /// <summary>0 to 9.</summary>
+    [<Literal>]
+    let digits = Properties.Digits
+
+    /// <summary>0 to 9, a to f and A to F.</summary>
+    [<Literal>]
+    let hexDigits = Properties.HexDigits
+
+    /// <summary>a to z.</summary>
+    [<Literal>]
+    let lowercase = Properties.Lowercase
+
+    /// <summary>A to Z.</summary>
+    [<Literal>]
+    let uppercase = Properties.Uppercase
+
+    /// <summary>a to z and A to Z.</summary>
+    [<Literal>]
+    let letters = Properties.Letters
+
+    /// <summary>Letters and digits.</summary>
+    [<Literal>]
+    let alphanumeric = Properties.Alphanumeric
+
+    /// <summary>The printable ASCII characters, the space among them.</summary>
+    [<Literal>]
+    let printableAscii = Properties.PrintableAscii
+
+    /// <summary>The space, tab, and line and page breaks.</summary>
+    [<Literal>]
+    let whitespace = Properties.Whitespace
