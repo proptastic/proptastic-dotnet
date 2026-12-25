@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Proptastic.Report;
+
+namespace Proptastic.Stateful;
+
+/// <summary>What a schedule did: the steps the threads took, its events, the state they left, how it ended if not with every thread done, and the first steps it took, by their place among those drawn.</summary>
+internal sealed record Scheduled<TState>(TState State, Pool Pool)
+{
+    internal IReadOnlyList<Call> Calls { get; init; } = [];
+
+    internal IReadOnlyList<Move> Events { get; init; } = [];
+
+    internal Stopped? Ended { get; init; }
+
+    internal List<int> First { get; } = [];
+}
+
+/// <summary>One run's search: every schedule with up to <paramref name="Most"/> preemptions, <paramref name="Schedules"/> of them; no bound for a run that finished none.</summary>
+internal sealed record Bound(int? Most, int Schedules);
+
+/// <summary>Steps played on threads: each run on every schedule within the bound, each schedule judged.</summary>
+internal static class OnThreads
+{
+    /// <summary>The most preemptions a schedule makes.</summary>
+    internal const int MostPreemptions = 2;
+
+    /// <summary>The most schedules a try runs.</summary>
+    internal const int MostSchedules = 1000;
+
+    /// <summary>
+    /// Plays <paramref name="run"/> on every schedule within the bound, fewest preemptions first,
+    /// up to 1,000, throwing the failure of the first that goes wrong: the check of a property on
+    /// threads. How many schedules it played; what it searched goes to <paramref name="searched"/>.
+    /// Each bound's search runs every schedule within it, the fewer preemptions' among them, so a
+    /// run that reaches the cap partway through a bound has searched in full only the bound before it.
+    /// </summary>
+    internal static int Play<TState>(Steps<TState> steps, Threaded<TState> run, Searched? searched = null)
+    {
+        var (schedules, full) = (0, new Bound(null, 0));
+        for (var bound = 0; bound <= MostPreemptions; bound++)
+        {
+            var explorer = new Explorer(bound);
+            var within = 0;
+            do
+            {
+                if (schedules == MostSchedules)
+                {
+                    searched?.Add(full.Most is null ? new Bound(null, within) : full);
+                    return schedules;
+                }
+                schedules++;
+                within++;
+                Judged(steps, Schedule(steps, run, explorer, Hands.Shared), run);
+            }
+            while (explorer.Next());
+            full = new Bound(bound, within);
+        }
+        searched?.Add(full);
+        return schedules;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="run"/> on the schedule <paramref name="explorer"/> picks: the first
+    /// steps on this thread, then the threads', each on a thread of proptastic's own from
+    /// <paramref name="hands"/>. What it did.
+    /// </summary>
+    internal static Scheduled<TState> Schedule<TState>(Steps<TState> steps, Threaded<TState> run, Explorer explorer, Hands hands)
+    {
+        var scheduled = TakenFirst(steps, run);
+        if (scheduled.Ended is not null)
+        {
+            return scheduled;
+        }
+        var control = new Control(run.Threads.Count, explorer);
+        var shared = new Shared(control);
+        var taking = hands.Taken(run.Threads.Count);
+        for (var thread = 0; thread < taking.Count; thread++)
+        {
+            var jobs = run.Threads[thread].Select(drawn => (Func<Took>)(() => StepsTaken.Took(steps, drawn, scheduled.State, scheduled.Pool))).ToList();
+            var worker = new Worker(shared, thread);
+            taking[thread].Give(() => worker.TakeAll(jobs));
+        }
+        shared.Locked(held => held.Decide(null));
+        shared.Awaited(Schedules.StuckAfter);
+        // Read while the schedule is held, so a stuck thread that comes back later changes nothing.
+        return shared.Locked(held =>
+        {
+            hands.Kept(taking, held.LeftBehind);
+            return scheduled with { Calls = [.. held.Calls], Events = [.. held.Events], Ended = held.Ended };
+        });
+    }
+
+    /// <summary>A new state with the first steps of <paramref name="run"/> taken on it, one at a time on this thread with no point between, each invariant checked after each taken.</summary>
+    private static Scheduled<TState> TakenFirst<TState>(Steps<TState> steps, Threaded<TState> run)
+    {
+        var scheduled = new Scheduled<TState>(steps.Start(), new Pool());
+        for (var index = 0; index < run.First.Count; index++)
+        {
+            var took = StepsTaken.Took(steps, run.First[index], scheduled.State, scheduled.Pool);
+            if (took.Ending == Ended.Skipped)
+            {
+                continue;
+            }
+            scheduled.First.Add(index);
+            var number = scheduled.First.Count;
+            var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
+            if (took.Ending == Ended.Failed || broken >= 0)
+            {
+                var why = took.Ending == Ended.Failed ? Stop.FirstFailed : Stop.FirstBroke;
+                return scheduled with { Ended = new Stopped(why) { Number = number, Thrown = took.Thrown, Invariant = broken } };
+            }
+        }
+        return scheduled;
+    }
+
+    /// <summary>
+    /// Fails, with the interleaving, when the schedule <paramref name="result"/> of
+    /// <paramref name="run"/> ended before every thread was done, or left the state breaking an
+    /// invariant.
+    /// </summary>
+    internal static void Judged<TState>(Steps<TState> steps, Scheduled<TState> result, Threaded<TState> run)
+    {
+        if (result.Ended is { } ended)
+        {
+            throw Failed(steps, ended, run, result);
+        }
+        var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(result.State));
+        if (broken >= 0)
+        {
+            var name = steps.Invariants[broken].Name;
+            throw Traced($"invariant {Escaping.Quoted(name)} broke after the threads' steps", "invariant " + name, run, result);
+        }
+    }
+
+    /// <summary>What a schedule of <paramref name="run"/> that ended early fails with.</summary>
+    private static Traced Failed<TState>(Steps<TState> steps, Stopped ended, Threaded<TState> run, Scheduled<TState> result) => ended.Why switch
+    {
+        Stop.Deadlock => Traced(ended.Message, "deadlock", run, result),
+        Stop.Stuck => Traced(ended.Message, "stuck", run, result),
+        Stop.Error => Traced(ended.Message, "error", run, result),
+        Stop.Failed => Own(ended, $"step {ended.Number} of thread {ended.Thread + 1} failed: {run.Threads[ended.Thread][ended.Number - 1].Said.Shown.Flat}", run, result),
+        Stop.FirstFailed => Own(ended, $"step {ended.Number} of the first steps failed: {run.First[result.First[ended.Number - 1]].Said.Shown.Flat}", run, result),
+        _ => Traced(
+            $"invariant {Escaping.Quoted(steps.Invariants[ended.Invariant].Name)} broke after step {ended.Number} of the first steps",
+            "invariant " + steps.Invariants[ended.Invariant].Name,
+            run,
+            result),
+    };
+
+    /// <summary>A step's own failure, its message leading, then <paramref name="line"/> naming the step; keyed on the failure itself.</summary>
+    private static Traced Own<TState>(Stopped ended, string line, Threaded<TState> run, Scheduled<TState> result) =>
+        new(ended.Thrown!.Message + "\n" + line, Trace(run, result, null), ended.Thrown);
+
+    /// <summary>A failure of proptastic's own judging, saying <paramref name="message"/>, keyed on <paramref name="key"/>.</summary>
+    private static Traced Traced<TState>(string message, string key, Threaded<TState> run, Scheduled<TState> result) =>
+        new(message, Trace(run, result, key));
+
+    /// <summary>What <paramref name="result"/>, a schedule of <paramref name="run"/>, did, as a failure shows it.</summary>
+    private static Trace Trace<TState>(Threaded<TState> run, Scheduled<TState> result, string? key) =>
+        new([], null, Ending.Failed)
+        {
+            Threads = new Interleaving(
+                result.Events,
+                [.. result.First.Select(index => run.First[index].Said)],
+                [.. run.Threads.Select(steps => (IReadOnlyList<Said>)[.. steps.Select(step => step.Said)])],
+                key),
+        };
+}
+
+/// <summary>What the runs of a pass of steps on threads searched (decision 40).</summary>
+internal sealed class Searched
+{
+    private readonly List<Bound> runs = [];
+
+    /// <summary>One run's search.</summary>
+    internal void Add(Bound run)
+    {
+        lock (runs)
+        {
+            runs.Add(run);
+        }
+    }
+
+    /// <summary>How many runs it searched.</summary>
+    internal int Ran
+    {
+        get
+        {
+            lock (runs)
+            {
+                return runs.Count;
+            }
+        }
+    }
+
+    /// <summary><c>every schedule with up to 2 preemptions: 4,812</c>, or where some runs were cut short, <c>every schedule with up to 2 preemptions on 97 runs, up to 1 on 3 runs: 7,700</c>.</summary>
+    internal string Bounds
+    {
+        get
+        {
+            List<Bound> all;
+            lock (runs)
+            {
+                all = [.. runs];
+            }
+            var byBound = all.GroupBy(run => run.Most ?? -1).ToDictionary(group => group.Key, group => group.Count());
+            // The most preemptions first, then the runs that finished no bound.
+            int[] order = [.. Enumerable.Range(0, OnThreads.MostPreemptions + 1).Reverse(), -1];
+            var present = order.Where(byBound.ContainsKey).ToList();
+            var parts = present.Select((bound, place) => Part(bound, byBound.Count == 1 ? null : byBound[bound], place == 0));
+            return string.Join(", ", parts) + ": " + all.Sum(run => run.Schedules).ToString("N0", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>One bound's share of the runs, <paramref name="runCount"/> of them where not every run had it, worded as the first part or a later one.</summary>
+    private static string Part(int bound, int? runCount, bool first)
+    {
+        var onRuns = runCount is { } some ? " on " + Running.Run.Counted(some, "run", "runs") : "";
+        if (bound < 0)
+        {
+            return $"the first {OnThreads.MostSchedules.ToString("N0", CultureInfo.InvariantCulture)} schedules{onRuns}";
+        }
+        var preemptions = bound == 1 ? "preemption" : "preemptions";
+        return first ? $"every schedule with up to {bound} {preemptions}{onRuns}" : $"up to {bound}{onRuns}";
+    }
+}

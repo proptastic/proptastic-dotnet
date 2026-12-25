@@ -10,6 +10,10 @@
     <InternalsVisibleTo Include="Proptastic.Cover.Tests" />
     <InternalsVisibleTo Include="Proptastic.Zones" />
   </ItemGroup>
+  <!-- The locks steps on threads see, which the code under test takes too: a package of its own. -->
+  <ItemGroup>
+    <ProjectReference Include="../Proptastic.Sync/Proptastic.Sync.csproj" />
+  </ItemGroup>
   <!-- The step builder ships inside the package, where the compiler finds analyzers, so a test
        project that references Proptastic gets [StepBuilder] with nothing more. -->
   <ItemGroup>
