@@ -35,13 +35,35 @@ internal sealed class Count
 /// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
 internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
 
+/// <summary>
+/// How a property failed though no input broke its check, so with no counterexample (decision
+/// 218): why, as its event says it, the names of what it's about, and the failure's whole message.
+/// </summary>
+internal sealed record Ending(string Why, IReadOnlyList<string> Names, string Rendered)
+{
+    /// <summary>It failed a health check (decision 46).</summary>
+    internal const string HealthCheck = "healthCheck";
+
+    /// <summary>It discarded ten tries for each it was to check.</summary>
+    internal const string GaveUp = "gaveUp";
+
+    /// <summary>A label <c>Require</c> asked for was too rare, or untold with <c>PROPTASTIC_INCOMPLETE=fail</c> (decision 107).</summary>
+    internal const string Coverage = "coverage";
+
+    /// <summary>A model's outcome or a spec's action never came up, or came up though <c>.Unreachable</c> said it can't.</summary>
+    internal const string Outcomes = "outcomes";
+
+    /// <summary>A check made once the tries ran failed, and no try fails when it runs again.</summary>
+    internal const string Flaky = "flaky";
+}
+
 /// <summary>A failure on an input the run found, for its event.</summary>
 internal sealed record Finding(Failed Failed, string Id, Seed Seed, (int Tries, int Discarded, bool FromCorpus) Count, (bool Shrunk, int Steps, bool Flaky) Shrink, Said Said);
 
 /// <summary>
 /// What a run leaves for the CLI beside its message (decisions 29 and 61): the property's line in
-/// the manifest, and its event, <c>property-passed</c> or <c>property-failed</c>, each as its
-/// schema has it.
+/// the manifest, and its event, <c>property-passed</c>, <c>property-failed</c> or
+/// <c>property-inconclusive</c>, each as its schema has it.
 /// </summary>
 internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classified = null)
 {
@@ -174,6 +196,25 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["counterexample"] = Counterexample(failed.Values, failed.Thrown, said);
         @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;
         @event["rendered"] = said.Rendered;
+        keeping?.Event(@event);
+    }
+
+    /// <summary>
+    /// The property failed though no input broke its check (decision 218): why and what about, the
+    /// tries that passed and those discarded before it did, its seed and rerun line, and the
+    /// message whole. It has no counterexample, so nothing is saved to replay.
+    /// </summary>
+    internal void Inconclusive(Ending ending, Seed seed, (int Tries, int Discarded) count, string? rerun)
+    {
+        var @event = Head("property-inconclusive");
+        @event["why"] = ending.Why;
+        @event["names"] = new JsonArray([.. ending.Names.Select(name => (JsonNode?)name)]);
+        @event["tries"] = count.Tries;
+        @event["discarded"] = count.Discarded;
+        @event["seed"] = seed.ToString();
+        @event["rerun"] = rerun;
+        @event["durationMs"] = clock.ElapsedMilliseconds;
+        @event["rendered"] = ending.Rendered;
         keeping?.Event(@event);
     }
 

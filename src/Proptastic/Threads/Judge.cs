@@ -328,7 +328,7 @@ internal sealed class Searched(int count, IReadOnlyList<string> invariants, bool
     }
 
     /// <summary>Never: a pass of steps on threads claims only what its runs searched.</summary>
-    public string? Floor(Seed seed, string? rerun) => null;
+    public Unmet? Floor(Seed seed, string? rerun) => null;
 
     /// <summary>The pass line, then how sure it is from the <paramref name="random"/> runs it passed.</summary>
     public string Claim(int random) => Claim() + HowSure.Told(random, Unit);

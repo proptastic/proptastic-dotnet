@@ -135,7 +135,7 @@ public class SpecPartsTests
         var never = Following("Counter");
         Assert.EndsWith(
             "(seed 0x5eed), so following it said nothing of that step: widen the steps, or say why it can't with .Unreachable(\"Increment\", \"…\")\n  rerun: dotnet test",
-            never.Floor(new Seed(0x5eed), "dotnet test"),
+            never.Floor(new Seed(0x5eed), "dotnet test")?.Message,
             StringComparison.Ordinal);
         never.Watching.Start(new() { ["i"] = 0 });
         Assert.Throws<Left>(() => never.Watching.Step(new() { ["i"] = 5 }, [], Drawn("increment")));

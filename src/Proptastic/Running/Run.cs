@@ -146,6 +146,12 @@ internal sealed partial class Run(Asked asked)
     /// <summary>Whether the run's budget ran out, after which nothing runs again.</summary>
     private bool ranOut;
 
+    /// <summary>The tries each rejecter discarded, for a run that gives up to name the one that discarded the most.</summary>
+    private readonly Discards discards = new();
+
+    /// <summary>Where the run tells a failure with no counterexample (decision 218): none in a search, which claims no pass.</summary>
+    private Telling? told;
+
     /// <summary>Runs the property, and throws a <see cref="PropertyFailedException"/> where it fails.</summary>
     internal void Check()
     {
@@ -155,6 +161,7 @@ internal sealed partial class Run(Asked asked)
         // first, so a property that fails on an example or a saved counterexample is rekeyed too
         keeping?.Rekey(Decodes);
         var telling = new Telling(asked, keeping, classified);
+        told = armed is null ? telling : null;
         Before(armed, () => ExamplesPass(telling));
         var (seed, seeded) = armed is { } searching ? (searching.Seed, "setting") : Seeded();
         var tries = Settings.Tries(asked.Tries);
@@ -174,8 +181,8 @@ internal sealed partial class Run(Asked asked)
         }
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
-        JudgedLater(trial);
-        Judged(seed);
+        JudgedLater(trial, count);
+        Judged(seed, count);
         var incomplete = Covered(count, tries, trial);
         determinism.AfterTries(AgainFor(seed));
         Followed(seed, count);
@@ -282,12 +289,13 @@ internal sealed partial class Run(Asked asked)
         lastDrawn = source.Drew.Choices;
         if (inputs.By == By.Random)
         {
-            Healthy(source, run.Seed);
+            Healthy(source, run.Seed, count);
         }
         if (source.Rejected is not null)
         {
             count.Discarded++;
-            GiveUpPast(count.Discarded, count.Limit, (count.Tried, source.Rejected));
+            discards.Add(source.Rejected);
+            GiveUpPast(count, run.Seed);
             return;
         }
         Counted(count, inputs.FromEntry);
@@ -299,7 +307,7 @@ internal sealed partial class Run(Asked asked)
         {
             Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
             var found = new Found(count.Tried, run.Seed);
-            JudgedLater(run, (found, source.Typed.Choices));
+            JudgedLater(run, count, (found, source.Typed.Choices));
             throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
@@ -321,17 +329,17 @@ internal sealed partial class Run(Asked asked)
     /// are done: the run fails on any it fails, as the same seed draws the same again, and a slow
     /// one only warns (decision 46).
     /// </summary>
-    private void Healthy(Source source, Seed seed)
+    private void Healthy(Source source, Seed seed, Count count)
     {
         health.Count(source.Typed.Choices.Length, source.Rejected is not null, lastDrawing);
         if (health.Full)
         {
-            Judged(seed);
+            Judged(seed, count);
         }
     }
 
     /// <summary>The health checks judged, once: a window not yet full is judged at the end of the tries, if it has 20 draws.</summary>
-    private void Judged(Seed seed)
+    private void Judged(Seed seed, Count count)
     {
         var failed = health.Judge();
         var rerun = RerunFacts(seed);
@@ -341,9 +349,19 @@ internal sealed partial class Run(Asked asked)
         }
         if (failed.Count > 0)
         {
-            throw new InvalidOperationException(Health.Failure($"{asked.Shown} failed a health check (seed {seed})", failed, rerun));
+            var message = Health.Failure($"{asked.Shown} failed a health check (seed {seed})", failed, rerun);
+            Inconclusive(new Ending(Ending.HealthCheck, [.. failed.Select(check => check.Key)], message), seed, (count.Tried, count.Discarded));
+            throw new InvalidOperationException(message);
         }
     }
+
+    /// <summary>
+    /// Tells the event of a run that failed though no input broke its check,
+    /// <paramref name="ending"/>, after <paramref name="count"/>'s tries (decision 218): none in a
+    /// search, which claims no pass.
+    /// </summary>
+    private void Inconclusive(Ending ending, Seed seed, (int Tries, int Discarded) count) =>
+        told?.Inconclusive(ending, seed, count, RerunFacts(seed) is [{ } line] ? line.Value : null);
 
     /// <summary>The rerun line for <paramref name="seed"/>, as a fact, where the chain set no seed of its own.</summary>
     private List<Fact> RerunFacts(Seed seed) =>
@@ -432,15 +450,21 @@ internal sealed partial class Run(Asked asked)
         }
     }
 
-    /// <summary>Gives up once more tries were rejected than 10 for each asked for, naming what rejected the last, a filter, <c>Assume</c> or a test framework's assumption.</summary>
-    private void GiveUpPast(int discarded, int tries, (int Tried, string? By) last)
+    /// <summary>
+    /// Gives up once more tries were rejected than 10 for each of <paramref name="count"/>'s limit,
+    /// naming what rejected the most: a filter, <c>Assume</c> or a test framework's assumption.
+    /// </summary>
+    private void GiveUpPast(Count count, Seed seed)
     {
-        if (discarded > tries * DiscardsPerTry)
+        var discarded = count.Discarded;
+        if (discarded > count.Limit * DiscardsPerTry && discards.Most is ({ } by, var most))
         {
-            var advice = last.By is Rejection.Assumed || Assumptions.Names(last.By)
-                ? $"{last.By} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
-                : $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.";
-            throw new PropertyFailedException($"proptastic: {asked.Shown} gave up after {Counted(last.Tried + discarded, "try", "tries")}: " + advice);
+            var advice = by == "a filter"
+                ? $"a filter rejected {most:N0} of them. Draw values the filter keeps, or loosen it."
+                : $"{by} rejected {most:N0} of them. Draw values it holds for, or loosen it.";
+            var message = $"proptastic: {asked.Shown} gave up after {Counted(count.Tried + discarded, "try", "tries")}: " + advice;
+            Inconclusive(new Ending(Ending.GaveUp, [by], message), seed, (count.Tried, discarded));
+            throw new PropertyFailedException(message);
         }
     }
 

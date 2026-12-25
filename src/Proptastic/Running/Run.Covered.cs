@@ -49,11 +49,13 @@ internal sealed partial class Run
         }
         if (verdict.TooRare.Count > 0)
         {
-            throw new PropertyFailedException(TooRare(verdict.TooRare, count.Tried, trial.Seed));
+            var message = TooRare(verdict.TooRare, count.Tried, trial.Seed);
+            Inconclusive(new Ending(Ending.Coverage, verdict.TooRare, message), trial.Seed, (count.Tried, count.Discarded));
+            throw new PropertyFailedException(message);
         }
         if (verdict.Unsure.Count > 0)
         {
-            Incomplete(verdict.Unsure, (count.Tried, certainty), trial.Seed);
+            Incomplete(verdict.Unsure, count, certainty, trial.Seed);
         }
         return verdict.Unsure;
     }
@@ -69,16 +71,18 @@ internal sealed partial class Run
     }
 
     /// <summary>Labels still unsure at the cap: printed under a pass, or, with <c>PROPTASTIC_INCOMPLETE=fail</c>, the property's failure with the table.</summary>
-    private void Incomplete(IReadOnlyList<Unsure> labels, (int Ran, double Certainty) run, Seed seed)
+    private void Incomplete(IReadOnlyList<Unsure> labels, Count count, double certainty, Seed seed)
     {
         var fails = Settings.IncompleteFails();
-        var facts = Coverage.Incomplete(labels, run.Certainty).Concat(RerunFact(seed)).ToList();
+        var facts = Coverage.Incomplete(labels, certainty).Concat(RerunFact(seed)).ToList();
         var how = fails ? "failed: its coverage is" : "passed, but its coverage is";
-        var header = $"{asked.Shown} {how} incomplete after {run.Ran.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
+        var header = $"{asked.Shown} {how} incomplete after {count.Tried.ToString("N0", CultureInfo.InvariantCulture)} tries (seed {seed})";
         var block = Block.Of(header, facts, fails ? [Coverage.Settle] : [Coverage.Settle, Coverage.ToFail], Settings.Width());
         if (fails)
         {
-            throw new PropertyFailedException(block + "\n\n" + Statistics.Table(classified.Counts, run.Ran) + SizesTable());
+            var message = block + "\n\n" + Statistics.Table(classified.Counts, count.Tried) + SizesTable();
+            Inconclusive(new Ending(Ending.Coverage, [.. labels.Select(label => label.Label)], message), seed, (count.Tried, count.Discarded));
+            throw new PropertyFailedException(message);
         }
         Printed.Out.WriteLine(Colour.Painted(block));
     }

@@ -216,7 +216,7 @@ internal sealed class SpecFollowing<TState> : ISpecRoute<TState>
 
     public Unit Unit => Unit.Runs;
 
-    public string? Floor(Seed seed, string? rerun) => actions.Floor(taken, runs, seed, rerun);
+    public Unmet? Floor(Seed seed, string? rerun) => actions.Floor(taken, runs, seed, rerun);
 
     public void Said(JsonObject @event) => actions.Said(taken, @event);
 
@@ -261,7 +261,7 @@ internal sealed record SpecActions(string Spec, string Version, IReadOnlyList<st
         share > 50 ? "\n! most steps left the model: widen the constants TLC checked, or draw steps within them" : "";
 
     /// <summary>What the run fails with when an action never came up and isn't said to be unreachable, or came up though it's said to be, saying how to see it again; null when neither is so.</summary>
-    internal string? Floor(IReadOnlyDictionary<string, int> taken, int runs, Seed seed, string? rerun)
+    internal Unmet? Floor(IReadOnlyDictionary<string, int> taken, int runs, Seed seed, string? rerun)
     {
         var again = rerun is null ? "" : "\n  rerun: " + rerun;
         foreach (var action in Actions)
@@ -269,12 +269,14 @@ internal sealed record SpecActions(string Spec, string Version, IReadOnlyList<st
             var count = taken.GetValueOrDefault(action);
             if (Why(action) is { } said && count > 0)
             {
-                return $"spec {Spec}'s action {action} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}";
+                return new(action, $"spec {Spec}'s action {action} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}");
             }
             if (Why(action) is null && count == 0)
             {
-                return $"spec {Spec}'s action {action} never came up in {Run.Counted(runs, "run", "runs")} (seed {seed}), so following it said nothing of that step: "
-                    + $"widen the steps, or say why it can't with .Unreachable({Escaping.Quoted(action)}, \"…\"){again}";
+                return new(
+                    action,
+                    $"spec {Spec}'s action {action} never came up in {Run.Counted(runs, "run", "runs")} (seed {seed}), so following it said nothing of that step: "
+                    + $"widen the steps, or say why it can't with .Unreachable({Escaping.Quoted(action)}, \"…\"){again}");
             }
         }
         return null;
