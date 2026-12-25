@@ -1,5 +1,5 @@
 failed Sorting.Tests.SortTests.sort keeps size
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(List.length xs, List.length (sort xs))   SortTests.fs:21
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(List.length xs, List.length (sort xs))   SortTests.fs:24
 
   sort keeps size failed after 9 tries (seed 0x5eed)
     shrunk counterexample: xs = [0; 0]

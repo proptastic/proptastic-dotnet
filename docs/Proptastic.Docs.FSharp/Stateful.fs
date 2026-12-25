@@ -32,8 +32,11 @@ let amounts = integers () |> Domain.atLeast 1 |> Domain.atMost 100
 
 let anyStep =
     oneOf [ amounts |> Domain.map Deposit; amounts |> Domain.map Withdraw ]
+// end snippet
 
-[<Fact; FailsOnPurpose("stateful")>]
+[<FailsOnPurpose("stateful")>]
+// snippet: fsharp-stateful-check
+[<Fact>]
 let ``the balance never goes below zero`` () =
     steps Account
     |> Steps.each anyStep take

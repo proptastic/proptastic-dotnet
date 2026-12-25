@@ -1,5 +1,5 @@
 failed Reading.ReadingTests.first takes at most the count
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(List.length (firstOf count xs) <= count)   Reading.fs:17
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(List.length (firstOf count xs) <= count)   Reading.fs:18
 
   first takes at most the count failed after 1 try (seed 0x5eed)
     shrunk counterexample: xs = [_], count = 0

@@ -100,8 +100,9 @@ let division () =
         Assert.Equal(num, num / den * den + num % den))
 // end snippet
 
+[<FailsOnPurpose("cheatsheet")>]
 // snippet: fsharp-cheatsheet-failing
-[<Fact; FailsOnPurpose("cheatsheet")>]
+[<Fact>]
 let ``by set keeps size`` () =
     forAll (lists (integers ())) // sorts through a set
     |> check (fun xs -> List.length (bySet xs) = List.length xs)
@@ -111,7 +112,7 @@ let ``by set keeps size`` () =
 let ``times and dates`` () =
     // snippet: fsharp-cheatsheet-dates
     let days = dates () |> Domain.atLeast (DateOnly(2026, 1, 1))
-    let weekdays = dates () |> Domain.on [ DayOfWeek.Monday; DayOfWeek.Friday ]
+    let paydays = dates () |> Domain.on [ DayOfWeek.Friday ]
 
     let slots =
         times ()
@@ -121,7 +122,7 @@ let ``times and dates`` () =
     let moments = instants ()
     let waits = durations () |> Domain.atLeast TimeSpan.Zero
     // end snippet
-    forAll (days, weekdays, slots, moments, waits)
+    forAll (days, paydays, slots, moments, waits)
     |> tries 10
     |> check (fun _ _ _ _ wait -> wait >= TimeSpan.Zero)
 

@@ -7,8 +7,9 @@ open Proptastic.FSharp
 open Sorting.Sorter
 open Xunit
 
+[<FailsOnPurpose("quickstart")>]
 // snippet: fsharp-quickstart-pinned
-[<Fact; FailsOnPurpose("quickstart")>]
+[<Fact>]
 let ``sort keeps size`` () =
     forAll (lists (integers ()))
     |> example [ 0; 0 ] // the input proptastic found
