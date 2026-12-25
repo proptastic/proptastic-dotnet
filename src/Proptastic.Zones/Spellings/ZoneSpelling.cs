@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Frozen;
+using System.Collections.Generic;
 using System.Globalization;
 using NodaTime;
 
@@ -25,7 +25,7 @@ internal sealed class ZoneSpelling : Spelling<DateTimeZone>
     };
 
     /// <summary>The names of the bundled copy's zones, which leave out the fixed offsets NodaTime also gives by name, <c>UTC+05</c>.</summary>
-    private static readonly FrozenSet<string> Named = DateTimeZoneProviders.Tzdb.Ids.ToFrozenSet(StringComparer.Ordinal);
+    private static readonly HashSet<string> Named = new(DateTimeZoneProviders.Tzdb.Ids, StringComparer.Ordinal);
 
     /// <summary>Whether <paramref name="zone"/> is the bundled copy's zone of its name, which a pin names it by.</summary>
     internal static bool IsTzdb(DateTimeZone zone) =>

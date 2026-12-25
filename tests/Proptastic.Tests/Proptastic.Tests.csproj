@@ -24,7 +24,7 @@
   </ItemGroup>
   <!-- `just test-portable`: the same tests against the library's .NET Standard 2.1 build, Unity's,
        run on .NET 10. PROPTASTIC_PORTABLE leaves out what that build hasn't: the build step's
-       rewriting, Zones, and the types .NET Standard 2.1 lacks (Int128, DateOnly, TimeOnly, Rune,
+       rewriting, and the types .NET Standard 2.1 lacks (Int128, DateOnly, TimeOnly, Rune,
        Half), each test that needs one said where it's left out. -->
   <PropertyGroup Condition="'$(ProptasticPortable)' == 'true'">
     <DefineConstants>$(DefineConstants);PROPTASTIC_PORTABLE</DefineConstants>
@@ -40,9 +40,10 @@
     <!-- Each by its .NET Standard 2.1 build, as Unity has them, not the nearest to the tests' own. -->
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
-    <!-- Zones, the build step's rewriting, and Times() as TimeOnly, which Portable/UnityTests.cs
-         holds that build's TimeSpan to -->
-    <Compile Remove="Domains/Calendar/Zones*.cs;Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;bin/**;obj/**" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <!-- the build step's rewriting, and Times() as TimeOnly, which Portable/UnityTests.cs holds
+         that build's TimeSpan to -->
+    <Compile Remove="Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;bin/**;obj/**" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="LeapModel" Value="$(MSBuildThisFileDirectory)../LeapModel/bin/$(Configuration)/$(TargetFramework)/LeapModel.dll" />
