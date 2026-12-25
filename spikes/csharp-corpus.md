@@ -263,3 +263,121 @@ user meets on day one that's still open:
 
 All three are the contract's to decide. With them decided, and a NuGet package, so that the
 generator and the rewrite come with the reference (S2), the gate is a rerun of this corpus away.
+
+## Rerun against packages
+
+CV1's last condition was a package that brings the generator and the rewrite with the reference
+(S2). On 25 December 2026 `dotnet pack` was run on proptastic-dotnet `main`, and the corpus was
+run again against the packages, from a local folder feed, by `PackageReference` alone: no project
+reference, no analyzer item, no imported targets. Each project was cloned again at the same tag,
+and the properties were written again as above. The packages were published nowhere. The CLI was
+proptastic-rs `main` at 52c44d6, then, for the pins, the pin fix's branch (rs #346) at de176c7 with the
+packages packed from `main` at 7984d94, after dotnet #203 gave the stateful and threaded chains
+`Via`.
+
+### The packages
+
+`dotnet pack Proptastic.slnx` makes four, each with a symbols package beside it:
+
+| Package | What it holds | Depends on |
+|---|---|---|
+| Proptastic | `lib/net10.0` and `lib/netstandard2.1`; the step builder, `analyzers/dotnet/cs/Proptastic.Generators.dll`; the build step, `buildTransitive/net10.0/Proptastic.targets` and `buildTransitive/netstandard2.1/Proptastic.targets`; `tools/cover`, `proptastic-cover` with Mono.Cecil | Proptastic.Sync |
+| Proptastic.Sync | `lib/net10.0`, `lib/netstandard2.1` | nothing |
+| Proptastic.Zones | `lib/net10.0` | Proptastic, NodaTime exactly 3.3.7 |
+| Proptastic.FSharp | `lib/net10.0`, `lib/netstandard2.1` | Proptastic, FSharp.Core 6.0.0 or later |
+
+A project that references only Proptastic.Zones or Proptastic.FSharp still gets the step builder
+and both build targets through Proptastic. `just package` now checks each of those paths
+(dotnet #205).
+
+### What ran
+
+The same commands as CV1's, against the packages. Every exit was the one CV1 had, or better.
+
+| Project | Frameworks tested | Command | Exit | Time |
+|---|---|---|---|---|
+| Humanizer | net10.0, net8.0 | `run`, 30,796 tests | 1 | 7.1s |
+| Humanizer | | `run --only=… --seed=…`, `--only=RomanReadsBack`, `--at=…:70`, `--at=…:71` | 1, 0, 1, 2 | 2.7s each, 0.0s |
+| Humanizer | | `run --replay`, `--profile=nightly`, `--statistics --only=TruncationFits` | 1, 1, 0 | 2.8s, 2.9s, 2.7s |
+| Humanizer | | `explain`, `explain RomanIsShort`, `example` | 0 | 0.0s |
+| Humanizer | | `example <id>`, `--remove`, `--propose`, `--accept`, `--remove` | 0 each | 5.8s, 0.0s, 0.0s, 6.1s, 0.0s |
+| Humanizer | | `fuzz --for=20s`, coverage-guided (431 of 9,996 branches) | 3 | 27.2s |
+| Humanizer | | `corpus`, `corpus --prune` | 0 | 0.0s |
+| Markdig | net8.0, net10.0 | `run`, 8,007 tests | 1 | 6.2s |
+| Markdig | | `fuzz --for=20s`, host rounds | 1 | 22.7s |
+| Markdig | | rerun of what fuzz found, `example <id> --propose`, `example`, `--remove` | 1, 0, 0, 0 | 2.7s, 0.0s |
+| NodaTime | net10.0 | `run` at `src/NodaTime.Test`, 23,628 tests | 1 | 17.0s |
+| NodaTime | | `run` at `src/`, the solution (NU1902, as before) | 3 | 10.2s |
+| CommunityToolkit | net8.0, net10.0 | `run` at the HighPerformance tests, 655 tests | 1 | 40.8s |
+| CommunityToolkit | | `example <id>` of the `[StepBuilder]` failure, with dotnet #203 and rs #346 | 0 | 5.4s |
+| CommunityToolkit | | `example <id> --remove` | 0 | 0.0s |
+| BitFaster.Caching | net6.0, net10.0 | `run`, the solution, 1,788 and 1,554 tests | 1 | 83.9s |
+| BitFaster.Caching | | `example`, `explain` | 0, 0 | 0.0s |
+| BitFaster.Caching | | `example <id>` of the threaded failure, with rs #346 | 0 | 11.1s |
+| dotnet-outdated | net8.0, net10.0 | `run`, 633 tests | 1 | 374.6s |
+| GameDemo | net8.0 | `run` in the test project | 1 | 2.0s |
+| GameDemo | | `fuzz --for=20s`, host rounds | 3 | 22.0s |
+| GameDemo | | `godot --headless --run-tests`, in the engine | 1 | — |
+| GameDemo | | `explain`, `example` at the game's root | 0, 0 | 0.0s |
+
+What it showed:
+
+- **The package brings everything with the reference.** `[StepBuilder]` interfaces generated their
+  steps in CommunityToolkit with no analyzer item, and the typed pin said `// using static
+  …WrittenStep;`. BitFaster's planted race was found paused inside BitFaster's own code,
+  `paused before it reads at PaddedLong.cs:24`, with no imported targets. In a scratch consumer,
+  a plain `lock` was paused mid-step (`paused before it takes monitor of Racy.guard`), and an F#
+  project through Proptastic.FSharp ran both build targets.
+- **Most of the retargeting is gone.** CV1 moved every test project to `net10.0` alone. With the
+  `netstandard2.1` build in the package, test projects on net8.0 (Humanizer, Markdig,
+  CommunityToolkit, dotnet-outdated, the Godot game) and net6.0 (BitFaster) run as they are, and
+  steps on threads with the rewrite work on that build too. The same seed drew the same inputs on
+  both builds: Markdig's planted failure shrank to `"#"` on net8.0 and net10.0 alike. Only the
+  .NET Framework targets, net48 and net472, still had to go (dotnet #209).
+- **The Godot game keeps its own framework.** It stayed on net8.0 with Godot.NET.Sdk 4.7.1, and
+  Godot 4.8 ran properties inside the engine from the package: one passed over 50 real `Node3D`s,
+  one planted failure shrank and was saved to the game's `bin/proptastic`, and `explain` and
+  `example` at the game's root listed both the engine's properties and the test project's.
+- **The pins.** CommunityToolkit's `[StepBuilder]` counterexample now pins: `example` added
+  `.Example(Write([0, …])).Via("proptastic: c79a2c939")` and `using static
+  CommunityToolkit.HighPerformance.UnitTests.Proptastic.WrittenStep; // proptastic: c79a2c939`
+  after the file's usings; the replay compiled and still failed, as saved, and `--remove` took
+  out both lines. BitFaster's threaded counterexample pins too: on a chain whose `.Threads(2)` shares
+  its line with `.Tries(50).Check();`, `example` broke the line after `.Threads(2)` and put
+  `.Example(Thread(Step("hit")), Thread(Step("hit"))).Via("proptastic: c5664d6d3")` between; the
+  replay still failed, as saved, and `--remove` took the pin out, leaving the chain broken over
+  two lines, which compiles as before. Both closed dotnet #182.
+- **Shrinking and findings were as before.** 18, `"#"`, 1 February 0001 for a month that's 28
+  days (the domain differs from CV1's), one `Write` of 21 zeros, two one-step threads, one
+  `start()`. Fuzz found another Markdig bug: `Normalize` isn't idempotent on `"a #\n-"`, after
+  283,151 tries.
+- BitFaster's own soak tests failed as in CV1, 14 of them on net10.0 and none on net6.0, with the
+  rewrite on.
+
+### The surprises
+
+| # | Surprise | Where | Issue | Fix |
+|---|---|---|---|---|
+| 14 | A .NET Framework target restored the package without a word, then failed on every name with CS0246: the build step at `buildTransitive`'s root made NuGet count the package as fitting any framework | NodaTime (net48) | — | dotnet #205, c0b7fba: the build step goes under each framework, and restore says NU1202 |
+| 15 | F#'s PT0013 never fired for the F# package's own words: the scan knew `Proptastic.Property` and not `Proptastic.FSharp.Property`, which `forAll` returns | a scratch F# consumer | — | dotnet #207, 7984d94 |
+| 16 | A test project on two frameworks runs each property twice into one `bin/proptastic`: the second framework replays what the first saved, and the summary shows whichever wrote last | Humanizer, Markdig, CommunityToolkit | dotnet #209 | — |
+| 17 | A property that failed its filter health check is summed up as "didn't run", with advice to delete the manifest: the library writes no event for it, and the contract has none | dotnet-outdated | rs #348 | — |
+| 18 | On a threaded chain with `.Threads(…)` on the line after `ForAll(…)`, the pin went in before `.Threads(…)`, where it binds to the stateful `Example` | BitFaster | — | rs #346 |
+| 19 | A pin that didn't compile showed the build's last lines, which in a project with many analyzer warnings hid the error | CommunityToolkit | — | rs #346: it shows the errors |
+
+Proptastic.Zones pins NodaTime at exactly 3.3.7, on purpose, as its tz database is what a failure
+names. A project on another NodaTime version gets NU1605 or NU1608 from restore. It's noted, not
+filed: it's the design.
+
+### Is the gate met now?
+
+Yes, from the corpus's side. Every project ran end to end by `PackageReference` alone, with the
+generator and the rewrite coming with it, on the frameworks the projects test on but .NET
+Framework, and in the Godot engine. Of what CV1 left open: `example` pins stateful and threaded
+counterexamples (dotnet #203, rs #346), and the package exists and holds what a project reference
+lacked (S2). Records with `required` members (dotnet #176) stay refused, which is safe: a property
+over one says so rather than passing empty. The decision 192 elision through a `Map` was fixed in
+dotnet #189. What's filed for after 1.4.0: .NET Framework and test projects on several
+frameworks (dotnet #209), a failed health check said not to run (rs #348), and a Godot host
+(rs #347). rs #346 has to be in the CLI that ships beside 1.4.0, or `example` on a typed step
+or a threaded chain is still backed out.
