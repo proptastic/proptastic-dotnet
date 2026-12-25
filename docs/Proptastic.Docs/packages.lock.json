@@ -160,6 +160,9 @@
           "Proptastic": "[1.0.0, )"
         }
       },
+      "races": {
+        "type": "Project"
+      },
       "sorting": {
         "type": "Project"
       },
