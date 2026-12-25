@@ -1,0 +1,12 @@
+failed Concepts.LayoutTests.ANameHasNoControlCharacters
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.DoesNotContain(RightToLeft, name)   LayoutTests.cs:45
+
+  ANameHasNoControlCharacters failed after 1 try (seed 0x5eed)
+    shrunk counterexample: name = ""
+            fails for any: name
+                   pin it: .Example("")
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.LayoutTests.ANameHasNoControlCharacters'
+  ---- Assert.DoesNotContain() Failure: Sub-string found
+           ↓ (pos 0)
+  String: ""
+  Found:  "‮"
