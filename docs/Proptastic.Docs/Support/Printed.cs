@@ -60,10 +60,19 @@ internal static partial class Printed
         return kept.Count == 0 ? null : string.Join('\n', kept) + "\n";
     }
 
-    /// <summary><paramref name="text"/> as it reads on any machine: the repository's folder taken off its paths.</summary>
+    /// <summary>
+    /// <paramref name="text"/> as it reads on any machine: the repository's folder taken off its
+    /// paths, and an agent's fence, whose token is random each run, shown as <c>0badc0de</c>.
+    /// </summary>
     internal static string Masked(string text) =>
-        text.Replace(DocsFolder.Repository + Path.DirectorySeparatorChar, "", StringComparison.Ordinal)
-            .Replace(DocsFolder.Repository + "/", "", StringComparison.Ordinal);
+        Fence().Replace(
+            text.Replace(DocsFolder.Repository + Path.DirectorySeparatorChar, "", StringComparison.Ordinal)
+                .Replace(DocsFolder.Repository + "/", "", StringComparison.Ordinal),
+            "${mark} 0badc0de>>");
+
+    /// <summary>An agent's fence, opening or closing, and its token.</summary>
+    [GeneratedRegex(@"(?<mark><<(?:end )?proptastic-data) (?<token>[0-9a-f]{8})>>")]
+    private static partial Regex Fence();
 
     /// <summary>
     /// The time a test took, at the end of its <c>failed</c> line, as the test platform writes it:
