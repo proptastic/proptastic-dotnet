@@ -30,7 +30,7 @@ fmt:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
     dotnet tool restore
-    dotnet fantomas src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
+    dotnet fantomas src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp docs/Proptastic.Docs.FSharp docs/SortingPinnedFSharp
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
@@ -39,7 +39,7 @@ lint:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
     dotnet tool restore
-    dotnet fantomas --check src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp
+    dotnet fantomas --check src/Proptastic.FSharp tests/Proptastic.FSharp.Tests samples/frameworks/fsharp docs/Proptastic.Docs.FSharp docs/SortingPinnedFSharp
     dotnet build Proptastic.slnx --no-incremental -m:12
 
 # Runs the tests, or those the arguments pick: just test --filter-class '*SeedTests'
