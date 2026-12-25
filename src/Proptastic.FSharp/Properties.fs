@@ -21,6 +21,31 @@ type Checked<'Result> internal (task: Task) =
     /// <summary>The run, ended where the check didn't await.</summary>
     member _.Task = task
 
+/// <summary>
+/// A step pinned by its name, as a failure's pin writes it: <c>Step("deposit", Handle("account", 1), 5L)</c>,
+/// in a list, <c>|> example [ Step("open"); Step("deposit", Handle("account", 1), 5L) ]</c>, or in
+/// a thread's, <c>Steps.thread [ Step("withdraw", 1L) ]</c>.
+/// </summary>
+[<Sealed>]
+type Step(name: string, [<ParamArray>] arguments: obj array) =
+    /// <summary>The step's name.</summary>
+    member _.Name = name
+
+    /// <summary>What the step was given, in order.</summary>
+    member _.Arguments = arguments
+
+    /// <summary>The step as the core pins it.</summary>
+    member internal _.Pinned = Properties.Step(name, arguments)
+
+    override _.ToString() =
+        string (Properties.Step(name, arguments))
+
+/// <summary>
+/// A value steps kept, as a pin names it: <c>Handle("account", 1)</c>, the first the run's
+/// <c>Steps.handles "account"</c> kept, in a step's argument's place.
+/// </summary>
+type Handle = KeptHandle
+
 /// <summary>A property of one draw, made by <c>forAll</c>: <c>forAll (lists (integers ())) |> check (fun xs -> …)</c>. Each word of its chain returns a new property.</summary>
 [<Sealed>]
 type Property<'T> internal (inner: Proptastic.Property<'T>) =
@@ -521,8 +546,14 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     /// <summary>The steps to take before any random try: a list of the values steps are drawn as, or of <c>Step</c>s.</summary>
     member _.Example(steps: 'Step list) =
         match box steps with
-        | :? (Step list) as named -> StatefulProperty<'State>(inner.Example(Array.ofList named))
+        | :? (Step list) as named ->
+            StatefulProperty<'State>(inner.Example(named |> List.map (fun step -> step.Pinned) |> Array.ofList))
+        | :? (Proptastic.Step list) as named -> StatefulProperty<'State>(inner.Example(Array.ofList named))
         | _ -> StatefulProperty<'State>(inner.Example(steps |> List.map box |> Array.ofList))
+
+    /// <summary>The steps run on <paramref name="count"/> threads at once, sharing one state: <c>threads 2</c>.</summary>
+    member _.Threads(count: int) =
+        ThreadedProperty<'State>(inner.Threads count)
 
     /// <summary>Where the example before came from: <c>example [Push 1] |> via "issue 123"</c>.</summary>
     member _.Via(text: string) =
@@ -554,3 +585,44 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
         let tests, at = Running.tests ()
         use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         inner.Checked(tests, at)
+
+/// <summary>
+/// A stateful test's steps on threads, from <c>forAll steps |> threads 2</c>: <c>tries</c>,
+/// <c>seed</c> and <c>example</c> as on any property, then <c>check ()</c>, or <c>follows</c> a
+/// plain state. Each word returns a new property.
+/// </summary>
+and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProperty<'State>) =
+
+    member internal _.Inner = inner
+
+    /// <summary>The steps to take before any random try, a part for each thread: <c>|> example [ Steps.first [ … ]; Steps.thread [ … ]; Steps.thread [ … ] ]</c>.</summary>
+    member _.Example(parts: Part list) =
+        ThreadedProperty<'State>(inner.Example(Array.ofList parts))
+
+    /// <summary>Where the example before came from.</summary>
+    member _.Via(text: string) =
+        ThreadedProperty<'State>(inner.Via text)
+
+    /// <summary>The seed the random tries are drawn from.</summary>
+    member _.Seed(value: uint64) =
+        ThreadedProperty<'State>(inner.Seed value)
+
+    /// <summary>How many random tries to make, each played on many schedules.</summary>
+    member _.Tries(count: int) =
+        ThreadedProperty<'State>(inner.Tries count)
+
+    /// <summary>Runs it now: the examples, then the random tries, each on every schedule within the bound.</summary>
+    member _.Check(()) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Checked(tests, at, null)
+
+    /// <summary>
+    /// Runs it now, as <c>check ()</c> does, and checks each step's answer against a model too: a
+    /// plain state <paramref name="model"/> makes, the steps one at a time on it, must give each
+    /// answer a step <c>Steps.record</c>s.
+    /// </summary>
+    member _.Follows(model: unit -> 'State) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Checked(tests, at, Func<'State>(model))

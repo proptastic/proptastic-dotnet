@@ -67,6 +67,14 @@ internal sealed record Interleaving(IReadOnlyList<Move> Events, IReadOnlyList<Sa
     /// <summary>The pin, <c>.Example(First(…), Thread(…), Thread(…))</c>, the <c>First</c> only when steps went first, to <paramref name="width"/>; none when a step's arguments have no source form.</summary>
     internal string? Pin(int width)
     {
+        if (All.Any(said => said.Source is null))
+        {
+            return null;
+        }
+        if (Dialect.Current?.Parts([.. First.Select(said => said.Source!)], [.. Threads.Select(steps => (IReadOnlyList<Spelled>)[.. steps.Select(said => said.Source!)])]) is { } spoken)
+        {
+            return spoken.Rendered(0, 0, width);
+        }
         var parts = new List<Spelled>();
         foreach (var (open, steps) in First.Count > 0 ? [("First(", First), .. Threads.Select(thread => ("Thread(", thread))] : Threads.Select(thread => ("Thread(", thread)))
         {

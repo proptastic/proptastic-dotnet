@@ -1,0 +1,173 @@
+/// Steps on threads from F#: an account whose withdrawal checks and takes in two goes, under a
+/// named lock and under F#'s own lock; the fix; a pin in F#'s form; and a run followed against a
+/// plain account. The build step rewrites this assembly, so F#'s lock is a point a schedule sees.
+module Proptastic.FSharp.Tests.ThreadsTests
+
+open System
+open Proptastic
+open Proptastic.FSharp
+open Xunit
+
+/// An account guarded by a named lock, which checks the balance and takes the amount in two
+/// goes when <paramref name="racing"/>, and in one when not.
+type Account(balance: int64, guard: Proptastic.Sync.Lock, racing: bool) =
+    let mutable balance = balance
+
+    let held (body: unit -> 'T) =
+        guard.Enter()
+
+        try
+            body ()
+        finally
+            guard.Exit()
+
+    member _.Withdraw(amount: int64) =
+        if racing then
+            if held (fun () -> balance >= amount) then
+                held (fun () -> balance <- balance - amount)
+                true
+            else
+                false
+        else
+            held (fun () ->
+                if balance >= amount then
+                    balance <- balance - amount
+                    true
+                else
+                    false)
+
+    member _.Balance = held (fun () -> balance)
+
+/// The same account under F#'s own lock, which the build step makes a point a schedule sees.
+type Purse(balance: int64) =
+    let guard = obj ()
+    let mutable balance = balance
+
+    member _.Withdraw(amount: int64) =
+        if lock guard (fun () -> balance >= amount) then
+            lock guard (fun () -> balance <- balance - amount)
+            true
+        else
+            false
+
+/// What an account should do, one step at a time.
+type Plain(balance: int64) =
+    let mutable balance = balance
+
+    member _.Withdraw(amount: int64) =
+        if balance >= amount then
+            balance <- balance - amount
+            true
+        else
+            false
+
+let private amounts = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 100L
+
+let private accounts racing =
+    steps (fun () -> Account(100L, Steps.lock "account", racing))
+    |> Steps.step "withdraw" amounts (fun account amount -> Steps.record (account.Withdraw amount))
+    |> Steps.invariant "the balance is never below zero" (fun account -> account.Balance >= 0L)
+
+[<Fact>]
+let ``withdrawals at once that check and take in two goes fail, pinned as F# pins threads`` () =
+    let report =
+        Failures.report (fun () -> forAll (accounts true) |> threads 2 |> seed 0x5eedUL |> check ())
+
+    Assert.Contains("|> example [Steps.thread [Step(\"withdraw\", ", report)
+    Assert.DoesNotContain("Thread(Step(", report)
+
+[<Fact>]
+let ``a pin of threads runs as it's written`` () =
+    let report =
+        Failures.report (fun () ->
+            forAll (accounts true)
+            |> threads 2
+            |> example
+                [
+                    Steps.thread [ Step("withdraw", 60L) ]
+                    Steps.thread [ Step("withdraw", 60L) ]
+                ]
+            |> tries 0
+            |> check ())
+
+    Assert.Contains("the balance is never below zero", report)
+
+[<Fact>]
+let ``steps first run before the threads`` () =
+    let report =
+        Failures.report (fun () ->
+            forAll (accounts true)
+            |> threads 2
+            |> example
+                [
+                    Steps.first [ Step("withdraw", 50L) ]
+                    Steps.thread [ Step("withdraw", 30L) ]
+                    Steps.thread [ Step("withdraw", 30L) ]
+                ]
+            |> tries 0
+            |> check ())
+
+    Assert.Contains("withdraw(50)", report)
+
+[<Fact>]
+let ``the fix keeps the books`` () =
+    forAll (accounts false)
+    |> threads 2
+    |> example
+        [
+            Steps.thread [ Step("withdraw", 60L) ]
+            Steps.thread [ Step("withdraw", 60L) ]
+        ]
+    |> tries 20
+    |> check ()
+
+[<Fact>]
+let ``F#'s own lock is a point a schedule sees`` () =
+    let purses =
+        steps (fun () -> Purse 100L)
+        |> Steps.step "withdraw" amounts (fun purse amount -> Steps.record (purse.Withdraw amount))
+
+    let report =
+        Failures.report (fun () -> forAll purses |> threads 2 |> seed 0x5eedUL |> follows (fun () -> Purse 100L))
+
+    Assert.Contains("Steps.thread", report)
+
+[<Fact>]
+let ``the answers steps record follow a plain state's`` () =
+    let plain =
+        steps (fun () -> Plain 100L)
+        |> Steps.step "withdraw" amounts (fun account amount -> Steps.record (account.Withdraw amount))
+
+    forAll plain |> threads 1 |> tries 10 |> follows (fun () -> Plain 100L)
+
+[<Fact>]
+let ``a race against a plain state fails following it`` () =
+    let report =
+        Failures.report (fun () ->
+            forAll (accounts true)
+            |> threads 2
+            |> example
+                [
+                    Steps.thread [ Step("withdraw", 60L) ]
+                    Steps.thread [ Step("withdraw", 60L) ]
+                ]
+            |> tries 0
+            |> follows (fun () -> Account(100L, Steps.lock "account", false)))
+
+    Assert.Contains("withdraw", report)
+
+[<Fact>]
+let ``record off threads does nothing`` () = Steps.record true
+
+[<Fact>]
+let ``threads refuses a count past the most`` () =
+    Assert.Throws<ArgumentException>(fun () -> forAll (accounts false) |> threads 0 |> check ())
+    |> ignore
+
+[<Fact>]
+let ``this assembly is rewritten, so its F# code switches`` () =
+    let rewritten =
+        typeof<Purse>.Assembly.GetCustomAttributes(true)
+        |> Array.exists (fun attribute -> attribute.GetType().Name = "SwitchPointsAttribute")
+
+    Assert.True rewritten

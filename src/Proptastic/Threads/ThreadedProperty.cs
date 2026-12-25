@@ -228,7 +228,7 @@ public sealed record ThreadedProperty<TState>
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Check([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
-        Checked(Assembly.GetCallingAssembly(), (test, file, line), null);
+        Checked(Assembly.GetCallingAssembly(), (test, file, line), (Steps<TState>?)null);
 
     /// <summary>
     /// Runs it now, as <c>Check()</c> does, and checks each step's answer against a model too:
@@ -268,6 +268,10 @@ public sealed record ThreadedProperty<TState>
         ArgumentNullException.ThrowIfNull(model);
         Checked(Assembly.GetCallingAssembly(), (test, file, line), steps.On(model));
     }
+
+    /// <summary>Runs it, as <c>Check()</c> or, with <paramref name="model"/>, <c>Follows</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
+    internal void Checked(Assembly tests, (string Test, string File, int Line) at, Func<TState>? model) =>
+        Checked(tests, at, model is null ? null : steps.On(model));
 
     /// <summary>Runs it, its tests in <paramref name="tests"/>, each schedule's answers <paramref name="model"/>'s too where there's one.</summary>
     private void Checked(Assembly tests, (string Test, string File, int Line) at, Steps<TState>? model)
