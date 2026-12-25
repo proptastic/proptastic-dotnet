@@ -149,7 +149,7 @@ public class LawsTests
         var emails = Strings().From("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@.").Map(text => new Email(text));
         var failure = Failure(() => ForAll(emails).Seed(0x5eed).Tries(100).CheckEquals());
         Assert.Matches("^hash: (a|b)\\.Equals\\((b|c)\\), but ", failure.InnerException!.Message);
-        // One letter both ways: an Email isn't written as C#, so there's no pin line.
+        // One letter both ways: an Email isn't written as C#, so its pin is the seed.
         Assert.Contains("shrunk counterexample: a = , b = a, c = A", failure.Message.Split('\n').Select(line => line.Trim()));
     }
 

@@ -47,7 +47,7 @@ public class HowSureTests
     [Fact]
     public void The_first_line_in_a_run_says_where_its_explained()
     {
-        HowSure.NewRun();
+        using var run = HowSure.NewRun();
         var first = HowSure.Told(100, Unit.Tries);
         Assert.Equal(
             "\n  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)\n       why: " + HowSure.Guide,
@@ -56,8 +56,20 @@ public class HowSureTests
             "\n  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)",
             HowSure.Told(100, Unit.Runs));
         Assert.Equal("", HowSure.Told(0, Unit.Tries));
-        HowSure.NewRun();
+        using var next = HowSure.NewRun();
         Assert.Equal(first, HowSure.Told(100, Unit.Tries));
+    }
+
+    [Fact]
+    public void A_run_of_its_own_points_again_whatever_the_process_has_pointed_to()
+    {
+        HowSure.Told(100, Unit.Tries);
+        using (HowSure.NewRun())
+        {
+            Assert.EndsWith("why: " + HowSure.Guide, HowSure.Told(100, Unit.Tries), StringComparison.Ordinal);
+            Assert.DoesNotContain("why:", HowSure.Told(100, Unit.Tries), StringComparison.Ordinal);
+        }
+        Assert.DoesNotContain("why:", HowSure.Told(100, Unit.Tries), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -97,7 +109,7 @@ public class HowSureTests
     public void Explain_asks_for_the_long_form_under_the_line()
     {
         using var said = Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_EXPLAIN"] = "1" });
-        HowSure.NewRun();
+        using var run = HowSure.NewRun();
         var told = HowSure.Told(1_000, Unit.Tries);
         Assert.StartsWith(
             "\n  how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)\n    the tries: 1,000, drawn at random,",

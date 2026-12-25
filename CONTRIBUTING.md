@@ -51,7 +51,7 @@ fetch it.
 ## Pull requests
 
 - One change per pull request, with a description of what it changes and why. The template asks.
-- CI must pass, on Linux and Windows; macOS runs once the change is on `main`.
+- CI must pass, on Linux and Windows; macOS runs each night, and before a release.
 
 ## Commit messages
 

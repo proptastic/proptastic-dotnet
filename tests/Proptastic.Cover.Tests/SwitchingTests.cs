@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using Xunit;
+
+namespace Proptastic.Cover.Tests;
+
+/// <summary>
+/// <c>proptastic-cover threads</c>: plain code given switch points, where the tests take steps on
+/// threads, each way .NET shares state rewritten, every method still compiling; elsewhere
+/// nothing changed.
+/// </summary>
+[Collection(CoverTests.TakesConsole)]
+public class SwitchingTests
+{
+    private static string Sample(string name) =>
+        typeof(SwitchingTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(said => said.Key == name).Value!;
+
+    /// <summary>A folder of its own holding <paramref name="name"/>, its PDB and Proptastic.Sync: a build's output folder.</summary>
+    private static string Build(string name)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "proptastic-threads-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        File.Copy(Sample(name), Path.Combine(folder, name + ".dll"));
+        File.Copy(Path.ChangeExtension(Sample(name), ".pdb"), Path.Combine(folder, name + ".pdb"));
+        File.Copy(typeof(Proptastic.Sync.Points).Assembly.Location, Path.Combine(folder, "Proptastic.Sync.dll"));
+        return folder;
+    }
+
+    /// <summary>What each method of the rewritten sample calls, as <c>Type::Method</c>.</summary>
+    private static Dictionary<string, List<string>> Calls(string folder)
+    {
+        using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        return module.GetType("SwitchedSample.Ledger").Methods.Where(method => method.HasBody).ToDictionary(
+            method => method.Name,
+            method => method.Body.Instructions.Where(instruction => instruction.OpCode.Code is Code.Call or Code.Callvirt)
+                .Select(instruction => (MethodReference)instruction.Operand)
+                .Select(called => $"{called.DeclaringType.GetElementType().Name}::{called.Name}")
+                .ToList());
+    }
+
+    [Fact]
+    public void Each_way_plain_code_shares_state_is_rewritten_and_still_compiles()
+    {
+        var folder = Build("SwitchedSample");
+        var switched = Assert.Single(Switching.Rewrite(folder, "SwitchedSample"));
+        Assert.True(switched.Probes >= 20, $"{switched.Probes} places");
+        Assert.Empty(Jit.Failures(folder, ["SwitchedSample"]));
+        var calls = Calls(folder);
+        Assert.Contains("Points::MonitorEnter", calls["Locked"]);
+        Assert.Contains("Points::MonitorExit", calls["Locked"]);
+        Assert.DoesNotContain("Monitor::Enter", calls["Locked"]);
+        Assert.Contains("Points::EnterScope", calls["Guarded"]);
+        Assert.Contains("Points::ExitScope", calls["Guarded"]);
+        Assert.Equal(["Points::LockEnter", "Points::LockExit"], calls["Entered"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
+        Assert.Equal(["Points::Point", "Interlocked::Increment"], calls["Interlocked"]);
+        Assert.Equal(4, calls["Volatiles"].Count(call => call == "Points::Point"));
+        Assert.Contains("Points::MonitorWait", calls["Waits"]);
+        Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
+        Assert.Equal(["Points::Sleep"], calls["Naps"]);
+        Assert.Contains("Points::Unswitched", calls["Outside"]);
+        using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
+        var configured = module.GetTypes().Single(type => type.Name.StartsWith("<Configured>", StringComparison.Ordinal));
+        var awaits = configured.Methods.Single(method => method.Name == "MoveNext").Body.Instructions
+            .Where(instruction => instruction.Operand is MethodReference { Name: "ConfigureAwait" } called && called.DeclaringType.Name == "Points");
+        Assert.Equal(2, awaits.Count());
+    }
+
+    [Fact]
+    public void A_point_is_named_for_what_it_does_and_where()
+    {
+        var folder = Build("SwitchedSample");
+        Switching.Rewrite(folder, "SwitchedSample");
+        using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        var said = module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions).Where(instruction => instruction.OpCode == OpCodes.Ldstr)
+            .Select(instruction => (string)instruction.Operand).ToList();
+        Assert.Contains(said, text => text.StartsWith("increments at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("reads at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains("writes Ledger.flag", said);
+        Assert.Contains(said, text => text.StartsWith("sleeps at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("Task.Run at Ledger.cs:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Tests_that_take_no_steps_on_threads_are_left_as_they_were()
+    {
+        var folder = Build("CoveredSample");
+        var before = File.ReadAllBytes(Path.Combine(folder, "CoveredSample.dll"));
+        Assert.Empty(Switching.Rewrite(folder, "CoveredSample"));
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(folder, "CoveredSample.dll")));
+    }
+
+    [Fact]
+    public void A_rewritten_assembly_is_left_as_it_is()
+    {
+        var folder = Build("SwitchedSample");
+        Switching.Rewrite(folder, "SwitchedSample");
+        Assert.Equal(0, Assert.Single(Switching.Rewrite(folder, "SwitchedSample")).Probes);
+    }
+
+    [Fact]
+    public void The_tool_says_what_it_switched_or_why_it_couldnt()
+    {
+        var folder = Build("SwitchedSample");
+        var (code, said, refused) = CoverTests.Run(["threads", folder, "SwitchedSample"]);
+        Assert.Equal(0, code);
+        Assert.StartsWith("switched\tSwitchedSample\t", said, StringComparison.Ordinal);
+        Assert.Equal("", refused);
+        (code, _, refused) = CoverTests.Run(["threads", folder]);
+        Assert.Equal(1, code);
+        Assert.StartsWith("proptastic-cover: name the build's folder and its test assembly: proptastic-cover threads", refused, StringComparison.Ordinal);
+        var without = Build("SwitchedSample");
+        File.Delete(Path.Combine(without, "Proptastic.Sync.dll"));
+        (code, _, refused) = CoverTests.Run(["threads", without, "SwitchedSample"]);
+        Assert.Equal(1, code);
+        Assert.Contains("has no Proptastic.Sync.dll", refused, StringComparison.Ordinal);
+    }
+}

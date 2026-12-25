@@ -9,6 +9,7 @@ using Proptastic.Explain;
 using Proptastic.Files;
 using Proptastic.Random;
 using Proptastic.Report;
+using Proptastic.Search;
 using Proptastic.Stateful;
 
 namespace Proptastic.Running;
@@ -142,22 +143,28 @@ internal sealed partial class Run(Asked asked)
     internal void Check()
     {
         Setting.CheckAll();
+        var armed = Armed.Taken(SearchedId);
         var keeping = Keeping.For(asked);
         // first, so a property that fails on an example or a saved counterexample is rekeyed too
         keeping?.Rekey(Decodes);
         var telling = new Telling(asked, keeping, classified);
-        ExamplesPass(telling);
-        var (seed, seeded) = Seeded();
+        Before(armed, () => ExamplesPass(telling));
+        var (seed, seeded) = armed is { } searching ? (searching.Seed, "setting") : Seeded();
         var tries = Settings.Tries(asked.Tries);
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
-        SavedPasses(keeping, telling);
+        Before(armed, () => SavedPasses(keeping, telling));
         var entries = Entries(keeping);
         Matrix(keeping, entries);
         var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
         targeting = new Targeting(seed.Value);
         health = new Health(asked.Allowed);
         var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
+        if (armed is not null)
+        {
+            Search(armed, trial);
+            return;
+        }
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
         JudgedLater(trial);
@@ -257,13 +264,15 @@ internal sealed partial class Run(Asked asked)
     }
 
     /// <summary>One try from the run's inputs, counted; it throws where the property fails.</summary>
-    private void Try(Count count, Trial run)
+    private void Try(Count count, Trial run, Choice[]? guided = null)
     {
         var inputs = run.Inputs;
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
-        var source = inputs.Next(targeted ? targeting.Next() : null);
+        var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
         source.Sizes = [];
+        source.Fitting = lastFits = Fits();
         var outcome = Tried(source);
+        lastDrawn = source.Drew.Choices;
         if (inputs.By == By.Random)
         {
             Healthy(source, run.Seed);
@@ -388,6 +397,7 @@ internal sealed partial class Run(Asked asked)
         var explained = smaller && shrunk.Thrown is not Traced ? WhatMattered(shrunk, found.Seed) : Explained.Nothing;
         var (thrown, said) = Reported(shrinking, found, explained);
         files.Telling.Failed(new Finding(shrunk, id, found.Seed, count, (smaller, shrinking.Steps, shrinking.Flaky), said));
+        (reported, foundId) = (true, files.Keeping is null ? null : id);
         return thrown;
     }
 
@@ -515,10 +525,7 @@ internal sealed partial class Run(Asked asked)
             facts.Add(new Fact("tzdb", failed.Tzdb));
         }
         var pin = PinFact(failed);
-        if (pin is not null)
-        {
-            facts.Add(pin);
-        }
+        facts.Add(pin ?? SeedPin(found.Seed));
         var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, found.Seed, Hosts.Of(asked.Tests)) : null;
         if (rerun is not null)
         {
@@ -538,6 +545,12 @@ internal sealed partial class Run(Asked asked)
         }
         return new Fact(shrinking.Shrank ? "shrunk counterexample" : "counterexample", Counterexample(failed.Values, explained.Elided));
     }
+
+    /// <summary>
+    /// The pin of an input with no source form, the seed that found it, as every edition writes
+    /// it: <c>.Seed(0x5eed)  // no source form for this input</c>. An event's pin stays null.
+    /// </summary>
+    private static Fact SeedPin(Seed seed) => new("pin it", $".Seed({seed})  // no source form for this input");
 
     /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
     private Fact? PinFact(Failed failed)
