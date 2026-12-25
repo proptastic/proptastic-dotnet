@@ -30,7 +30,7 @@ internal static class Folders
     /// <paramref name="project"/>; else the project's <c>bin/proptastic</c>.
     /// </summary>
     internal static string Kept(string assemblyFolder, string? project) =>
-        Settings.Said("PROPTASTIC_DIR") is { } said ? From(project, said) : Path.Combine(Bin(assemblyFolder), Folder);
+        Setting.Dir.Said() is { } said ? From(project, said) : Path.Combine(Bin(assemblyFolder), Folder);
 
     /// <summary>
     /// The corpus's root: <c>PROPTASTIC_CORPUS</c>, a relative one from the project's folder, or
@@ -40,7 +40,7 @@ internal static class Folders
     /// </summary>
     internal static string? Corpus(string? project, string kept)
     {
-        if (Settings.Said("PROPTASTIC_CORPUS") is { } said)
+        if (Setting.Corpus.Said() is { } said)
         {
             return Off.Contains(said.Trim(), StringComparer.OrdinalIgnoreCase) ? null : From(project, said);
         }

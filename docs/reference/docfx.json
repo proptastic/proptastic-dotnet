@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../../src",
+          "files": ["Proptastic/Proptastic.csproj", "Proptastic.Zones/Proptastic.Zones.csproj"]
+        }
+      ],
+      "dest": "api",
+      "filter": "filter.yml",
+      "includePrivateMembers": false,
+      "disableGitFeatures": true,
+      "outputFormat": "mref"
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": ["api/**.yml", "api/index.md"] },
+      { "files": ["toc.yml", "index.md"] }
+    ],
+    "output": "../../artifacts/reference",
+    "template": ["default", "modern"],
+    "globalMetadata": {
+      "_appName": "proptastic for .NET",
+      "_appTitle": "proptastic for .NET",
+      "_enableSearch": true,
+      "_disableContribution": true
+    },
+    "disableGitFeatures": true
+  }
+}

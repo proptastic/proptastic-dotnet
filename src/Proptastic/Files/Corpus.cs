@@ -86,6 +86,28 @@ internal static class Corpus
         Writing.Replace(file, Text(choices, input, fingerprint));
     }
 
+    /// <summary>
+    /// Writes <paramref name="entry"/> again under <paramref name="fingerprint"/>, its input kept:
+    /// its choices decode the same under domains that changed in some other way, so it's still the
+    /// input it was. A file gone or unreadable is left as it is.
+    /// </summary>
+    internal static void Rekey(string folder, Entry entry, string fingerprint)
+    {
+        var file = Path.Combine(folder, entry.Hash + ".txt");
+        if (Writing.ReadIfThere(file) is not { } text)
+        {
+            return;
+        }
+        var lines = text.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => !line.StartsWith("domain=", StringComparison.Ordinal)).ToList();
+        if (lines.Count > 0 && lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+        var choices = lines.FindIndex(line => line.StartsWith("choices=", StringComparison.Ordinal));
+        lines.Insert(choices < 0 ? lines.Count : choices + 1, "domain=" + fingerprint);
+        Writing.Replace(file, string.Join('\n', lines) + "\n");
+    }
+
     /// <summary>An entry file's text, named <paramref name="hash"/>; null where it holds no choices that keep their grammar.</summary>
     internal static Entry? Parse(string hash, string text)
     {

@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
     <ProjectReference Include="../../src/Proptastic.Generators/Proptastic.Generators.csproj" OutputItemType="Analyzer" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </ItemGroup>
 </Project>
