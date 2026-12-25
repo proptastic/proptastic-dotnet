@@ -1,0 +1,9 @@
+# What the reference leaves out: a public declaration only proptastic's own code calls, marked
+# [EditorBrowsable(EditorBrowsableState.Never)] as .NET marks what isn't the API (Java's
+# @Internal), so the reference shows the API a test holds and nothing it may change.
+apiRules:
+  - exclude:
+      hasAttribute:
+        uid: System.ComponentModel.EditorBrowsableAttribute
+        ctorArguments:
+          - System.ComponentModel.EditorBrowsableState.Never

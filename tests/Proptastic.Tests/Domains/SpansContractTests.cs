@@ -18,7 +18,7 @@ public class SpansContractTests
     private static readonly Dictionary<string, Func<Source, object?>> Domains = new()
     {
         ["lists(integers())"] = Drawing(Lists(Integers())),
-        ["lists(integers()).ofSize(atLeast(1))"] = Drawing(Lists(Integers()).OfSize(atLeast: 1)),
+        ["lists(integers()).ofSize(atLeast(1))"] = Drawing(Lists(Integers()).OfSize(AtLeast(1))),
         ["lists(lists(integers()))"] = Drawing(Lists(Lists(Integers()))),
         ["sets(integers())"] = Drawing(Sets(Integers())),
         ["maps(integers(), strings())"] = Drawing(Maps(Integers(), Strings())),
@@ -26,14 +26,16 @@ public class SpansContractTests
         ["domain(integers(), strings(), constructor)"] = Drawing(Domain(Integers(), Strings(), (number, text) => (number, text))),
         ["oneOf(integers(), strings())"] = Drawing(OneOf(Integers().Map(number => (object)number), Strings().Map(text => (object)text))),
         ["integers().filter(even)"] = Drawing(Integers().Filter(number => number % 2 == 0)),
+        ["recursive(integers(), inner -> domain(inner, inner, sum))"] =
+            Drawing(Recursive(Integers(), inner => Domain(inner, inner, (left, right) => unchecked(left + right)))),
+        ["recursive(1, (left, inner) -> left == 0 ? integers() : inner(left - 1))"] =
+            Drawing(Recursive<int, int>(1, (left, inner) => left == 0 ? Integers() : inner(left - 1))),
     };
 
     /// <summary>The examples whose domains the C# edition doesn't have yet.</summary>
     private static readonly string[] NotYet =
     [
         "optionals(integers())",
-        "recursive(integers(), inner -> domain(inner, inner, sum))",
-        "recursive(1, (left, inner) -> left == 0 ? integers() : inner(left - 1))",
         "steps(start).step(\"add\", integers(), add).step(\"clear\", clear)",
     ];
 

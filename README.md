@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/proptastic/proptastic-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/proptastic/proptastic-dotnet/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-docs.proptastic.io-blue)](https://docs.proptastic.io/)
-[![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
+[![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE)
 
 An example-based test checks the inputs you thought of, and the bug is often in one you didn't.
 A property says what must hold for every input, and proptastic draws input after input, shrinks a
@@ -13,21 +13,51 @@ gives you the seed that replays it.
 
 This is the C# edition of proptastic, one library with one vocabulary across Java, Rust, Swift and
 now .NET, built to the one contract every edition keeps. It is new: nothing is released yet.
+The [docs](https://docs.proptastic.io/) are the place to start, for every edition.
 
+## A property in C#
+
+<!-- snippet: quickstart-test quickstart-property -->
 ```csharp
+using Xunit;
 using static Proptastic.Properties;
+using static Sorting.Sorter;
 
-[Fact]
-public void SortKeepsSize()
+namespace Sorting.Tests;
+
+public class SortTests
 {
-    ForAll(Lists(Integers()))
-        .Example([0, 0])
-        .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
+    [Fact]
+    public void SortsThreeNumbers() => Assert.Equal([1, 2, 3], Sort([3, 1, 2]));
+
+    [Fact]
+    public void SortKeepsSize()
+    {
+        var ints = Lists(Integers());
+        ForAll(ints).Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));
+    }
 }
+```
+
+`dotnet test` fails it, with the list made as small as it goes and the line that pins it:
+
+<!-- capture: docs/output/quickstart/first.txt -->
+```text
+failed Sorting.Tests.SortTests.SortKeepsSize
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:24
+
+  SortKeepsSize failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: xs = [0, 0]
+                   pin it: .Example([0, 0])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   1
 ```
 
 A check that awaits is awaited in turn:
 
+<!-- snippet: readme-async -->
 ```csharp
 [Fact]
 public async Task SavedOrdersLoad()
@@ -40,6 +70,29 @@ public async Task SavedOrdersLoad()
 A failure is a `PropertyFailedException`, so it fails the test under any test framework: its
 message is the shrunk counterexample and the line that pins it, and its inner exception is what the
 check threw.
+
+## Install
+
+Nothing is on NuGet yet. Until the first release, reference the library from a clone:
+
+```sh
+git clone https://github.com/proptastic/proptastic-dotnet.git
+dotnet add <your test project> reference proptastic-dotnet/src/Proptastic/Proptastic.csproj
+```
+
+The library targets `net10.0`. Once it's released, `dotnet add package Proptastic` adds it, and its
+[API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
+declaration of each release.
+
+## Status
+
+The C# edition is being built to the contract, and isn't released yet. It draws integers of every
+width, doubles and floats, booleans, strings, lists, sets, maps and records, shrinks a failure as
+every edition does, choice for choice, and prints it as the contract's recorded cases do, byte for
+byte. [Editions](https://docs.proptastic.io/editions/) says how far each edition has come, and
+[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) will say what
+each release changed; the changes waiting for the next are in
+[changes/](https://github.com/proptastic/proptastic-dotnet/tree/main/changes/).
 
 ## What a run keeps
 
@@ -67,15 +120,22 @@ deterministic build (`ContinuousIntegrationBuild`), which writes source paths as
 is looked for under each folder above the test assembly. A relative `PROPTASTIC_DIR` or
 `PROPTASTIC_CORPUS` is taken from the project's folder.
 
-## Building
+## Contributing
 
-You need the .NET 10 SDK and [just](https://just.systems).
-
-```sh
-just setup
-just check
-```
+Issues and pull requests are welcome. `just start-here` says what the repository is and where things
+are, the build's commands are [just](https://just.systems) recipes (`just --list`), and `just check`
+runs everything a pull request needs to pass: you need the .NET 10 SDK and just.
+[CONTRIBUTING.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CONTRIBUTING.md) says
+how to report a bug, set up and make a change.
+[AGENTS.md](https://github.com/proptastic/proptastic-dotnet/blob/main/AGENTS.md) has the conventions
+the code is held to, and
+[contract/](https://github.com/proptastic/proptastic-dotnet/tree/main/contract/) pins proptastic's
+contract, the vocabulary and what a failure prints in a form a test checks, for every edition. To
+report a vulnerability, see
+[SECURITY.md](https://github.com/proptastic/proptastic-dotnet/blob/main/SECURITY.md). Everyone
+taking part agrees to the [Code of
+Conduct](https://github.com/proptastic/proptastic-dotnet/blob/main/CODE_OF_CONDUCT.md).
 
 ## Licence
 
-Apache 2.0: see [LICENSE](LICENSE).
+[Apache License 2.0](https://github.com/proptastic/proptastic-dotnet/blob/main/LICENSE).

@@ -19,7 +19,7 @@ internal sealed record Asked(
     Func<Source, object?[]> Draw,
     Action<object?[]> Body,
     IReadOnlyList<string?> Names,
-    IReadOnlyList<object?[]> Examples,
+    IReadOnlyList<Example> Examples,
     Seed? Seed,
     int? Tries,
     Assembly Tests,
@@ -57,8 +57,11 @@ internal sealed record Explained(IReadOnlyList<int> Free, IReadOnlyList<Spelled?
     internal static readonly Explained Nothing = new([], []);
 }
 
-/// <summary>A try that failed: its choices, the values drawn from them and its fault.</summary>
-internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown);
+/// <summary>
+/// A try that failed: its choices, the values drawn from them and its fault, and the tz database's
+/// version where it drew a value in a region zone (decision 91).
+/// </summary>
+internal sealed record Failed(Typed Drawn, object?[] Values, Fault Fault, Exception Thrown, string? Tzdb = null);
 
 /// <summary>
 /// What became of a failure before it's reported: the failure to report, the steps shrinking
@@ -111,6 +114,9 @@ internal sealed partial class Run(Asked asked)
     /// <summary>A width no counterexample reaches, so it's written on one line, as a corpus entry keeps it.</summary>
     private const int Unbroken = 1 << 20;
 
+    /// <summary>The tz database the saved counterexample that failed again was saved under, if it says.</summary>
+    private string? savedUnder;
+
     /// <summary>What a flaky failure warns, on its <c>!</c> lines, as every edition says it.</summary>
     internal const string FlakyWarning =
         "flaky: the same input passed and failed, so the result depends on more than the input:\n"
@@ -126,7 +132,7 @@ internal sealed partial class Run(Asked asked)
     private Trying lastTry = new();
 
     /// <summary>What drawing the last try's values took, for the health checks.</summary>
-    private Drawing lastDrawing = Drawing.Start().Stop();
+    private DrawClock lastDrawing = DrawClock.Start().Stop();
 
     private Health health = new(new Dictionary<string, string>());
 
@@ -169,10 +175,10 @@ internal sealed partial class Run(Asked asked)
     }
 
     /// <summary>
-    /// Tries until the count reaches its limit, or the budget runs out first. However short the
-    /// budget, one try that isn't discarded runs first (decision 213): a run that ran nothing
-    /// would pass having checked nothing. Discarded tries go on past the budget until one runs,
-    /// or the discard limit ends the run as it would anyway.
+    /// Tries until the count reaches its limit, or the budget runs out first. A budget never stops a
+    /// property before a try has run (decision 213): it's read only once a try has run and wasn't
+    /// discarded, a corpus entry's among them, so a pass it cut short tried at least one. Tries
+    /// all discarded go on past the budget until one runs or the run gives up, as without one.
     /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
@@ -359,6 +365,7 @@ internal sealed partial class Run(Asked asked)
         }
         if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
         {
+            savedUnder = saved.Tzdb;
             throw Reporting(failed, new Found(null, saved.Seed), (keeping, telling), (0, 0, false));
         }
         keeping.Passed();
@@ -375,7 +382,7 @@ internal sealed partial class Run(Asked asked)
         var shrinking = Shrunk(failed, AgainFor(found.Seed));
         var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
-        var id = files.Keeping?.Save(found.Seed, choices) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
+        var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
         files.Keeping?.Record(choices, () => Counterexample(shrunk.Values, width: Unbroken));
         var smaller = !shrunk.Drawn.Choices.SequenceEqual(failed.Drawn.Choices);
         var explained = smaller && shrunk.Thrown is not Traced ? WhatMattered(shrunk, found.Seed) : Explained.Nothing;
@@ -389,7 +396,7 @@ internal sealed partial class Run(Asked asked)
         for (var place = 0; place < asked.Examples.Count; place++)
         {
             var example = asked.Examples[place];
-            var thrown = Attempt(example);
+            var thrown = Attempt(example.Values);
             if (thrown is null)
             {
                 // an example is among the tries a model's outcomes are counted over
@@ -397,11 +404,12 @@ internal sealed partial class Run(Asked asked)
             }
             else if (thrown is not Rejection)
             {
-                var header = $"{asked.Shown} failed on example {place + 1} of {asked.Examples.Count}";
+                var via = example.Via is { } text ? $" (via {Escaping.Quoted(text)})" : "";
+                var header = $"{asked.Shown} failed on example {place + 1} of {asked.Examples.Count}{via}";
                 var traced = thrown as Traced;
-                var counterexample = traced?.Trace.Text() ?? Counterexample(example);
+                var counterexample = traced?.Trace.Text() ?? Counterexample(example.Values);
                 var rendered = Block.Of(header, [new(traced is null ? "counterexample" : "steps", counterexample)], [], Settings.Width());
-                telling.ExampleFailed(place + 1, (example, thrown), new Said(rendered, counterexample, [], null, null));
+                telling.ExampleFailed(place + 1, (example.Values, thrown), new Said(rendered, counterexample, [], null, null));
                 throw new PropertyFailedException(Agent.Shown(Led(rendered, thrown), "a pinned example failed"), thrown);
             }
         }
@@ -422,7 +430,7 @@ internal sealed partial class Run(Asked asked)
     /// <summary>What drawing from <paramref name="source"/> and running the body came to: the failure, if it failed.</summary>
     private Failed? Tried(Source source)
     {
-        var drawing = Drawing.Start();
+        var drawing = DrawClock.Start();
         var values = asked.Draw(source);
         lastDrawing = drawing.Stop();
         if (source.Refusal is { } refusal)
@@ -438,7 +446,7 @@ internal sealed partial class Run(Asked asked)
         {
             return null;
         }
-        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown);
+        return new Failed(source.Typed, values, Fault.Of(thrown, asked.Tests), thrown, source.DrewRegionZones ? TzDatabase.Version : null);
     }
 
     private Exception? Attempt(object?[] values)
@@ -473,13 +481,13 @@ internal sealed partial class Run(Asked asked)
         {
             return new Shrinking(found, 0, Flaky: false) { Shrank = false };
         }
-        var result = Shrinker.ShrinkRelated(again.Drawn, candidate =>
+        Ran RanOn(Source source)
         {
-            var source = Source.Spanned(candidate);
             var tried = Tried(source);
             determinism.Candidate(source.Typed.Choices, tried?.Thrown, rerunning);
             return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
-        });
+        }
+        var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);
     }
@@ -494,14 +502,17 @@ internal sealed partial class Run(Asked asked)
     {
         var failed = shrinking.Failed;
         var header = $"{asked.Shown} {found.How(shrinking.Flaky)} (seed {found.Seed})";
-        var traced = failed.Thrown as Traced;
-        var counterexample = traced?.Trace.Text() ?? Counterexample(failed.Values, explained.Elided);
-        var label = traced is not null ? "shrunk steps" : shrinking.Shrank ? "shrunk counterexample" : "counterexample";
-        var facts = new List<Fact> { new(label, counterexample) };
+        var shown = FirstFact(shrinking, explained);
+        var counterexample = shown.Value;
+        var facts = new List<Fact> { shown };
         var free = explained.Free.Select(place => Draws.Named([place], asked.Names)).ToList();
         if (explained.Free.Count > 0)
         {
             facts.Add(new Fact("fails for any", Draws.Named(explained.Free, asked.Names)));
+        }
+        if (failed.Tzdb is not null)
+        {
+            facts.Add(new Fact("tzdb", failed.Tzdb));
         }
         var pin = PinFact(failed);
         if (pin is not null)
@@ -517,17 +528,46 @@ internal sealed partial class Run(Asked asked)
         return (new PropertyFailedException(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
     }
 
+    /// <summary>The failure's first fact: a stateful test's shrunk steps, else its counterexample, shrunk or not.</summary>
+    private Fact FirstFact(Shrinking shrinking, Explained explained)
+    {
+        var failed = shrinking.Failed;
+        if (failed.Thrown is Traced traced)
+        {
+            return new Fact("shrunk steps", traced.Trace.Text());
+        }
+        return new Fact(shrinking.Shrank ? "shrunk counterexample" : "counterexample", Counterexample(failed.Values, explained.Elided));
+    }
+
+    /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
+    private Fact? PinFact(Failed failed)
+    {
+        if (failed.Thrown is not Traced traced)
+        {
+            return Pin(failed.Values, failed.Drawn.Choices) is { } pin ? new Fact("pin it", pin) : null;
+        }
+        return traced.Trace.Pin(Settings.Width()) is { } steps ? new Fact("pin it", steps, traced.Trace.Note) : null;
+    }
+
     /// <summary>What <see cref="Properties.Classify"/> counted, under a failure <paramref name="found"/> on a try, a blank line before it; nothing where it counted nothing.</summary>
     private string StatisticsOf(Found found) =>
         classified.Counts.Count == 0 ? "" : "\n\n" + Statistics.Table(classified.Counts, Math.Max(1, found.Try ?? 0)) + SizesTable();
 
-    /// <summary>The <c>!</c> lines a failure ends with: a flaky input, then the first draw it names that has no name (decision 189).</summary>
+    /// <summary>
+    /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved
+    /// counterexample replayed under another tz database than it was saved under, then the first
+    /// draw it names that has no name (decision 189).
+    /// </summary>
     private List<string> Warnings(bool flaky, Explained explained)
     {
         var warnings = new List<string>();
         if (flaky)
         {
             warnings.Add(FlakyWarning);
+        }
+        if (TzDatabase.OtherThan(savedUnder) is { } otherTzdb)
+        {
+            warnings.Add(otherTzdb);
         }
         if (Draws.Unnamed(explained.Free, asked.Names) is { } draw)
         {
@@ -553,7 +593,7 @@ internal sealed partial class Run(Asked asked)
         var redrawing = new Redrawing(source => CameOut(source, shrunk.Fault), shrunk.Drawn.Choices, seed.Value, Settings.Redraws());
         var free = Draws.Free(redrawing, shrunk.Drawn.Spans);
         var drawn = Forms(shrunk.Drawn.Choices);
-        return new Explained(free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free));
+        return new Explained(free, Relations.General(redrawing, asked.Draw, asked.Names, (free, Parts.Elided(redrawing, (drawn, shrunk.Drawn.Spans), free))));
     }
 
     /// <summary>How a try on <paramref name="source"/> came out against the shrunk input's <paramref name="fault"/>.</summary>
@@ -579,10 +619,15 @@ internal sealed partial class Run(Asked asked)
     /// <summary>Each draw as a failure prints it, drawn again from <paramref name="choices"/>, as the check may change what it's handed.</summary>
     private List<Spelled> Forms(IReadOnlyList<Choice> choices) => [.. asked.Draw(Source.Replay(choices)).Select(Shown.Of)];
 
-    /// <summary>The line that runs this input first, written in C#, each value named where there are more than one.</summary>
-    private string? Pin(object?[] values)
+    /// <summary>
+    /// The line that runs this input first, written in C#, each value named where there are more
+    /// than one; each value a <c>WrittenAs(…)</c> said the form of, as drawn again from <paramref name="choices"/>, in that form.
+    /// </summary>
+    private string? Pin(object?[] values, IReadOnlyList<Choice> choices)
     {
-        var written = values.Select(Shown.Written).ToList();
+        var noting = Source.Noting(choices);
+        asked.Draw(noting);
+        var written = Shown.Written(values, noting.Notes);
         if (written.Any(value => value is null))
         {
             return null;
@@ -590,16 +635,6 @@ internal sealed partial class Run(Asked asked)
         var named = written.Select((value, place) =>
             asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value!) : value!);
         return new Items(".Example(", [.. named], ")").Rendered(0, 0, Settings.Width());
-    }
-
-    /// <summary>The <c>pin it</c> fact for <paramref name="failed"/>: its values, or a stateful test's steps, with the note they carry; null without a source form.</summary>
-    private Fact? PinFact(Failed failed)
-    {
-        if (failed.Thrown is not Traced traced)
-        {
-            return Pin(failed.Values) is { } pin ? new Fact("pin it", pin) : null;
-        }
-        return traced.Trace.Pin(Settings.Width()) is { } steps ? new Fact("pin it", steps, traced.Trace.Note) : null;
     }
 
     /// <summary><c>1 try</c>, <c>1,024 tries</c>.</summary>
