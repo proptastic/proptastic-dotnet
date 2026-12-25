@@ -29,6 +29,9 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     private readonly string written;
     private readonly string? refusal;
 
+    /// <summary>What a value drawn here is, for the shrinker's moves; null where it's drawn as a part of another value.</summary>
+    private readonly WholeKind? kind;
+
     internal Integers(string basis)
         : this(Least, Most, [], (basis, basis), IntegerNumbers<T>.Refused)
     {
@@ -52,10 +55,12 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
         var all = new Whole(Key(min), Key(max), Key(IntegerNumbers<T>.Zero)).WithWidths(true);
         var left = all.Without(excluded.Select(Key));
         whole = left ?? all;
+        // A character drawn as a number is still a character, not a whole number's own value (decision 216).
+        kind = typeof(T) == typeof(char) ? null : new WholeKind(typeof(T), Key(min), Key(max), Key(T.Zero));
         this.refusal = refusal ?? (left is null ? $"proptastic: {this.written} leaves no value to draw." : null);
     }
 
-    /// <summary>These integers, <paramref name="whole"/> drawing them: the same numbers, drawn otherwise.</summary>
+    /// <summary>These integers, <paramref name="whole"/> drawing them as a part of another value: the same numbers, drawn otherwise.</summary>
     private Integers(Integers<T> integers, Whole whole)
     {
         (min, max, excluded, basis, written, refusal) = (integers.min, integers.max, integers.excluded, integers.basis, integers.written, integers.refusal);
@@ -64,6 +69,12 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
 
     /// <summary>These integers, the random draw not leaning to the widths among them: for a domain that draws an integer as a part, such as a decimal's unscaled value.</summary>
     internal Integers<T> WithoutWidths() => new(this, whole.WithWidths(false));
+
+    /// <summary>
+    /// These integers drawn alike, as a part of another value, such as a byte string's byte: the
+    /// shrinker moves no amount to or from one but as it does between two under one bound.
+    /// </summary>
+    internal Integers<T> AsPart() => new(this, whole);
 
     internal override string? Refusal => refusal;
 
@@ -77,7 +88,13 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     public override T Draw(Source source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return FromKey(whole.Draw(source));
+        var at = source.Mark;
+        var value = FromKey(whole.Draw(source));
+        if (kind is not null)
+        {
+            source.Kind(at, kind);
+        }
+        return value;
     }
 
     /// <summary>The choices that draw the value: its index among the numbers left; null outside them.</summary>

@@ -103,7 +103,10 @@ public sealed partial class Source
 
     /// <summary>The choices drawn so far, with their spans, and the other ways the draws said to draw the same values.</summary>
     internal Typed Typed => new(
-        [.. drawn], recorder?.Spans(Mark) ?? Spans.None, plainly.Replaced(drawn), edgeForms.Replaced(drawn));
+        [.. drawn], recorder?.Spans(Mark) ?? Spans.None, plainly.Replaced(drawn), edgeForms.Replaced(drawn))
+    {
+        Kinds = KindsSoFar,
+    };
 
     /// <summary>
     /// What the try drew, with its spans, up to what rejected it, if anything did: a draw goes on
