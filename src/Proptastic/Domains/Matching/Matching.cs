@@ -27,7 +27,7 @@ internal sealed class Matching : Domain<string>
     {
         this.pattern = pattern;
         Compiled(pattern);
-        root = Pattern.Parse(pattern);
+        root = Parsed(pattern);
         Refuse(root);
         whole = new Regex($@"\A(?:{pattern})\z", RegexOptions.CultureInvariant);
     }
@@ -46,9 +46,25 @@ internal sealed class Matching : Domain<string>
         {
             if (NamedRefusal(pattern) is { } refusal)
             {
-                throw refusal;
+                throw new ArgumentException(refusal.Message);
             }
             throw new ArgumentException($"proptastic: Matching() needs a regular expression: {compiled.Message}", compiled);
+        }
+    }
+
+    /// <summary>
+    /// What <paramref name="pattern"/> draws from, its refusal an <see cref="ArgumentException"/>
+    /// as every other domain's is, so no type of proptastic's own is named in what a person reads.
+    /// </summary>
+    private static Node Parsed(string pattern)
+    {
+        try
+        {
+            return Pattern.Parse(pattern);
+        }
+        catch (Pattern.Refusal refusal)
+        {
+            throw new ArgumentException(refusal.Message);
         }
     }
 
