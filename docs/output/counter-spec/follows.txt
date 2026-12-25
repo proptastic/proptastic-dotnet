@@ -1,0 +1,23 @@
+failed Following.CounterSpecTests.TheCounterFollowsItsSpec
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow spec Counter sha256:989bea44 (TLA+)
+  step 4 is not one spec Counter allows: increment()
+    allowed i = 4
+    did     i = 0
+    differs i 4 → 0
+
+  TheCounterFollowsItsSpec failed after 13 tries (seed 0x5eed)
+    shrunk steps:
+      1. increment()
+      2. increment()
+      3. increment()
+      4. increment()
+    pin it:
+      .Example(Step("increment"), Step("increment"), Step("increment"), Step("increment"))
+      // typed pins come from [StepBuilder]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Following.CounterSpecTests.TheCounterFollowsItsSpec'
+  ---- Proptastic.Stateful.Traced : does not follow spec Counter sha256:989bea44 (TLA+)
+  step 4 is not one spec Counter allows: increment()
+    allowed i = 4
+    did     i = 0
+    differs i 4 → 0
