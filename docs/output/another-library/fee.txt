@@ -1,0 +1,8 @@
+failed AnotherLibrary.AnotherLibraryFailingTests.AFeeIsNeverZero
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(fee.Amount != 0m, "the fee rounds to nothing")   AnotherLibraryTests.cs:101
+
+  AFeeIsNeverZero failed after 5 tries (seed 0x5eed)
+    shrunk counterexample: amount = $0.01
+                   pin it: .Example(Money.FromMinorUnits(1, Currency.FromCode("USD")))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'AnotherLibrary.AnotherLibraryFailingTests.AFeeIsNeverZero'
+  ---- the fee rounds to nothing
