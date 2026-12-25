@@ -10,6 +10,7 @@
     <Project Path="docs/Proptastic.Docs/Proptastic.Docs.csproj" />
     <Project Path="docs/Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
     <Project Path="docs/LeapYear/LeapYear.csproj" />
+    <Project Path="docs/Races/Races.csproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
   </Folder>

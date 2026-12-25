@@ -1,0 +1,25 @@
+failed Races.RacesTests.ALostUpdateIsFound
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : no order of the threads' steps, one at a time, gives what they saw
+    they saw:          thread 1: increment()
+                       thread 2: increment()
+    one at a time:     increment(), then increment(), and the state ends as count 2
+    the threads left:  count 1
+    thread 1's increment() began before thread 2's increment() and ended after it
+
+  ALostUpdateIsFound failed after 2 tries (seed 0x5eed)
+    shrunk steps:
+      thread 1                                                    thread 2
+      1. increment()
+           paused before it writes Counter.count at Races.cs:12
+                                                                  1. increment()
+    pin it:
+      .Example(Thread(Step("increment")), Thread(Step("increment")))
+      // typed pins come from [StepBuilder]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Races.RacesTests.ALostUpdateIsFound'
+  ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw
+    they saw:          thread 1: increment()
+                       thread 2: increment()
+    one at a time:     increment(), then increment(), and the state ends as count 2
+    the threads left:  count 1
+    thread 1's increment() began before thread 2's increment() and ended after it
