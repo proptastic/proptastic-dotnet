@@ -6,8 +6,14 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading.Tasks;
 using Mono.Cecil;
+using Proptastic.Running;
 using Proptastic.Search;
 using Xunit;
+using static Proptastic.Properties;
+
+// Says this assembly has a probe, as a rewritten one does, so a search armed here is guided: its
+// properties hit their probes by hand.
+[assembly: ProbedAttribute(1)]
 
 namespace Proptastic.Cover.Tests;
 
@@ -169,6 +175,119 @@ public class CoverTests
         Assert.NotEmpty(refused.Except(parsed));
         Assert.Equal(3, await (Task<int>)shapes.GetMethod("Later")!.Invoke(null, [345])!);
         Assert.Equal([0, 2, 4], (IEnumerable<int>)shapes.GetMethod("Evens")!.Invoke(null, [5])!);
+    }
+
+    [Fact]
+    public void A_search_of_code_with_probes_keeps_what_reached_further_for_the_next_search()
+    {
+        var folder = Directory.CreateTempSubdirectory("proptastic-guided").FullName;
+        var first = Searched(folder, "1000");
+        Assert.Equal("STARTED\t" + typeof(CoverTests).FullName + "#Guided\t1", first[0]);
+        var searched = first[^1].Split('\t');
+        Assert.Equal("SEARCHED", searched[0]);
+        Assert.Equal("300", searched[1]);
+        var kept = int.Parse(searched[3], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(kept, 2, 300);
+        // each of the four probes passed, of the one the assembly says it has: by hand, not rewritten
+        Assert.Equal("4", searched[4]);
+        var fuzz = Assert.Single(Directory.GetDirectories(Path.Combine(folder, "fuzz")));
+        Assert.Equal(kept, Directory.GetFiles(fuzz, "*.txt").Length);
+        var again = Searched(folder, "1000")[^1].Split('\t');
+        Assert.Equal(("SEARCHED", "4"), (again[0], again[4]));
+        Assert.Equal(kept, Directory.GetFiles(fuzz, "*.txt").Length);
+        var none = Directory.CreateTempSubdirectory("proptastic-guided").FullName;
+        Searched(none, "0");
+        Assert.False(Directory.Exists(Path.Combine(none, "fuzz")));
+    }
+
+    /// <summary>What a guided search of 300 tries said, its files in <paramref name="folder"/>, keeping at most <paramref name="keep"/>.</summary>
+    private static List<string> Searched(string folder, string keep)
+    {
+        var heard = new Heard();
+        var settings = new Dictionary<string, string>
+        {
+            ["PROPTASTIC_DIR"] = Path.Combine(folder, "run"),
+            ["PROPTASTIC_CORPUS"] = Path.Combine(folder, "corpus"),
+            ["PROPTASTIC_TRIES"] = "300",
+            ["PROPTASTIC_FUZZ_KEEP"] = keep,
+            [Arming.Variable] = typeof(CoverTests).FullName + "#Guided",
+            [Arming.SeedVariable] = "0x5eed",
+        };
+        using (Settings.Within(settings))
+        using (Armed.Answering(() => heard))
+        {
+            ForAll(Integers()).Check(
+                number =>
+                {
+                    Probes.Hit(number > 0 ? 1 : 2);
+                    Probes.Hit(number % 3 == 0 ? 3 : 4);
+                },
+                "Guided");
+        }
+        return heard.Lines;
+    }
+
+    /// <summary>The answers a search gave, each line's fields a tab between.</summary>
+    private sealed class Heard : IAnswers
+    {
+        internal List<string> Lines { get; } = [];
+
+        public bool Stopping => false;
+
+        public void Say(params string[] fields) => Lines.Add(string.Join('\t', fields));
+    }
+
+    [Fact]
+    public void Each_comparison_keeps_what_it_compared_with_and_still_answers()
+    {
+        var folder = Build();
+        Covering.Rewrite(folder, "Sample.Tests", []);
+        var shapes = new Sharing(folder).LoadFromAssemblyPath(Path.Combine(folder, "CoveredSample.dll")).GetType("CoveredSample.Shapes")!;
+        object Call(string name, params object[] args) => shapes.GetMethod(name)!.Invoke(null, args)!;
+        Compares.Keep(true);
+        try
+        {
+            Assert.Equal(false, Call("Magic", 7));
+            Assert.Equal(true, Call("Magic", 123_456_789));
+            Assert.Equal(false, Call("Wide", 3L));
+            Assert.Equal(true, Call("Before", 3, 9));
+            Assert.Equal(false, Call("Word", "prop"));
+            Assert.Equal(true, Call("NotWord", "word"));
+            Assert.Equal(false, Call("Same", "different"));
+            Assert.Equal(true, Call("Same", "same"));
+            Assert.Contains(123_456_789L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(5_000_000_000L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(3L, Compares.KeptNumbers.ToArray());
+            Assert.Contains(9L, Compares.KeptNumbers.ToArray());
+            Assert.DoesNotContain(7L, Compares.KeptNumbers.ToArray());
+            Assert.Equal(["proptastic", "other", "same"], Compares.KeptTexts.ToArray());
+            Assert.Throws<TargetInvocationException>(() => Call("Same", [null!]));
+        }
+        finally
+        {
+            Compares.Keep(false);
+        }
+        Assert.Equal(true, Call("Magic", 123_456_789));
+        Assert.Empty(Compares.KeptNumbers.ToArray());
+    }
+
+    [Theory]
+    [InlineData("ldc.i4", 32)]
+    [InlineData("ldc.i8", 64)]
+    [InlineData("conv.i8", 64)]
+    [InlineData("add", null)]
+    public void A_values_width_is_what_the_il_says_where_it_says(string pushed, int? width)
+    {
+        var producer = pushed switch
+        {
+            "ldc.i4" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I4, 1),
+            "ldc.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Ldc_I8, 1L),
+            "conv.i8" => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Conv_I8),
+            _ => Mono.Cecil.Cil.Instruction.Create(Mono.Cecil.Cil.OpCodes.Add),
+        };
+        using var module = ModuleDefinition.CreateModule("Widths", ModuleKind.Dll);
+        var method = new MethodDefinition("M", Mono.Cecil.MethodAttributes.Static, module.TypeSystem.Void);
+        Assert.Equal(width, Comparisons.Width(method, producer));
     }
 
     /// <summary>The edges <paramref name="run"/> reached.</summary>

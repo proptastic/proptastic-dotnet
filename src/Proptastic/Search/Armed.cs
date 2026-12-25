@@ -35,9 +35,11 @@ internal sealed record Arming(string Property, Seed? Seed)
 }
 
 /// <summary>
-/// A search armed for one property, and its answers. The C# edition counts no branches yet, so
-/// a search is unguided: each input is drawn at random, as a run's tries are, until its budget,
-/// its tries or a <c>STOP</c> ends it, and every count of branches it says is 0.
+/// A search armed for one property, and its answers. Where <c>fuzz</c> rewrote the code under
+/// test with probes, the search is coverage-guided (decision 69), its <see cref="Guide"/> saying
+/// each input; else it's unguided, each input drawn at random as a run's tries are, and every
+/// count of branches it says is 0. Either way it runs until its budget, its tries or a
+/// <c>STOP</c> ends it.
 /// </summary>
 internal sealed class Armed(IAnswers answers, string property, Seed seed)
 {
@@ -55,6 +57,9 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
 
     /// <summary>What the search's inputs have reached, once it's started.</summary>
     internal Reached Reached { get; private set; } = new(0);
+
+    /// <summary>What the search tries next, where it's guided; null where nothing is counted.</summary>
+    internal Guide? Guide { get; private set; }
 
     /// <summary>Whether it's been told to stop.</summary>
     internal bool Stopping => answers.Stopping;
@@ -86,20 +91,25 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
         return new Restore(() => Wired.Value = outer);
     }
 
-    /// <summary><c>STARTED</c>, the property, and the probes the code under <paramref name="tests"/> has loaded.</summary>
-    internal void Started(System.Reflection.Assembly tests)
+    /// <summary>
+    /// <c>STARTED</c>, the property, and the probes the code under <paramref name="tests"/> has
+    /// loaded; guided from the inputs <paramref name="from"/> where any are, by changes drawn from
+    /// a stream keyed on the search's seed.
+    /// </summary>
+    internal void Started(System.Reflection.Assembly tests, System.Collections.Generic.IReadOnlyList<Choices.Choice[]> from)
     {
         Reached = new Reached(Probes.Loaded(tests));
+        Guide = Reached.Counting ? new Guide(new Random.Splittable(seed.Value), from) : null;
         answers.Say("STARTED", property, Said(Reached.Loaded));
     }
 
     /// <summary><c>PROGRESS</c>: the tries, those not discarded, the inputs kept, the features, and the branches reached and loaded.</summary>
     internal void Progress(Count count) =>
-        answers.Say("PROGRESS", All(count), Said(count.Tried), "0", "0", Said(Reached.Edges), Said(Reached.Loaded));
+        answers.Say("PROGRESS", All(count), Said(count.Tried), Said(KeptCount), Said(Reached.Features), Said(Reached.Branches), Said(Reached.Loaded));
 
     /// <summary><c>SEARCHED</c>: the search ran to its end and found nothing; the tries, those not discarded, the inputs kept, and the branches reached and loaded.</summary>
     internal void Searched(Count count) =>
-        answers.Say("SEARCHED", All(count), Said(count.Tried), "0", Said(Reached.Edges), Said(Reached.Loaded));
+        answers.Say("SEARCHED", All(count), Said(count.Tried), Said(KeptCount), Said(Reached.Branches), Said(Reached.Loaded));
 
     /// <summary><c>FOUND</c>, the counterexample's id, <c>-</c> where none was saved, and the tries it took.</summary>
     internal void Found(string? id, Count count) => answers.Say("FOUND", id ?? "-", All(count));
@@ -116,6 +126,8 @@ internal sealed class Armed(IAnswers answers, string property, Seed seed)
 
     /// <summary><c>ERROR</c>: the search ended for a reason that isn't a counterexample, such as a filter that gave up.</summary>
     internal void WentWrong(string message) => answers.Say("ERROR", message.Split('\n')[0].TrimEnd('\r'));
+
+    private int KeptCount => Guide?.Kept.Count ?? 0;
 
     private static string All(Count count) => Said(count.Tried + count.Discarded);
 

@@ -130,13 +130,19 @@
         }
       },
       "proptastic": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Proptastic.Sync": "[1.0.0, )"
+        }
       },
       "proptastic-cover": {
         "type": "Project",
         "dependencies": {
           "Mono.Cecil": "[0.11.6, 0.11.6]"
         }
+      },
+      "proptastic.sync": {
+        "type": "Project"
       },
       "Mono.Cecil": {
         "type": "CentralTransitive",

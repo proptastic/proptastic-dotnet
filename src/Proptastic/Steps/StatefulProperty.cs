@@ -93,6 +93,17 @@ public sealed partial record StatefulProperty<TState>
     }
 
     /// <summary>
+    /// Runs the steps on <paramref name="count"/> threads at once, 1 to 8, sharing one state: each
+    /// try draws some steps to take first, on one thread, then each thread's, and runs them on
+    /// every schedule with at most 2 preemptions, fewest first, up to 1,000 a try. Only one thread
+    /// runs at a time, and proptastic switches threads only at points it sees: before each step but
+    /// a thread's first, and before each lock taken from <c>Proptastic.Sync</c>. The state is an
+    /// object the code under test guards itself, shared by every thread.
+    /// </summary>
+    public ThreadedProperty<TState> Threads(int count) =>
+        new(steps, count, (tries, seed), refusal ?? ThreadedProperty<TState>.Refused(steps, count, examples.Count));
+
+    /// <summary>
     /// Runs it now: the examples, then the random tries, each on a new state. A try fails when an
     /// invariant breaks or a step fails, and it throws a <see cref="PropertyFailedException"/> with
     /// the steps shrunk. The test's name, <paramref name="test"/>, keys the random stream; the
@@ -128,24 +139,27 @@ public sealed partial record StatefulProperty<TState>
     }
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>
-    private StatefulProperty<TState> Pinned(IReadOnlyList<Step> given)
+    private StatefulProperty<TState> Pinned(IReadOnlyList<Step> given) =>
+        Pinning(steps, given) is ({ } drawn, _) ? this with { examples = examples.Add(new Script<TState>(drawn)) } : Refused(Pinning(steps, given).Refusal!);
+
+    /// <summary><paramref name="given"/> as the steps of <paramref name="steps"/> they pin; or why not, where one names no step, or gives a step what it doesn't take.</summary>
+    internal static (List<DrawnStep<TState>>? Steps, string? Refusal) Pinning(Steps<TState> steps, IReadOnlyList<Step> given)
     {
         var drawn = new List<DrawnStep<TState>>();
         foreach (var step in given)
         {
             if (steps.Kinds.FirstOrDefault(kind => kind.Name.Name == step.Name) is not { } kind)
             {
-                return Refused($"proptastic: there's no step called {Escaping.Quoted(step.Name)}");
+                return (null, $"proptastic: there's no step called {Escaping.Quoted(step.Name)}");
             }
             if (kind.Pinned(step.Arguments) is not { } pinned)
             {
                 var gives = string.Join(", ", step.Arguments.Select(argument => argument is null ? "null" : Types.Named(argument.GetType())));
-                return Refused(
-                    $"proptastic: step {Escaping.Quoted(step.Name)} takes {kind.Takes}, and the example gives ({gives}): write each argument as its type, such as 1L");
+                return (null, $"proptastic: step {Escaping.Quoted(step.Name)} takes {kind.Takes}, and the example gives ({gives}): write each argument as its type, such as 1L");
             }
             drawn.Add(pinned);
         }
-        return this with { examples = examples.Add(new Script<TState>(drawn)) };
+        return (drawn, null);
     }
 
     private StatefulProperty<TState> Refused(string reason) => this with { refusal = refusal ?? reason };

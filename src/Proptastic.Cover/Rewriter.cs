@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using Mono.Cecil.Rocks;
 
 namespace Proptastic.Cover;
 
@@ -14,8 +13,9 @@ namespace Proptastic.Cover;
 /// <c>switch</c> or a <c>leave</c> can jump to, after each conditional branch where control falls
 /// through, and at the start of each exception handler. A probe's id is a hash of its type, its
 /// method and its place among the method's probes, never of the order anything loads, so it means
-/// the same in every run. The assembly is marked with <c>ProbedAttribute</c> and how many probes it
-/// has.
+/// the same in every run. Each comparison is first made to keep what it compares with, as
+/// <see cref="Comparisons"/> says. The assembly is marked with <c>ProbedAttribute</c> and how many
+/// probes it has.
 /// </summary>
 internal sealed class Rewriter(ModuleDefinition library)
 {
@@ -24,6 +24,9 @@ internal sealed class Rewriter(ModuleDefinition library)
 
     private readonly MethodDefinition hit = library.GetType(Search, "Probes")?.Methods.SingleOrDefault(method => method.Name == "Hit")
         ?? throw new InvalidOperationException($"{library.FileName} has no {Search}.Probes.Hit: a Proptastic before fuzz counted coverage");
+
+    /// <summary>What a comparison is rewritten to call; none in a library before it (decision 71).</summary>
+    private readonly TypeDefinition? compares = library.GetType(Search, "Compares");
 
     private readonly MethodDefinition probed = library.GetType(Search, "ProbedAttribute")?.Methods.SingleOrDefault(method => method.IsConstructor)
         ?? throw new InvalidOperationException($"{library.FileName} has no {Search}.ProbedAttribute");
@@ -39,10 +42,14 @@ internal sealed class Rewriter(ModuleDefinition library)
             return 0;
         }
         var call = module.ImportReference(hit);
+        var comparing = compares is null ? null : new Comparisons(module, compares);
         var probes = 0;
         foreach (var method in module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody))
         {
+            var body = Il.Open(method);
+            comparing?.Rewrite(method);
             probes += Probe(method, call);
+            Il.Finish(body);
         }
         var attribute = new CustomAttribute(module.ImportReference(probed));
         attribute.ConstructorArguments.Add(new CustomAttributeArgument(module.TypeSystem.Int32, probes));
@@ -54,15 +61,13 @@ internal sealed class Rewriter(ModuleDefinition library)
     private static int Probe(MethodDefinition method, MethodReference call)
     {
         var body = method.Body;
-        body.SimplifyMacros();
         var places = Places(body);
         var owner = $"{method.DeclaringType.FullName}::{method.Name}({string.Join(",", method.Parameters.Select(parameter => parameter.ParameterType.FullName))})";
         var index = 0;
         foreach (var place in places)
         {
-            Before(body, place, Id(owner, index++), call);
+            Il.Before(body, place, [Instruction.Create(OpCodes.Ldc_I4, Id(owner, index++)), Instruction.Create(OpCodes.Call, call)]);
         }
-        body.OptimizeMacros();
         return places.Count;
     }
 
@@ -100,24 +105,6 @@ internal sealed class Rewriter(ModuleDefinition library)
             }
         }
         return [.. body.Instructions.Where(places.Contains)];
-    }
-
-    /// <summary>
-    /// A probe before <paramref name="place"/>, which every branch, handler and sequence point that
-    /// named it then names: the instruction becomes the probe's first, and what it was follows the
-    /// probe's call.
-    /// </summary>
-    private static void Before(MethodBody body, Instruction place, int id, MethodReference call)
-    {
-        var processor = body.GetILProcessor();
-        var moved = processor.Create(OpCodes.Nop);
-        moved.OpCode = place.OpCode;
-        moved.Operand = place.Operand;
-        place.OpCode = OpCodes.Ldc_I4;
-        place.Operand = id;
-        var hitting = processor.Create(OpCodes.Call, call);
-        processor.InsertAfter(place, hitting);
-        processor.InsertAfter(hitting, moved);
     }
 
     /// <summary>A probe's id: FNV-1a of its method's full name and its place among the method's probes.</summary>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The locks steps on threads see, for the code under test to take in place of .NET's own: it
+       has no test framework in it and depends on nothing, so a library can reference it. -->
+  <PropertyGroup>
+    <RootNamespace>Proptastic.Sync</RootNamespace>
+    <PackageId>Proptastic.Sync</PackageId>
+    <Description>The locks proptastic's steps on threads see: .NET's System.Threading.Lock anywhere else.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Proptastic" />
+    <InternalsVisibleTo Include="Proptastic.Tests" />
+  </ItemGroup>
+</Project>
