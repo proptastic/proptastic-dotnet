@@ -12,8 +12,9 @@ namespace Proptastic.Tests.Search;
 
 /// <summary>
 /// A check <c>fuzz</c> armed through <c>PROPTASTIC_FUZZ</c>: it searches in place of its tries,
-/// answering in protocol 1's words, unguided, as the C# edition counts no branches yet.
+/// answering in protocol 1's words, unguided here, as this assembly has no probes.
 /// </summary>
+[Collection(nameof(OneMap))]
 public class SearchTests
 {
     private static string Kept => Settings.Said("PROPTASTIC_DIR")!;

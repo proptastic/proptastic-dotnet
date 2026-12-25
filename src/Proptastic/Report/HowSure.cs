@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Threading;
 using Proptastic.Running;
 
 namespace Proptastic.Report;
@@ -61,6 +62,9 @@ internal static class HowSure
     /// <summary>The guides this run has pointed to already: a run is the process the tests run in.</summary>
     private static readonly ConcurrentDictionary<string, bool> Pointed = new();
 
+    /// <summary>The guides a run of its own has pointed to, for the code it runs; null outside one.</summary>
+    private static readonly AsyncLocal<ConcurrentDictionary<string, bool>?> Scoped = new();
+
     /// <summary>The upper bound on the failing share, after <paramref name="passed"/> draws with no failure.</summary>
     internal static double Bound(int passed) => 1 - Math.Pow(1 - Confidence, 1.0 / passed);
 
@@ -94,10 +98,20 @@ internal static class HowSure
     }
 
     /// <summary><c>why: &lt;guide&gt;</c>, right-aligned under a <c>how sure:</c> line, the first time this run asks for the guide; null after that.</summary>
-    internal static string? Once(string guide) => Pointed.TryAdd(guide, true) ? "       why: " + guide : null;
+    internal static string? Once(string guide) =>
+        (Scoped.Value ?? Pointed).TryAdd(guide, true) ? "       why: " + guide : null;
 
-    /// <summary>Forgets what this run pointed to, so the next line points again, as a run's first does.</summary>
-    internal static void NewRun() => Pointed.Clear();
+    /// <summary>
+    /// A run of its own for what follows, until disposed: it has pointed to nothing yet, so its
+    /// first line points again, as a run's first does. Each async flow has its own, so a test of
+    /// the first line isn't raced by the properties that pass beside it.
+    /// </summary>
+    internal static IDisposable NewRun()
+    {
+        var outer = Scoped.Value;
+        Scoped.Value = new ConcurrentDictionary<string, bool>();
+        return new Restore(() => Scoped.Value = outer);
+    }
 
     /// <summary>The long form: what was counted, how the bound is worked out, what "drawn this way" covers and doesn't, and why shrinking has no part in it.</summary>
     internal static List<string> Explained(int passed, Unit unit)
@@ -149,5 +163,11 @@ internal static class HowSure
         }
         lines.Add(line.ToString());
         return lines;
+    }
+
+    /// <summary>Puts the outer run back when a run of its own ends.</summary>
+    private sealed class Restore(Action restore) : IDisposable
+    {
+        public void Dispose() => restore();
     }
 }

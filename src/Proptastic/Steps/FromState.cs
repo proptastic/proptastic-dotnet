@@ -14,7 +14,7 @@ public static partial class Properties
     /// is. The domain sees the state, not the step's other arguments: a value that depends on
     /// another is one argument, drawn with <c>FlatMap</c>. Its choices are the domain's own, so it
     /// shrinks as any draw, and a pin gives the value, taken as written. A domain with no values
-    /// fails the step.
+    /// fails the step. On threads, the domain sees the state the first steps left.
     /// </summary>
     public static Argument<T> FromState<TState, T>(Func<TState, Domain<T>> domain) => new FromState<TState, T>(domain);
 }

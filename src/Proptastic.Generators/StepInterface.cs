@@ -16,10 +16,12 @@ internal sealed class StepParameter(string name, string type, string? handle)
     internal string? Handle => handle;
 }
 
-/// <summary>One step: the method's name, the handles it keeps what it returns as, if any, and its parameters.</summary>
-internal sealed class StepMethod(string name, string? keeps, IReadOnlyList<StepParameter> parameters)
+/// <summary>One step: the method's name, the handles it keeps what it returns as, if any, its parameters, and whether it returns a task to await.</summary>
+internal sealed class StepMethod(string name, string? keeps, IReadOnlyList<StepParameter> parameters, bool awaits)
 {
     internal string Name => name;
+
+    internal bool Awaits => awaits;
 
     internal string? Keeps => keeps;
 
@@ -33,7 +35,7 @@ internal sealed class StepMethod(string name, string? keeps, IReadOnlyList<StepP
 internal sealed class StepInterface
 {
     /// <summary>The names <c>&lt;Name&gt;Steps</c> has methods of already.</summary>
-    private static readonly HashSet<string> Taken = ["Steps", "Step", "When", "Invariant"];
+    private static readonly HashSet<string> Taken = ["Steps", "Step", "StepAsync", "When", "Invariant"];
 
     private static readonly Regex Word = new("^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z_])?$");
 
@@ -129,7 +131,7 @@ internal sealed class StepInterface
             Refuse(Refusals.TooMany, at, method.Name, method.Parameters.Length);
         }
         var parameters = method.Parameters.Select(parameter => Parameter(parameter, at)).ToList();
-        Steps.Add(new StepMethod(method.Name, Keeps(method, at), parameters));
+        Steps.Add(new StepMethod(method.Name, Keeps(method, at), parameters, IsTask(method.ReturnType)));
     }
 
     /// <summary>The handles <paramref name="method"/> keeps what it returns as, where <c>[Handle]</c> marks it.</summary>
@@ -140,13 +142,22 @@ internal sealed class StepInterface
         {
             return null;
         }
-        if (method.ReturnsVoid)
+        var returned = IsTask(method.ReturnType) ? Result(method.ReturnType) : method.ReturnType;
+        if (method.ReturnsVoid || returned is null)
         {
             Refuse(Refusals.KeepsNothing, at, name, method.Name);
             return null;
         }
-        return Handled(name, method.ReturnType, at);
+        return Handled(name, returned, at);
     }
+
+    /// <summary>Whether <paramref name="type"/> is a task the step awaits: <c>Task</c>, <c>ValueTask</c>, or either of a result.</summary>
+    private static bool IsTask(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "Task" or "ValueTask", TypeArguments.Length: <= 1 } named
+        && named.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
+
+    /// <summary>What the task <paramref name="type"/> gives once awaited: none for a <c>Task</c> or <c>ValueTask</c> of no result.</summary>
+    private static ITypeSymbol? Result(ITypeSymbol type) => ((INamedTypeSymbol)type).TypeArguments.FirstOrDefault();
 
     private StepParameter Parameter(IParameterSymbol parameter, Location? at)
     {
