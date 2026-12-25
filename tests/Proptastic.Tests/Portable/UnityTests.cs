@@ -4,6 +4,7 @@ using System.Linq;
 using Proptastic.Choices;
 using Proptastic.Modelling;
 using Proptastic.Report;
+using Proptastic.Stateful;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
@@ -114,6 +115,23 @@ public class UnityTests
             "proptastic: Integers<double>() can't draw a double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.",
             Refused(Integers<double>()));
     }
+
+    [Fact]
+    public void Steps_on_threads_say_what_to_do_where_the_tests_have_no_switch_points()
+    {
+        Assert.Equal(
+            "proptastic: steps on threads need the editor: run Game.Tests in EditMode or PlayMode there. A player's code never has switch points added.",
+            Rewriting.InUnity("Game.Tests", editor: false, rewritten: false));
+        Assert.Equal(
+            "proptastic: steps on threads need switch points in the code Game.Tests tests, and the editor hasn't added them yet: "
+                + "let it compile again, which it starts on its own, then run Game.Tests again. If this comes back, define PROPTASTIC_SWITCH_POINTS for that code.",
+            Rewriting.InUnity("Game.Tests", editor: true, rewritten: true));
+        Assert.Equal(
+            "proptastic: steps on threads need switch points, which the io.proptastic package adds as the editor compiles Game.Tests, "
+                + "and it didn't: read the Console for its post-processor's error, then let the editor compile again.",
+            Rewriting.InUnity("Game.Tests", editor: true, rewritten: false));
+    }
+
 
     [Fact]
     public void A_lone_surrogate_is_pinned_as_a_string_made_as_it_runs()

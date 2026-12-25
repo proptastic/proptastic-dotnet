@@ -144,6 +144,12 @@
       "proptastic.sync": {
         "type": "Project"
       },
+      "proptastic.unity": {
+        "type": "Project",
+        "dependencies": {
+          "Mono.Cecil": "[0.11.6, 0.11.6]"
+        }
+      },
       "Mono.Cecil": {
         "type": "CentralTransitive",
         "requested": "[0.11.6, 0.11.6]",
