@@ -61,7 +61,9 @@ public class SchedulesTests
     [InlineData(7, 3, 1000, "the first 1,000 schedules: 1,000")]
     public void A_run_plays_every_schedule_within_the_bound_up_to_1_000(int threads, int steps, int played, string bounds)
     {
-        var plain = Steps(() => new Tally()).Step("add", tally => tally.Count++);
+        // a step with no point inside it, so a run's schedules are its steps' alone: the build step
+        // gives Tally.Count's reads and writes points of their own
+        var plain = Steps(() => new Tally()).Step("add", _ => { });
         var searched = new Searched(threads, []);
         Assert.Equal(played, OnThreads.Play(plain, Adds(plain, threads, steps), searched));
         searched.Counted();

@@ -10,7 +10,7 @@ namespace Proptastic.Tests.Threads;
 /// <summary>A counter whose add reads, then writes, with a point between where another thread may go on.</summary>
 public sealed class Tally
 {
-    public int Count { get; set; }
+    public int Count { get; set; } // the tally's count
 
     /// <summary>Adds one, unguarded: two threads can both read the same count.</summary>
     public int Add()
@@ -24,10 +24,28 @@ public sealed class Tally
     public override string ToString() => $"Tally({Count})";
 }
 
+/// <summary>
+/// A counter the build step gives no point: its count is in a box of .NET's, whose field it doesn't
+/// rewrite, so the one point is <c>Switch.Here()</c>'s, as a person puts one where none is seen.
+/// </summary>
+public sealed class Slot
+{
+    private readonly System.Runtime.CompilerServices.StrongBox<int> count = new(0);
+
+    /// <summary>Adds one, unguarded, with a point of its own between the read and the write.</summary>
+    public int Add()
+    {
+        var read = count.Value;
+        Switch.Here(); // the slot's point
+        count.Value = read + 1;
+        return count.Value;
+    }
+}
+
 /// <summary>A counter compared by its count, as a record is, so the steps one at a time must leave the count the threads left.</summary>
 public sealed record Tallied
 {
-    public int Count { get; set; }
+    public int Count { get; set; } // the tallied's count
 
     /// <summary>Adds one, unguarded.</summary>
     public void Add()
@@ -76,7 +94,7 @@ public sealed class Cities
 /// <summary>An account whose withdraw checks the balance, then takes it, with a point between.</summary>
 public sealed class Account
 {
-    public long Balance { get; set; } = 100;
+    public long Balance { get; set; } = 100; // the account's balance
 
     public bool Withdraw(long amount)
     {
@@ -93,10 +111,11 @@ public sealed class Account
 /// <summary>What steps on threads fail with and print (decisions 39, 40, 109 and 111).</summary>
 public class ThreadsTests
 {
-    /// <summary>Where each state's add or withdraw has its point, as a preemption there names it.</summary>
-    private static readonly int TallyPoint = LineOf("// the tally's point");
-    private static readonly int TalliedPoint = LineOf("// the tallied's point");
-    private static readonly int AccountPoint = LineOf("// the account's point");
+    /// <summary>Where each state's field is, as the build step's point at it names it, and where the slot's <c>Switch.Here()</c> is.</summary>
+    private static readonly int TallyCount = LineOf("// the tally's count");
+    private static readonly int TalliedCount = LineOf("// the tallied's count");
+    private static readonly int AccountBalance = LineOf("// the account's balance");
+    private static readonly int SlotPoint = LineOf("// the slot's point");
 
     /// <summary>The line of this file that holds <paramref name="marker"/>, from 1.</summary>
     private static int LineOf(string marker, [System.Runtime.CompilerServices.CallerFilePath] string file = "") =>
@@ -112,24 +131,34 @@ public class ThreadsTests
         Assert.Equal(
             $$"""
             no order of the threads' steps, one at a time, gives what they saw
-              they saw:       thread 1: add() → 1
-                              thread 2: add() → 1
-              one at a time:  add() → 1, then add() → 2
-              thread 1's add() → 1 began before thread 2's add() and ended after it
+              they saw:       thread 1: add() → 2
+                              thread 2: add() → 2
+              one at a time:  add() → 1
+              thread 1's add() → 2 began before thread 2's add() and ended after it
 
             Lost failed after 2 tries (seed 0x5eed)
               shrunk steps:
-                thread 1                                           thread 2
+                thread 1                                                        thread 2
                 1. add()
-                     paused before it reaches ThreadsTests.cs:{{TallyPoint}}
-                                                                   1. add()
-                                                                      → 1
-                   → 1
+                     paused before it reads Tally.Count at ThreadsTests.cs:{{TallyCount}}
+                                                                                1. add()
+                                                                                   → 2
+                   → 2
               pin it:
                 .Example(Thread(Step("add")), Thread(Step("add")))
                 // typed pins come from [StepBuilder]
             """,
             Failure(ForAll(tally).Threads(2), "Lost"));
+    }
+
+    [Fact]
+    public void A_point_of_switch_here_is_named_where_it_s_called()
+    {
+        var slot = Steps(() => new Slot()).Step("add", slot => Record(slot.Add()));
+        Assert.Contains(
+            $"paused before it reaches ThreadsTests.cs:{SlotPoint}",
+            Failure(ForAll(slot).Threads(2).Example(Thread(Step("add")), Thread(Step("add"))).Tries(0), "Reaches"),
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -169,10 +198,10 @@ public class ThreadsTests
 
             Overdrawn failed after 8 tries (seed 0x5eed)
               shrunk steps:
-                thread 1                                           thread 2
+                thread 1                                                            thread 2
                 1. withdraw(1)
-                     paused before it reaches ThreadsTests.cs:{{AccountPoint}}
-                                                                   1. withdraw(100)
+                     paused before it reads Account.Balance at ThreadsTests.cs:{{AccountBalance}}
+                                                                                    1. withdraw(100)
               pin it:
                 .Example(Thread(Step("withdraw", 1L)), Thread(Step("withdraw", 100L)))
                 // typed pins come from [StepBuilder]
@@ -212,17 +241,21 @@ public class ThreadsTests
             .Tries(0);
         Assert.Equal(
             $$"""
-            invariant "never overdrawn" broke after the threads' steps
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: withdraw(60) → true
+                              thread 2: withdraw(60) → true
+              one at a time:  withdraw(60) → true, then withdraw(60) → false
+              thread 1's withdraw(60) → true began before thread 2's withdraw(60) and ended after it
 
             First failed on example 1 of 1
               steps:
                 first
                 1. deposit(100)
-                thread 1                                           thread 2
+                thread 1                                                             thread 2
                 1. withdraw(60)
-                     paused before it reaches ThreadsTests.cs:{{AccountPoint}}
-                                                                   1. withdraw(60)
-                                                                      → true
+                     paused before it writes Account.Balance at ThreadsTests.cs:{{AccountBalance}}
+                                                                                     1. withdraw(60)
+                                                                                        → true
                    → true
             """,
             Failure(pinned, "First"));
@@ -252,10 +285,10 @@ public class ThreadsTests
 
             Threw failed on example 1 of 1
               steps:
-                thread 1                                           thread 2
+                thread 1                                                             thread 2
                 1. withdraw(60)
-                     paused before it reaches ThreadsTests.cs:{{AccountPoint}}
-                                                                   1. withdraw(60)
+                     paused before it writes Account.Balance at ThreadsTests.cs:{{AccountBalance}}
+                                                                                     1. withdraw(60)
             """,
             Failure(pinned, "Threw"));
     }
@@ -308,10 +341,10 @@ public class ThreadsTests
             
             Left failed on example 1 of 1
               steps:
-                thread 1                                           thread 2
+                thread 1                                                           thread 2
                 1. add()
-                     paused before it reaches ThreadsTests.cs:{{TalliedPoint}}
-                                                                   1. add()
+                     paused before it writes Tallied.Count at ThreadsTests.cs:{{TalliedCount}}
+                                                                                   1. add()
             """,
             Failure(pinned, "Left"));
     }

@@ -5,18 +5,27 @@ using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Threads;
 
-/// <summary>A counter whose add awaits between its read and its write.</summary>
+/// <summary>
+/// A counter whose add awaits between its read and its write. Its count is in a box of .NET's,
+/// whose field the build step doesn't rewrite, so the await is the one point a schedule sees.
+/// </summary>
 public sealed class Store
 {
-    public int Count { get; set; }
+    private readonly System.Runtime.CompilerServices.StrongBox<int> count = new(0);
+
+    public int Count
+    {
+        get => count.Value;
+        set => count.Value = value;
+    }
 
     /// <summary>Adds one, unguarded: two threads can both read the same count.</summary>
     public async Task<int> AddAsync()
     {
-        var read = Count;
+        var read = count.Value;
         await Task.Yield();
-        Count = read + 1;
-        return Count;
+        count.Value = read + 1;
+        return count.Value;
     }
 
     public override string ToString() => $"Store({Count})";
