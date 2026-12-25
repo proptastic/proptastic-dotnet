@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection.PortableExecutable;
+using System.Text.Json;
 using Mono.Cecil;
 
 namespace Proptastic.Cover;
@@ -46,27 +48,88 @@ internal static class Covering
     }
 
     /// <summary>The assemblies of <paramref name="folder"/> to rewrite, in order of their names.</summary>
-    internal static List<string> Chosen(string folder, string tests, IReadOnlyCollection<string> named) =>
-        [.. Directory.EnumerateFiles(folder, "*.dll")
+    internal static List<string> Chosen(string folder, string tests, IReadOnlyCollection<string> named)
+    {
+        var projects = Projects(folder, tests);
+        return [.. Directory.EnumerateFiles(folder, "*.dll")
             .Where(file => named.Count > 0
                 ? named.Contains(Path.GetFileNameWithoutExtension(file))
-                : Ours(file, tests))
+                : Ours(file, tests, projects))
             .Order(StringComparer.Ordinal)];
+    }
 
-    /// <summary>Whether <paramref name="file"/> is the code under test by default: built here, with its PDB, and none of those never rewritten.</summary>
-    private static bool Ours(string file, string tests)
+    /// <summary>
+    /// Whether <paramref name="file"/> is the code under test by default: built here, with its PDB
+    /// beside it or a project the tests reference, its PDB embedded, and none of those never rewritten.
+    /// </summary>
+    private static bool Ours(string file, string tests, IReadOnlySet<string> projects)
     {
         var name = Path.GetFileNameWithoutExtension(file);
         return name != tests
             && !Never.Any(start => name.StartsWith(start, StringComparison.Ordinal))
-            && File.Exists(Path.ChangeExtension(file, ".pdb"));
+            && (File.Exists(Path.ChangeExtension(file, ".pdb")) || (projects.Contains(name) && HasSymbols(file)));
+    }
+
+    /// <summary>
+    /// The assemblies the projects the tests reference built, by name, as the tests'
+    /// <c>deps.json</c> lists them: none where it can't be read.
+    /// </summary>
+    internal static IReadOnlySet<string> Projects(string folder, string tests)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            using var deps = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, tests + ".deps.json")));
+            var root = deps.RootElement;
+            var projects = root.GetProperty("libraries").EnumerateObject()
+                .Where(library => library.Value.TryGetProperty("type", out var type) && type.ValueEquals("project"))
+                .Select(library => library.Name)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var target in root.GetProperty("targets").EnumerateObject())
+            {
+                foreach (var library in target.Value.EnumerateObject().Where(library => projects.Contains(library.Name)))
+                {
+                    if (library.Value.TryGetProperty("runtime", out var runtime))
+                    {
+                        names.UnionWith(runtime.EnumerateObject().Select(dll => Path.GetFileNameWithoutExtension(dll.Name)));
+                    }
+                }
+            }
+        }
+        catch (Exception unread) when (unread is IOException or JsonException or KeyNotFoundException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            return names;
+        }
+        return names;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="file"/> has a PDB: beside it, or embedded in it, as a project with
+    /// <c>DebugType</c> <c>embedded</c> builds it.
+    /// </summary>
+    internal static bool HasSymbols(string file)
+    {
+        if (File.Exists(Path.ChangeExtension(file, ".pdb")))
+        {
+            return true;
+        }
+        try
+        {
+            using var stream = File.OpenRead(file);
+            using var reader = new PEReader(stream);
+            return reader.ReadDebugDirectory().Any(entry => entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb);
+        }
+        catch (BadImageFormatException)
+        {
+            return false;
+        }
     }
 
     private static Covered One(Rewriter rewriter, string folder, string file)
     {
         var resolver = new DefaultAssemblyResolver();
         resolver.AddSearchDirectory(folder);
-        var symbols = File.Exists(Path.ChangeExtension(file, ".pdb"));
+        var symbols = HasSymbols(file);
         int probes;
         using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = symbols, AssemblyResolver = resolver }))
         {
