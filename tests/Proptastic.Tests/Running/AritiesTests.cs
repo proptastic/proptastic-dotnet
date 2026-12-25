@@ -14,7 +14,7 @@ public class AritiesTests
     private static string[] Failure(Action property)
     {
         using var own = OwnFoldersAttribute.Fresh();
-        return Assert.Throws<PropertyFailedException>(property).Message.Split('\n');
+        return Assert.Throws<PropertyFailedException>(property).Report().Split('\n');
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class AritiesTests
                 await Task.Yield();
                 Assert.NotEqual(6, a + b + c);
             }));
-        Assert.Equal("  counterexample: a = 1, b = 2, c = 3", failure.Message.Split('\n')[1]);
+        Assert.Equal("  counterexample: a = 1, b = 2, c = 3", failure.Report().Split('\n')[1]);
     }
 
     [Fact]

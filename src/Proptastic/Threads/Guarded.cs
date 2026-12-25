@@ -1,0 +1,65 @@
+using System;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using Proptastic.Sync;
+
+namespace Proptastic.Stateful;
+
+/// <summary>
+/// Code of the steps proptastic runs with no schedule around it, the first steps and the steps it
+/// takes again one at a time, run alone on a thread of its own: a wait the build step rewrote that
+/// only another thread could end throws, and a step that waits for good on one it didn't, as a
+/// blocking collection's, fails the check rather than hang it.
+/// </summary>
+internal static class Guarded
+{
+    /// <summary>
+    /// Runs <paramref name="body"/> on a thread from <paramref name="hands"/>, in this thread's
+    /// context, waiting for it as long as a thread on a schedule is waited for: whether it came back,
+    /// with what it gave, throwing what it threw. One that doesn't come back is left running.
+    /// </summary>
+    internal static bool Ran<T>(Hands hands, Func<T> body, out T given)
+    {
+        var hand = hands.Taken(1)[0];
+        var context = ExecutionContext.Capture();
+        var back = new ManualResetEventSlim();
+        var (result, thrown) = (default(T), (ExceptionDispatchInfo?)null);
+        hand.Give(() =>
+        {
+            Scheduling.Current = new Solo();
+            try
+            {
+                result = context is null ? body() : In(context, body);
+            }
+            // What the body threw is the caller's, thrown there.
+#pragma warning disable CA1031
+            catch (Exception failed)
+#pragma warning restore CA1031
+            {
+                thrown = ExceptionDispatchInfo.Capture(failed);
+            }
+            finally
+            {
+                Scheduling.Current = null;
+                back.Set();
+            }
+        });
+        if (!back.Wait(Schedules.StuckAfter))
+        {
+            given = default!;
+            return false;
+        }
+        back.Dispose();
+        hands.Kept([hand], new System.Collections.Generic.HashSet<int>());
+        thrown?.Throw();
+        given = result!;
+        return true;
+    }
+
+    private static T In<T>(ExecutionContext context, Func<T> body)
+    {
+        var result = default(T);
+        ExecutionContext.Run(context, _ => result = body(), null);
+        return result!;
+    }
+}

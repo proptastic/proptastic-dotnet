@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain code that shares state between threads in each way .NET has, which proptastic-cover's
+       tests rewrite for switch points. It references Proptastic.Sync, as tests on threads do. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- A sample's members say what they do by their names. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" />
+  </ItemGroup>
+</Project>

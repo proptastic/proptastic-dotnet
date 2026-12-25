@@ -79,7 +79,7 @@ internal sealed record Setting(string Variable, string Takes, string Concept, Fu
     }
 
     /// <summary>Whether it says <c>1</c>, <c>true</c> or <c>on</c>; off for anything else.</summary>
-    internal bool On() => Said() is "1" or "true" or "on";
+    internal bool On() => Said()?.ToLowerInvariant() is "1" or "true" or "on";
 
     /// <summary>Whether it leaves its default on: anything but <c>false</c>.</summary>
     internal bool UnlessFalse() => Said() != "false";

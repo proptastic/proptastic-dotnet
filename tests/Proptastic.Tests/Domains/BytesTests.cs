@@ -62,7 +62,7 @@ public class BytesTests
     public void A_counterexample_shrinks_toward_the_empty_array_each_byte_toward_0()
     {
         var failure = Assert.Throws<PropertyFailedException>(() =>
-            ForAll(Bytes()).Seed(1).Check(bytes => Assert.True(bytes.Sum(octet => octet) < 300))).Message.Split('\n');
+            ForAll(Bytes()).Seed(1).Check(bytes => Assert.True(bytes.Sum(octet => octet) < 300))).Report().Split('\n');
         Assert.Equal(["  shrunk counterexample: bytes = [0x2D, 0xFF]", "                 pin it: .Example([0x2D, 0xFF])"], failure[1..]);
     }
 

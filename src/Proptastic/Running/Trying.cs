@@ -60,6 +60,9 @@ internal sealed class Classified
 {
     internal OrderedDictionary<string, int> Counts { get; } = new();
 
+    /// <summary>The sizes the same tries drew, for the <c>sizes</c> table under the counts (decision 100).</summary>
+    internal SizeTally Sizes { get; } = new();
+
     /// <summary>Counts the labels <paramref name="trying"/> gave.</summary>
     internal void Add(Trying trying)
     {

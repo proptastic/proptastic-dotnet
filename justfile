@@ -27,11 +27,14 @@ build:
 # Formats the code
 [group('check')]
 fmt:
+    dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
 lint:
+    # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
+    dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
     dotnet build Proptastic.slnx --no-incremental -m:12
 
@@ -40,15 +43,36 @@ lint:
 test *args:
     dotnet test --solution Proptastic.slnx "$@"
 
+# The export runs after the captures, as it reads them: in one run it could read one unwritten.
 # Writes the docs' captures and docs/csharp.json again, from a run: read the diff
 [group('check')]
 docs-output:
-    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs
+    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --filter-not-class Proptastic.Docs.Support.ExportTests
+    PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --no-build --filter-class Proptastic.Docs.Support.ExportTests
 
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:
     sh .githooks/test-commit-msg
+
+# Runs the failing property under each test framework in samples/frameworks, writing what
+# `dotnet test` printed to its output.txt and running its rerun line; `just frameworks check`
+# fails if any of it changed
+[group('docs')]
+frameworks *args:
+    sh scripts/frameworks.sh "$@"
+
+# Packs every package into a scratch folder and checks each holds what NuGet's readers expect:
+# author, licence, URLs, README, tags, SourceLink and symbols; it never publishes
+[group('check')]
+package:
+    sh scripts/package.sh
+
+# Builds the API reference from the /// doc comments with docfx into artifacts/reference,
+# failing on any warning; it builds only, publishing is a release's
+[group('docs')]
+docs:
+    sh scripts/docs.sh
 
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests
 [group('check')]

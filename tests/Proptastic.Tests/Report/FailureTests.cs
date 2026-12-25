@@ -12,7 +12,7 @@ namespace Proptastic.Tests.Report;
 /// <summary>What a failure prints: the test's name, the draws' names, the pin line, and nothing on a pass.</summary>
 public class FailureTests
 {
-    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Message;
+    private static string Failure(Action property) => Assert.Throws<PropertyFailedException>(property).Report();
 
     [Fact]
     public void The_header_names_the_test_and_its_seed()
@@ -34,6 +34,18 @@ public class FailureTests
                 "                 pin it: .Example(/* limit */ -1, /* xs */ [])",
             ],
             failure.Split('\n')[1..]);
+    }
+
+    [Fact]
+    public void A_value_with_no_source_form_pins_the_seed()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(number => new object())).Seed(0x5eed).Check(thing => Assert.Fail("never")));
+        Assert.Equal(
+            [
+                "          fails for any: thing",
+                "                 pin it: .Seed(0x5eed)  // no source form for this input",
+            ],
+            failure.Split('\n')[2..4]);
     }
 
     [Fact]
@@ -85,7 +97,7 @@ public class FailureTests
             await Task.Yield();
             Assert.Equal(xs.Count, xs.Distinct().Count());
         }));
-        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Message.Split('\n')[1..]);
+        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Report().Split('\n')[1..]);
     }
 
     [Fact]
@@ -96,7 +108,7 @@ public class FailureTests
             await Task.Delay(0);
             Assert.True(text.Length <= limit);
         }));
-        Assert.Contains("limit = -1, text = \"\"", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("limit = -1, text = \"\"", failure.Report(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -123,10 +135,16 @@ public class FailureTests
     }
 
     [Fact]
-    public void A_value_with_no_literal_is_shown_and_has_no_pin()
+    public void A_value_with_no_literal_is_shown_and_pins_the_seed()
     {
         var failure = Failure(() => ForAll(Integers().Map(number => new Uri("http://x/" + number))).Seed(1).Check(uri => Assert.Fail()));
-        Assert.Equal(["  shrunk counterexample: uri = http://x/0", "          fails for any: uri"], failure.Split('\n')[1..]);
+        Assert.Equal(
+            [
+                "  shrunk counterexample: uri = http://x/0",
+                "          fails for any: uri",
+                "                 pin it: .Seed(0x1)  // no source form for this input",
+            ],
+            failure.Split('\n')[1..]);
     }
 
     [Fact]
@@ -137,6 +155,22 @@ public class FailureTests
         Assert.Equal(
             ["  shrunk counterexample: point = Point { X = 3, Name = \"\" }", "                 pin it: .Example(new Point(3, \"\"))"],
             failure.Split('\n')[1..]);
+    }
+
+    [Fact]
+    public void A_record_with_a_computed_property_pins_by_its_constructor()
+    {
+        var failure = Failure(() => ForAll(Domain(Integers(), Integers(), (quantity, price) => new Order(quantity, price))).Seed(1)
+            .Check(order => Assert.True(order.Quantity < 3)));
+        Assert.Contains("                 pin it: .Example(new Order(3, 0))", failure.Split('\n'));
+    }
+
+    [Fact]
+    public void A_record_with_a_property_its_constructor_doesnt_set_has_no_constructor_pin()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(quantity => new Tagged(quantity) { Tag = "x" })).Seed(1)
+            .Check(tagged => Assert.True(tagged.Quantity < 3)));
+        Assert.DoesNotContain("new Tagged(", failure, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,4 +192,14 @@ public class FailureTests
     }
 
     internal sealed record Point(int X, string Name);
+
+    internal sealed record Order(int Quantity, int Price)
+    {
+        public long Total => (long)Quantity * Price;
+    }
+
+    internal sealed record Tagged(int Quantity)
+    {
+        public string Tag { get; init; } = "";
+    }
 }

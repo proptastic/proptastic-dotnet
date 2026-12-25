@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using Proptastic.Report;
+using Proptastic.Stateful;
+
+namespace Proptastic;
+
+public static partial class Properties
+{
+    /// <summary>
+    /// Steps to take on a state, each try on a new one from <paramref name="start"/>:
+    /// <c>Steps(() =&gt; new Purse())</c>, then <c>.Step</c>, <c>.When</c> and <c>.Invariant</c>,
+    /// and <c>ForAll(…).Check()</c> to run them. A try draws its run ahead of taking it: for each
+    /// step a flag saying one more, the step's pick, then its arguments, at most 50 steps, so each
+    /// step is a span of the choices and shrinking deletes steps and simplifies arguments as it
+    /// would anything else. A step whose precondition doesn't hold is skipped, its choices still
+    /// read. The first invariant to break, or step to fail, ends the run.
+    /// </summary>
+    public static Steps<TState> Steps<TState>(Func<TState> start) => new(start);
+
+    /// <summary>
+    /// Steps as records: each step one value drawn from <paramref name="steps"/>, such as one of a
+    /// few records, taken by <paramref name="take"/> on the state:
+    /// <c>Steps(() =&gt; new Bank(), OneOf(Deposits(), Withdrawals()), (bank, operation) =&gt; operation.Apply(bank))</c>.
+    /// A failure shows each step as its value, and its pin replays them:
+    /// <c>.Example(new Deposit("alice", 1L), …)</c>.
+    /// </summary>
+    public static Steps<TState> Steps<TState, TStep>(Func<TState> start, Domain<TStep> steps, Action<TState, TStep> take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        ArgumentNullException.ThrowIfNull(steps);
+        Argument<TStep> argument = steps;
+        return new Steps<TState>(start)
+            .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
+    }
+}
+
+/// <summary>
+/// A stateful test's steps, their preconditions and its invariants, made by <c>Steps(…)</c> and
+/// run by <c>ForAll(steps).Check()</c>. Each method returns new steps, so steps can be built up
+/// and shared.
+/// </summary>
+/// <typeparam name="TState">The state the steps are taken on: an object each step changes.</typeparam>
+public sealed partial record Steps<TState>
+{
+    internal Steps(Func<TState> start) => Start = start ?? throw new ArgumentNullException(nameof(start));
+
+    /// <summary>What makes each try's new state.</summary>
+    internal Func<TState> Start { get; init; }
+
+    internal ImmutableList<Kind<TState>> Kinds { get; init; } = [];
+
+    internal ImmutableList<(string Name, Func<TState, bool> Holds)> Invariants { get; init; } = [];
+
+    /// <summary>What watches each step taken, as a spec the steps follow does; null when they follow none.</summary>
+    internal Watching<TState>? Watching { get; init; }
+
+    /// <summary>Why the steps can't run, the first mistake said: reported when the property runs.</summary>
+    private string? refusal;
+
+    /// <summary>Whether they're records, each step shown and pinned as itself.</summary>
+    internal bool Records { get; init; }
+
+    /// <summary>Whether a step draws from what the run has done, handles or the state, so a try's steps are drawn as the run takes them (decisions 105, 106 and 167).</summary>
+    internal bool AsItGoes => Kinds.Any(kind => kind.AsItGoes);
+
+    /// <summary>Why the steps can't run: a mistake made building them, or no step to take.</summary>
+    internal string? Refused => refusal ?? (Kinds.IsEmpty ? "proptastic: Steps(…) needs at least one .Step(…) to take" : null);
+
+    /// <summary>
+    /// The step before this is taken only when <paramref name="holds"/> says the state allows it;
+    /// otherwise the run skips it, its arguments still drawn, and goes on. Where the steps draw as
+    /// the run goes, as they do when one draws handles or from the state, it's checked once the
+    /// step is picked, and a step it skips draws no arguments, so an argument's domain can rely on
+    /// it.
+    /// </summary>
+    public Steps<TState> When(Func<TState, bool> holds)
+    {
+        ArgumentNullException.ThrowIfNull(holds);
+        if (Records)
+        {
+            return Refuse("a record step's precondition is the record's own: skip it in the step");
+        }
+        if (Kinds.IsEmpty)
+        {
+            return Refuse(".When(…) is the precondition of the step before it: put it after a .Step(…)");
+        }
+        return this with { Kinds = Kinds.SetItem(Kinds.Count - 1, Kinds[^1] with { When = holds }) };
+    }
+
+    /// <summary>
+    /// What holds at the start and after every step, whatever ran:
+    /// <c>.Invariant("money is conserved", accounts =&gt; …)</c>. A failure names it, and the step
+    /// after which it broke.
+    /// </summary>
+    public Steps<TState> Invariant(string name, Func<TState, bool> holds)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(holds);
+        return this with { Invariants = Invariants.Add((name, holds)) };
+    }
+
+    /// <summary>
+    /// The step named <paramref name="name"/>, its arguments drawn by
+    /// <paramref name="parts"/>, taken by the body <paramref name="body"/> makes of the
+    /// arguments resolved: what each of <c>.Step</c>'s arities adds.
+    /// </summary>
+    internal Steps<TState> Adding(StepName name, Drawer[] parts, Func<object?[], Action<TState>> body, bool records = false)
+    {
+        var kind = new Kind<TState>(name, Kinds.Count, parts, (state, values) => body(values)(state));
+        var steps = this with { Kinds = Kinds.Add(kind), Records = records || Records };
+        if (Kinds.Any(other => other.Name.Name == name.Name))
+        {
+            steps = steps.Refuse($"there's a step called {Escaping.Quoted(name.Name)} already: a pin names a step by its name");
+        }
+        return kind.Refusal is { } mistake ? steps.Refuse(mistake) : steps;
+    }
+
+    /// <summary>These steps, on the state <paramref name="model"/> gives in place of the one they were written for.</summary>
+    internal Steps<TState> On(Func<TState> model) => this with { Start = model };
+
+    /// <summary>Keeps <paramref name="mistake"/> as why the steps can't run, unless one was said before it.</summary>
+    private Steps<TState> Refuse(string mistake) => this with { refusal = refusal ?? "proptastic: " + mistake };
+}

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Code under test of every shape the compiler rewrites, which proptastic-cover's tests rewrite for coverage. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- A sample's members say what shape they are by their names. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -31,6 +31,9 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IR
     private int next;
     private int nextOfEvery;
 
+    /// <summary>The corpus's entries.</summary>
+    internal IReadOnlyList<Entry> Corpus => entries;
+
     /// <summary>How many entries the corpus had.</summary>
     internal int Entries => entries.Count;
 
@@ -39,6 +42,15 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IR
 
     /// <summary>Where the last try's choices came from.</summary>
     internal By By { get; private set; }
+
+    /// <summary>Where the last try came from as a measuring line says it: <c>corpus:</c> and the entry's hash, <c>every</c>, <c>targeted</c> or <c>random</c>.</summary>
+    internal string Said => By switch
+    {
+        By.Entry => "corpus:" + entries[next - 1].Hash,
+        By.Every => "every",
+        By.Targeted => "targeted",
+        _ => "random",
+    };
 
     /// <summary>Whether the last try's choices were a corpus entry's.</summary>
     internal bool FromEntry => By == By.Entry;

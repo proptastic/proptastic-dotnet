@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Proptastic.Choices;
 using Proptastic.Files;
@@ -39,6 +40,9 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
             : null;
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
+
+    /// <summary>The folder of the inputs a search of the property keeps.</summary>
+    internal string FuzzFolder => FuzzKept.Folder(Folders.Fuzz(project, folder), property);
 
     /// <summary>
     /// Where <paramref name="at"/> is, as the manifest's <c>at</c> says it: the file from the
@@ -88,6 +92,30 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
             Files.Corpus.Describe(corpus.Folder, corpus.Key, corpus.Shape);
             return Files.Corpus.Entries(corpus.Folder);
         }) ?? [];
+
+    /// <summary>
+    /// With <c>PROPTASTIC_CORPUS_REKEY=true</c>, each stale entry whose choices still
+    /// <paramref name="decode"/> the same under the domains as they are now is written again under
+    /// them, so a domain changed in some other way doesn't leave the corpus stale.
+    /// </summary>
+    internal void Rekey(Func<Entry, bool> decode)
+    {
+        if (corpus is null || !Settings.Rekeys())
+        {
+            return;
+        }
+        Quietly(() =>
+        {
+            foreach (var entry in Files.Corpus.Entries(corpus.Folder).Where(entry => Stale(entry) && decode(entry)))
+            {
+                Files.Corpus.Rekey(corpus.Folder, entry, Files.Corpus.Fingerprint(corpus.Shape));
+            }
+            return true;
+        });
+    }
+
+    /// <summary>Whether <paramref name="entry"/> was found under other domains than the property's now, so its choices may draw another input.</summary>
+    internal bool Stale(Entry entry) => corpus is not null && entry.Domain != Files.Corpus.Fingerprint(corpus.Shape);
 
     /// <summary>Adds a failing input to the corpus, with <paramref name="input"/> as the failure shows it, when failing inputs are recorded.</summary>
     internal void Record(ChoiceSequence choices, Func<string> input)

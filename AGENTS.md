@@ -20,12 +20,31 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just package       # pack each package and check what NuGet shows of it
+just docs          # the API reference, built with docfx into artifacts/reference
 ```
+
+What every package says on NuGet is `src/Directory.Build.props`'s: the project, never a person, as
+its author, the licence, the docs and repository URLs, the README, tags, SourceLink and a symbols
+package. A link in README.md is absolute, as NuGet shows it apart from the repository. `just
+package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
+release's.
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the
-Microsoft Testing Platform. CI runs on Linux, Windows and macOS, as a failure must print the same
-on each.
+Microsoft Testing Platform. A failure must print the same on Linux, Windows and macOS. Pull
+requests, the merge queue and pushes to main run Linux and Windows; the full run, every system,
+runs each night and by hand, `gh workflow run ci.yml --ref <branch>`. A change to code only macOS
+runs is run there by hand before it merges, and a release's commit must have passed a full run
+before its tag (`scripts/full-run.sh`, RELEASING.md).
+
+The API reference is DocFX's, built from the `///` doc comments every public declaration must
+have (`GenerateDocumentationFile` with warnings as errors), by `docs/reference/docfx.json`. DocFX
+is pinned as a local tool in `dotnet-tools.json`; `just docs` builds the reference, failing on a
+warning, and CI runs it on every pull request. A public declaration only proptastic's own code
+calls is marked `[EditorBrowsable(EditorBrowsableState.Never)]`, as Java's is `@Internal`, and
+the reference leaves it out (`docs/reference/filter.yml`). Publishing the reference is a
+release's, not CI's.
 
 Each test gets folders of its own for what proptastic saves and reads back, as a settings scope
 over the environment's: `tests/Proptastic.Tests/Isolation/OwnFolders.cs`, on every test of the
