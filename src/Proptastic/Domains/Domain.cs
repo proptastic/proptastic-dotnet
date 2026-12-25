@@ -10,7 +10,7 @@ namespace Proptastic;
 /// simplest.
 /// </summary>
 /// <typeparam name="T">What the domain draws.</typeparam>
-public abstract class Domain<T>
+public abstract partial class Domain<T>
 {
     /// <summary>A value, drawn from <paramref name="source"/>'s choices and nothing else.</summary>
     /// <param name="source">The try's choices.</param>

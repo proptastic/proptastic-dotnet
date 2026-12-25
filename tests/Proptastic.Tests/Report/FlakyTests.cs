@@ -33,7 +33,7 @@ public class FlakyTests
                 calls++;
                 Assert.True(calls > 1, $"digit {digit}");
             },
-            Name)).Message;
+            Name)).Report();
     }
 
     /// <summary>The property's event: its last, as each replaces the one before.</summary>
@@ -66,7 +66,7 @@ public class FlakyTests
     public void A_failure_that_fails_again_is_shrunk_and_not_flaky()
     {
         var failure = Assert.Throws<PropertyFailedException>(
-            () => ForAll(Integers()).Seed(1).Check(number => Assert.True(number < 100), Name)).Message;
+            () => ForAll(Integers()).Seed(1).Check(number => Assert.True(number < 100), Name)).Report();
         Assert.StartsWith($"{Name} failed after ", failure, StringComparison.Ordinal);
         Assert.Contains("\n  shrunk counterexample: number = 100", failure, StringComparison.Ordinal);
         Assert.DoesNotContain("! flaky", failure, StringComparison.Ordinal);

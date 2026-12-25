@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Proptastic.Running;
 using Xunit;
@@ -66,9 +67,33 @@ public class RerunTests
         Assert.Equal(
             "PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Proptastic.Tests.Report.RerunTests.Sorting_keeps_size'",
             Rerun.Line(Sorting, seed, Host.XunitOnTestingPlatform));
+        Assert.Equal(
+            "PROPTASTIC_SEED=0x5eed dotnet test --filter 'FullyQualifiedName=Proptastic.Tests.Report.RerunTests.Sorting_keeps_size'",
+            Rerun.Line(Sorting, seed, Host.NUnitOnTestingPlatform));
+        Assert.Equal(
+            "PROPTASTIC_SEED=0x5eed dotnet test --filter 'FullyQualifiedName=Proptastic.Tests.Report.RerunTests.Sorting_keeps_size'",
+            Rerun.Line(Sorting, seed, Host.MSTestOnTestingPlatform));
         Assert.Null(Rerun.Line(Sorting, seed, Host.Unknown));
         Assert.Null(Rerun.Line(null, seed, Host.VsTest));
     }
+
+    [Fact]
+    public void The_host_is_found_from_the_entry_assembly_and_the_framework_loaded()
+    {
+        Assert.Equal(Host.VsTest, Hosts.Of("testhost", entryIsTests: false, new HashSet<string> { "nunit.framework" }));
+        Assert.Equal(Host.XunitOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "xunit.v3.core" }));
+        Assert.Equal(Host.NUnitOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "nunit.framework" }));
+        Assert.Equal(
+            Host.MSTestOnTestingPlatform,
+            Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "Microsoft.VisualStudio.TestPlatform.TestFramework" }));
+        Assert.Equal(Host.MSTestOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "MSTest.TestFramework" }));
+        Assert.Equal(Host.Unknown, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "TUnit.Core" }));
+        Assert.Equal(Host.Unknown, Hosts.Of("ReSharperTestRunner", entryIsTests: false, new HashSet<string> { "nunit.framework" }));
+    }
+
+    [Fact]
+    public void This_run_is_xunit_on_the_testing_platform() =>
+        Assert.Equal(Host.XunitOnTestingPlatform, Hosts.Of(typeof(RerunTests).Assembly));
 
     [Fact]
     public void A_quote_is_closed_escaped_and_opened_again()

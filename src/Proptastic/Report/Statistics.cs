@@ -31,6 +31,19 @@ internal static class Statistics
         return "  " + Padded("classify", width) + "tries" + string.Concat(lines);
     }
 
+    /// <summary>
+    /// The <c>sizes</c> table, each line two spaces in: each sized draw, or the values of a kind
+    /// inside one, and the 50th, 90th and 99th percentiles of the sizes drawn (decision 100).
+    /// </summary>
+    internal static string Sizes(IReadOnlyList<(string Label, int P50, int P90, int P99)> rows)
+    {
+        var width = Math.Max("sizes".Length, rows.Select(row => row.Label.Length).DefaultIfEmpty(0).Max()) + 4;
+        var lines = rows.Select(row => "\n  " + Padded(row.Label, width) + $"{Whole(row.P50),5} {Whole(row.P90),5} {Whole(row.P99),5}");
+        return "  " + Padded("sizes", width) + "  p50   p90   p99" + string.Concat(lines);
+    }
+
+    private static string Whole(int number) => number.ToString("N0", CultureInfo.InvariantCulture);
+
     /// <summary>The line a passing table goes under: <c>Money_is_conserved passed 100 tries · 4 discarded</c>.</summary>
     internal static string Passed(string test, int tries, int discarded) =>
         $"{test} passed {Running.Run.Counted(tries, "try", "tries")}"

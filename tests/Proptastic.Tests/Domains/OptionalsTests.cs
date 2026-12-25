@@ -46,7 +46,7 @@ public class OptionalsTests
     public void A_failure_shrinks_to_null_and_pins_it()
     {
         var failure = Assert.Throws<PropertyFailedException>(() =>
-            ForAll(Optionals(Strings())).Seed(1).Check(maybe => Assert.Fail("fails for any"))).Message.Split('\n');
+            ForAll(Optionals(Strings())).Seed(1).Check(maybe => Assert.Fail("fails for any"))).Report().Split('\n');
         Assert.Equal(
             [
                 "  shrunk counterexample: maybe = null",

@@ -141,6 +141,47 @@ public class SettingsTests
         Assert.Equal(2, Ran(50));
     }
 
+    /// <summary>Spends <paramref name="milliseconds"/> of the wall clock, so a budget shorter than it has run out.</summary>
+    private static void Spend(int milliseconds)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < milliseconds)
+        {
+        }
+    }
+
+    [Fact]
+    public void A_check_that_always_fails_fails_under_a_spent_budget()
+    {
+        using var said = With(("PROPTASTIC_BUDGET", "1ms"));
+        Assert.Throws<PropertyFailedException>(() => ForAll(Integers()).Seed(1).Check(
+            number =>
+            {
+                Spend(2);
+                Assert.Fail("always");
+            },
+            Test));
+    }
+
+    [Fact]
+    public void A_discarded_first_try_is_not_the_one_that_is_left()
+    {
+        using var said = With(("PROPTASTIC_BUDGET", "1ms"));
+        var calls = 0;
+        var ran = 0;
+        ForAll(Integers()).Seed(1).Tries(1000).Check(
+            number =>
+            {
+                calls++;
+                Spend(2);
+                Assume(calls > 3);
+                ran++;
+            },
+            Test);
+        Assert.Equal((4, 1), (calls, ran));
+        Assert.Equal(("1ms", 1, 3), ((string)Event()["budget"]!, (int)Event()["tries"]!, (int)Event()["discarded"]!));
+    }
+
     [Fact]
     public void A_budget_that_runs_out_ends_the_tries_and_is_told()
     {

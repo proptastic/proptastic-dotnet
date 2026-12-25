@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Proptastic.Files;
 using Proptastic.Report;
+using Proptastic.Stateful;
 
 namespace Proptastic.Running;
 
@@ -72,7 +73,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             ["profile"] = Settings.Profile(),
             ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
-            ["displayName"] = null,
+            ["displayName"] = identity.DisplayName,
         });
     }
 
@@ -107,13 +108,15 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             @event["budget"] = budget;
         }
         @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
+        asked.Following?.Said(@event);
         if (count.Random > 0)
         {
             @event["howSure"] = new JsonObject
             {
                 ["passed"] = count.Random,
-                ["unit"] = "tries",
+                ["unit"] = asked.Following?.Unit.Json ?? Unit.Tries.Json,
                 ["bound"] = 1 - Math.Pow(0.05, 1.0 / count.Random),
             };
         }
@@ -135,6 +138,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["rerun"] = found.Said.Rerun;
         @event["location"] = null;
         @event["statistics"] = Statistics();
+        Sizes(@event);
         @event["durationMs"] = clock.ElapsedMilliseconds;
         keeping?.Event(@event);
     }
@@ -158,7 +162,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             ["values"] = new JsonArray([.. failed.Values.Select((value, place) => (JsonNode?)new JsonObject
             {
                 ["name"] = asked.Names[place],
-                ["text"] = Shown.Decimal(value),
+                ["text"] = failed.Thrown is Traced traced ? traced.Trace.Text(raw: true) : Shown.Decimal(value),
             })]),
         };
         @event["assertion"] = failed.Thrown.Message is { Length: > 0 } message ? message : null;
@@ -169,13 +173,33 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
     /// <summary>What <see cref="Properties.Classify"/> counted, each label and the tries it held on.</summary>
     private JsonObject Statistics() => new(classified?.Counts.Select(count => KeyValuePair.Create(count.Key, (JsonNode?)count.Value)) ?? []);
 
-    private JsonObject Head(string reason) => new()
+    /// <summary>The event's <c>sizes</c>, each row's percentiles, when any sized value was drawn (decision 100).</summary>
+    private void Sizes(JsonObject @event)
     {
-        ["schema"] = Events.Schema,
-        ["edition"] = "csharp",
-        ["reason"] = reason,
-        ["property"] = asked.Identity?.Named ?? asked.Test,
-        ["run"] = Stamp,
-        ["started"] = started,
-    };
+        if (classified is null || classified.Sizes.IsEmpty)
+        {
+            return;
+        }
+        @event["sizes"] = new JsonObject(classified.Sizes.Rows(asked.Names).Select(row => KeyValuePair.Create(
+            row.Label,
+            (JsonNode?)new JsonObject { ["p50"] = row.P50, ["p90"] = row.P90, ["p99"] = row.P99 })));
+    }
+
+    private JsonObject Head(string reason)
+    {
+        var head = new JsonObject
+        {
+            ["schema"] = Events.Schema,
+            ["edition"] = "csharp",
+            ["reason"] = reason,
+            ["property"] = asked.Identity?.Named ?? asked.Test,
+        };
+        if (asked.Identity?.DisplayName is { } display)
+        {
+            head["displayName"] = display; // after property, and only where there's one (decision 180)
+        }
+        head["run"] = Stamp;
+        head["started"] = started;
+        return head;
+    }
 }

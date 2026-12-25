@@ -42,7 +42,7 @@ public class IdTests
     {
         var failure = Assert.Throws<PropertyFailedException>(
             () => ForAll(Integers(), Integers()).Id("pairs").Seed(1).Check((one, two) => Assert.True(one < 100), "Pairs"));
-        Assert.StartsWith("Pairs failed after ", failure.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Pairs failed after ", failure.Report(), StringComparison.Ordinal);
         var line = JsonNode.Parse(File.ReadAllText(Path.Combine(Kept, "properties.json")))!["properties"]![0]!;
         Assert.Equal("id.pairs", (string)line["key"]!);
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -9,7 +10,8 @@ namespace Proptastic.Running;
 /// hosts the C# edition knows, after the settings that shaped the run (decision 142). With
 /// <c>PROPTASTIC_COMMANDS=proptastic</c>, the CLI's line on any host (decision 63); else
 /// <c>dotnet test</c>'s, under VSTest by its <c>--filter</c>, and under the Microsoft Testing
-/// Platform with xUnit v3 by <c>--filter-method</c>. None where the host isn't known, nor for a
+/// Platform with xUnit v3 by <c>--filter-method</c>, and with NUnit or MSTest by the
+/// <c>--filter</c> their runners take as VSTest's. None where the host isn't known, nor for a
 /// chain that fixes its seed, which needs no line to draw the same.
 /// </summary>
 internal static class Rerun
@@ -31,6 +33,7 @@ internal static class Rerun
         {
             Host.VsTest => $"{settings}dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
             Host.XunitOnTestingPlatform => $"{settings}dotnet test --filter-method {Quoted(identity.FullName)}",
+            Host.NUnitOnTestingPlatform or Host.MSTestOnTestingPlatform => $"{settings}dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
             _ => null,
         };
     }
@@ -74,6 +77,12 @@ internal enum Host
 
     /// <summary><c>dotnet test</c> under the Microsoft Testing Platform with xUnit v3: the test assembly is the process's own.</summary>
     XunitOnTestingPlatform,
+
+    /// <summary><c>dotnet test</c> under the Microsoft Testing Platform with NUnit's runner.</summary>
+    NUnitOnTestingPlatform,
+
+    /// <summary><c>dotnet test</c> under the Microsoft Testing Platform with MSTest's runner.</summary>
+    MSTestOnTestingPlatform,
 }
 
 /// <summary>Finds the host from the process the tests run in.</summary>
@@ -83,11 +92,27 @@ internal static class Hosts
     internal static Host Of(Assembly tests)
     {
         var entry = Assembly.GetEntryAssembly();
-        if (entry?.GetName().Name == "testhost")
+        var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetName().Name ?? "").ToHashSet();
+        return Of(entry?.GetName().Name, entry == tests, loaded);
+    }
+
+    /// <summary>
+    /// The host, from the process's entry assembly, whether that's the tests' own, as it is on the
+    /// Microsoft Testing Platform, and the assemblies loaded: each test framework's own.
+    /// </summary>
+    internal static Host Of(string? entry, bool entryIsTests, IReadOnlySet<string> loaded)
+    {
+        if (entry == "testhost")
         {
             return Host.VsTest;
         }
-        var xunit = AppDomain.CurrentDomain.GetAssemblies().Any(loaded => loaded.GetName().Name == "xunit.v3.core");
-        return entry == tests && xunit ? Host.XunitOnTestingPlatform : Host.Unknown;
+        if (!entryIsTests)
+        {
+            return Host.Unknown;
+        }
+        return loaded.Contains("xunit.v3.core") ? Host.XunitOnTestingPlatform
+            : loaded.Contains("nunit.framework") ? Host.NUnitOnTestingPlatform
+            : loaded.Contains("MSTest.TestFramework") || loaded.Contains("Microsoft.VisualStudio.TestPlatform.TestFramework") ? Host.MSTestOnTestingPlatform
+            : Host.Unknown;
     }
 }

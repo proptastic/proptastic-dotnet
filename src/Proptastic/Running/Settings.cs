@@ -50,6 +50,9 @@ internal static class Settings
     /// <summary>Whether a failure is shrunk, unless <c>PROPTASTIC_SHRINK</c> says <c>false</c>.</summary>
     internal static bool Shrinks() => Setting.Shrink.UnlessFalse();
 
+    /// <summary>Whether stale corpus entries that still decode are written again under the domains as they are now: <c>PROPTASTIC_CORPUS_REKEY=true</c>.</summary>
+    internal static bool Rekeys() => Setting.CorpusRekey.Checked() == "true";
+
     /// <summary>
     /// Whether each failing input is added to the corpus: <c>PROPTASTIC_CORPUS_RECORD</c>, else
     /// only in the <c>nightly</c> profile.
