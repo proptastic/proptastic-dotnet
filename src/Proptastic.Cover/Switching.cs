@@ -52,7 +52,7 @@ internal static class Switching
     {
         using var resolver = new DefaultAssemblyResolver();
         resolver.AddSearchDirectory(folder);
-        var symbols = File.Exists(Path.ChangeExtension(file, ".pdb"));
+        var symbols = Covering.HasSymbols(file);
         using var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = symbols, AssemblyResolver = resolver });
         if (SwitchPoints.Marked(module))
         {

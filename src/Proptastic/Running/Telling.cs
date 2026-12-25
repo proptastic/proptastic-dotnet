@@ -71,7 +71,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             ["tries"] = tries,
             ["budget"] = budget is { } most ? Durations.Said(most) : null,
             ["profile"] = Settings.Profile(),
-            ["at"] = keeping.Place(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
+            ["at"] = keeping.ChainPlace(asked.At) is var (path, line) ? new JsonObject { ["path"] = path, ["line"] = line } : null,
             ["task"] = null,
             ["displayName"] = identity.DisplayName,
         });

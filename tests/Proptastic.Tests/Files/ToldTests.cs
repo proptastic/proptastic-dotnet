@@ -61,6 +61,18 @@ public class ToldTests
     }
 
     [Fact]
+    public void A_chain_over_lines_leaves_its_ForAll_line_in_the_manifest()
+    {
+        var called = Line() + 1;
+        ForAll(Lists(Integers()))
+            .Seed(0x5eed)
+            .Tries(20)
+            .Check(xs => { });
+        var line = Manifest()["properties"]![0]!;
+        Assert.Equal(("Files/ToldTests.cs", called), ((string)line["at"]!["path"]!, (int)line["at"]!["line"]!));
+    }
+
+    [Fact]
     public void A_failure_leaves_its_event_with_its_counterexample_id_and_report()
     {
         var failing = Line() + 2;

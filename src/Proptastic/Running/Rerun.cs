@@ -93,14 +93,16 @@ internal static class Hosts
     {
         var entry = Assembly.GetEntryAssembly();
         var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetName().Name ?? "").ToHashSet();
-        return Of(entry?.GetName().Name, entry == tests, loaded);
+        return Of(entry?.GetName().Name, entry == tests, loaded, Environment.GetCommandLineArgs());
     }
 
     /// <summary>
     /// The host, from the process's entry assembly, whether that's the tests' own, as it is on the
-    /// Microsoft Testing Platform, and the assemblies loaded: each test framework's own.
+    /// Microsoft Testing Platform, the assemblies loaded, each test framework's own, and the
+    /// process's <paramref name="arguments"/>: an xUnit v3 test app is its own process under
+    /// VSTest too, started by xUnit's adapter with its runner's <c>@@</c> or <c>-automated</c>.
     /// </summary>
-    internal static Host Of(string? entry, bool entryIsTests, ISet<string> loaded)
+    internal static Host Of(string? entry, bool entryIsTests, ISet<string> loaded, IReadOnlyCollection<string>? arguments = null)
     {
         if (entry == "testhost")
         {
@@ -109,6 +111,10 @@ internal static class Hosts
         if (!entryIsTests)
         {
             return Host.Unknown;
+        }
+        if (loaded.Contains("xunit.v3.core") && arguments is not null && arguments.Any(argument => argument is "@@" or "-automated"))
+        {
+            return Host.VsTest;
         }
         return loaded.Contains("xunit.v3.core") ? Host.XunitOnTestingPlatform
             : loaded.Contains("nunit.framework") ? Host.NUnitOnTestingPlatform

@@ -80,6 +80,24 @@ git clone https://github.com/proptastic/proptastic-dotnet.git
 dotnet add <your test project> reference proptastic-dotnet/src/Proptastic/Proptastic.csproj
 ```
 
+A project reference brings the library alone, not the two things the package adds to a build:
+`[StepBuilder]`'s generator, without which an interface marked with it generates nothing and its
+steps don't compile, and the build step that rewrites plain code so steps on threads switch inside
+it, without which they switch only at `Proptastic.Sync`'s locks and atomics, and say so. To have
+both, build the clone once, `dotnet build proptastic-dotnet/Proptastic.slnx`, and add to the test
+project, the paths from it to the clone:
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="proptastic-dotnet/src/Proptastic.Generators/Proptastic.Generators.csproj"
+                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+</ItemGroup>
+<PropertyGroup>
+  <ProptasticCoverTool>proptastic-dotnet/src/Proptastic.Cover/bin/Debug/net10.0/proptastic-cover.dll</ProptasticCoverTool>
+</PropertyGroup>
+<Import Project="proptastic-dotnet/src/Proptastic/buildTransitive/Proptastic.targets" />
+```
+
 The library targets `net10.0`. Once it's released, `dotnet add package Proptastic` adds it, and its
 [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
 declaration of each release.
