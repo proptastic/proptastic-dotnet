@@ -16,6 +16,9 @@ public sealed partial record Property<T1, T2>
 {
     private Chain chain;
 
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
+
     internal Property(Domain<T1> first, Domain<T2> second) => chain = Chain.Of(Drawing.Of(first), Drawing.Of(second));
 
     /// <summary>An input to check before any random try, one value for each draw, as a failure's <c>pin it</c> line writes it.</summary>
@@ -70,6 +73,9 @@ public sealed partial record Property<T1, T2>
 public sealed record Property<T1, T2, T3>
 {
     private Chain chain;
+
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
 
     internal Property(Domain<T1> first, Domain<T2> second, Domain<T3> third) => chain = Chain.Of(Drawing.Of(first), Drawing.Of(second), Drawing.Of(third));
 
@@ -126,6 +132,9 @@ public sealed record Property<T1, T2, T3, T4>
 {
     private Chain chain;
 
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
+
     internal Property(Domain<T1> first, Domain<T2> second, Domain<T3> third, Domain<T4> fourth) => chain = Chain.Of(Drawing.Of(first), Drawing.Of(second), Drawing.Of(third), Drawing.Of(fourth));
 
     /// <summary>An input to check before any random try, one value for each draw, as a failure's <c>pin it</c> line writes it.</summary>
@@ -181,6 +190,9 @@ public sealed record Property<T1, T2, T3, T4, T5>
 {
     private Chain chain;
 
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
+
     internal Property(Domain<T1> first, Domain<T2> second, Domain<T3> third, Domain<T4> fourth, Domain<T5> fifth) => chain = Chain.Of(Drawing.Of(first), Drawing.Of(second), Drawing.Of(third), Drawing.Of(fourth), Drawing.Of(fifth));
 
     /// <summary>An input to check before any random try, one value for each draw, as a failure's <c>pin it</c> line writes it.</summary>
@@ -235,6 +247,9 @@ public sealed record Property<T1, T2, T3, T4, T5>
 public sealed record Property<T1, T2, T3, T4, T5, T6>
 {
     private Chain chain;
+
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
 
     internal Property(Domain<T1> first, Domain<T2> second, Domain<T3> third, Domain<T4> fourth, Domain<T5> fifth, Domain<T6> sixth) => chain = Chain.Of(Drawing.Of(first), Drawing.Of(second), Drawing.Of(third), Drawing.Of(fourth), Drawing.Of(fifth), Drawing.Of(sixth));
 

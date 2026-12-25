@@ -132,12 +132,17 @@ public sealed partial record StatefulProperty<TState>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Check([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        var tests = Assembly.GetCallingAssembly();
+        Checked(Assembly.GetCallingAssembly(), (test, file, line));
+    }
+
+    /// <summary>Runs it now, as <c>Check</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
+    internal void Checked(Assembly tests, (string Test, string File, int Line) at)
+    {
         if (refusal is not null)
         {
             throw new ArgumentException(refusal);
         }
-        new Run(Asked(tests, (test, file, line), steps)).Check();
+        new Run(Asked(tests, at, steps)).Check();
     }
 
     private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The quickstart's test file after its step 4, as a reader's project has it: SortTests, with the
+    counterexample pinned. A project of its own, so the failure Proptastic.Docs captures from it
+    names the reader's class and file, SortTests and SortTests.cs, beside the first one's.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Proptastic.Docs/Support/FailsOnPurpose.cs" Link="Support/FailsOnPurpose.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../Sorting/Sorting.csproj" />
+  </ItemGroup>
+</Project>

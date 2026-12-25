@@ -1,0 +1,7 @@
+failed SortTests.sort keeps length
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(List.length xs, List.length (sort xs))   SortTests.fs:13
+
+  sort keeps length failed after 1 try (seed 0x5eed)
+    shrunk counterexample: xs = [0; 0]
+                   pin it: |> example [0; 0]
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'SortTests.sort keeps length'

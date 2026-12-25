@@ -22,6 +22,9 @@ public sealed partial record Property<T>
 
     private Chain chain;
 
+    /// <summary>What the property says before its check, as another language's entry points run it.</summary>
+    internal Chain Chained => chain;
+
     internal Property(Domain<T> domain)
     {
         this.domain = domain;

@@ -101,7 +101,8 @@ those too once a public declaration spells one. Write `<` and `&` in an example 
 ## Code conventions
 
 Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:
-that is the spec, not taste.
+that is the spec, not taste. The F# (`src/Proptastic.FSharp`, its tests and its sample) is
+Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
 
 1. Every warning fails the build (`TreatWarningsAsErrors`, the `latest-recommended` analyzers and
    the code style enforced in the build). A warning nobody acts on hides the next one.
