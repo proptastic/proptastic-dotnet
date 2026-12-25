@@ -73,7 +73,19 @@ public sealed class Ledger : System.IDisposable
         return await Task.FromResult(count).ConfigureAwait(false);
     }
 
-    public Task Outside() => Task.Run(() => slots.Wait());
+    public Task Spawns() => Task.Run(() => slots.Wait());
+
+    public int Joins()
+    {
+        var thread = new Thread(() => Locked());
+        thread.Start();
+        thread.Join();
+        ThreadPool.QueueUserWorkItem(_ => Locked());
+        Parallel.For(0, 2, _ => Locked());
+        return Task.Run(Locked).Result;
+    }
+
+    public static void Outside() => Parallel.For(0, 2, (_, state) => state.Stop());
 
     public void Dispose() => slots.Dispose();
 }

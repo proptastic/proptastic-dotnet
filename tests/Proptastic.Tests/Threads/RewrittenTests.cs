@@ -174,7 +174,7 @@ public sealed class RewrittenTests
     [Fact]
     public void An_await_past_configure_await_false_stays_on_the_schedule() =>
         Assert.Contains(
-            "paused at an await",
+            "waits for what it awaits",
             ThreadsTests.Failure(
                 ForAll(Steps(() => new Store()).StepAsync("add", async store =>
                 {
@@ -190,11 +190,11 @@ public sealed class RewrittenTests
     [Fact]
     public void What_runs_outside_the_schedule_a_pass_says()
     {
-        var steps = Steps(() => new PlainCounter()).Step("hit", counter => Task.Run(() => counter.Whole()).Wait());
+        var steps = Steps(() => new PlainCounter()).Step("hit", counter => Parallel.For(0, 1, (_, _) => counter.Whole()));
         var run = new Threaded<PlainCounter>([], [[StatefulProperty<PlainCounter>.Pinning(steps, [Step("hit")]).Steps![0]]]);
         var searched = new Searched(1, []);
         OnThreads.Play(steps, run, searched);
-        Assert.EndsWith(" · outside the schedules: Task.Run at RewrittenTests.cs:" + Line("Task.Run(() => counter.Whole())"), searched.Claim(), StringComparison.Ordinal);
+        Assert.EndsWith(" · outside the schedules: Parallel.For at RewrittenTests.cs:" + Line("Parallel.For(0, 1, (_, _)"), searched.Claim(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -15,8 +15,8 @@ public sealed partial record Steps<TState>
     /// It's a step as any <c>.Step</c> adds, taken to its end before the next: its awaits go on on
     /// the thread that took it, one at a time, so <c>Check()</c> runs it, and on threads each
     /// time it goes on after an await is a point where another thread may run, <c>paused at an
-    /// await</c>. What it starts by <c>Task.Run</c>, or runs past a <c>ConfigureAwait(false)</c>,
-    /// runs outside the schedule.
+    /// await</c>. What it starts by <c>Task.Run</c> is a thread of the schedule's own, where the
+    /// build step rewrote it, as is the rest of it past a <c>ConfigureAwait(false)</c>.
     /// </summary>
     public Steps<TState> StepAsync(string name, Func<TState, Task> take)
     {

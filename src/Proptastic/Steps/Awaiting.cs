@@ -32,8 +32,9 @@ namespace Proptastic.Stateful
     /// what the step's awaits post here, one at a time, until the step is done. So a step that
     /// awaits is taken as a step that doesn't, start to end inside its turn; on threads, each time
     /// it goes on after an await is a point where another thread may run, <c>paused at an
-    /// await</c>. What the step starts elsewhere, by <c>Task.Run</c> or past a
-    /// <c>ConfigureAwait(false)</c>, runs outside it, as code with no point does.
+    /// await</c>, and while nothing it awaits is done, the other threads run, as a thread it
+    /// spawned by <c>Task.Run</c> may be what it awaits. Code the build step didn't rewrite, as a
+    /// <c>ConfigureAwait(false)</c> there, runs outside it, as code with no point does.
     /// </summary>
     internal sealed class Awaiting : StepContext
     {
@@ -49,17 +50,43 @@ namespace Proptastic.Stateful
             {
                 var task = Started(step);
                 task.ContinueWith(_ => awaiting.posted.CompleteAdding(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                foreach (var (callback, state) in awaiting.posted.GetConsumingEnumerable())
-                {
-                    (Scheduling.Current as Worker)?.Resumes();
-                    callback(state);
-                }
+                awaiting.Pump(Scheduling.Current as Worker);
                 task.GetAwaiter().GetResult();
             }
             finally
             {
                 SetSynchronizationContext(outer);
                 awaiting.posted.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Runs what the step's awaits post, one at a time, until the step is done. On a schedule,
+        /// <paramref name="worker"/>'s, a point before each, and while nothing is posted the other
+        /// threads run, as one may be what the step awaits; once none can, it waits for real.
+        /// </summary>
+        private void Pump(Worker? worker)
+        {
+            while (true)
+            {
+                if (!posted.TryTake(out var next))
+                {
+                    if (posted.IsCompleted)
+                    {
+                        return;
+                    }
+                    var onSchedule = worker is not null && worker.Awaits(() => posted.Count > 0 || posted.IsAddingCompleted);
+                    if (!onSchedule && !posted.TryTake(out next, Timeout.Infinite))
+                    {
+                        return;
+                    }
+                    if (onSchedule)
+                    {
+                        continue;
+                    }
+                }
+                worker?.Resumes();
+                next.Callback(next.State);
             }
         }
 

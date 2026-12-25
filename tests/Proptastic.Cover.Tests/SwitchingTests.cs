@@ -37,7 +37,7 @@ public class SwitchingTests
         using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
         return module.GetType("SwitchedSample.Ledger").Methods.Where(method => method.HasBody).ToDictionary(
             method => method.Name,
-            method => method.Body.Instructions.Where(instruction => instruction.OpCode.Code is Code.Call or Code.Callvirt)
+            method => method.Body.Instructions.Where(instruction => instruction.OpCode.Code is Code.Call or Code.Callvirt or Code.Newobj)
                 .Select(instruction => (MethodReference)instruction.Operand)
                 .Select(called => $"{called.DeclaringType.GetElementType().Name}::{called.Name}")
                 .ToList());
@@ -62,6 +62,11 @@ public class SwitchingTests
         Assert.Contains("Points::MonitorWait", calls["Waits"]);
         Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
         Assert.Equal(["Points::Sleep"], calls["Naps"]);
+        Assert.Contains("Points::SemaphoreWait", calls.Single(method => method.Key.StartsWith("<Spawns>", StringComparison.Ordinal)).Value);
+        Assert.Contains("Points::TaskRun", calls["Spawns"]);
+        Assert.Equal(
+            ["Points::NewThread", "Points::ThreadStart", "Points::ThreadJoin", "Points::QueueUserWorkItem", "Points::ParallelFor", "Points::TaskRun", "Points::TaskResult"],
+            calls["Joins"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
         Assert.Contains("Points::Unswitched", calls["Outside"]);
         using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
         Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
@@ -84,7 +89,7 @@ public class SwitchingTests
         Assert.Contains(said, text => text.StartsWith("reads at Ledger.cs:", StringComparison.Ordinal));
         Assert.Contains("writes Ledger.flag", said);
         Assert.Contains(said, text => text.StartsWith("sleeps at Ledger.cs:", StringComparison.Ordinal));
-        Assert.Contains(said, text => text.StartsWith("Task.Run at Ledger.cs:", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("Parallel.For at Ledger.cs:", StringComparison.Ordinal));
     }
 
     [Fact]
