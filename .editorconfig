@@ -41,6 +41,6 @@ dotnet_diagnostic.IDE0161.severity = warning
 # sets the threshold.
 dotnet_diagnostic.CA1502.severity = warning
 
-[tests/**.cs]
+[{tests,docs}/**.cs]
 # A test's name is a sentence with underscores, which the naming rule would refuse.
 dotnet_diagnostic.CA1707.severity = none
