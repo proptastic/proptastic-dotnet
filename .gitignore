@@ -19,3 +19,24 @@ obj/
 
 # The docs' Lean models' build, lake build's
 /docs/Proptastic.Docs/models/lean/.lake/
+
+# The Unity package's assemblies, built by scripts/unity.sh package, and its test project's
+# copies of what it shares with the library's tests, and what Unity writes
+/unity/io.proptastic/Plugins/*.dll
+/unity/io.proptastic/Plugins/Analyzers/*.dll
+/unity/tests/Assets/Tests/EditMode/Shared/
+/unity/tests/Assets/Tests/EditMode/Shared.meta
+/unity/tests/Assets/Tests/Player/**/*.cs
+/unity/tests/Assets/Tests/Player/**/*.cs.meta
+/unity/tests/Assets/Tests/Player/Shared/
+/unity/tests/Assets/Tests/Player/Shared.meta
+/unity/tests/Assets/StreamingAssets/
+/unity/tests/Assets/StreamingAssets.meta
+/unity/tests/[Ll]ibrary/
+/unity/tests/[Tt]emp/
+/unity/tests/[Ll]ogs/
+/unity/tests/[Uu]ser[Ss]ettings/
+/unity/tests/results/
+/unity/tests/*.csproj
+/unity/tests/*.sln
+/unity/tests/*.slnx

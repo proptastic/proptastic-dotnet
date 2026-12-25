@@ -82,6 +82,16 @@ test-portable *args:
     dotnet build tests/Proptastic.Tests -p:ProptasticPortable=true -m:12
     dotnet tests/Proptastic.Tests/bin/portable/Debug/net10.0/Proptastic.Tests.dll -trait- "Needs=net-types" -trait- "Needs=switch-points" "$@"
 
+# The Unity package's tests in Unity's editor, on Mono: needs an activated licence (unity/README.md)
+[group('unity')]
+unity-test editor *args:
+    sh scripts/unity.sh test "{{editor}}" {{args}}
+
+# The same tests in a Windows player built with IL2CPP
+[group('unity')]
+unity-player editor *args:
+    sh scripts/unity.sh player "{{editor}}" {{args}}
+
 # Everything a pull request needs to pass: the format, the analyzers, the hooks and the tests,
 # against both of the library's builds
 [group('check')]

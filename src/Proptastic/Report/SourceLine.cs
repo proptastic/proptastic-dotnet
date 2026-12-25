@@ -42,9 +42,14 @@ internal static class SourceLine
     internal static (string Path, int Line)? At(Exception thrown, Type? test) =>
         test is not null && Frame(thrown, test) is { } frame ? (frame.GetFileName()!, frame.GetFileLineNumber()) : null;
 
-    /// <summary>The stack's highest frame in <paramref name="test"/> or a class nested in it, with a file and a line.</summary>
+    /// <summary>
+    /// The stack's highest frame in <paramref name="test"/> or a class nested in it, with a file and
+    /// a line, below proptastic's own: where proptastic caught it, on .NET, but an IL2CPP player's
+    /// stack goes on past the catch to the test that called the check.
+    /// </summary>
     private static StackFrame? Frame(Exception thrown, Type test) =>
         new StackTrace(thrown, fNeedFileInfo: true).GetFrames()
+            .TakeWhile(frame => frame.GetMethod()?.DeclaringType?.Assembly != typeof(SourceLine).Assembly)
             .FirstOrDefault(frame => frame.GetMethod()?.DeclaringType is { } type && Within(type, test)
                 && frame.GetFileName() is not null && frame.GetFileLineNumber() > 0);
 

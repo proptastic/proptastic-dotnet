@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "io.proptastic": "file:../../io.proptastic",
+    "com.unity.test-framework": "1.9.0"
+  },
+  "testables": ["io.proptastic"]
+}
