@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Proptastic.Generators/Proptastic.Generators.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
     <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </Folder>

@@ -20,6 +20,9 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// </summary>
     internal bool ByName { get; init; } = true;
 
+    /// <summary>The type whose methods pin it, where a step builder wrote them, <c>Bank.BankingStep</c>; null for any other step.</summary>
+    internal string? Owner { get; init; }
+
     /// <summary>The step's text as a failure shows it, or, <paramref name="raw"/>, as an event lists it.</summary>
     internal string Text(bool raw) => (raw ? Raw : Shown).Flat;
 
@@ -96,8 +99,14 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
         return new Items(".Example(", [.. sources.Select(source => source!)], ")").Rendered(0, 0, width);
     }
 
-    /// <summary>What the pin line notes: where typed pins come from, when it names a step by its name.</summary>
-    internal string Note => Taken.Any(said => said.ByName) ? TypedPins : "";
+    /// <summary>
+    /// What the pin line notes: where typed pins come from, when it names a step by its name; else,
+    /// when it calls a step builder's pin methods, the <c>using static</c> they need (decision 105).
+    /// </summary>
+    internal string Note =>
+        Taken.Any(said => said.ByName) ? TypedPins
+        : Taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
+        : "";
 
     /// <summary>
     /// The message of an invariant that broke after <paramref name="taken"/>, or at the start when

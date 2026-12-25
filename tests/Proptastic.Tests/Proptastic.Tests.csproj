@@ -7,9 +7,12 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- To run the step builder on interfaces it must refuse, as the compiler would. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../../src/Proptastic.Generators/Proptastic.Generators.csproj" OutputItemType="Analyzer" />
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </ItemGroup>
 </Project>

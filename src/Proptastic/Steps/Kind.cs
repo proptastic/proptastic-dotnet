@@ -7,9 +7,11 @@ namespace Proptastic.Stateful;
 
 /// <summary>
 /// A step's name, and how a failure shows and pins it: by its name, <c>Step("deposit", "alice",
-/// 1L)</c>, or, for steps as records, as its one argument, the record itself.
+/// 1L)</c>; for steps as records, as its one argument, the record itself; or, for a step a step
+/// builder made, as the call of its pin method in <paramref name="Owner"/>, the type the step
+/// builder wrote, <c>Deposit("alice", 1L)</c>.
 /// </summary>
-internal sealed record StepName(string Name, bool Record = false)
+internal sealed record StepName(string Name, bool Record = false, string? Owner = null)
 {
     /// <summary>The step taking <paramref name="arguments"/>, as a failure shows it and pins it.</summary>
     internal Said Said(IReadOnlyList<object?> arguments)
@@ -19,11 +21,13 @@ internal sealed record StepName(string Name, bool Record = false)
             var value = arguments[0];
             return new Said(Shown.Of(value), Shown.Written(value), new Text(Shown.Decimal(value))) { ByName = false };
         }
-        var written = arguments.Select(Written).ToList();
+        var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
         var source = written.Any(argument => argument is null)
             ? null
-            : new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")");
-        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true));
+            : Owner is null
+            ? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
+            : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
+        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner };
     }
 
     /// <summary>The step as a failure shows it, <c>deposit("alice", 1)</c>; or, <paramref name="raw"/>, its whole numbers in decimal.</summary>
@@ -37,13 +41,21 @@ internal sealed record StepName(string Name, bool Record = false)
         _ => raw ? new Text(Shown.Decimal(argument)) : Shown.Of(argument),
     };
 
-    /// <summary>One argument as a pin writes it: a handle as <c>Handle("account", 1)</c>; null where it has no source form.</summary>
-    private static Spelled? Written(object? argument) => argument switch
+    /// <summary>
+    /// One argument as a pin writes it: a handle as <c>Handle("account", 1)</c>, or, where a step
+    /// builder wrote its pins, <paramref name="built"/>, by the reference it wrote,
+    /// <c>Account(1)</c>; null where it has no source form.
+    /// </summary>
+    private static Spelled? Written(object? argument, bool built) => argument switch
     {
+        KeptHandle handle when built => new Text($"{Reference(handle.Name)}({handle.Number})"),
         KeptHandle handle => new Text($"Handle({Escaping.Quoted(handle.Name)}, {handle.Number})"),
         Empty => null,
         _ => Shown.Written(argument),
     };
+
+    /// <summary>The reference a step builder writes for the handles named <paramref name="name"/>: <c>Account</c> for <c>account</c>.</summary>
+    internal static string Reference(string name) => char.ToUpperInvariant(name[0]) + name[1..];
 }
 
 /// <summary>
