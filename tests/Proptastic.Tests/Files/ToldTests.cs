@@ -90,6 +90,23 @@ public class ToldTests
     }
 
     [Fact]
+    public void A_typed_pins_event_keeps_the_using_it_needs_in_its_report()
+    {
+        // proptastic example reads the note from the report, as the pin is source alone
+        var bank = Stateful.BankingSteps.Steps(() => new Stateful.Banked())
+            .Deposit(Elements("alice"), Integers<long>().AtLeast(1).AtMost(3))
+            .Withdraw(Integers<long>().AtLeast(1).AtMost(3), Elements("alice"))
+            .Invariant("never overdrawn", banked => banked.Balances.Values.All(balance => balance >= 0));
+        Assert.Throws<PropertyFailedException>(() => ForAll(bank).Seed(1).Check());
+        var failed = Event();
+        Assert.Equal(".Example(Withdraw(1L, \"alice\"))", (string)failed["pin"]!);
+        Assert.Contains(
+            "// using static Proptastic.Tests.Stateful.BankingStep;",
+            (string)failed["rendered"]!,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_failures_event_has_its_fields_in_the_order_javas_has_them()
     {
         Assert.Throws<PropertyFailedException>(

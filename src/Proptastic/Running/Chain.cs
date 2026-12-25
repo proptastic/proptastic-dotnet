@@ -48,11 +48,14 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
     internal Chain Example(params object?[] values) => this with { Examples = [.. Examples, new Example(values)] };
 
     /// <summary>The chain with the example before saying where it came from.</summary>
-    internal Chain Via(string text)
+    internal Chain Via(string text) => this with { Examples = Saying(Examples, text) };
+
+    /// <summary><paramref name="examples"/> with the last saying where it came from, <paramref name="text"/>; refused where there's none.</summary>
+    internal static ImmutableList<Example> Saying(IReadOnlyList<Example> examples, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return Examples is [.., var last]
-            ? this with { Examples = [.. Examples.Take(Examples.Count - 1), last with { Via = text }] }
+        return examples is [.., var last]
+            ? [.. examples.Take(examples.Count - 1), last with { Via = text }]
             : throw new InvalidOperationException(".Via(…) says where an example came from: put it after .Example(…)");
     }
 
