@@ -37,6 +37,18 @@ public class FailureTests
     }
 
     [Fact]
+    public void A_value_with_no_source_form_pins_the_seed()
+    {
+        var failure = Failure(() => ForAll(Integers().Map(number => new object())).Seed(0x5eed).Check(thing => Assert.Fail("never")));
+        Assert.Equal(
+            [
+                "          fails for any: thing",
+                "                 pin it: .Seed(0x5eed)  // no source form for this input",
+            ],
+            failure.Split('\n')[2..4]);
+    }
+
+    [Fact]
     public void A_double_prints_as_java_writes_it_and_pins_as_csharp_does()
     {
         var infinite = Failure(() => ForAll(Doubles()).Seed(1).Check(number => Assert.False(double.IsInfinity(number))));
@@ -123,10 +135,16 @@ public class FailureTests
     }
 
     [Fact]
-    public void A_value_with_no_literal_is_shown_and_has_no_pin()
+    public void A_value_with_no_literal_is_shown_and_pins_the_seed()
     {
         var failure = Failure(() => ForAll(Integers().Map(number => new Uri("http://x/" + number))).Seed(1).Check(uri => Assert.Fail()));
-        Assert.Equal(["  shrunk counterexample: uri = http://x/0", "          fails for any: uri"], failure.Split('\n')[1..]);
+        Assert.Equal(
+            [
+                "  shrunk counterexample: uri = http://x/0",
+                "          fails for any: uri",
+                "                 pin it: .Seed(0x1)  // no source form for this input",
+            ],
+            failure.Split('\n')[1..]);
     }
 
     [Fact]
