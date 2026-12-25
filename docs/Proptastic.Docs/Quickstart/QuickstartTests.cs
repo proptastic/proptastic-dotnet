@@ -1,5 +1,5 @@
 // The quickstart page: the property it has you write, failing as it shows, and failing again on
-// the example it has you pin.
+// the example it has you pin, and as a coding agent reads it.
 using Proptastic.Docs.Support;
 using Xunit;
 
@@ -12,5 +12,6 @@ public class QuickstartTests
         Failing.Capture(
             "quickstart",
             new("first", "Sorting.Tests.SortTests.SortKeepsSize"),
-            new("pinned", "Sorting.Tests.SortPinnedTests.SortKeepsSize"));
+            new("pinned", "Sorting.Tests.SortPinnedTests.SortKeepsSize"),
+            new("agent", "Sorting.Tests.SortTests.SortKeepsSize") { Under = new Dictionary<string, string> { ["PROPTASTIC_AGENT"] = "1" } });
 }

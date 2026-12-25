@@ -210,11 +210,15 @@ namespace TestFirst
 {
     public class TestFirstPageTests
     {
+        /// <summary>The setting a coding agent runs the tests under.</summary>
+        private static readonly Dictionary<string, string> Agent = new() { ["PROPTASTIC_AGENT"] = "1" };
+
         [Fact]
         public void The_failures_are_the_test_first_pages() =>
             Failing.Capture(
                 "test-first",
                 new Failing("stub", "TestFirst.Stub.PagesTests.EveryItemHasAPlace"),
+                new Failing("agent", "TestFirst.Stub.PagesTests.EveryItemHasAPlace") { Under = Agent },
                 new Failing("pinned", "TestFirst.Pinned.PagesTests.EveryItemHasAPlace"),
                 new Failing("constant", "TestFirst.Constant.PagesTests.EveryItemHasAPlace"),
                 new Failing("last-page", "TestFirst.OneEach.LastPageTests.TheLastPageIsNeverEmpty"),
