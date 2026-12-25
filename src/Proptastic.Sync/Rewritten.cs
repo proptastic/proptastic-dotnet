@@ -21,7 +21,7 @@ namespace Proptastic.Sync;
 /// any release.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class Points
+public static partial class Points
 {
     /// <summary>The monitors and locks this thread holds on a schedule: how many times, and whether it holds the real one too, as it doesn't once the schedule is over.</summary>
     [ThreadStatic]
@@ -47,6 +47,10 @@ public static class Points
     /// <summary>In place of <c>Monitor.Enter(monitor)</c>.</summary>
     public static void MonitorEnter(object monitor, object? owner)
     {
+        if (AsLock(monitor, owner))
+        {
+            return;
+        }
         if (Entered(monitor, owner, (points, name) => points.Lock(name)) is null or Taken.Held)
         {
             Monitor.Enter(monitor);
@@ -56,6 +60,11 @@ public static class Points
     /// <summary>In place of <c>Monitor.Enter(monitor, ref lockTaken)</c>, which <c>lock</c> compiles to.</summary>
     public static void MonitorEnter(object monitor, ref bool lockTaken, object? owner)
     {
+        if (AsLock(monitor, owner))
+        {
+            lockTaken = true;
+            return;
+        }
         if (Entered(monitor, owner, (points, name) => points.Lock(name)) is null or Taken.Held)
         {
             Monitor.Enter(monitor, ref lockTaken);
@@ -66,23 +75,65 @@ public static class Points
 
     /// <summary>In place of <c>Monitor.TryEnter(monitor)</c>.</summary>
     public static bool MonitorTryEnter(object monitor, object? owner) =>
-        Entered(monitor, owner, (points, name) => points.TryLock(name)) switch
-        {
-            null or Taken.Held => Monitor.TryEnter(monitor),
-            Taken.Busy => false,
-            _ => true,
-        };
+        TriedAsLock(monitor, owner, 0) ?? Tried(monitor, owner, Waiting.Once) ?? Monitor.TryEnter(monitor);
 
     /// <summary>In place of <c>Monitor.TryEnter(monitor, ref lockTaken)</c>.</summary>
     public static void MonitorTryEnter(object monitor, ref bool lockTaken, object? owner) => lockTaken = MonitorTryEnter(monitor, owner);
 
-    /// <summary>In place of <c>Monitor.TryEnter(monitor, millisecondsTimeout)</c>: on a schedule it tries once, as no time passes there.</summary>
+    /// <summary>In place of <c>Monitor.TryEnter(monitor, millisecondsTimeout)</c>: on a schedule it tries until no thread can go on, as no time passes there.</summary>
     public static bool MonitorTryEnter(object monitor, int millisecondsTimeout, object? owner) =>
-        Scheduling.Current is null ? Monitor.TryEnter(monitor, millisecondsTimeout) : MonitorTryEnter(monitor, owner);
+        TriedAsLock(monitor, owner, millisecondsTimeout) ?? Tried(monitor, owner, For(millisecondsTimeout)) ?? Monitor.TryEnter(monitor, millisecondsTimeout);
 
-    /// <summary>In place of <c>Monitor.TryEnter(monitor, timeout)</c>: on a schedule it tries once.</summary>
+    /// <summary>In place of <c>Monitor.TryEnter(monitor, timeout)</c>: on a schedule it tries until no thread can go on.</summary>
     public static bool MonitorTryEnter(object monitor, TimeSpan timeout, object? owner) =>
-        Scheduling.Current is null ? Monitor.TryEnter(monitor, timeout) : MonitorTryEnter(monitor, owner);
+        TriedAsLock(monitor, owner, timeout) ?? Tried(monitor, owner, For(timeout)) ?? Monitor.TryEnter(monitor, timeout);
+
+    /// <summary>
+    /// Takes <paramref name="monitor"/> as the lock it is, where it's a
+    /// <see cref="System.Threading.Lock"/> or proptastic's <see cref="Lock"/>, which <c>lock</c>
+    /// on one held as an object would take as a monitor, a second lock beside its own: whether it
+    /// was one.
+    /// </summary>
+    private static bool AsLock(object monitor, object? owner)
+    {
+        switch (monitor)
+        {
+            case System.Threading.Lock held:
+                LockEnter(held, owner);
+                return true;
+            case Lock own:
+                own.Enter();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Tries to take <paramref name="monitor"/> as the lock it is, in <paramref name="millisecondsTimeout"/>, where it's one: whether it did. Null where it isn't.</summary>
+    private static bool? TriedAsLock(object monitor, object? owner, int millisecondsTimeout) => monitor switch
+    {
+        System.Threading.Lock held => LockTryEnter(held, millisecondsTimeout, owner),
+        Lock own => own.TryEnter(millisecondsTimeout),
+        _ => null,
+    };
+
+    /// <summary>Tries to take <paramref name="monitor"/> as the lock it is, in <paramref name="timeout"/>, where it's one.</summary>
+    private static bool? TriedAsLock(object monitor, object? owner, TimeSpan timeout) => monitor switch
+    {
+        System.Threading.Lock held => LockTryEnter(held, timeout, owner),
+        Lock own => own.TryEnter(timeout),
+        _ => null,
+    };
+
+    /// <summary>Takes <paramref name="monitor"/> on a schedule, as <paramref name="waiting"/> says, and the real one where the schedule gave it: whether it did. Null off a schedule.</summary>
+    private static bool? Tried(object monitor, object? owner, Waiting waiting) =>
+        Entered(monitor, owner, (points, name) => waiting == Waiting.Untimed ? points.Lock(name) : points.TryLock(name, waiting)) switch
+        {
+            null => null,
+            Taken.Held => Monitor.TryEnter(monitor),
+            Taken.Busy => false,
+            _ => true,
+        };
 
     /// <summary>In place of <c>Monitor.TryEnter(monitor, millisecondsTimeout, ref lockTaken)</c>.</summary>
     public static void MonitorTryEnter(object monitor, int millisecondsTimeout, ref bool lockTaken, object? owner) =>
@@ -95,6 +146,15 @@ public static class Points
     /// <summary>In place of <c>Monitor.Exit(monitor)</c>.</summary>
     public static void MonitorExit(object monitor)
     {
+        switch (monitor)
+        {
+            case System.Threading.Lock held:
+                LockExit(held);
+                return;
+            case Lock own:
+                own.Exit();
+                return;
+        }
         if (Exited(monitor) is false)
         {
             return;
@@ -130,30 +190,43 @@ public static class Points
     }
 
     /// <summary>In place of <c>held.TryEnter()</c>.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, object? owner)
+    public static bool LockTryEnter(System.Threading.Lock held, object? owner) => LockTried(held, owner, Waiting.Once) ?? held.TryEnter();
+
+    /// <summary>In place of <c>held.TryEnter(millisecondsTimeout)</c>: on a schedule it tries until no thread can go on.</summary>
+    public static bool LockTryEnter(System.Threading.Lock held, int millisecondsTimeout, object? owner) =>
+        LockTried(held, owner, For(millisecondsTimeout)) ?? held.TryEnter(millisecondsTimeout);
+
+    /// <summary>In place of <c>held.TryEnter(timeout)</c>: on a schedule it tries until no thread can go on.</summary>
+    public static bool LockTryEnter(System.Threading.Lock held, TimeSpan timeout, object? owner) =>
+        LockTried(held, owner, For(timeout)) ?? held.TryEnter(timeout);
+
+    /// <summary>Takes <paramref name="held"/> on a schedule, as <paramref name="waiting"/> says, and the real one where the schedule gave it: whether it did. Null off a schedule.</summary>
+    private static bool? LockTried(System.Threading.Lock held, object? owner, Waiting waiting)
     {
         ArgumentNullException.ThrowIfNull(held);
-        return Entered(held, owner, (points, name) => points.TryLock(name)) switch
+        return Entered(held, owner, (points, name) => waiting == Waiting.Untimed ? points.Lock(name) : points.TryLock(name, waiting)) switch
         {
-            null or Taken.Held => held.TryEnter(),
+            null => null,
+            Taken.Held => held.TryEnter(),
             Taken.Busy => false,
             _ => true,
         };
     }
 
-    /// <summary>In place of <c>held.TryEnter(millisecondsTimeout)</c>: on a schedule it tries once.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, int millisecondsTimeout, object? owner)
+    /// <summary><paramref name="millisecondsTimeout"/> as a wait on a schedule reads it, where no time passes: infinite, zero, or neither.</summary>
+    internal static Waiting For(int millisecondsTimeout)
     {
-        ArgumentNullException.ThrowIfNull(held);
-        return Scheduling.Current is null ? held.TryEnter(millisecondsTimeout) : LockTryEnter(held, owner);
+        ArgumentOutOfRangeException.ThrowIfLessThan(millisecondsTimeout, Timeout.Infinite);
+        return millisecondsTimeout switch
+        {
+            0 => Waiting.Once,
+            Timeout.Infinite => Waiting.Untimed,
+            _ => Waiting.Timed,
+        };
     }
 
-    /// <summary>In place of <c>held.TryEnter(timeout)</c>: on a schedule it tries once.</summary>
-    public static bool LockTryEnter(System.Threading.Lock held, TimeSpan timeout, object? owner)
-    {
-        ArgumentNullException.ThrowIfNull(held);
-        return Scheduling.Current is null ? held.TryEnter(timeout) : LockTryEnter(held, owner);
-    }
+    /// <summary><paramref name="timeout"/> as a wait on a schedule reads it.</summary>
+    internal static Waiting For(TimeSpan timeout) => For(Milliseconds(timeout));
 
     /// <summary>In place of <c>held.Exit()</c>.</summary>
     public static void LockExit(System.Threading.Lock held)
@@ -340,12 +413,13 @@ public static class Points
     /// <summary>
     /// <c>monitor of Transfers.London</c>, by the field of <paramref name="owner"/>'s type, or its
     /// base types, that holds <paramref name="held"/>; else by its type, <c>monitor of Account</c>.
-    /// A <see cref="System.Threading.Lock"/> is named by its field alone, <c>Account.guard</c>, or
-    /// <c>Lock</c>.
+    /// A <see cref="System.Threading.Lock"/>, a semaphore, an event or another of .NET's waits is
+    /// named by its field alone, <c>Account.guard</c>, or its type, <c>SemaphoreSlim</c>.
     /// </summary>
     internal static string Called(object held, object? owner)
     {
-        var prefix = held is System.Threading.Lock ? "" : "monitor of ";
+        var prefix = held is System.Threading.Lock or Lock or SemaphoreSlim or ManualResetEventSlim or CountdownEvent or Barrier or WaitHandle or ReaderWriterLockSlim or WaitHandle[]? ""
+            : "monitor of ";
         if (owner is not null && !ReferenceEquals(owner, held) && Holder(held, owner) is { } field)
         {
             return prefix + field;

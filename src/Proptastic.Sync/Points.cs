@@ -18,8 +18,18 @@ internal interface IPoints
     /// <summary>Takes <paramref name="name"/>, a point first, waiting while another thread holds it.</summary>
     Taken Lock(LockName name);
 
-    /// <summary>Tries to take <paramref name="name"/>, a point first, without waiting.</summary>
-    Taken TryLock(LockName name);
+    /// <summary>Tries to take <paramref name="name"/>, a point first, and while another thread holds it, waits as <paramref name="waiting"/> says, as <see cref="Until"/> does: a timed <c>TryEnter</c> tries until no thread can go on.</summary>
+    Taken TryLock(LockName name, Waiting waiting);
+
+    /// <summary>
+    /// Tries <paramref name="attempt"/>, a point first that <paramref name="verb"/> and
+    /// <paramref name="name"/> name, <c>takes Bank.gate</c>, until it's done, as the schedule can
+    /// only try again what a semaphore's count or an event says: between tries, waits for another
+    /// thread to move, which may let it. Whether it was done, as, <see cref="Waiting.Timed"/>, the
+    /// time ran out first once no thread could go on, or, <see cref="Waiting.Once"/>, it was tried
+    /// once.
+    /// </summary>
+    bool Until(LockName name, string verb, Waiting waiting, System.Func<bool> attempt);
 
     /// <summary>Lets <paramref name="name"/> go, so a thread waiting for it can go on: whether this thread held it on the schedule.</summary>
     bool Unlock(LockName name);
@@ -63,6 +73,28 @@ internal abstract class StepContext : SynchronizationContext
 
 /// <summary>A wait on a schedule that's over, which can't end: the step it's in is let go, unfinished, as the schedule's failure is said already.</summary>
 internal sealed class Abandoned : System.Exception
+{
+}
+
+/// <summary>How long a wait on a schedule waits, where no time passes.</summary>
+internal enum Waiting
+{
+    /// <summary>Not at all: a timeout of zero, one try.</summary>
+    Once,
+
+    /// <summary>Until no thread can go on, when its time runs out.</summary>
+    Timed,
+
+    /// <summary>For good: when no thread can go on, it's a deadlock.</summary>
+    Untimed,
+}
+
+/// <summary>
+/// A wait with no other thread to end it, as a step taken alone meets one: <c>waits for
+/// Handover.none</c>. The step it's in throws it, so an order of the steps that has it wait so is one
+/// that doesn't fit, rather than one that hangs.
+/// </summary>
+internal sealed class Blocked(string message) : System.Exception(message)
 {
 }
 

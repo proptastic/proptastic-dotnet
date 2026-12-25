@@ -9,13 +9,14 @@ namespace Proptastic.Cover;
 
 /// <summary>
 /// Rewrites one assembly's IL so steps on threads switch inside it, as <c>Proptastic.Sync</c>'s
-/// types do: a point before each <c>Interlocked</c> and <c>Volatile</c> call and each volatile
-/// field's read or write, named for what it does and where, <c>increments at Counter.cs:12</c>;
-/// <c>Monitor</c>'s and <c>System.Threading.Lock</c>'s calls, so <c>lock</c> too, and
-/// <c>Thread.Sleep</c> and <c>ConfigureAwait</c> to <c>Proptastic.Sync.Points</c>' in their place;
-/// and before each call that runs code outside the schedule, <c>Task.Run</c> or a semaphore's
-/// wait, a note that it did, which a pass says. The assembly is marked with
-/// <c>SwitchPointsAttribute</c>.
+/// types do: a point before each <c>Interlocked</c> and <c>Volatile</c> call, each volatile
+/// field's read or write, and each release or set of a semaphore or an event, named for what it
+/// does and where, <c>increments at Counter.cs:12</c>; <c>Monitor</c>'s and
+/// <c>System.Threading.Lock</c>'s calls, so <c>lock</c> too, the waits of semaphores, events,
+/// countdowns, barriers, wait handles and reader-writer locks, <c>Thread.Sleep</c> and
+/// <c>ConfigureAwait</c> to <c>Proptastic.Sync.Points</c>' in their place; and before each call
+/// that runs code outside the schedule, <c>Task.Run</c>, a note that it did, which a pass says.
+/// The assembly is marked with <c>SwitchPointsAttribute</c>.
 /// </summary>
 internal sealed class SwitchPoints
 {
@@ -36,6 +37,24 @@ internal sealed class SwitchPoints
         [("System.Threading.Volatile", "Read")] = "reads",
         [("System.Threading.Volatile", "Write")] = "writes",
         [("System.Threading.Thread", "Yield")] = "yields",
+        [("System.Threading.SemaphoreSlim", "Release")] = "releases",
+        [("System.Threading.Semaphore", "Release")] = "releases",
+        [("System.Threading.Mutex", "ReleaseMutex")] = "releases",
+        [("System.Threading.ManualResetEventSlim", "Set")] = "sets",
+        [("System.Threading.ManualResetEventSlim", "Reset")] = "resets",
+        [("System.Threading.EventWaitHandle", "Set")] = "sets",
+        [("System.Threading.EventWaitHandle", "Reset")] = "resets",
+        [("System.Threading.CountdownEvent", "Signal")] = "signals",
+        [("System.Threading.CountdownEvent", "AddCount")] = "adds to a countdown",
+        [("System.Threading.CountdownEvent", "TryAddCount")] = "adds to a countdown",
+        [("System.Threading.CountdownEvent", "Reset")] = "resets",
+        [("System.Threading.Barrier", "AddParticipant")] = "joins a barrier",
+        [("System.Threading.Barrier", "AddParticipants")] = "joins a barrier",
+        [("System.Threading.Barrier", "RemoveParticipant")] = "leaves a barrier",
+        [("System.Threading.Barrier", "RemoveParticipants")] = "leaves a barrier",
+        [("System.Threading.ReaderWriterLockSlim", "ExitReadLock")] = "unlocks",
+        [("System.Threading.ReaderWriterLockSlim", "ExitWriteLock")] = "unlocks",
+        [("System.Threading.ReaderWriterLockSlim", "ExitUpgradeableReadLock")] = "unlocks",
     };
 
     /// <summary>Calls in place of which <c>Points</c> has its own, by type and name: the name of its, and whether it's told the caller, so it can name a lock by the field holding it.</summary>
@@ -54,6 +73,20 @@ internal sealed class SwitchPoints
         [("System.Threading.Lock/Scope", "Dispose")] = ("ExitScope", false),
         [("System.Threading.Tasks.Task", "ConfigureAwait")] = ("ConfigureAwait", false),
         [("System.Threading.Tasks.Task`1", "ConfigureAwait")] = ("ConfigureAwait", false),
+        [("System.Threading.SemaphoreSlim", "Wait")] = ("SemaphoreWait", true),
+        [("System.Threading.SemaphoreSlim", "WaitAsync")] = ("SemaphoreWaitAsync", true),
+        [("System.Threading.ManualResetEventSlim", "Wait")] = ("EventWait", true),
+        [("System.Threading.CountdownEvent", "Wait")] = ("CountdownWait", true),
+        [("System.Threading.Barrier", "SignalAndWait")] = ("BarrierSignalAndWait", true),
+        [("System.Threading.WaitHandle", "WaitOne")] = ("HandleWaitOne", true),
+        [("System.Threading.WaitHandle", "WaitAll")] = ("WaitAll", true),
+        [("System.Threading.WaitHandle", "WaitAny")] = ("WaitAny", true),
+        [("System.Threading.ReaderWriterLockSlim", "EnterReadLock")] = ("EnterReadLock", true),
+        [("System.Threading.ReaderWriterLockSlim", "EnterWriteLock")] = ("EnterWriteLock", true),
+        [("System.Threading.ReaderWriterLockSlim", "EnterUpgradeableReadLock")] = ("EnterUpgradeableReadLock", true),
+        [("System.Threading.ReaderWriterLockSlim", "TryEnterReadLock")] = ("TryEnterReadLock", true),
+        [("System.Threading.ReaderWriterLockSlim", "TryEnterWriteLock")] = ("TryEnterWriteLock", true),
+        [("System.Threading.ReaderWriterLockSlim", "TryEnterUpgradeableReadLock")] = ("TryEnterUpgradeableReadLock", true),
     };
 
     /// <summary>Types whose calls run code outside the schedule, or wait in a way it doesn't see, by type and the names of those calls.</summary>
@@ -142,9 +175,9 @@ internal sealed class SwitchPoints
             Il.Before(body, instruction, Said(module, $"{does} {where.At(instruction)}", "Point"));
             return true;
         }
-        if (Instead.TryGetValue(key, out var instead))
+        if (Instead.TryGetValue(key, out var instead) && Replaced(module, body, instruction, called, instead.Name, instead.Owner ? Owner(module, body.Method) : []))
         {
-            return Replaced(module, body, instruction, called, instead.Name, instead.Owner ? Owner(module, body.Method) : []);
+            return true;
         }
         if (Outside.TryGetValue(key.Item1, out var names) && names.Contains(called.Name))
         {
