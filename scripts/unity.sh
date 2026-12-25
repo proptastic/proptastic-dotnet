@@ -32,7 +32,10 @@ build() {
   # io.proptastic.zones: Zones, and the NodaTime it draws, by NodaTime's own .NET Standard build
   dotnet build src/Proptastic.Zones -c Release -f netstandard2.1 -m:4 -v q -nologo
   cp src/Proptastic.Zones/bin/Release/netstandard2.1/Proptastic.Zones.dll "$zones/Plugins/"
-  noda=$(sed -n 's/.*"NodaTime" Version="\[\(.*\)\]".*/\1/p' Directory.Packages.props)
+  # the NodaTime Zones' build restored, as its lock file holds it: Directory.Packages.props gives
+  # only a minimum
+  noda=$(grep -A3 '"NodaTime"' src/Proptastic.Zones/packages.lock.json | sed -n 's/.*"resolved": "\(.*\)".*/\1/p' | head -n 1)
+  [ -n "$noda" ] || { echo "unity: no NodaTime in src/Proptastic.Zones/packages.lock.json" >&2; exit 1; }
   cp "${NUGET_PACKAGES:-$HOME/.nuget/packages}/nodatime/$noda/lib/netstandard2.0/NodaTime.dll" "$zones/Plugins/"
   # NodaTime's licence and notice, from its repository at the tag of that version, which the
   # package redistributes beside it (Apache License 2.0, section 4)
