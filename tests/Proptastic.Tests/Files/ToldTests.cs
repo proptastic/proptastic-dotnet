@@ -78,6 +78,24 @@ public class ToldTests
     }
 
     [Fact]
+    public void A_failures_event_has_its_fields_in_the_order_javas_has_them()
+    {
+        Assert.Throws<PropertyFailedException>(
+            () => ForAll(Integers(), Integers()).Seed(1).Check((big, other) => Assert.True(big < int.MaxValue - 1)));
+        var java = JsonNode.Parse(File.ReadAllText(PathOf("tests/Proptastic.Tests/Files/JavaEvent.json")))!.AsObject();
+        Assert.Equal(java.Select(field => field.Key), Event().AsObject().Select(field => field.Key));
+    }
+
+    [Fact]
+    public void A_passing_events_fields_are_in_javas_order()
+    {
+        ForAll(Integers()).Seed(1).Tries(5).Check(number => { });
+        Assert.Equal(
+            ["schema", "edition", "reason", "property", "run", "started", "tries", "discarded", "seed", "corpus", "profile", "statistics", "durationMs", "howSure"],
+            Event().AsObject().Select(field => field.Key));
+    }
+
+    [Fact]
     public void A_failing_example_leaves_its_event_but_no_manifest_line()
     {
         Assert.Throws<PropertyFailedException>(() => ForAll(Integers()).Example(5).Check(number => Assert.NotEqual(5, number)));

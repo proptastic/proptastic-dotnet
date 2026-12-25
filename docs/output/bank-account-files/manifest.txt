@@ -1,0 +1,23 @@
+{
+  "schema" : "proptastic.manifest/v1",
+  "edition" : "csharp",
+  "properties" : [ {
+    "id" : "Banking.BankAccountTests#ATransferWithAFeeKeepsTheTotal",
+    "class" : "Banking.BankAccountTests",
+    "method" : "ATransferWithAFeeKeepsTheTotal",
+    "signature" : "ATransferWithAFeeKeepsTheTotal",
+    "key" : "Banking.BankAccountTests#ATransferWithAFeeKeepsTheTotal",
+    "domains" : "Integers<Int64>()[0,1000000],Integers<Int64>()[0,1000000],Integers<Int64>()[1,1000000]",
+    "seed" : "0x4f1c2a9e7b3d5f60",
+    "seeded" : "setting",
+    "tries" : 100,
+    "budget" : null,
+    "profile" : "local",
+    "at" : {
+      "path" : "Banking/BankAccountTests.cs",
+      "line" : 57
+    },
+    "task" : null,
+    "displayName" : null
+  } ]
+}
