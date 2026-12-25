@@ -51,6 +51,30 @@ public class AnyTests
 
     public abstract record Unbuilt;
 
+    public record Saved
+    {
+        public required string Name { get; init; }
+
+        public required int Level { get; set; }
+
+        public string Note { get; init; } = "";
+    }
+
+    public record Loaded(string Name)
+    {
+        public required int Level { get; init; }
+    }
+
+    public record Restored
+    {
+        [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+        public Restored(string Name, int Level) => (this.Name, this.Level) = (Name, Level);
+
+        public required string Name { get; init; }
+
+        public required int Level { get; init; }
+    }
+
     public abstract record Expr;
 
     public record Number(int Value) : Expr;
@@ -263,6 +287,17 @@ public class AnyTests
     [Fact]
     public void Its_first_record_is_the_simplest() =>
         Assert.Contains("Market", Failure(Any<Bid>()), StringComparison.Ordinal);
+
+    [Fact]
+    public void A_record_with_required_members_its_constructor_leaves_unset_is_refused_naming_them()
+    {
+        Assert.Equal(
+            "proptastic: Saved has required members, Name, Level, which Any<Saved>() would leave unset: it draws a record through its positional constructor. Draw it with Domain(…, (…) => new Saved { … })",
+            Refusal(Any<Saved>()));
+        Assert.StartsWith("proptastic: Saved has required members, Name, Level,", Refusal(Any<Saved>().With(saved => saved.Level, Integers())), StringComparison.Ordinal);
+        Assert.StartsWith("proptastic: Loaded has required members, Level,", Refusal(Any<List<Loaded>>()), StringComparison.Ordinal);
+        Assert.Contains(Drawn(Any<Restored>()), restored => restored.Level != 0);
+    }
 
     [Fact]
     public void An_abstract_record_with_no_records_of_its_own_is_refused() =>

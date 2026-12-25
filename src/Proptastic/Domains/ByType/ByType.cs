@@ -98,6 +98,11 @@ internal sealed class ByType
             reachedBack = true;
             return back;
         }
+        if (Unset(type) is { Length: > 0 } unset)
+        {
+            throw new Refused(
+                $"proptastic: {Named(type)} has required members, {string.Join(", ", unset)}, which Any<{Named(type)}>() would leave unset: it draws a record through its positional constructor. Draw it with Domain(…, (…) => new {Named(type)} {{ … }})");
+        }
         if (IsRecord(type))
         {
             return WithBackReference(type);
@@ -243,6 +248,23 @@ internal sealed class ByType
         && (type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
             || (type.IsValueType && type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic) is not null))
         && Positional(type) is not null;
+
+    /// <summary>
+    /// The <c>required</c> members of <paramref name="type"/> its positional constructor doesn't
+    /// set, by name: none where it has none, or the constructor says it sets them.
+    /// </summary>
+    private static string[] Unset(Type type)
+    {
+        if (type.GetCustomAttribute<RequiredMemberAttribute>() is null
+            || Positional(type)?.GetCustomAttribute<System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute>() is not null)
+        {
+            return [];
+        }
+        return [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
+            .Where(member => member is PropertyInfo or FieldInfo && member.GetCustomAttribute<RequiredMemberAttribute>() is not null)
+            .OrderBy(member => member.MetadataToken)
+            .Select(member => member.Name)];
+    }
 
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
