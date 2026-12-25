@@ -49,6 +49,8 @@ internal enum Ending
     Failed,
     /// <summary>The last step threw anything else (the <c>threw</c> binding, E11).</summary>
     Threw,
+    /// <summary>The run left the spec it follows (decision 34).</summary>
+    Spec,
 }
 
 /// <summary>
@@ -59,6 +61,12 @@ internal enum Ending
 /// </summary>
 internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending Ending, string? Invariant = null)
 {
+    /// <summary>What keys a run that left a spec: the spec's name, <c>spec Reserve</c>, never its version.</summary>
+    internal string? Key { get; init; }
+
+    /// <summary>What the failure says once it's shown, beyond its message: a spec's, which may run TLC; null for any other.</summary>
+    internal Func<string>? More { get; init; }
+
     /// <summary>What the pin line notes when it names a step by its name: typed pins come from the step builder (the <c>stepBuilder</c> binding, E12).</summary>
     internal const string TypedPins = "typed pins come from [StepBuilder]";
 

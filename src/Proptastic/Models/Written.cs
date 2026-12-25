@@ -28,9 +28,17 @@ internal sealed class NotWritten(string reason) : Exception(reason);
 /// </summary>
 internal static class Written
 {
-    internal static ModelJson Of(object? value) => value switch
+    internal static ModelJson Of(object? value) => Of(value, tla: false);
+
+    /// <summary>
+    /// <paramref name="value"/> as a model's JSON, or, where <paramref name="tla"/>, as a spec's
+    /// state is written for TLA+ (the <c>tlaValues</c> binding, E30): a variant without its tag,
+    /// its properties alone, and an <see cref="ITlaValue"/> as it says.
+    /// </summary>
+    internal static ModelJson Of(object? value, bool tla) => value switch
     {
         null => ModelJson.Null,
+        ITlaValue said when tla => Specs.TlaJson.Of(Specs.TlaReader.Read(said.Tla)),
         bool flag => ModelJson.Of(flag),
         string text => new ModelJson.Str(text),
         char single => new ModelJson.Str(single.ToString()),
@@ -45,11 +53,11 @@ internal static class Written
         Enum named => new ModelJson.Str(EnumName(named)),
         _ when Whole(value) is { } whole => new ModelJson.Whole(whole),
         _ when Timed(value) is { } text => new ModelJson.Str(text),
-        ITuple tuple => new ModelJson.Arr([.. Enumerable.Range(0, tuple.Length).Select(place => Of(tuple[place]))]),
-        IDictionary map => Map(map),
-        IEnumerable items when IsSet(value) => new ModelJson.SetOf([.. items.Cast<object?>().Select(Of)]),
-        IEnumerable items => new ModelJson.Arr([.. items.Cast<object?>().Select(Of)]),
-        _ => Object(value),
+        ITuple tuple => new ModelJson.Arr([.. Enumerable.Range(0, tuple.Length).Select(place => Of(tuple[place], tla))]),
+        IDictionary map => Map(map, tla),
+        IEnumerable items when IsSet(value) => new ModelJson.SetOf([.. items.Cast<object?>().Select(item => Of(item, tla))]),
+        IEnumerable items => new ModelJson.Arr([.. items.Cast<object?>().Select(item => Of(item, tla))]),
+        _ => Object(value, tla),
     };
 
     private static BigInteger? Whole(object value) => value switch
@@ -113,7 +121,7 @@ internal static class Written
             && (face.GetGenericTypeDefinition() == typeof(ISet<>) || face.GetGenericTypeDefinition() == typeof(IReadOnlySet<>)));
 
     /// <summary>A dictionary as an object, its keys as strings: a string as it is, a whole number in decimal, a boolean, an enum by its name; refused for any other key.</summary>
-    private static ModelJson.Obj Map(IDictionary map)
+    internal static ModelJson.Obj Map(IDictionary map, bool tla)
     {
         var members = new List<(string, ModelJson)>();
         foreach (DictionaryEntry entry in map)
@@ -124,26 +132,34 @@ internal static class Written
                 ModelJson.Whole or ModelJson.Literal => Of(entry.Key).Line,
                 var other => throw new NotWritten($"a map's key is written as a string, a number or an enum's name, not {other.Line}"),
             };
-            members.Add((key, Of(entry.Value)));
+            members.Add((key, Of(entry.Value, tla)));
         }
         return new ModelJson.Obj([.. members.OrderBy(member => member.Item1, StringComparer.Ordinal)]);
     }
 
     /// <summary>An object's public properties; a variant of an abstract record tagged with its type's name.</summary>
-    private static ModelJson Object(object value)
+    private static ModelJson Object(object value, bool tla)
     {
         var type = value.GetType();
-        var fields = Properties(type).Select(property => (Named(property), Of(property.GetValue(value)))).ToList();
+        var fields = Properties(type).Select(property => (Named(property), Of(property.GetValue(value), tla))).ToList();
         if (!IsVariant(type))
         {
             return new ModelJson.Obj(fields);
         }
+        if (tla)
+        {
+            return fields.Count == 0 ? new ModelJson.Str(type.Name) : new ModelJson.Obj(fields);
+        }
         return fields.Count == 0 ? new ModelJson.Str(type.Name) : new ModelJson.Obj([(type.Name, new ModelJson.Obj(fields))]);
     }
 
-    private static IEnumerable<PropertyInfo> Properties(Type type) =>
-        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(property => property.GetIndexParameters().Length == 0 && property.Name != "EqualityContract" && property.GetMethod is not null);
+    /// <summary>The public properties a value is written as: neither an indexer nor a record's own, nor an <see cref="ITlaValue"/>'s <c>Tla</c>, which says the value only to a spec.</summary>
+    private static IEnumerable<PropertyInfo> Properties(Type type)
+    {
+        var said = typeof(ITlaValue).IsAssignableFrom(type) ? type.GetInterfaceMap(typeof(ITlaValue)).TargetMethods : [];
+        return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0 && property.Name != "EqualityContract" && property.GetMethod is { } getter && !said.Contains(getter));
+    }
 
     private static string Named(PropertyInfo property) =>
         property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);

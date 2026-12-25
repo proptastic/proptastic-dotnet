@@ -26,7 +26,7 @@ internal sealed class Unfollowed(string message, string? key = null) : Exception
 /// says the draws can't reach and why, and what the tries reached, each outcome's count and the
 /// smallest input that reached it.
 /// </summary>
-internal sealed class Following
+internal sealed class Following : IFollowed
 {
     private readonly Dictionary<string, int> counts = [];
     private readonly Dictionary<string, string> smallest = [];
@@ -97,7 +97,7 @@ internal sealed class Following
     /// Counts the try just run, which the run counted, toward the outcome it reached, keeping its
     /// input when it's the smallest that has: the shorter, then the first in order.
     /// </summary>
-    internal void Counted()
+    public void Counted()
     {
         if (pending is not var (outcome, input))
         {
@@ -121,6 +121,10 @@ internal sealed class Following
     /// <c>followed model Trading.reserve 0.1.0 on 1,000 tries (Lean; proved reserve_keeps_within) ·
     /// outcomes approved 640 · rejected 360</c>: what a pass checked, and which version of the model.
     /// </summary>
+    public Unit Unit => Unit.Tries;
+
+    public string Claim(int random) => Claim() + HowSure.Told(random, Unit);
+
     internal string Claim()
     {
         var hello = Session.Hello;
@@ -136,7 +140,7 @@ internal sealed class Following
     /// unreachable, or one said to be unreachable came up, saying how to see it again (decision 77):
     /// the seed and the rerun line. Null when neither is so.
     /// </summary>
-    internal string? Floor(Seed seed, string? rerun)
+    public string? Floor(Seed seed, string? rerun)
     {
         var name = Session.Hello.Name;
         var again = rerun is null ? "" : "\n  rerun: " + rerun;
@@ -158,7 +162,7 @@ internal sealed class Following
     }
 
     /// <summary>What a pass's event says of the model it followed and its outcomes, in the model's order, with what the tries reached.</summary>
-    internal void Said(JsonObject @event)
+    public void Said(JsonObject @event)
     {
         var hello = Session.Hello;
         @event["model"] = new JsonObject

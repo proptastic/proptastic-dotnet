@@ -35,7 +35,7 @@ internal sealed record Asked(
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 
     /// <summary>The model the property follows, <c>.Follows(…)</c>: its claim printed and its outcomes judged on a pass.</summary>
-    internal Models.Following? Following { get; init; }
+    internal IFollowed? Following { get; init; }
 
     /// <summary>
     /// The test's name as a failure's header shows it: with the name its framework shows it by,
@@ -491,7 +491,7 @@ internal sealed partial class Run(Asked asked)
 
     /// <summary><paramref name="rendered"/> led by the statement of the test's own source <paramref name="thrown"/> was thrown at, where it can be read (decision 191).</summary>
     private string Led(string rendered, Exception thrown) =>
-        thrown is Traced traced ? traced.Message + "\n\n" + rendered
+        thrown is Traced traced ? traced.Lead + "\n\n" + rendered
         : thrown is Models.Unfollowed ? thrown.Message + "\n\n" + rendered
         : SourceLine.Of(thrown, asked.Identity?.Type, Settings.Width()) is { } line ? line + "\n\n" + rendered : rendered;
 
