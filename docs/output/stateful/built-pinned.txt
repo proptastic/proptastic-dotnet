@@ -1,0 +1,9 @@
+failed Books.BuiltStepsTests.TheBankKeepsItsBooksPinned
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "money is conserved" broke after step 3: Withdraw("alice", 1)
+
+  TheBankKeepsItsBooksPinned failed on example 1 of 1
+    steps:
+      1. Deposit("alice", 1)
+      2. Transfer("alice", "bob", 1)
+      3. Withdraw("alice", 1)    ← alice = -1, bob = 1
+  ---- Proptastic.Stateful.Traced : invariant "money is conserved" broke after step 3: Withdraw("alice", 1)
