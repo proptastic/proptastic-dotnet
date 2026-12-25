@@ -30,6 +30,9 @@ internal sealed partial class Run
     /// <summary>Whether the run's failure was found and reported, not a run that gave up.</summary>
     private bool reported;
 
+    /// <summary>The watch on the search's inputs, for a hang: the process's own search's, once it's started.</summary>
+    private Watch? watching;
+
     /// <summary>The id of the counterexample the run saved, where it keeps files.</summary>
     private string? foundId;
 
@@ -59,6 +62,7 @@ internal sealed partial class Run
     {
         var folder = trial.Keeping?.FuzzFolder;
         armed.Started(asked.Tests, folder is null ? [] : FuzzKept.Read(folder));
+        watching = armed.Watching(trial.Keeping?.Folder ?? Folders.Kept(Folders.AssemblyFolder(asked.Tests), null));
         fitting = armed.Guide is not null;
         var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
         var said = Stopwatch.StartNew();
@@ -115,6 +119,27 @@ internal sealed partial class Run
             Compares.Keep(false);
         }
         armed.Guide?.Took(lastDrawn, armed.Reached.Took(), lastFits);
+    }
+
+    /// <summary>
+    /// What <paramref name="source"/>'s input did, watched for a hang where the process searches:
+    /// only while it runs, so never between inputs or while a find is shrunk.
+    /// </summary>
+    private Failed? Watched(Source source)
+    {
+        if (watching is not { } watch)
+        {
+            return Tried(source);
+        }
+        watch.Started(() => source.Copied().Text);
+        try
+        {
+            return Tried(source);
+        }
+        finally
+        {
+            watch.Ended();
+        }
     }
 
     /// <summary>A new list of where a try's draws that can fit a value take their choices, where a guided search keeps them; else null.</summary>

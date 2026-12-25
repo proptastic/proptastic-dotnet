@@ -101,6 +101,26 @@ public sealed partial class Source
     /// <summary>The choices drawn so far, each with its bound.</summary>
     internal ChoiceSequence Choices => new(drawn);
 
+    /// <summary>
+    /// The choices drawn so far, copied from another thread while this one may still be drawing:
+    /// refused where a choice was drawn as they were copied. Choices are only ever added.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A choice was drawn during the copy.</exception>
+    internal ChoiceSequence Copied()
+    {
+        var count = drawn.Count;
+        var copy = new Choice[count];
+        for (var at = 0; at < count; at++)
+        {
+            copy[at] = drawn[at];
+        }
+        if (drawn.Count != count)
+        {
+            throw new InvalidOperationException("a choice was drawn as the choices were copied");
+        }
+        return new ChoiceSequence(copy);
+    }
+
     /// <summary>The choices drawn so far, with their spans, and the other ways the draws said to draw the same values.</summary>
     internal Typed Typed => new(
         [.. drawn], recorder?.Spans(Mark) ?? Spans.None, plainly.Replaced(drawn), edgeForms.Replaced(drawn))
