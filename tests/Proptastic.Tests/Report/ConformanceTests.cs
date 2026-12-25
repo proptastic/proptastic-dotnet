@@ -78,6 +78,23 @@ public partial class ConformanceTests
         Assert.Equal(ids.Order(), Scenarios.Keys.Concat(NotYet).Order());
     }
 
+    /// <summary>
+    /// Unity's copy of the scenarios, which only Unity runs (unity/tests), names every scenario the
+    /// contract has: a new one fails here, in CI, rather than in Unity, which CI doesn't run.
+    /// </summary>
+    [Fact]
+    public void Unitys_scenarios_are_the_contracts()
+    {
+        var ids = Section("conformance", "scenarios").AsArray().Select(scenario => (string)scenario!["id"]!);
+        var unitys = UnityScenario().Matches(System.IO.File.ReadAllText(PathOf("unity/tests/Assets/Tests/EditMode/ConformanceTests.cs")))
+            .Select(match => match.Groups["id"].Value);
+        Assert.Equal(ids.Order(), unitys.Order());
+    }
+
+    /// <summary>A scenario's entry in Unity's dictionary of them, <c>["C12"] = () =&gt;</c>.</summary>
+    [GeneratedRegex(@"\[""(?<id>C[0-9]+)""\] = \(\) =>")]
+    private static partial Regex UnityScenario();
+
     [Fact]
     public void Each_scenario_reports_what_the_contract_says()
     {
