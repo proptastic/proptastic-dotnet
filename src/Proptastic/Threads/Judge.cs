@@ -89,6 +89,9 @@ internal static class OnThreads
         {
             return scheduled;
         }
+        // From the threads' first step to their last, the schedule has a deadline of its own: one that
+        // doesn't end fails as stuck, which says more than a hang.
+        using var untimed = Proptastic.Search.Watch.OwnDeadline();
         var control = new Control(run.Threads.Count, explorer);
         var shared = new Shared(control, hands);
         var taking = hands.Taken(run.Threads.Count);
