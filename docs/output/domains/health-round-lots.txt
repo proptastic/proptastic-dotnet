@@ -1,0 +1,6 @@
+failed Desk.TradeTests.ARoundLotIsAWholeNumberOfHundreds
+  Xunit.MicrosoftTestingPlatform.XunitException: System.InvalidOperationException : ARoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
+    filter: filters rejected 1,570 of the 1,670 values they drew in the first 100 tries, over 3 in 4
+     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.TradeTests.ARoundLotIsAWholeNumberOfHundreds'
+    ! build values that meet the filter, in place of discarding the rest
+    ! or say why it's fine: .Allow("filter", "…")

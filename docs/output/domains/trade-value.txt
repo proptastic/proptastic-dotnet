@@ -1,5 +1,5 @@
-failed Trades.TradeTests.ATradesValueIsItsQuantityTimesItsPrice
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(expected, trade.ValueInCents)   TradeTests.cs:41
+failed Desk.TradeTests.ATradesValueIsItsQuantityTimesItsPrice
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(expected, trade.ValueInCents)   DomainsTests.cs:151
 
   ATradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0x5eed)
     shrunk counterexample:
@@ -13,7 +13,7 @@ failed Trades.TradeTests.ATradesValueIsItsQuantityTimesItsPrice
     pin it:
       .Example(new Trade("AAPL", Side.Buy, 2148, 999760))
     rerun:
-      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Trades.TradeTests.ATradesValueIsItsQuantityTimesItsPrice'
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.TradeTests.ATradesValueIsItsQuantityTimesItsPrice'
   ---- Assert.Equal() Failure: Values differ
   Expected: 2147484480
   Actual:   -2147482816
