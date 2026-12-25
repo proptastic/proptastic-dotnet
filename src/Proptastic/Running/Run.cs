@@ -425,13 +425,13 @@ internal sealed partial class Run(Asked asked)
         }
     }
 
-    /// <summary>Gives up once more tries were rejected than 10 for each asked for, naming what rejected the last, a filter or <c>Assume</c>.</summary>
+    /// <summary>Gives up once more tries were rejected than 10 for each asked for, naming what rejected the last, a filter, <c>Assume</c> or a test framework's assumption.</summary>
     private void GiveUpPast(int discarded, int tries, (int Tried, string? By) last)
     {
         if (discarded > tries * DiscardsPerTry)
         {
-            var advice = last.By == Rejection.Assumed
-                ? $"{Rejection.Assumed} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
+            var advice = last.By is Rejection.Assumed || Assumptions.Names(last.By)
+                ? $"{last.By} rejected {discarded:N0} of them. Draw values it holds for, or loosen it."
                 : $"a filter rejected {discarded:N0} of them. Draw values the filter keeps, or loosen it.";
             throw new PropertyFailedException($"proptastic: {asked.Shown} gave up after {Counted(last.Tried + discarded, "try", "tries")}: " + advice);
         }
@@ -471,7 +471,7 @@ internal sealed partial class Run(Asked asked)
         catch (Exception thrown) when (thrown is not PropertyFailedException)
         {
             Frameworks.ForgetSince(mark);
-            return thrown;
+            return Assumptions.Of(thrown) is { } by ? new Rejection(by) : thrown;
         }
     }
 
