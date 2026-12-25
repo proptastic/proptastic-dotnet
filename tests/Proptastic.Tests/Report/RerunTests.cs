@@ -82,6 +82,11 @@ public class RerunTests
     {
         Assert.Equal(Host.VsTest, Hosts.Of("testhost", entryIsTests: false, new HashSet<string> { "nunit.framework" }));
         Assert.Equal(Host.XunitOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "xunit.v3.core" }));
+        Assert.Equal(
+            Host.XunitOnTestingPlatform,
+            Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "xunit.v3.core" }, ["Bank.Tests.dll", "--internal-msbuild-node", "x"]));
+        Assert.Equal(Host.VsTest, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "xunit.v3.core" }, ["Bank.Tests.dll", "@@", "/tmp/a.tmp"]));
+        Assert.Equal(Host.VsTest, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "xunit.v3.core" }, ["Bank.Tests.dll", "-automated"]));
         Assert.Equal(Host.NUnitOnTestingPlatform, Hosts.Of("Bank.Tests", entryIsTests: true, new HashSet<string> { "nunit.framework" }));
         Assert.Equal(
             Host.MSTestOnTestingPlatform,
