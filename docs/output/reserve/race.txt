@@ -1,0 +1,22 @@
+failed Reservation.RaceDeskTests.ACheckThenExecuteDeskDoesnt
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow spec Reserve 1 (TLA+)
+  step 2 is not one spec Reserve allows: Reserve("B")
+    allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
+    did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+    differs reserved 15 → 30 · status[B] rejected → approved
+    keeps   invariants Within, Accounted
+
+  ACheckThenExecuteDeskDoesnt failed after 14 tries (seed 0x5eed)
+    shrunk steps:
+      1. Reserve("A")
+      2. Reserve("B")    ← position 80, reserved 30, {A=Approved, B=Approved}
+    pin it:
+      .Example(Reserve("A"), Reserve("B"))
+      // using static Reservation.ReserveStep;
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Reservation.RaceDeskTests.ACheckThenExecuteDeskDoesnt'
+  ---- Proptastic.Stateful.Traced : does not follow spec Reserve 1 (TLA+)
+  step 2 is not one spec Reserve allows: Reserve("B")
+    allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
+    did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+    differs reserved 15 → 30 · status[B] rejected → approved
