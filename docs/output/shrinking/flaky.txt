@@ -1,0 +1,12 @@
+failed Concepts.ShrinkingTests.TheCacheAnswersTheListPrice
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(ListPrice(sku), cache.Price(sku))   ShrinkingTests.cs:35
+
+  TheCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
+    counterexample: sku = 823
+            pin it: .Example(823)
+             rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ShrinkingTests.TheCacheAnswersTheListPrice'
+    ! flaky: the same input passed and failed, so the result depends on more than the input:
+      time, shared state, threads or iteration order. A pinned example will be flaky too.
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 923
+  Actual:   0

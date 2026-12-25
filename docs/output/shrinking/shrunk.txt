@@ -1,0 +1,10 @@
+failed Concepts.ShrinkingTests.ASmallBasketCostsUnderAHundred
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(Total(prices), 0, 99)   ShrinkingTests.cs:17
+
+  ASmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
+    shrunk counterexample: prices = [100]
+                   pin it: .Example([100])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ShrinkingTests.ASmallBasketCostsUnderAHundred'
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 99)
+  Actual: 100
