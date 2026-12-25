@@ -114,7 +114,7 @@ public class RelationsTests
             var drawn = Draw(source);
             return fails(drawn[0], drawn[1]) ? new Outcome(Came.Failed, []) : Outcome.Passed;
         }
-        Redrawing Redrawing(Func<object?, object?, bool> fails) => new(source => Tried(source, fails), shrunk.Typed.Choices, 0x5eed, 20) { Drawn = _ => null };
+        Redrawing Redrawing(Func<object?, object?, bool> fails) => new(source => Tried(source, fails), shrunk.Typed.Choices, 0x5eed, 20);
         Spelled?[] none = [null, null];
         var equal = Relations.General(Redrawing(Equals), Draw, ["a", "b"], ([], none));
         Assert.Equal([null, new Text("a")], equal);

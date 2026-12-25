@@ -128,7 +128,7 @@ public class ExplainTests
     [Fact]
     public void No_redraws_say_nothing()
     {
-        var redrawing = new Redrawing(_ => throw new InvalidOperationException("never tried"), [], 0x5eed, 0) { Drawn = _ => null };
+        var redrawing = new Redrawing(_ => throw new InvalidOperationException("never tried"), [], 0x5eed, 0);
         Assert.Empty(Draws.Free(redrawing, Spans.None));
         Assert.Empty(Parts.Elided(redrawing, ([], Spans.None), []));
     }
@@ -175,7 +175,7 @@ public class ExplainTests
     [Fact]
     public void Half_the_redraws_counted_are_enough()
     {
-        var redrawing = new Redrawing(_ => Outcome.Passed, [], 0, 20) { Drawn = _ => null };
+        var redrawing = new Redrawing(_ => Outcome.Passed, [], 0, 20);
         Assert.True(redrawing.Enough(10));
         Assert.False(redrawing.Enough(9));
         Assert.True((redrawing with { Redraws = 3 }).Enough(2));
