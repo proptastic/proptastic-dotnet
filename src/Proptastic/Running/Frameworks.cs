@@ -11,7 +11,7 @@ namespace Proptastic.Running;
 /// with it, and lists every one it caught: a run that shrank through a hundred candidates would
 /// fail "Multiple failures" with a hundred. proptastic forgets those its tries recorded, so the
 /// test fails with the one failure it reports. NUnit is found by its assembly's name and read by
-/// reflection, so proptastic depends on no test framework.
+/// reflection, so proptastic depends on no test framework; NUnit 4's and NUnit 5's each.
 /// </summary>
 internal static class Frameworks
 {
@@ -32,15 +32,35 @@ internal static class Frameworks
         }
     }
 
-    /// <summary>The running NUnit test's assertion results, where NUnit is loaded and a test is running.</summary>
+    /// <summary>
+    /// The running NUnit test's assertion results, where NUnit is loaded and a test is running: the
+    /// list its result keeps them in. NUnit 4's <c>AssertionResults</c> is that list; NUnit 5's is
+    /// a read-only copy, so the list is its result's own field, <c>_assertionResults</c>, which a
+    /// base class of the result declares.
+    /// </summary>
     private static IList? Recorded()
     {
-        if (NUnitContext?.GetValue(null) is not { } context)
+        if (NUnitContext?.GetValue(null) is not { } context
+            || context.GetType().GetProperty("CurrentResult")?.GetValue(context) is not { } result)
         {
             return null;
         }
-        var result = context.GetType().GetProperty("CurrentResult")?.GetValue(context);
-        return result?.GetType().GetProperty("AssertionResults")?.GetValue(result) as IList;
+        return result.GetType().GetProperty("AssertionResults")?.GetValue(result) is IList { IsReadOnly: false } kept
+            ? kept
+            : Kept(result);
+    }
+
+    /// <summary>The list <paramref name="result"/> keeps its assertion results in, a private field of its class or one it derives from.</summary>
+    private static IList? Kept(object result)
+    {
+        for (var type = result.GetType(); type is not null; type = type.BaseType)
+        {
+            if (type.GetField("_assertionResults", BindingFlags.NonPublic | BindingFlags.Instance) is { } field)
+            {
+                return field.GetValue(result) as IList;
+            }
+        }
+        return null;
     }
 
     /// <summary>NUnit's <c>TestExecutionContext.CurrentContext</c>, where NUnit is loaded.</summary>
