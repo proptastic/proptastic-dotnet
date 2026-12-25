@@ -15,7 +15,7 @@
     "profile" : "local",
     "at" : {
       "path" : "Banking/BankAccountTests.cs",
-      "line" : 57
+      "line" : 56
     },
     "task" : null,
     "displayName" : null
