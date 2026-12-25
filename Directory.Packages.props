@@ -8,6 +8,8 @@
          dependency, shipped in the package's tools folder, never one a test project gets.
          Pinned exactly, as a rewrite that changes changes what every search counts. -->
     <PackageVersion Include="Mono.Cecil" Version="[0.11.6]" />
+    <!-- Region zones' rules, from its bundled tz database: exact, as its version is what a failure names. -->
+    <PackageVersion Include="NodaTime" Version="[3.3.7]" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
