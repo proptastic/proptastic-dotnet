@@ -1,8 +1,10 @@
 # The checks every pull request passes: the format and every analyzer, the commit hooks' own
-# cases and the tests, on Linux and Windows, and on macOS once on main, as a failure must print
-# the same on each. GitHub's Macs are often short (24 Dec 2026: none for a day), and a pull request
-# that waits on one waits on nothing it wrote, so macOS runs on main, by hand, and in the queue,
-# and a pull request doesn't wait for it (Brian's choice).
+# cases and the tests, as a failure must print the same on each system. Pull requests, the merge
+# queue and pushes to main run Linux and Windows. GitHub's Macs are often short (24 Dec 2026: none
+# for a day), and a pull request that waits on one waits on nothing it wrote, so macOS runs in the
+# full run: every system, each night and by hand, `gh workflow run ci.yml --ref <branch>`, or on a
+# branch, tag or commit of your own with `-f ref=<ref>`. A release's commit must have passed a full
+# run before its tag (RELEASING.md, scripts/full-run.sh).
 # Actions are pinned to a commit: a tag can be moved.
 name: CI
 
@@ -12,7 +14,15 @@ on:
   pull_request:
   merge_group:
     types: [checks_requested]
+  # every system, at 03:57 UTC, away from the other editions' nightlies
+  schedule:
+    - cron: "57 3 * * *"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch, tag or commit to run on, if not the one the run is started from
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -29,9 +39,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request'
-          && '["ubuntu-latest", "windows-latest"]'
-          || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '["ubuntu-latest", "windows-latest", "macos-latest"]'
+          || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
         shell: bash
@@ -40,6 +50,8 @@ jobs:
       DOTNET_NOLOGO: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -76,3 +88,27 @@ jobs:
       - name: API reference (docfx, warnings as errors)
         if: runner.os == 'Linux'
         run: just docs
+
+  # GitHub files a run under the commit it was started from, and scripts/full-run.sh counts a run
+  # that passed as that commit's full run. A run given another ref tested other code, so it fails
+  # here, its tests' results kept, rather than stand for a commit it never tested.
+  full-run:
+    name: full run
+    if: github.event_name == 'workflow_dispatch' && inputs.ref != ''
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - env:
+          FILED: ${{ github.sha }}
+          REF: ${{ inputs.ref }}
+        run: |
+          tested=$(git rev-parse HEAD)
+          if [ "$tested" != "$FILED" ]; then
+            echo "::error::Every system ran $REF, $tested, but this run is filed under $FILED, so it can't be that commit's full run. For a release, start it from a branch at the commit: gh workflow run ci.yml --ref <branch>."
+            exit 1
+          fi
+          echo "$REF is $FILED, the commit this run is filed under."
