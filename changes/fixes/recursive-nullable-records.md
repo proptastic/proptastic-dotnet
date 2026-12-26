@@ -7,5 +7,4 @@
   list of such a type is drawn a quarter as long each level deeper. A sum type or union whose
   records hold a type that holds only itself, as `Wood(Forest)` holds `Forest(List<Forest>)`, is
   no longer refused as having no record that ends a draw. What a seed draws changes for these
-  types where a draw reaches its fifth level, for an F# union holding a list of itself, and for a
-  C# list of a type that holds itself inside a record drawn deeper than the top.
+  types where a draw reaches its fifth level, and for an F# union that holds a list of itself.

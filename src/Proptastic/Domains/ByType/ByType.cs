@@ -184,18 +184,12 @@ internal sealed class ByType
     private Domain<object?> Tracked<TCollection, TSized>(Type element, Func<Domain<object?>, TSized> sized, Func<TCollection, object> typed)
         where TSized : Sized<TCollection, TSized>
     {
-        var (elements, reachesBack, reachedAny) = Tracking(() => Domain(element));
+        // shortened where its element reached any back reference, its own type's too, as Java's is
+        var (elements, _, reachedAny) = Tracking(() => Domain(element));
         var collection = sized(elements);
         if (!reachedAny)
         {
             return Scalars.Boxed(collection.Map(typed));
-        }
-        if (!reachesBack)
-        {
-            // its element holds itself but no type outside it: drawn at its own length at every
-            // level, as Rust's and Swift's are, in the domain it was drawn from, so its shape stays
-            var whole = collection.Map(typed);
-            return new Made<object?>(source => source.Draw(whole));
         }
         var byLevel = Enumerable.Range(0, Deep)
             .Select(level => collection.AverageSize(Sizing.MoreChance / (1 - Sizing.MoreChance) / (1 << (2 * level))).Map(typed))
