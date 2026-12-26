@@ -28,23 +28,8 @@ internal static class Guarded
         var (result, thrown) = (default(T), (ExceptionDispatchInfo?)null);
         hand.Give(() =>
         {
-            Scheduling.Current = new Solo();
-            try
-            {
-                result = context is null ? body() : In(context, body);
-            }
-            // What the body threw is the caller's, thrown there.
-#pragma warning disable CA1031
-            catch (Exception failed)
-#pragma warning restore CA1031
-            {
-                thrown = ExceptionDispatchInfo.Capture(failed);
-            }
-            finally
-            {
-                Scheduling.Current = null;
-                back.Set();
-            }
+            (result, thrown) = Alone(context, body);
+            back.Set();
         });
         if (!back.Wait(Schedules.StuckAfter))
         {
@@ -56,6 +41,27 @@ internal static class Guarded
         thrown?.Throw();
         given = result!;
         return true;
+    }
+
+    /// <summary>Runs <paramref name="body"/> on this thread, a schedule of its own, in <paramref name="context"/>: what it gave, or what it threw.</summary>
+    private static (T? Result, ExceptionDispatchInfo? Thrown) Alone<T>(ExecutionContext? context, Func<T> body)
+    {
+        Scheduling.Current = new Solo();
+        try
+        {
+            return (context is null ? body() : In(context, body), null);
+        }
+        // What the body threw is the caller's, thrown there.
+#pragma warning disable CA1031
+        catch (Exception failed)
+#pragma warning restore CA1031
+        {
+            return (default, ExceptionDispatchInfo.Capture(failed));
+        }
+        finally
+        {
+            Scheduling.Current = null;
+        }
     }
 
     private static T In<T>(ExecutionContext context, Func<T> body)
