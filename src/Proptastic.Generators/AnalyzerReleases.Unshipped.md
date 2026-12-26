@@ -18,3 +18,4 @@ PT0010 | Proptastic.StepBuilder | Error | Refusals
 PT0011 | Proptastic.StepBuilder | Error | Refusals
 PT0012 | Proptastic.StepBuilder | Error | Refusals
 PT0013 | Proptastic.Usage | Warning | UncheckedAnalyzer
+PT0014 | Proptastic.Usage | Warning | SharedStateAnalyzer

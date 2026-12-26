@@ -159,6 +159,14 @@ The package carries a Roslyn analyzer, so a few mistakes show at build time, eac
   treats warnings as errors fails to build on it; to silence it in one place in C#, use
   `#pragma warning disable PT0013` with a comment saying why.
 
+- **PT0014**, a warning: a step that writes a local its lambda captures, or a field of the test
+  class, such as `var taken = 0;` then `.Step("next", counter => Record(++taken))`. That state is
+  every run's, and no schedule resets it, so the steps answer otherwise when proptastic takes them
+  again one at a time, and a run on threads fails for no race. Keep the state in the object
+  `Steps(() => …)` makes. It's quiet for the step's own state and locals, a local or field written
+  outside a step, and a field of another class. It's C#'s alone; to silence it in one place, use
+  `#pragma warning disable PT0014` with a comment saying why.
+
 F# loads no Roslyn analyzer, so for F# (and any language but C#) the package's build step reads the
 compiled tests after each build and gives PT0013 for a test that returns a property, at its file
 and line. It runs on every build, one that compiles nothing included, so the warning stays until

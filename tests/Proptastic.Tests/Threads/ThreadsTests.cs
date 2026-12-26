@@ -133,6 +133,28 @@ public class ThreadsTests
     }
 
     [Fact]
+    public void Steps_that_share_a_captured_local_say_so_when_none_overlapped()
+    {
+        var taken = 0;
+        // PT0014 is wrong here: the steps share the local on purpose, to show what the failure says
+#pragma warning disable PT0014
+        var counted = Steps(() => new Tally()).Step("next", _ => Record(++taken));
+#pragma warning restore PT0014
+        var pinned = ForAll(counted).Threads(2).Example(Thread(Step("next")), Thread(Step("next"))).Tries(0);
+        Assert.StartsWith(
+            """
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: next() → 1
+                              thread 2: next() → 2
+              one at a time:  next() → 3
+              no two of the threads' steps overlapped, yet run again in that order they ended otherwise:
+              they use something outside their state, which every run shares, or a clock or a random number
+
+            """,
+            Failure(pinned, "Shared"));
+    }
+
+    [Fact]
     public void Locks_taken_in_opposite_orders_deadlock_and_say_who_holds_what()
     {
         var cities = Steps(() => new Cities())

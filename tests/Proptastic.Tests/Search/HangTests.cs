@@ -70,7 +70,10 @@ public class HangTests
         var steps = Steps(() => new object())
             .Step("wait", _ =>
             {
+                // PT0014 is wrong here: one step of all the runs spins, so the local is shared on purpose
+#pragma warning disable PT0014
                 if (Interlocked.Exchange(ref slept, 1) == 0)
+#pragma warning restore PT0014
                 {
                     // A spin, not a sleep, which a schedule takes as a point and doesn't wait out.
                     var spinning = Stopwatch.StartNew();

@@ -220,3 +220,28 @@ let ``Proptastic.Sync's atomics and switch points are F#'s as they are`` () =
     Assert.Contains("hit", report)
 
     forAll (hits true) |> threads 2 |> tries 10 |> follows (fun () -> Hits true)
+
+/// What every run's steps count, outside their state, so no schedule resets it.
+let mutable private taken = 0
+
+[<Fact>]
+let ``steps that share state outside theirs say so when none overlapped`` () =
+    let counted =
+        steps (fun () -> obj ())
+        |> Steps.step "next" () (fun _ ->
+            taken <- taken + 1
+            Steps.record taken)
+
+    let report =
+        Failures.report (fun () ->
+            forAll counted
+            |> threads 2
+            |> example [ Steps.thread [ Step("next") ]; Steps.thread [ Step("next") ] ]
+            |> tries 0
+            |> check ())
+
+    Assert.Contains(
+        "  no two of the threads' steps overlapped, yet run again in that order they ended otherwise:\n"
+        + "  they use something outside their state, which every run shares, or a clock or a random number\n",
+        report
+    )
