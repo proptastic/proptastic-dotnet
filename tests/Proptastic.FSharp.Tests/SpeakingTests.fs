@@ -101,7 +101,11 @@ let ``text and other values are written as F# writes them`` () =
     writes "a\tb\u0007" "\"a\\tb\\u0007\""
     writes 'a' "'a'"
     writes true "true"
-    writes (TimeSpan.FromSeconds 2.0) "TimeSpan.FromTicks(20000000L)"
+    writes (TimeSpan.FromSeconds 2.0) "TimeSpan.FromSeconds(2.0)"
+    writes (TimeSpan.FromSeconds -1.0) "TimeSpan.FromSeconds(-1.0)"
+    writes (TimeSpan.FromMilliseconds 250.0) "TimeSpan.FromMilliseconds(250.0)"
+    writes (TimeSpan.FromTicks 7L) "TimeSpan.FromTicks(7L)"
+    writes TimeSpan.Zero "TimeSpan.Zero"
     writes DayOfWeek.Monday "DayOfWeek.Monday"
 
 [<Fact>]
