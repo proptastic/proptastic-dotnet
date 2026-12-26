@@ -29,6 +29,7 @@
     <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/RequiredSample/RequiredSample.csproj" />
     <Project Path="tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj" />
+    <Project Path="tests/Proptastic.Evaluating/Proptastic.Evaluating.csproj" />
     <Project Path="tests/Proptastic.FSharp.Tests/Proptastic.FSharp.Tests.fsproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />
   </Folder>
