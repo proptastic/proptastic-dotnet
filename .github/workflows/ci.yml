@@ -118,6 +118,11 @@ jobs:
       # packed and checked, never pushed, on Linux only, as it's the same on each
       - if: runner.os == 'Linux' && matrix.part == 'library'
         run: just package
+      # each package with a known vulnerability, direct or transitive, in the solution, the library,
+      # tests and docs, and the framework samples; GitHub's advisories, so a new one fails a commit
+      # that passed before. On Linux only, as the packages are the same on each
+      - if: runner.os == 'Linux' && matrix.part == 'library'
+        run: just audit
       # the API reference, built with docfx from the /// doc comments, a warning failing it (the
       # contract's D6); built, never published here, on Linux only, as it's the same on each
       - name: API reference (docfx, warnings as errors)

@@ -80,6 +80,12 @@ challenge *args:
 evaluating *args:
     sh scripts/evaluating.sh "$@"
 
+# Lists each package with a known vulnerability, direct or transitive, in the solution and the
+# framework samples, and fails if there's one
+[group('check')]
+audit:
+    sh scripts/audit.sh
+
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:

@@ -25,6 +25,7 @@ just test-portable # the tests against the .NET Standard 2.1 build, Unity's
 just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
 just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#
 just package       # pack each package and check what NuGet shows of it
+just audit         # every package with a known vulnerability, the samples' too: none, or it fails
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
 
