@@ -73,6 +73,8 @@ internal sealed class OrderedDictionary<TKey, TValue> : IReadOnlyDictionary<TKey
             value = items[place].Value;
             return true;
         }
+        // .NET Standard 2.1's IReadOnlyDictionary doesn't say value may be null when it's
+        // false, so this can't either: a caller reads value only when it's true
         value = default!;
         return false;
     }

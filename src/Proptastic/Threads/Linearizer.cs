@@ -165,9 +165,9 @@ internal sealed class Linearizer<TState>
         var took = Take(Calls[next], state, pool);
         int? broken = null;
         string? got;
-        if (took.Ending == Ended.Failed)
+        if (took is { Ending: Ended.Failed, Thrown: { } thrown })
         {
-            got = "failed: " + took.Thrown!.Message;
+            got = "failed: " + thrown.Message;
         }
         else if (took.Same(Calls[next].Took))
         {

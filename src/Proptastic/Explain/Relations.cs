@@ -111,14 +111,14 @@ internal static class Relations
     {
         for (var earlier = 0; earlier < later && checkedSoFar < Most; earlier++)
         {
-            if (RelationOf(related, earlier, later) is not { } relation)
+            if (RelationOf(related, earlier, later) is not { } relation || related.Names[earlier] is not { } name)
             {
                 continue;
             }
             checkedSoFar++;
             if (Holds(explain.Redrawing, explain.Draw, new Pair(earlier, later, relation, related.Values.Count)))
             {
-                return (Saying(relation, related.Names[earlier]!), checkedSoFar);
+                return (Saying(relation, name), checkedSoFar);
             }
         }
         return (null, checkedSoFar);

@@ -176,6 +176,18 @@ public class AnyTests
         Assert.Contains(tagged, each => each.Path.Count > 1 && each.Path[0] != default);
     }
 
+    // C# warns of a nullable key, CS8714, but a project may not treat it as an error, and F# doesn't
+    // check it: the dictionary is made all the same, so is drawn, its keys never null.
+#pragma warning disable CS8714
+    [Fact]
+    public void A_dictionary_of_nullable_keys_draws_each_key_present()
+    {
+        var maps = Drawn(Any<Dictionary<int?, string>>(), 200);
+        Assert.Contains(maps, map => map.Count > 1);
+        Assert.All(maps, map => Assert.DoesNotContain(null, map.Keys));
+    }
+#pragma warning restore CS8714
+
     [Fact]
     public void An_enum_draws_its_values_the_first_the_simplest()
     {
