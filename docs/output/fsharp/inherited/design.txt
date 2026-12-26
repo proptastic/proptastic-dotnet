@@ -12,7 +12,6 @@ failed Inherited.InheritedDeskTests.the inherited desk doesn't follow the design
       2. reserve("B")    ← position 80, {A=Approved, B=Approved}
     pin it:
       |> example [Step("reserve", "A"); Step("reserve", "B")]
-      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Inherited.InheritedDeskTests.the inherited desk doesn'\''t follow the design'
   ---- Proptastic.Stateful.Traced : does not follow spec Reserve 1 (TLA+)

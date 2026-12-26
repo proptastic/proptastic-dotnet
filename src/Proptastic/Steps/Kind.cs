@@ -28,7 +28,7 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
             ? Dialect.Current?.Step(Name, [.. written.Select(argument => argument!)])
                 ?? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
             : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
-        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner };
+        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner, Handles = arguments.Any(argument => argument is KeptHandle) };
     }
 
     /// <summary>The step as a failure shows it, <c>deposit("alice", 1)</c>; or, <paramref name="raw"/>, its whole numbers in decimal.</summary>

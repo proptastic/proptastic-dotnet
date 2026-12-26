@@ -1,8 +1,5 @@
-passed Billing.BillTests.splitting a bill keeps every cent (0ms)
+ ✓ BillTests#splitting a bill keeps every cent  100 tries · seed 0x3a9b3a170143cbac
 
-Test run summary: Passed!
-  total: 1
-  failed: 0
-  succeeded: 1
-  skipped: 0
-  duration: 0ms
+ Properties  ✓ 1 passed (1)
+        Ran  dotnet test --project BillFixedFSharp.fsproj --filter-method 'Billing.BillTests.splitting a bill keeps every cent' --ignore-exit-code 8
+    Reports  bin/proptastic/report/report.json · bin/proptastic/report/index.html

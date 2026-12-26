@@ -12,7 +12,6 @@ failed Reservation.DeskFollowsTheSpecTests.a check-then-execute desk doesn't
       2. Reserve("B")    ← position 80, reserved 30, {A=Approved, B=Approved}
     pin it:
       |> example [Step("Reserve", "A"); Step("Reserve", "B")]
-      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Reservation.DeskFollowsTheSpecTests.a check-then-execute desk doesn'\''t'
   ---- Proptastic.Stateful.Traced : does not follow spec Reserve 1 (TLA+)

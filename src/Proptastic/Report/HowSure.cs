@@ -128,7 +128,7 @@ internal static class HowSure
         }
         lines.AddRange(TheBound(passed, unit));
         lines.AddRange(Fact("drawn this way", unit == Unit.Tries ? DrawnInputs : DrawnSteps));
-        lines.AddRange(Fact("edge cases", unit == Unit.Tries ? InputEdges : StepEdges));
+        lines.AddRange(Fact("edge cases", Dialect.Hinted(unit == Unit.Tries ? InputEdges : StepEdges)));
         lines.AddRange(Fact("shrinking", "only runs after a failure, so it has no part in a pass."));
         return lines;
     }

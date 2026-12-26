@@ -11,6 +11,7 @@
     <Compile Include="Isolation.fs" />
     <Compile Include="Failures.fs" />
     <Compile Include="SpeakingTests.fs" />
+    <Compile Include="HintsTests.fs" />
     <Compile Include="CheckTests.fs" />
     <Compile Include="DomainTests.fs" />
     <Compile Include="ConformanceTests.fs" />

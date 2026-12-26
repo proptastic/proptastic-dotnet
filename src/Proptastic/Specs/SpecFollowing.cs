@@ -269,14 +269,14 @@ internal sealed record SpecActions(string Spec, string Version, IReadOnlyList<st
             var count = taken.GetValueOrDefault(action);
             if (Why(action) is { } said && count > 0)
             {
-                return new(action, $"spec {Spec}'s action {action} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}");
+                return new(action, $"spec {Spec}'s action {action} came up {Run.Counted(count, "time", "times")} (seed {seed}), but {Dialect.Hinted(".Unreachable")} said: {said}{again}");
             }
             if (Why(action) is null && count == 0)
             {
                 return new(
                     action,
                     $"spec {Spec}'s action {action} never came up in {Run.Counted(runs, "run", "runs")} (seed {seed}), so following it said nothing of that step: "
-                    + $"widen the steps, or say why it can't with .Unreachable({Escaping.Quoted(action)}, \"…\"){again}");
+                    + $"widen the steps, or say why it can't with {Dialect.Hinted($".Unreachable({Escaping.Quoted(action)}, \"…\")")}{again}");
             }
         }
         return null;

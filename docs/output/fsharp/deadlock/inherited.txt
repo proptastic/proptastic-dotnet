@@ -16,7 +16,6 @@ failed Deadlock.DeadlockTests.the inherited desk never deadlocks
           Steps.thread [Step("Move", "London", "NewYork", 1L)];
           Steps.thread [Step("Move", "NewYork", "London", 1L)];
       ]
-      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Deadlock.DeadlockTests.the inherited desk never deadlocks'
   ---- Proptastic.Stateful.Traced : deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Proptastic.Report;
 
 namespace Proptastic;
 
@@ -394,7 +395,7 @@ internal sealed class Pattern
     {
         var part = pattern.Substring(start, Math.Min(length, pattern.Length - start));
         var place = pattern[..start].EnumerateRunes().Count();
-        return new Refusal($"proptastic: Matching() can't draw {what}, {part}, at {place} in {pattern}");
+        return new Refusal($"proptastic: {Dialect.Hinted("Matching()")} can't draw {what}, {part}, at {place} in {pattern}");
     }
 
     /// <summary>A part of an expression refused by name, told apart from a fault reading one .NET can't compile.</summary>
