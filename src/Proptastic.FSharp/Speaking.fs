@@ -332,16 +332,27 @@ module internal Forms =
             let names = shown.Split ", " |> Array.map (fun name -> $"{kind.Name}.{name}")
             Spoken(Text(String.Join(" ||| ", names)))
 
+    /// A duration as F# writes it: in whole seconds or milliseconds where it's one, as C# does,
+    /// with the float those take, else in ticks.
+    let private duration (span: TimeSpan) =
+        let invariant (whole: int64) =
+            whole.ToString(CultureInfo.InvariantCulture)
+
+        if span = TimeSpan.Zero then
+            "TimeSpan.Zero"
+        elif span.Ticks % TimeSpan.TicksPerSecond = 0L then
+            $"TimeSpan.FromSeconds({invariant (span.Ticks / TimeSpan.TicksPerSecond)}.0)"
+        elif span.Ticks % TimeSpan.TicksPerMillisecond = 0L then
+            $"TimeSpan.FromMilliseconds({invariant (span.Ticks / TimeSpan.TicksPerMillisecond)}.0)"
+        else
+            $"TimeSpan.FromTicks({invariant span.Ticks}L)"
+
     let private number (value: obj) (written: bool) =
         match value with
         | :? float as number -> Spoken(Text(Numbers.floating number (Floating.Shown number) false written))
         | :? float32 as number -> Spoken(Text(Numbers.floating (float number) (Floating.Shown number) true written))
         | :? bigint as number when written -> Spoken(Text(number.ToString(CultureInfo.InvariantCulture) + "I"))
-        | :? TimeSpan as span when written ->
-            if span = TimeSpan.Zero then
-                Spoken(Text "TimeSpan.Zero")
-            else
-                Spoken(Text $"TimeSpan.FromTicks({span.Ticks}L)")
+        | :? TimeSpan as span when written -> Spoken(Text(duration span))
         | :? Enum as named when written -> enumerated named
         | _ ->
             let whole = WholeNumbers.Of value
