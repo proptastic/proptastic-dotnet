@@ -5,6 +5,9 @@
 # full run: every system, each night and by hand, `gh workflow run ci.yml --ref <branch>`, or on a
 # branch, tag or commit of your own with `-f ref=<ref>`. A release's commit must have passed a full
 # run before its tag (RELEASING.md, scripts/full-run.sh).
+# Each system runs two jobs side by side, as the docs' tests take as long as the rest together:
+# `check`, the format, the analyzers, the hooks and the library's tests (just ci-library), and
+# `docs`, the docs' tests (just ci-docs). One job running both took up to 18 minutes of its 20.
 # Actions are pinned to a commit: a tag can be moved.
 name: CI
 
@@ -33,7 +36,7 @@ concurrency:
 
 jobs:
   check:
-    name: check (${{ matrix.os }})
+    name: ${{ matrix.part == 'docs' && 'docs' || 'check' }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -42,6 +45,7 @@ jobs:
         os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
           && '["ubuntu-latest", "windows-latest", "macos-latest"]'
           || '["ubuntu-latest", "windows-latest"]') }}
+        part: [library, docs]
     defaults:
       run:
         shell: bash
@@ -80,12 +84,12 @@ jobs:
       # otherwise the Lean lean-toolchain names, pinned by checksum, as proptastic's CI pins it: a
       # new version there needs its checksum here, from the release's assets.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'docs'
         id: lean
         with:
           path: docs/Proptastic.Docs/models/lean/.lake
           key: lean-${{ runner.os }}-${{ hashFiles('docs/Proptastic.Docs/models/lean/**/*.lean', 'docs/Proptastic.Docs/models/lean/lakefile.toml', 'docs/Proptastic.Docs/models/lean/lean-toolchain', 'docs/Proptastic.Docs/models/lean/lake-manifest.json') }}
-      - if: runner.os == 'Linux' && steps.lean.outputs.cache-hit != 'true'
+      - if: runner.os == 'Linux' && matrix.part == 'docs' && steps.lean.outputs.cache-hit != 'true'
         env:
           LEAN_VERSION: 4.36.0
           LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
@@ -103,21 +107,21 @@ jobs:
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
           rm "$archive"
           "$RUNNER_TEMP/lean/bin/lake" build
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Linux' && matrix.part == 'docs'
         run: echo "PROPTASTIC_TEST_LEAN=1" >> "$GITHUB_ENV"
-      - run: just ci
+      - run: just ci-${{ matrix.part }}
       # each test framework's sample, its failure as samples/frameworks/*/output.txt shows it, and
       # its rerun line run again; on Linux only, as the output is the same on each
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Linux' && matrix.part == 'docs'
         run: just frameworks check
       # each package as NuGet shows it: author, licence, URLs, README, tags, SourceLink and symbols;
       # packed and checked, never pushed, on Linux only, as it's the same on each
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Linux' && matrix.part == 'library'
         run: just package
       # the API reference, built with docfx from the /// doc comments, a warning failing it (the
       # contract's D6); built, never published here, on Linux only, as it's the same on each
       - name: API reference (docfx, warnings as errors)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'library'
         run: just docs
 
   # GitHub files a run under the commit it was started from, and scripts/full-run.sh counts a run
