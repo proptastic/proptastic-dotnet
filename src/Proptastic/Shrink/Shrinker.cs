@@ -31,7 +31,8 @@ internal sealed partial class Shrinker
     internal static readonly Label[] ItemLabels = [Label.Element, Label.Entry, Label.Step];
 
     private readonly Func<Choice[], Ran> test;
-    private readonly int budget;
+    /// <summary>The most runs: lowered only while amounts move, for their turn (decision 212).</summary>
+    private int budget;
 
     /// <summary>Every candidate run so far: one that passed, or came out no simpler, would again.</summary>
     private readonly HashSet<Choice[]> tried = new(ChoicesComparer.Instance);
@@ -124,9 +125,12 @@ internal sealed partial class Shrinker
             Renumber();
             if (Runs >= next)
             {
-                Absorb(Related(Current, test, budget - Runs));
+                // On this shrinker, so nothing it has tried runs again.
+                while (RelateDraws())
+                {
+                }
                 // Then an amount moved between numbers, from the best that left (decision 212).
-                Absorb(Moved(Current, test, budget - Runs));
+                MoveAmounts();
                 // Then the best's plain form, once, as a pass that's never stuck can keep it from
                 // its turn in a round (decision 215).
                 Plainer();

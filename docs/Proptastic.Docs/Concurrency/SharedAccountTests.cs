@@ -127,14 +127,14 @@ public class ConcurrencyPageTests
         Failing.Capture(
             "concurrency",
             new Failing("at-once", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooks") { Coloured = true },
-            new Failing("pinned", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooksPinned"),
-            new Failing("first", "Concurrency.SharedAccountTests.WithdrawalsFromAnEmptyAccountKeepTheBooks"),
-            new Failing("follows", "Concurrency.SharedAccountTests.WithdrawalsAtOnceFollowAPlainAccount"));
+            new Failing("pinned", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooksPinned").Narrow(),
+            new Failing("first", "Concurrency.SharedAccountTests.WithdrawalsFromAnEmptyAccountKeepTheBooks").Narrow(),
+            new Failing("follows", "Concurrency.SharedAccountTests.WithdrawalsAtOnceFollowAPlainAccount").Narrow());
 
     [Fact]
     public void The_passes_are_the_concurrency_pages() =>
         Passing.Capture(
             "concurrency-passes",
-            new Failing("fixed", "Concurrency.HeldAccountTests.TheFixKeepsTheBooks"),
-            new Failing("follows", "Concurrency.HeldAccountTests.TheFixFollowsAPlainAccount"));
+            new Failing("fixed", "Concurrency.HeldAccountTests.TheFixKeepsTheBooks").Narrow(),
+            new Failing("follows", "Concurrency.HeldAccountTests.TheFixFollowsAPlainAccount").Narrow());
 }

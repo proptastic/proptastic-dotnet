@@ -88,22 +88,22 @@ public class FSharpTests
         Failing.Capture(
             "fsharp-concurrency",
             new("concurrency-check", "Concurrency.SharedAccountTests.withdrawals at once keep the books") { Project = Project, Coloured = true },
-            new("concurrency-pinned", "Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned") { Project = Project },
-            new("concurrency-follows", "Concurrency.SharedAccountTests.withdrawals at once follow a plain account") { Project = Project });
+            new Failing("concurrency-pinned", "Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned") { Project = Project }.Narrow(),
+            new Failing("concurrency-follows", "Concurrency.SharedAccountTests.withdrawals at once follow a plain account") { Project = Project }.Narrow());
 
     [Fact]
     public void The_failures_are_the_concurrency_pages() =>
         Failing.Capture(
             "fsharp/concurrency",
-            new("at-once", "Concurrency.SharedAccountTests.withdrawals at once keep the books") { Project = Project },
-            new("pinned", "Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned") { Project = Project },
-            new("first", "Concurrency.SharedAccountTests.withdrawals from an empty account keep the books") { Project = Project },
-            new("follows", "Concurrency.SharedAccountTests.withdrawals at once follow a plain account") { Project = Project });
+            new("at-once", "Concurrency.SharedAccountTests.withdrawals at once keep the books") { Project = Project, Coloured = true },
+            new Failing("pinned", "Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned") { Project = Project }.Narrow(),
+            new Failing("first", "Concurrency.SharedAccountTests.withdrawals from an empty account keep the books") { Project = Project }.Narrow(),
+            new Failing("follows", "Concurrency.SharedAccountTests.withdrawals at once follow a plain account") { Project = Project }.Narrow());
 
     [Fact]
     public void The_passes_are_the_concurrency_pages() =>
         Passing.Capture(
             "fsharp/concurrency-passes",
-            new("fixed", "Concurrency.SharedAccountTests.the fix keeps the books") { Project = Project },
-            new("follows", "Concurrency.SharedAccountTests.the fix follows a plain account") { Project = Project });
+            new Failing("fixed", "Concurrency.SharedAccountTests.the fix keeps the books") { Project = Project }.Narrow(),
+            new Failing("follows", "Concurrency.SharedAccountTests.the fix follows a plain account") { Project = Project }.Narrow());
 }
