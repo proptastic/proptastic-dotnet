@@ -33,6 +33,11 @@
     <Compile Include="Concepts/ShrinkingTests.fs" />
     <Compile Include="Concepts/SeedsTests.fs" />
     <Compile Include="FormatsTests.fs" />
+    <Compile Include="Dates/Certificates.fs" />
+    <Compile Include="Dates/BusinessCalendar.fs" />
+    <Compile Include="Dates/Cells.fs" />
+    <Compile Include="Dates/DatesTests.fs" />
+    <Compile Include="Types/LanguageTypesTests.fs" />
     <Compile Include="CalendarTests.fs" />
     <Compile Include="LeapYearTests.fs" />
     <Compile Include="Bill/Bill.fs" />
@@ -47,10 +52,12 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="NodaTime" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
     <!-- Built first: the calendar's model, which its properties start (LeapYearTests). -->
     <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <!-- Built first, where the how-sure page's properties start it: models/leap/LeapYear.dll. -->

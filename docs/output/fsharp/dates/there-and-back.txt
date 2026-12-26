@@ -1,0 +1,11 @@
+failed Desk.DateFailures.stepping there and back returns
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(day, back)   DatesTests.fs:179
+
+  stepping there and back returns failed after 1 try (seed 0x5eed)
+    shrunk counterexample: day = 2025-01-04, steps = 1
+            fails for any: day, steps
+                   pin it: |> example ((* day *) new DateOnly(2025, 1, 4), (* steps *) 1)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.stepping there and back returns'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2025-01-04
+  Actual:   2025-01-03

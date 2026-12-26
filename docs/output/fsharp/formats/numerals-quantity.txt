@@ -1,0 +1,12 @@
+failed Formats.FormatsTests.a quantity reads as it was typed
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(text, shown)   FormatsTests.fs:109
+
+  a quantity reads as it was typed failed after 13 tries (seed 0x5eed)
+    shrunk counterexample: text = "-0"
+                   pin it: |> example "-0"
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Formats.FormatsTests.a quantity reads as it was typed'
+  ---- Assert.Equal() Failure: Strings differ
+             ↓ (pos 0)
+  Expected: "-0"
+  Actual:   "0"
+             ↑ (pos 0)
