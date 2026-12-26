@@ -3,4 +3,4 @@
   of drawing, the same distance and the same answers, F#'s drawn with F#'s words. A test run
   shrinks one seed of every few tasks, against the .NET Standard 2.1 build too, and `just
   evaluating` measures 20 seeds a task and prints the docs' table for each. F# ends every failure
-  where C# does, and both where Rust does but three, which spend the budget a few runs sooner.
+  where C# does, and both where Rust does but two, each as far from a smallest as Rust's.

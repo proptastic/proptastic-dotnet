@@ -21,5 +21,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <!-- the other build's output, which the default globs leave out only where it's their own -->
+    <Compile Remove="bin/**;obj/**" />
   </ItemGroup>
 </Project>
