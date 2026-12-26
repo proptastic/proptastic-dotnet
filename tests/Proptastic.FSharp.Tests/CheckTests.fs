@@ -102,11 +102,15 @@ let ``a check that returns false is never a pass: the bool form is the one bound
     // were it bound to the form that returns nothing, the false would be dropped and it would pass
     Assert.Throws<Proptastic.PropertyFailedException>(fun () ->
         forAll (lists (integers ()))
+        // The property is that reversing twice is the list, so it can't be written as the list.
+        // fsharplint:disable-next-line Hints
         |> check (fun xs -> List.rev (List.rev xs) = 1 :: xs))
     |> ignore
 
 [<Fact>]
 let ``a check that returns true passes`` () =
+    // The property is that reversing twice is the list, so it can't be written as the list.
+    // fsharplint:disable-next-line Hints
     forAll (lists (integers ())) |> check (fun xs -> List.rev (List.rev xs) = xs)
 
 [<Fact>]

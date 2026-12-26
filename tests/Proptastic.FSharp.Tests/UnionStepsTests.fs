@@ -256,6 +256,8 @@ type Branching =
     | Deposit of account: Handle * amount: int64
     | Transfer of from: Handle * into: Handle * amount: int64
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 let private bank () =
     let accounts = Steps.handles<int64> "account"
     let amounts = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 10L
@@ -354,6 +356,8 @@ let ``handles outside steps are refused`` () =
 
     Assert.Contains("are drawn by steps", refused.Message)
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 [<Fact>]
 let ``a step by name names a union's case, and a run that mixes them pins every step by name`` () =
     let accounts = Steps.handles<int64> "account"

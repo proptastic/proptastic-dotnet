@@ -26,6 +26,8 @@ module internal Hints =
         /// A union case of <c>Size</c>, a bound of a size: <c>AtMost 10</c>.
         | Case
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInValue
     let private words =
         Map.ofList
             [
@@ -356,6 +358,8 @@ module internal Hints =
 
         at
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     /// <paramref name="text"/>, a message of proptastic's own, its C# words in F#.
     let spoken (text: string) =
         let written = StringBuilder()

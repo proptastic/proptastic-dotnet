@@ -213,7 +213,7 @@ let ``any draws a C# record's required members, and pins them as F# sets them`` 
     let seen = ResizeArray()
 
     forAll (any<RequiredSample.SlotSave>())
-    |> example (new RequiredSample.SlotSave(Name = "", Level = 0, Hard = false, Slot = 0))
+    |> example (RequiredSample.SlotSave(Name = "", Level = 0, Hard = false, Slot = 0))
     |> tries 1
     |> check (fun save -> seen.Add save)
 

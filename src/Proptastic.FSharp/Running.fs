@@ -55,6 +55,9 @@ module internal Running =
         fun (values: obj array) ->
             match check values with
             | :? Task as running -> running.GetAwaiter().GetResult()
+            // A check is run to its end before the next try, so an async one is run to its end here,
+            // as a task is by GetResult.
+            // fsharplint:disable-next-line NoAsyncRunSynchronouslyInLibrary
             | :? Async<unit> as running -> Async.RunSynchronously running
             | _ -> ()
 

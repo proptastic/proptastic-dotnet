@@ -155,7 +155,10 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
     one parameter per draw, each of its own type, which `params` would lose). The lines and the
     parameters are held in `src` by an analyzer of the repository's own, `src/Proptastic.Shape`
     (PTS001 and PTS002), which counts as Java's Checkstyle does; `.editorconfig` sets the limits,
-    and the exception beside them.
+    and the exception beside them. The F# everywhere is held to the same by FSharpLint, pinned in
+    `dotnet-tools.json` and set in `fsharplint.json` (`scripts/fsharplint.sh`), which counts a
+    body's lines of code, not its blank lines and comments. A body that was over a limit when
+    it came says so where it is, `recorded, to split`.
 17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
     null is meant.
 18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42
