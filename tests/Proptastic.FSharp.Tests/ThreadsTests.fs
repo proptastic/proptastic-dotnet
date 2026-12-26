@@ -79,6 +79,9 @@ let ``withdrawals at once that check and take in two goes fail, pinned as F# pin
         report
     )
 
+    // Steps on threads are pinned by name: a union's cases can't be.
+    Assert.DoesNotContain("typed pins", report)
+
     let pinned =
         Failures.report (fun () ->
             forAll (accounts true)

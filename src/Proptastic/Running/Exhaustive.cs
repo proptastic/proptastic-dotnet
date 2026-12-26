@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Proptastic.Choices;
+using Proptastic.Report;
 
 namespace Proptastic.Running;
 
@@ -68,11 +69,11 @@ internal static class Exhaustive
 
     /// <summary><c>Fee passed 100 tries · this draws 40 ways: .Exhaustively() checks them all</c>: the hint a random pass gives when its draws go no more ways than it tried (decision 196).</summary>
     internal static string Hint(string test, int tried, int ways) =>
-        $"{test} passed {Run.Counted(tried, "try", "tries")} · this draws {Run.Counted(ways, "way", "ways")}: .Exhaustively() checks them all";
+        $"{test} passed {Run.Counted(tried, "try", "tries")} · this draws {Run.Counted(ways, "way", "ways")}: {Dialect.Hinted(".Exhaustively()")} checks them all";
 
     /// <summary>The refusal of a property whose draws have more values than <c>.Exhaustively()</c> runs.</summary>
     internal static string TooMany(string test) =>
-        $"{test}: .Exhaustively() runs every value, but its draws have more than {Grouped(Most)}: bound them, or draw them at random";
+        $"{test}: {Dialect.Hinted(".Exhaustively()")} runs every value, but its draws have more than {Grouped(Most)}: bound them, or draw them at random";
 
     private static string Grouped(int count) => count.ToString("N0", CultureInfo.InvariantCulture);
 }

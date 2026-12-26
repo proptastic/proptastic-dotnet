@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Proptastic.Report;
 
 namespace Proptastic;
 
@@ -201,7 +202,7 @@ public sealed class Strings : Domain<string>, Search.IFitting
         ArgumentNullException.ThrowIfNull(regex);
         return spec == Properties.Strings().spec && refusal is null
             ? new Matching(regex)
-            : throw new ArgumentException("proptastic: Matching() sets a string's length and characters itself: call it on Strings() alone.");
+            : throw new ArgumentException(Dialect.Hinted("proptastic: Matching() sets a string's length and characters itself: call it on Strings() alone."));
     }
 
     /// <summary>
