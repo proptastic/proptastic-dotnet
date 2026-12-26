@@ -98,6 +98,17 @@ module internal Running =
         use _ = Dialect.Spoken(FSharpDialect types)
         follow asked
 
+    /// The test's assembly: <paramref name="found"/>, the first frame of the test's own; or where
+    /// there's none, <paramref name="entry"/>, the process's entry assembly. A host may have none,
+    /// as Unity's and an unmanaged one may, and the run then refuses rather than take a null.
+    let internal testsOf (found: Assembly option) (entry: Assembly) =
+        match found with
+        | Some assembly -> assembly
+        | None when not (isNull entry) -> entry
+        | None ->
+            invalidOp
+                "proptastic: no frame on the stack is the test's own, and the process has no entry assembly, so the test's assembly can't be found: run the property from a test"
+
     /// The test's assembly, for a run with no check of its own to read it from: the caller's.
     let tests () =
         let struct (test, file, line) = Caller.at ()
@@ -113,8 +124,6 @@ module internal Running =
                     && called.DeclaringType.Assembly <> typeof<obj>.Assembly)
 
         let assembly =
-            match frame with
-            | Some frame -> frame.GetMethod().DeclaringType.Assembly
-            | None -> Assembly.GetEntryAssembly()
+            testsOf (frame |> Option.map _.GetMethod().DeclaringType.Assembly) (Assembly.GetEntryAssembly())
 
         assembly, struct (test, file, line)

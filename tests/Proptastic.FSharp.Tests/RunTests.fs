@@ -132,3 +132,17 @@ let ``fuzz arms an F# property as it arms a C# one`` () =
 
     Assert.Equal($"STARTED\t{id}\t0", heard.Lines[0])
     Assert.StartsWith("SEARCHED\t300\t300\t", heard.Lines[heard.Lines.Count - 1])
+
+[<Fact>]
+let ``the test's assembly is its frame's, or the entry assembly where no frame is the test's`` () =
+    let own = typeof<FactAttribute>.Assembly
+    let entry = typeof<obj>.Assembly
+    Assert.Same(own, Proptastic.FSharp.Running.testsOf (Some own) entry)
+    Assert.Same(entry, Proptastic.FSharp.Running.testsOf None entry)
+
+[<Fact>]
+let ``a host with no entry assembly and no frame of the test's is refused, not run with none`` () =
+    let refused =
+        Assert.Throws<InvalidOperationException>(fun () -> Proptastic.FSharp.Running.testsOf None null |> ignore)
+
+    Assert.Contains("no entry assembly", refused.Message)
