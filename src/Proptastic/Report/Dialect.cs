@@ -92,8 +92,21 @@ internal abstract class Dialect
     /// </summary>
     public virtual Spelled? Parts(IReadOnlyList<Spelled> first, IReadOnlyList<IReadOnlyList<Spelled>> threads) => null;
 
-    /// <summary>What a pin that names a step by its name notes, where typed pins come from in the dialect; null where it's C#'s, <c>[StepBuilder]</c>.</summary>
-    public virtual string? TypedPins => null;
+    /// <summary>
+    /// What a pin that names a step by its name notes, where typed pins come from in the dialect,
+    /// where <paramref name="handles"/> says whether the steps keep or take handles; empty where
+    /// it has none for these steps; null where it's C#'s, <c>[StepBuilder]</c>.
+    /// </summary>
+    public virtual string? TypedPins(bool handles) => null;
+
+    /// <summary>
+    /// <paramref name="message"/>, a hint, a refusal or a suggestion of proptastic's own, with the
+    /// C# words it names, <c>.Allow("slow", "…")</c>, in the dialect's.
+    /// </summary>
+    public virtual string Hint(string message) => message;
+
+    /// <summary><paramref name="message"/> in the flow's dialect: as it is in C#.</summary>
+    internal static string Hinted(string message) => Current?.Hint(message) ?? message;
 
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable

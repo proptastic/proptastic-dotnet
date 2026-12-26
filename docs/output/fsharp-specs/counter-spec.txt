@@ -13,7 +13,6 @@ failed Following.CounterSpecTests.the counter follows its spec
       4. increment()
     pin it:
       |> example [Step("increment"); Step("increment"); Step("increment"); Step("increment")]
-      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Following.CounterSpecTests.the counter follows its spec'
   ---- Proptastic.Stateful.Traced : does not follow spec Counter sha256:989bea44 (TLA+)
