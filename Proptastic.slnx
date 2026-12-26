@@ -15,6 +15,7 @@
     <Project Path="docs/Proptastic.Docs.FSharp/Proptastic.Docs.FSharp.fsproj" />
     <Project Path="docs/DeskModel/DeskModel.csproj" />
     <Project Path="docs/LeapYear/LeapYear.csproj" />
+    <Project Path="docs/LeapYearFSharp/LeapYearFSharp.fsproj" />
     <Project Path="docs/Races/Races.csproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />

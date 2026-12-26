@@ -15,6 +15,7 @@ obj/
 
 # The docs' models as programs, built where their tests start them
 /docs/Proptastic.Docs/models/leap/
+/docs/Proptastic.Docs.FSharp/models/leap/
 /docs/Proptastic.Docs/models/desk/
 
 # The docs' Lean models' build, lake build's

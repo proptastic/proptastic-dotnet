@@ -1,0 +1,11 @@
+failed Concepts.DrawingTests.a sku reads back as written
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(sku, (Sku.Parse sku).Text)   DrawingTests.fs:104
+
+  a sku reads back as written failed after 7 tries (seed 0x5eed)
+    shrunk counterexample: sku = "AAA-0000"
+                   pin it: |> example "AAA-0000"
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.DrawingTests.a sku reads back as written'
+  ---- Assert.Equal() Failure: Strings differ
+                  ↓ (pos 5)
+  Expected: "AAA-0000"
+  Actual:   "AAA-0"
