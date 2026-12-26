@@ -44,6 +44,16 @@ public class AnyTests
 
     public record Stand(List<Grove> Groves);
 
+    public record Hour(Minute? First, Minute? Second);
+
+    public record Minute(Second? Next);
+
+    public record Second(Hour? Next);
+
+    public record Folder(Files? Files);
+
+    public record Files(Folder? Folder);
+
     public abstract record Plot;
 
     public record Wood(Forest Forest) : Plot;
@@ -141,6 +151,16 @@ public class AnyTests
     private static int Depth(Tree? tree) => tree is null ? 0 : 1 + Math.Max(Depth(tree.Left), Depth(tree.Right));
 
     private static int Depth(Grove grove) => 1 + (grove.Stand?.Groves.Select(Depth).DefaultIfEmpty(0).Max() ?? 0);
+
+    private static int Row(Hour? hour) => hour is null ? 0 : 1 + Math.Max(Row(hour.First), Row(hour.Second));
+
+    private static int Row(Minute? minute) => minute is null ? 0 : 1 + Row(minute.Next);
+
+    private static int Row(Second? second) => second is null ? 0 : 1 + Row(second.Next);
+
+    private static int Row(Folder? folder) => folder is null ? 0 : 1 + Row(folder.Files);
+
+    private static int Row(Files? files) => files is null ? 0 : 1 + Row(files.Folder);
 
     private static int Depth(Node node) => 1 + node.Children.Select(Depth).DefaultIfEmpty(0).Max();
 
@@ -271,6 +291,20 @@ public class AnyTests
         var groves = Drawn(Any<Grove>());
         Assert.Contains(groves, grove => Depth(grove) >= 3);
         Assert.All(groves, grove => Assert.InRange(Depth(grove), 1, ByType.Deep + 1));
+    }
+
+    [Fact]
+    public void Coming_back_into_any_type_of_a_ring_is_a_level_deeper()
+    {
+        // an hour, a minute and a second, then each again a level deeper: past four, an hour holds no minute, as in Rust and Swift
+        Assert.Equal(7, Drawn(Any<Hour>(), 4_000).Max(Row));
+    }
+
+    [Fact]
+    public void Two_types_that_hold_each_other_end_six_deep()
+    {
+        // a folder and its files, then each again a level deeper: past four, files hold no folder, as in Rust
+        Assert.Equal(6, Drawn(Any<Folder>(), 4_000).Max(Row));
     }
 
     [Fact]

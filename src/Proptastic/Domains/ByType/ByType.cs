@@ -15,7 +15,8 @@ namespace Proptastic;
 /// </summary>
 /// <remarks>
 /// A type may reach itself, as <c>record Node(int Value, List&lt;Node&gt; Children)</c> does: it is
-/// then drawn through a back reference, which counts how deep the draw is. Past <see cref="Deep"/>
+/// then drawn through a back reference, and the draw is a level deeper each time it comes back into
+/// a record or sum type it's inside, whichever, as Rust's and Swift's are. Past <see cref="Deep"/>
 /// levels a collection of it draws a quarter as many at each level, and a sum type only its
 /// variants that don't hold it, so every draw ends. A record that holds itself with no way to stop
 /// is refused.
@@ -35,8 +36,8 @@ internal sealed class ByType
     /// <summary>The types being made, outermost first: one met again is drawn through a back reference.</summary>
     private readonly Dictionary<Type, BackReference> making = [];
 
-    /// <summary>How many back references each source's draw is inside.</summary>
-    private readonly ConditionalWeakTable<Source, StrongBox<int>> depths = [];
+    /// <summary>What each source's draw is inside, and how deep.</summary>
+    private readonly ConditionalWeakTable<Source, Nesting> nestings = [];
 
     /// <summary>Each record's properties given their own domains, by name.</summary>
     private readonly IReadOnlyDictionary<Type, IReadOnlyDictionary<string, Domain<object?>>> overrides;
@@ -72,7 +73,7 @@ internal sealed class ByType
             ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(Named))}>"
             : type.Name;
 
-    private int DepthIn(Source source) => depths.GetOrCreateValue(source).Value;
+    private int DepthIn(Source source) => nestings.GetOrCreateValue(source).Depth;
 
     private Domain<object?> Domain(Type type)
     {
@@ -144,10 +145,22 @@ internal sealed class ByType
         {
             throw new Refused($"proptastic: {Named(type)} has no record that ends a draw: each holds a {Named(type)} again, so give it one that doesn't");
         }
-        var any = new OneOf<object?>(all);
-        var ends = new OneOf<object?>(ending);
-        return new Made<object?>(source => source.Draw(DepthIn(source) >= Deep ? ends : any), any.Refusal);
+        return Picking(new OneOf<object?>(all), new OneOf<object?>(ending));
     }
+
+    /// <summary>
+    /// A sum type's case, from <paramref name="any"/>, or past <see cref="Deep"/> levels from
+    /// <paramref name="ends"/>: drawn as being drawn, but not a level deeper, as the sum type was.
+    /// </summary>
+    private Made<object?> Picking(OneOf<object?> any, OneOf<object?> ends) =>
+        new(
+            source =>
+            {
+                var picked = DepthIn(source) >= Deep ? ends : any;
+                nestings.GetOrCreateValue(source).Picked();
+                return source.Draw(picked);
+            },
+            any.Refusal);
 
     /// <summary>An optional value: none about one try in four, as <c>Optionals</c> draws.</summary>
     private static Domain<object?> Optional(Domain<object?> values) => new Optionals<object?, object?>(values, value => value, null);
@@ -280,11 +293,11 @@ internal sealed class ByType
     /// <summary>A record's domain, or a sum type's from <paramref name="make"/>, made with a back reference for it to meet itself by.</summary>
     private Domain<object?> WithBackReference(Type type, Func<Domain<object?>>? make = null)
     {
-        var reference = new BackReference(type, this);
+        var reference = new BackReference(type);
         making[type] = reference;
         try
         {
-            var made = make is null ? Record(type) : make();
+            var made = new Entered(type, make is null ? Record(type) : make(), this);
             reference.Made = made;
             return made;
         }
@@ -379,7 +392,7 @@ internal sealed class ByType
     private sealed class Refused(string message) : Exception(message);
 
     /// <summary>A type met again while it is being made: drawn by its domain once that's made.</summary>
-    private sealed class BackReference(Type type, ByType byType) : Domain<object?>
+    private sealed class BackReference(Type type) : Domain<object?>
     {
         internal Type Type => type;
 
@@ -387,18 +400,38 @@ internal sealed class ByType
 
         internal override string Shape => $"Back({ByType.Named(type)})";
 
+        // a back reference is drawn only once the domain it refers back to is made
+        public override object? Draw(Source source) => source.Draw(Made!);
+    }
+
+    /// <summary>
+    /// A record's or sum type's domain, drawn inside its type: a level deeper where the draw is
+    /// inside it already. Its shape and all else are <paramref name="domain"/>'s.
+    /// </summary>
+    private sealed class Entered(Type type, Domain<object?> domain, ByType byType) : Domain<object?>
+    {
+        internal override string? Refusal => domain.Refusal;
+
+        internal override string? Name => domain.Name;
+
+        internal override int Cases => domain.Cases;
+
+        internal override string Shape => domain.Shape;
+
+        internal override IReadOnlyList<ulong>? PlainChoices(object? value) => domain.PlainChoices(value);
+
         public override object? Draw(Source source)
         {
-            var depth = byType.depths.GetOrCreateValue(source);
-            depth.Value++;
+            var drawing = byType.nestings.GetOrCreateValue(source);
+            var back = drawing.Enter(type);
             try
             {
-                // a back reference is drawn only once the domain it refers back to is made
-                return source.Draw(Made!);
+                // drawn as it was before it was entered: source.Draw of this has asked its refusal
+                return domain.Draw(source);
             }
             finally
             {
-                depth.Value--;
+                drawing.Leave(back);
             }
         }
     }
