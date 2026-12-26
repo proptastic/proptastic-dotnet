@@ -75,17 +75,19 @@ public partial class ReadmeTests
                 found.Add(new(marker, block.Fence.Split(' ')[0], string.Join('\n', block.Lines) + "\n"));
                 (marker, open) = (null, null);
             }
-            else if (Comment().Match(line) is { Success: true } comment)
+            else
             {
-                marker = comment.Groups["marker"].Value;
-            }
-            else if (line.StartsWith("```", StringComparison.Ordinal))
-            {
-                open = (line[3..], []);
+                (marker, open) = Outside(line, marker);
             }
         }
         return found;
     }
+
+    /// <summary>What <paramref name="line"/>, outside a block, starts: the marker of the block after it, or a block.</summary>
+    private static (string? Marker, (string Fence, List<string> Lines)? Open) Outside(string line, string? marker) =>
+        Comment().Match(line) is { Success: true } comment ? (comment.Groups["marker"].Value, null)
+        : line.StartsWith("```", StringComparison.Ordinal) ? (marker, (line[3..], []))
+        : (marker, null);
 
     [GeneratedRegex("^<!-- (?<marker>.+) -->$")]
     private static partial Regex Comment();
