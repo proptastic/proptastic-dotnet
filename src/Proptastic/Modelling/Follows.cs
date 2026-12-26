@@ -105,7 +105,7 @@ internal static class Follow
     }
 
     /// <summary>
-    /// <paramref name="model"/> started in the test project's folder, the one its <c>.csproj</c>
+    /// <paramref name="model"/> started in the test project's folder, the one its project file
     /// is in, else the folder the tests run in; a Lean model named without a path is in
     /// <c>models/lean</c> there, or under <c>PROPTASTIC_MODELS</c>.
     /// </summary>

@@ -1,0 +1,2 @@
+followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2,273
+every year passed all 3,000 ways it draws

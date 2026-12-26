@@ -1,0 +1,23 @@
+{
+  "schema" : "proptastic.manifest/v1",
+  "edition" : "csharp",
+  "properties" : [ {
+    "id" : "Banking.BankAccountTests#a_transfer_with_a_fee_keeps_the_total",
+    "class" : "Banking.BankAccountTests",
+    "method" : "a transfer with a fee keeps the total",
+    "signature" : "a transfer with a fee keeps the total",
+    "key" : "Banking.BankAccountTests#a_transfer_with_a_fee_keeps_the_total",
+    "domains" : "Integers<Int64>()[0,1000000],Integers<Int64>()[0,1000000],Integers<Int64>()[1,1000000]",
+    "seed" : "0x4f1c2a9e7b3d5f60",
+    "seeded" : "setting",
+    "tries" : 100,
+    "budget" : null,
+    "profile" : "local",
+    "at" : {
+      "path" : "Banking/BankAccountTests.fs",
+      "line" : 44
+    },
+    "task" : null,
+    "displayName" : null
+  } ]
+}

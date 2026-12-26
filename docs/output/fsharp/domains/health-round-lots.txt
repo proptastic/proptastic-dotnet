@@ -1,0 +1,6 @@
+failed Concepts.HealthChecksTests.a round lot is a whole number of hundreds
+  Xunit.MicrosoftTestingPlatform.XunitException: System.InvalidOperationException : a round lot is a whole number of hundreds failed a health check (seed 0x5eed)
+    filter: filters rejected 1,451 of the 1,551 values they drew in the first 100 tries, over 3 in 4
+     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.HealthChecksTests.a round lot is a whole number of hundreds'
+    ! build values that meet the filter, in place of discarding the rest
+    ! or say why it's fine: .Allow("filter", "…")
