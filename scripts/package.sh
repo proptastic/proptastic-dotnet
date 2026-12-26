@@ -19,7 +19,7 @@ fail() {
   echo "package: $1" >&2
   failed=1
 }
-for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp; do
+for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp Proptastic.FSharp.Zones; do
   package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
   [ -n "$package" ] || { fail "$id: no package"; continue; }
   nuspec=$(unzip -p "$package" "$id.nuspec")
@@ -32,9 +32,9 @@ for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp; do
   symbols=${package%.nupkg}.snupkg
   [ -f "$symbols" ] && unzip -l "$symbols" | grep -q "$id.pdb" || fail "$id: no symbols package with $id.pdb"
 done
-# Unity compiles against .NET Standard 2.1, so the library, Sync, Zones and the F# package carry a
+# Unity compiles against .NET Standard 2.1, so the library, Sync, Zones and the F# packages carry a
 # build for it beside .NET 10's.
-for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp; do
+for id in Proptastic Proptastic.Sync Proptastic.Zones Proptastic.FSharp Proptastic.FSharp.Zones; do
   package=$(ls "$out"/"$id".[0-9]*.nupkg 2>/dev/null | head -n 1)
   for target in net10.0 netstandard2.1; do
     unzip -l "$package" | grep -q " lib/$target/$id.dll\$" || fail "$id: no lib/$target/$id.dll"
@@ -56,5 +56,5 @@ printf '%s\n' "$contents" | grep -q '^buildTransitive/[^/]*$' && fail "Proptasti
 if grep -nE '\]\((\.|[A-Za-z0-9_-]+(/|\.md|\)))' README.md | grep -vE '\]\((https?:|#)'; then
   fail "README.md: a relative link, which NuGet's page can't follow; make it absolute"
 fi
-[ "$failed" -eq 0 ] && echo "package: Proptastic, Proptastic.Sync, Proptastic.Zones and Proptastic.FSharp hold what NuGet expects"
+[ "$failed" -eq 0 ] && echo "package: Proptastic, Proptastic.Sync, Proptastic.Zones, Proptastic.FSharp and Proptastic.FSharp.Zones hold what NuGet expects"
 exit $failed

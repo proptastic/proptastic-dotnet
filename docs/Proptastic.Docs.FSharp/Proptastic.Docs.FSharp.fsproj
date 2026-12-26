@@ -102,7 +102,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
-    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
+    <ProjectReference Include="../../src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj" />
     <!-- Built first: the calendar's model, which its properties start (LeapYearTests). -->
     <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <!-- Built first, where the how-sure page's properties start it: models/leap/LeapYear.dll. -->
