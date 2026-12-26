@@ -25,7 +25,6 @@ failed Concurrency.SharedAccountTests.withdrawals from an empty account keep the
           Steps.thread [Step("withdraw", 1L)];
           Steps.thread [Step("withdraw", 1L)];
       ]
-      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals from an empty account keep the books'
   ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw
