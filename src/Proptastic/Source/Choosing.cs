@@ -118,10 +118,23 @@ public sealed partial class Source
         }
         else
         {
-            limbs = [.. Enumerable.Range(0, bound.Length)
-                .Select(place => next + place < replayed.Count ? replayed[next + place].Value : 0)];
-            next += bound.Length;
+            limbs = ReplayedLimbs(bound.Length);
         }
+        return Kept(limbs, bound);
+    }
+
+    /// <summary>The next <paramref name="count"/> choices replayed, as limbs: 0 for each past the end.</summary>
+    private ulong[] ReplayedLimbs(int count)
+    {
+        ulong[] limbs = [.. Enumerable.Range(0, count)
+            .Select(place => next + place < replayed.Count ? replayed[next + place].Value : 0)];
+        next += count;
+        return limbs;
+    }
+
+    /// <summary><paramref name="limbs"/> recorded, each within its own bound: the bound's limb while every one before is the bound's, else any.</summary>
+    private ulong[] Kept(ulong[] limbs, ulong[] bound)
+    {
         var onBound = true;
         var kept = new ulong[bound.Length];
         for (var place = 0; place < bound.Length; place++)

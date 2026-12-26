@@ -67,7 +67,22 @@ public sealed class Paths : Domain<string>
         {
             return null;
         }
-        List<ulong> choices = [0];
+        if (NamesChoices(rules, parts) is not { } names)
+        {
+            return null;
+        }
+        List<ulong> choices = [0, .. names];
+        if (parts.Length < MostNames)
+        {
+            choices.Add(0);
+        }
+        return choices;
+    }
+
+    /// <summary>Each name's choices under <paramref name="rules"/>, each past the first after a flag; null where one can't be drawn.</summary>
+    private static List<ulong>? NamesChoices(PathRules rules, string[] parts)
+    {
+        var choices = new List<ulong>();
         for (var at = 0; at < parts.Length; at++)
         {
             if (PathNames.Choices(rules, parts[at]) is not { } name)
@@ -79,10 +94,6 @@ public sealed class Paths : Domain<string>
                 choices.Add(1);
             }
             choices.AddRange(name);
-        }
-        if (parts.Length < MostNames)
-        {
-            choices.Add(0);
         }
         return choices;
     }

@@ -162,19 +162,24 @@ internal static class Floats
         {
             return sign + "0.0";
         }
-        var magnitude = Math.Abs(value);
+        return sign + Unsigned(Math.Abs(value));
+    }
+
+    /// <summary><paramref name="magnitude"/>, finite and above 0, written: in an exponent's form below 10⁻⁴ and from 10¹⁶.</summary>
+    private static string Unsigned(double magnitude)
+    {
         var (digits, exponent) = Shortest(magnitude);
         if (magnitude < 1e-4 || magnitude >= 1e16)
         {
-            return sign + digits[..1] + (digits.Length > 1 ? "." + digits[1..] : "") + "e" + exponent.ToString(CultureInfo.InvariantCulture);
+            return digits[..1] + (digits.Length > 1 ? "." + digits[1..] : "") + "e" + exponent.ToString(CultureInfo.InvariantCulture);
         }
         var padded = digits.PadRight(Math.Max(digits.Length, exponent + 1), '0');
         if (exponent < 0)
         {
-            return sign + "0." + new string('0', -exponent - 1) + digits;
+            return "0." + new string('0', -exponent - 1) + digits;
         }
         var fraction = padded[(exponent + 1)..];
-        return sign + padded[..(exponent + 1)] + "." + (fraction.Length == 0 ? "0" : fraction);
+        return padded[..(exponent + 1)] + "." + (fraction.Length == 0 ? "0" : fraction);
     }
 
     /// <summary>A number's shortest digits, and the power of ten its first digit stands at: 1234.5 is <c>12345</c> at 3.</summary>

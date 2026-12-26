@@ -96,21 +96,32 @@ internal static class Relations
         var checkedSoFar = 0;
         for (var later = 1; later < count; later++)
         {
-            for (var earlier = 0; earlier < later && checkedSoFar < Most; earlier++)
-            {
-                if (RelationOf(related, earlier, later) is not { } relation)
-                {
-                    continue;
-                }
-                checkedSoFar++;
-                if (Holds(redrawing, draw, new Pair(earlier, later, relation, count)))
-                {
-                    said[later] = Saying(relation, related.Names[earlier]!);
-                    break;
-                }
-            }
+            (said[later], checkedSoFar) = SaidOf((redrawing, draw), related, later, checkedSoFar);
         }
         return said;
+    }
+
+    /// <summary>
+    /// The draw at <paramref name="later"/> as the first earlier one it follows says it, checking
+    /// relations until <see cref="Most"/> are checked in all; null where none holds. How many
+    /// are checked so far, those it checked added.
+    /// </summary>
+    private static (string? Said, int Checked) SaidOf(
+        (Redrawing Redrawing, Func<Source, object?[]> Draw) explain, Related related, int later, int checkedSoFar)
+    {
+        for (var earlier = 0; earlier < later && checkedSoFar < Most; earlier++)
+        {
+            if (RelationOf(related, earlier, later) is not { } relation)
+            {
+                continue;
+            }
+            checkedSoFar++;
+            if (Holds(explain.Redrawing, explain.Draw, new Pair(earlier, later, relation, related.Values.Count)))
+            {
+                return (Saying(relation, related.Names[earlier]!), checkedSoFar);
+            }
+        }
+        return (null, checkedSoFar);
     }
 
     /// <summary>A relation to check: the later draw following the earlier one, whose span is drawn afresh, of <c>Count</c> draws.</summary>
@@ -230,7 +241,16 @@ internal static class Relations
         {
             return null;
         }
-        var drawn = holed.Typed;
+        return Copied(draw, holed.Typed, pair, wanted);
+    }
+
+    /// <summary>
+    /// <paramref name="drawn"/> with <paramref name="pair"/>'s later draw a copy of its earlier
+    /// one's choices, its last moved by a few, the first that draws <paramref name="wanted"/>;
+    /// null if none does.
+    /// </summary>
+    private static Choice[]? Copied(Func<Source, object?[]> draw, Typed drawn, Pair pair, string wanted)
+    {
         var (freshFrom, freshTo) = DrawAt(drawn.Spans, pair.Earlier);
         var (laterFrom, laterTo) = DrawAt(drawn.Spans, pair.Later);
         var fresh = drawn.Choices[freshFrom..freshTo];

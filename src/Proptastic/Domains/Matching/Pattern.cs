@@ -131,23 +131,28 @@ internal sealed class Pattern
             return null;
         }
         int? most = least;
-        if (inside.Length == 2)
+        if (inside.Length == 2 && !TryMost(inside[1], out most))
         {
-            if (inside[1].Length == 0)
-            {
-                most = null;
-            }
-            else if (int.TryParse(inside[1], NumberStyles.None, CultureInfo.InvariantCulture, out var upper))
-            {
-                most = upper;
-            }
-            else
-            {
-                return null;
-            }
+            return null;
         }
         at = close + 1;
         return (least, most);
+    }
+
+    /// <summary>The most a <c>{n,m}</c> repeats, <paramref name="written"/> after its comma: none where it's empty; false where it's no number.</summary>
+    private static bool TryMost(string written, out int? most)
+    {
+        most = null;
+        if (written.Length == 0)
+        {
+            return true;
+        }
+        if (!int.TryParse(written, NumberStyles.None, CultureInfo.InvariantCulture, out var upper))
+        {
+            return false;
+        }
+        most = upper;
+        return true;
     }
 
     private Node Atom()

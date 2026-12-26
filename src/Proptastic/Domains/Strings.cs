@@ -74,6 +74,20 @@ public sealed class Strings : Domain<string>, Search.IFitting
         {
             return null;
         }
+        if (CharactersChoices(scalars) is not { } choices)
+        {
+            return null;
+        }
+        if (scalars.Count < spec.Sizing.Most)
+        {
+            choices.Add(0);
+        }
+        return choices;
+    }
+
+    /// <summary>Each character's choice, each past the least length after a flag; null where one can't be drawn.</summary>
+    private List<ulong>? CharactersChoices(List<Rune> scalars)
+    {
         var choices = new List<ulong>();
         for (var at = 0; at < scalars.Count; at++)
         {
@@ -86,10 +100,6 @@ public sealed class Strings : Domain<string>, Search.IFitting
                 choices.Add(1);
             }
             choices.Add(choice);
-        }
-        if (scalars.Count < spec.Sizing.Most)
-        {
-            choices.Add(0);
         }
         return choices;
     }
