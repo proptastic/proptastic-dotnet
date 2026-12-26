@@ -41,6 +41,8 @@
     <ProjectReference Include="../Proptastic.Cover/Proptastic.Cover.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all"
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
     <None Include="@(CoverFile->'../Proptastic.Cover/bin/$(Configuration)/net10.0/%(Identity)')" Pack="true" PackagePath="tools/cover" Visible="false" />
+    <!-- Mono.Cecil's MIT licence, which asks that its notice go wherever it does -->
+    <None Include="../Proptastic.Cover/THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="tools/cover" Visible="false" />
   </ItemGroup>
   <!-- The build step that gives plain code switch points for steps on threads, run after every
        build of a project that references Proptastic, directly or not. It goes under each target
