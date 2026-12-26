@@ -46,13 +46,22 @@ together: the C# edition's first is numbered as the train whose features it ship
    git tag vX.Y.Z <release commit> && git push origin vX.Y.Z
    ```
 4. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
-5. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
-   the changelog's section; `notes` fails, and nothing is created, without them:
+5. **The Unity packages,** from the tag: `io.proptastic-X.Y.Z.tgz` and
+   `io.proptastic.zones-X.Y.Z.tgz`, the tarballs Unity's Package Manager installs with
+   **Install package from tarball…**. `tarballs` builds the packages' assemblies and packs each,
+   and refuses a version their `package.json` files don't name:
+   ```sh
+   git checkout vX.Y.Z && sh scripts/unity.sh tarballs X.Y.Z
+   ```
+6. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
+   the changelog's section, with the Unity tarballs attached; `notes` fails, and nothing is
+   created, without them:
    ```sh
    sh scripts/changelog.sh notes X.Y.Z > notes.md &&
-     gh release create vX.Y.Z --title vX.Y.Z --notes-file notes.md
+     gh release create vX.Y.Z --title vX.Y.Z --notes-file notes.md \
+       artifacts/unity/io.proptastic-X.Y.Z.tgz artifacts/unity/io.proptastic.zones-X.Y.Z.tgz
    ```
-6. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
+7. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
    again and moves its released version to X.Y.Z, so the `<NewIn>` badges for what X.Y.Z brings
    show nothing.
 
