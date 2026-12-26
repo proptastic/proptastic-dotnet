@@ -2,6 +2,7 @@ module Proptastic.FSharp.Tests.DomainTests
 
 open System
 open Proptastic
+open Proptastic.Choices
 open Proptastic.FSharp
 open Xunit
 
@@ -162,6 +163,24 @@ let ``any finds records, unions and F#'s collections, and every draw ends`` () =
         let shapes, _, _ = drawn seed (any<Shape list>())
         let pair, _, _ = drawn seed (any<Map<int, string option> * Result<int, string>>())
         ignore (tree, shapes, pair)
+
+/// A type a term holds, which holds itself too.
+type Ty =
+    | Base
+    | Arrow of Ty * Ty
+
+type Wrapped =
+    | Leaf
+    | Wrap of Ty * Wrapped
+
+[<Fact>]
+let ``any cuts a union short by the ways back into it, as C#'s Any does`` () =
+    // The third Wrap is two ways back into Wrapped, so the Ty it holds is cut short four ways back
+    // into a type being drawn, two Arrows in: before then any case is drawn.
+    let choices = ChoiceSequence.Parse("1 0 1 0 1 1 1 0 0 0 0").Choices
+    let drawn = Source.Replay(choices).Draw(any<Wrapped>())
+    let deepest = Wrap(Arrow(Arrow(Base, Base), Base), Leaf)
+    Assert.Equal(Wrap(Base, Wrap(Base, deepest)), drawn)
 
 [<Fact>]
 let ``any shrinks a union toward its first case`` () =
