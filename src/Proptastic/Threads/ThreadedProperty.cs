@@ -51,6 +51,13 @@ public static partial class Properties
     public static Part Thread(params Step[] steps) => new(false, [.. steps]);
 
     /// <summary>
+    /// One thread's steps as records, in order, for <c>.Example(…)</c> on steps run on threads:
+    /// each a value of the domain <c>Steps(start, domain, take)</c> draws them from,
+    /// <c>Thread(new Withdrawal(60L))</c>, as a failure's <c>pin it:</c> line gives them.
+    /// </summary>
+    public static Part Thread(params object?[] records) => new(false, Records(records));
+
+    /// <summary>
     /// The steps taken on one thread before the threads start, for <c>.Example(…)</c> on steps run
     /// on threads, before the <c>Thread(…)</c>s: <c>First(Step("deposit", 100L))</c>.
     /// </summary>
@@ -97,6 +104,19 @@ public static partial class Properties
     /// </code>
     /// </example>
     public static Part First(params Step[] steps) => new(true, [.. steps]);
+
+    /// <summary>
+    /// The steps as records taken on one thread before the threads start, for <c>.Example(…)</c>
+    /// on steps run on threads, before the <c>Thread(…)</c>s: <c>First(new Deposit(100L))</c>.
+    /// </summary>
+    public static Part First(params object?[] records) => new(true, Records(records));
+
+    /// <summary><paramref name="records"/> pinned as steps as records, each itself.</summary>
+    private static Step[] Records(object?[] records)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        return [.. records.Select(Proptastic.Step.Of)];
+    }
 
     /// <summary>
     /// Inside a step, what the step saw, which the steps one at a time must give too, in some
