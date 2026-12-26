@@ -50,16 +50,19 @@ public class ProjectsTests
         }
     }
 
-    [Fact]
-    public void An_fsharp_project_is_the_folder_with_its_fsproj()
+    [Theory]
+    [InlineData("Bank.Tests.csproj")]
+    [InlineData("Bank.Tests.fsproj")]
+    [InlineData("Bank.Tests.vbproj")]
+    public void A_project_is_the_folder_with_a_project_file_of_any_dotnet_language(string projectFile)
     {
-        var project = Directory.CreateTempSubdirectory("proptastic-fsharp").FullName;
+        var project = Directory.CreateTempSubdirectory("proptastic-project").FullName;
         try
         {
-            File.WriteAllText(Path.Combine(project, "Bank.Tests.fsproj"), "");
+            File.WriteAllText(Path.Combine(project, projectFile), "<Project />");
             var tests = Directory.CreateDirectory(Path.Combine(project, "Accounts")).FullName;
-            File.WriteAllText(Path.Combine(tests, "AccountTests.fs"), "");
-            Assert.Equal(project, Projects.Holding(Path.Combine(tests, "AccountTests.fs")));
+            File.WriteAllText(Path.Combine(tests, "BankTests.fs"), "");
+            Assert.Equal(project, Projects.Holding(Path.Combine(tests, "BankTests.fs")));
         }
         finally
         {

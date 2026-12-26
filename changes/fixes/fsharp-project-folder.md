@@ -1,4 +1,5 @@
-- **An F# test's model starts in its project's folder.** A model run as a command, and its path,
-  were found from the test project's folder only where that held a `.csproj`, so an F# test's
-  ran in the folder the tests were built to, and `command "dotnet" [ "models/leap/LeapYear.dll" ]`
-  found nothing. A folder with an `.fsproj` is a project's too.
+- **An F# test project's folder is the one its `.fsproj` is in.** proptastic looked only for a
+  `.csproj`, so in an F# project a model command's relative path started in the build's output
+  folder and the corpus went there too, or beside a `.csproj` further up. It now finds a `.fsproj`
+  or a `.vbproj` as it finds a `.csproj`, so `command "dotnet" [ "models/leap/LeapYear.dll" ]`
+  and `.proptastic/corpus` are from the F# project's own folder.
