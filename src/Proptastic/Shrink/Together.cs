@@ -51,17 +51,17 @@ internal sealed partial class Shrinker
     internal const int MostMoving = 100;
 
     /// <summary>
-    /// The simplest failure from <paramref name="start"/>, which fails, that moving an amount from
-    /// a number to the next gives, again and again while it does, within <paramref name="budget"/>
-    /// runs of <paramref name="test"/> (decision 212).
+    /// An amount moved from a number to the next, again and again while it makes progress, for at
+    /// most <see cref="MostMoving"/> runs: a turn before shrinking is stuck (decision 212).
     /// </summary>
-    internal static Shrunk Moved(Typed start, Func<Choice[], Ran> test, int budget)
+    internal void MoveAmounts()
     {
-        var moving = new Shrinker(start, Math.Min(budget, MostMoving), test, nested: true);
-        while (moving.MoveToNext())
+        var whole = budget;
+        budget = Math.Min(whole, Runs + MostMoving);
+        while (MoveToNext())
         {
         }
-        return new Shrunk(moving.Current, moving.Steps, moving.Runs);
+        budget = whole;
     }
 
     /// <summary>The first of <paramref name="candidates"/> that fails and is simpler: whether one was.</summary>
