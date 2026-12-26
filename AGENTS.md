@@ -37,6 +37,10 @@ package. A link in README.md is absolute, as NuGet shows it apart from the repos
 package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
 release's.
 
+Every package comes from nuget.org: `nuget.config` clears every other source and maps each
+package, `*`, to it, so a source a machine adds of its own can't supply one in its place, and
+each restore is locked to `packages.lock.json`.
+
 `just coverage` measures what the library's tests cover of `src`, C# and F#, line and branch, with
 Microsoft Testing Platform's coverage extension, into `artifacts/coverage`. CI runs `just coverage
 check` on Linux, which fails below the floors `scripts/coverage.sh` sets: line 87%, target 90%,
