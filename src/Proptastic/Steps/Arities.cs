@@ -40,7 +40,7 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(take);
         ArgumentNullException.ThrowIfNull(first);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0)));
     }
 
     /// <summary>A step of two arguments, as the step of one.</summary>
@@ -50,7 +50,7 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(take);
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!, (TSecond)values[1]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0), values.At<TSecond>(1)));
     }
 
     /// <summary>A step of three arguments, as the step of one.</summary>
@@ -61,7 +61,7 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
         ArgumentNullException.ThrowIfNull(third);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!, (TSecond)values[1]!, (TThird)values[2]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0), values.At<TSecond>(1), values.At<TThird>(2)));
     }
 
     /// <summary>A step of four arguments, as the step of one.</summary>
@@ -73,7 +73,7 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(second);
         ArgumentNullException.ThrowIfNull(third);
         ArgumentNullException.ThrowIfNull(fourth);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!, (TSecond)values[1]!, (TThird)values[2]!, (TFourth)values[3]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0), values.At<TSecond>(1), values.At<TThird>(2), values.At<TFourth>(3)));
     }
 
     /// <summary>A step of five arguments, as the step of one.</summary>
@@ -87,7 +87,7 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(third);
         ArgumentNullException.ThrowIfNull(fourth);
         ArgumentNullException.ThrowIfNull(fifth);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState)), fifth.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!, (TSecond)values[1]!, (TThird)values[2]!, (TFourth)values[3]!, (TFifth)values[4]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState)), fifth.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0), values.At<TSecond>(1), values.At<TThird>(2), values.At<TFourth>(3), values.At<TFifth>(4)));
     }
 
     /// <summary>A step of six arguments, as the step of one.</summary>
@@ -102,6 +102,6 @@ public sealed partial record Steps<TState>
         ArgumentNullException.ThrowIfNull(fourth);
         ArgumentNullException.ThrowIfNull(fifth);
         ArgumentNullException.ThrowIfNull(sixth);
-        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState)), fifth.Drawer(typeof(TState)), sixth.Drawer(typeof(TState))], values => state => take(state, (TFirst)values[0]!, (TSecond)values[1]!, (TThird)values[2]!, (TFourth)values[3]!, (TFifth)values[4]!, (TSixth)values[5]!));
+        return Adding(new StepName(name), [first.Drawer(typeof(TState)), second.Drawer(typeof(TState)), third.Drawer(typeof(TState)), fourth.Drawer(typeof(TState)), fifth.Drawer(typeof(TState)), sixth.Drawer(typeof(TState))], values => state => take(state, values.At<TFirst>(0), values.At<TSecond>(1), values.At<TThird>(2), values.At<TFourth>(3), values.At<TFifth>(4), values.At<TSixth>(5)));
     }
 }

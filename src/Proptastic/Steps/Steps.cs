@@ -42,7 +42,7 @@ public static partial class Properties
         ArgumentNullException.ThrowIfNull(steps);
         Argument<TStep> argument = steps;
         var adding = new Steps<TState>(start)
-            .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
+            .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, values.At<TStep>(0)), records: true);
         return adding with { RecordType = typeof(TStep), Cases = steps.Cases };
     }
 
@@ -58,7 +58,7 @@ public static partial class Properties
         var plain = argument.Drawer(typeof(TState));
         var drawer = plain with { Draw = (source, drawing) => StepDrawing.While(drawing, () => plain.Draw(source, drawing)), AsItGoes = true };
         var adding = new Steps<TState>(start)
-            .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, (TStep)values[0]!), records: true);
+            .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, values.At<TStep>(0)), records: true);
         return adding with { RecordType = typeof(TStep), Cases = steps.Cases };
     }
 
