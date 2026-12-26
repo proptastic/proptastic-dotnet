@@ -56,17 +56,23 @@ internal sealed partial class Graph
                 graph.Add(node, name);
             }
         }
-        if (graph.States.Values.Any(state => !state.ContainsKey("last")))
-        {
-            throw new ModelFailure(
-                $"proptastic: spec {name}'s graph has no `last` history variable, which says which step each edge is: dump it from the module "
-                + "Models.Build() writes, which adds it, or a step the code silently drops would pass, as every spec allows a step that changes nothing");
-        }
+        graph.CheckLast(name);
         foreach (var edge in edges)
         {
             graph.Add(edge.Groups["from"].Value, edge.Groups["to"].Value, edge.Groups["label"].Value);
         }
         return graph;
+    }
+
+    /// <summary>Throws where a state of spec <paramref name="name"/> has no <c>last</c>, the step each edge is.</summary>
+    private void CheckLast(string name)
+    {
+        if (States.Values.Any(state => !state.ContainsKey("last")))
+        {
+            throw new ModelFailure(
+                $"proptastic: spec {name}'s graph has no `last` history variable, which says which step each edge is: dump it from the module "
+                + "Models.Build() writes, which adds it, or a step the code silently drops would pass, as every spec allows a step that changes nothing");
+        }
     }
 
     private void Add(Match node, string name)

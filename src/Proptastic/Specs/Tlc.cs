@@ -72,30 +72,32 @@ internal sealed record Tlc(string Jar, string Java)
     /// </summary>
     internal static (int Code, string Output) Ran(string program, IEnumerable<string> arguments, string folder, TimeSpan limit)
     {
+        using var process = Started(program, arguments, folder);
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(limit))
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TlcFailure($"nothing in {(int)limit.TotalSeconds}s");
+        }
+        return (process.ExitCode, output.GetAwaiter().GetResult() + errors.GetAwaiter().GetResult());
+    }
+
+    /// <summary><paramref name="program"/> started with <paramref name="arguments"/> in <paramref name="folder"/>, its output and errors read here; it throws a <see cref="TlcFailure"/> where it couldn't start.</summary>
+    private static Process Started(string program, IEnumerable<string> arguments, string folder)
+    {
         var start = new ProcessStartInfo(program) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
-        Process process;
         try
         {
-            process = Process.Start(start) ?? throw new TlcFailure($"couldn't start {program}");
+            return Process.Start(start) ?? throw new TlcFailure($"couldn't start {program}");
         }
         catch (Win32Exception unstarted)
         {
             throw new TlcFailure($"couldn't start {program}: {unstarted.Message}");
-        }
-        using (process)
-        {
-            var output = process.StandardOutput.ReadToEndAsync();
-            var errors = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(limit))
-            {
-                process.Kill(entireProcessTree: true);
-                throw new TlcFailure($"nothing in {(int)limit.TotalSeconds}s");
-            }
-            return (process.ExitCode, output.GetAwaiter().GetResult() + errors.GetAwaiter().GetResult());
         }
     }
 
