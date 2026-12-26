@@ -98,14 +98,14 @@ internal static class Relations
         {
             for (var earlier = 0; earlier < later && checkedSoFar < Most; earlier++)
             {
-                if (RelationOf(related, earlier, later) is not { } relation)
+                if (RelationOf(related, earlier, later) is not { } relation || related.Names[earlier] is not { } name)
                 {
                     continue;
                 }
                 checkedSoFar++;
                 if (Holds(redrawing, draw, new Pair(earlier, later, relation, count)))
                 {
-                    said[later] = Saying(relation, related.Names[earlier]!);
+                    said[later] = Saying(relation, name);
                     break;
                 }
             }

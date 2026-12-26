@@ -44,16 +44,18 @@ public sealed class Lock
     }
 
     /// <summary>Takes it if no thread holds it, without waiting: whether it did. On a schedule, a point first.</summary>
-    public bool TryEnter() => Scheduling.Current is null ? real.TryEnter() : Tried(Waiting.Once);
+    public bool TryEnter() => Scheduling.Current is { } scheduling ? Tried(scheduling, Waiting.Once) : real.TryEnter();
 
     /// <summary>A timed try, as <c>Monitor.TryEnter</c> on it held as an object asks: on a schedule, it tries until no thread can go on.</summary>
-    internal bool TryEnter(int millisecondsTimeout) => Scheduling.Current is null ? real.TryEnter(millisecondsTimeout) : Tried(Points.For(millisecondsTimeout));
+    internal bool TryEnter(int millisecondsTimeout) =>
+        Scheduling.Current is { } scheduling ? Tried(scheduling, Points.For(millisecondsTimeout)) : real.TryEnter(millisecondsTimeout);
 
     /// <summary>A timed try, as <c>Monitor.TryEnter</c> on it held as an object asks.</summary>
-    internal bool TryEnter(System.TimeSpan timeout) => Scheduling.Current is null ? real.TryEnter(timeout) : Tried(Points.For(timeout));
+    internal bool TryEnter(System.TimeSpan timeout) =>
+        Scheduling.Current is { } scheduling ? Tried(scheduling, Points.For(timeout)) : real.TryEnter(timeout);
 
-    private bool Tried(Waiting waiting) =>
-        (waiting == Waiting.Untimed ? Scheduling.Current!.Lock(Name) : Scheduling.Current!.TryLock(Name, waiting)) switch
+    private bool Tried(IPoints scheduling, Waiting waiting) =>
+        (waiting == Waiting.Untimed ? scheduling.Lock(Name) : scheduling.TryLock(Name, waiting)) switch
         {
             Taken.Held => real.TryEnter(),
             Taken.Busy => false,

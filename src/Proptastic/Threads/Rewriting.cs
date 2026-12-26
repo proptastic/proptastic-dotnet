@@ -21,6 +21,7 @@ internal static class Rewriting
         var rewritten = tests.IsDefined(typeof(SwitchPointsAttribute));
         return (rewritten && !Unlisted(tests)) || (!rewritten && Kept(tests))
             ? null
+            // a loaded assembly's name always has its simple name
             : InUnity(tests.GetName().Name!, InEditor(), rewritten);
 #else
         if (!RuntimeFeature.IsDynamicCodeSupported)

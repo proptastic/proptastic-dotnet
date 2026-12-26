@@ -48,9 +48,18 @@ internal static class Rerun
         [(Setting.Tries, "tries"), (Setting.Profile, "profile"), (Setting.Certainty, null), (Setting.Incomplete, null)];
 
     /// <summary>Each shaping setting the run was given, its value as a shell reads it.</summary>
-    private static (Setting Setting, string? Option, string Value)[] Shaped() =>
-        [.. Shaping.Where(shaping => shaping.Setting.Said() is not null)
-            .Select(shaping => (shaping.Setting, shaping.Option, Shell(shaping.Setting.Said()!)))];
+    private static (Setting Setting, string? Option, string Value)[] Shaped()
+    {
+        List<(Setting Setting, string? Option, string Value)> shaped = [];
+        foreach (var (setting, option) in Shaping)
+        {
+            if (setting.Said() is { } said)
+            {
+                shaped.Add((setting, option, Shell(said)));
+            }
+        }
+        return [.. shaped];
+    }
 
     /// <summary>The shaping settings written as variables before the command, each followed by a space: those it has no option for, where <paramref name="option"/> says it takes options, else all.</summary>
     private static string Variables(bool option) =>

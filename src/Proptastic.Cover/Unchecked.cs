@@ -64,9 +64,7 @@ internal static class Unchecked
         [.. module.GetTypes()
             .SelectMany(type => type.Methods)
             .Where(method => method.CustomAttributes.Any(IsTest))
-            .Select(method => (Method: method, Property: Returned(method.ReturnType)))
-            .Where(test => test.Property is not null)
-            .Select(test => Placed(test.Method, test.Property!))];
+            .SelectMany(method => Returned(method.ReturnType) is { } property ? [Placed(method, property)] : Array.Empty<UncheckedTest>())];
 
     /// <summary><paramref name="test"/> as the build's warning: <c>file(line,column): warning PT0013: …</c>, or an error where <paramref name="error"/>.</summary>
     internal static string Said(UncheckedTest test, bool error = false)
