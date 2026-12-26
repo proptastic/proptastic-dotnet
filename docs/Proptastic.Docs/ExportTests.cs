@@ -4,11 +4,12 @@
 // that compiles and runs here, and only what it printed. `just docs-output` writes the file again.
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Proptastic.Docs.Support;
 
-public class ExportTests
+public partial class ExportTests
 {
     private static readonly JsonSerializerOptions Written = new()
     {
@@ -29,6 +30,21 @@ public class ExportTests
         var json = JsonSerializer.Serialize(export, Written).ReplaceLineEndings("\n") + "\n";
         DocsFolder.Hold(Path.Combine(DocsFolder.Root, "csharp.json"), json, "csharp.json");
     }
+
+    [Fact]
+    public void Each_coloured_capture_is_its_plain_one_in_colour()
+    {
+        var plain = With(Captures("txt"), UnityCaptures());
+        var differing = Captures("ansi")
+            .Where(coloured => !plain.TryGetValue(coloured.Key, out var text) || Escapes().Replace(coloured.Value, "") != text)
+            .Select(coloured => coloured.Key)
+            .ToList();
+        Assert.True(differing.Count == 0, $"stripped of its colour, each isn't its plain capture:\n{string.Join('\n', differing)}");
+    }
+
+    /// <summary>A terminal's colour escapes, <c>ESC [ … m</c>.</summary>
+    [GeneratedRegex("\u001b\\[[0-9;]*m")]
+    private static partial Regex Escapes();
 
     [Fact]
     public void Every_snippet_fits_the_page()
