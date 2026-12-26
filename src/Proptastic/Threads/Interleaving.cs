@@ -67,22 +67,27 @@ internal sealed record Interleaving(IReadOnlyList<Move> Events, IReadOnlyList<Sa
     /// <summary>The pin, <c>.Example(First(…), Thread(…), Thread(…))</c>, the <c>First</c> only when steps went first, to <paramref name="width"/>; none when a step's arguments have no source form.</summary>
     internal string? Pin(int width)
     {
-        if (All.Any(said => said.Source is null))
+        var sources = Said.Sources(All);
+        if (sources.Any(source => source is null))
         {
             return null;
         }
-        if (Dialect.Current?.Parts([.. First.Select(said => said.Source!)], [.. Threads.Select(steps => (IReadOnlyList<Spelled>)[.. steps.Select(said => said.Source!)])]) is { } spoken)
+        var first = sources.Take(First.Count).Select(source => source!).ToList();
+        var threads = new List<IReadOnlyList<Spelled>>();
+        var at = First.Count;
+        foreach (var steps in Threads)
+        {
+            threads.Add([.. sources.Skip(at).Take(steps.Count).Select(source => source!)]);
+            at += steps.Count;
+        }
+        if (Dialect.Current?.Parts(first, threads) is { } spoken)
         {
             return spoken.Rendered(0, 0, width);
         }
-        var parts = new List<Spelled>();
-        foreach (var (open, steps) in First.Count > 0 ? [("First(", First), .. Threads.Select(thread => ("Thread(", thread))] : Threads.Select(thread => ("Thread(", thread)))
+        var parts = threads.Select(thread => (Spelled)new Items("Thread(", [.. thread], ")")).ToList();
+        if (first.Count > 0)
         {
-            if (steps.Any(said => said.Source is null))
-            {
-                return null;
-            }
-            parts.Add(new Items(open, [.. steps.Select(said => said.Source!)], ")"));
+            parts.Insert(0, new Items("First(", [.. first], ")"));
         }
         return new Items(".Example(", parts, ")").Rendered(0, 0, width);
     }

@@ -96,8 +96,8 @@ let ``a failure pins a kept value as F#'s Handle, which runs as written`` () =
         Failures.report (fun () -> bank wrong |> forAll |> seed 0x5eedUL |> check ())
 
     Assert.Contains("""Step("deposit", Handle("account", 1), 5L)""", report)
-    // Steps that take handles can't be a union's cases, so the pin doesn't say they could.
-    Assert.DoesNotContain("typed pins", report)
+    // Steps that take handles can be a union's cases too, so the pin says so.
+    Assert.Contains("// typed pins come from steps as a union, Steps.each", report)
 
     let pinned =
         Failures.report (fun () ->

@@ -22,7 +22,10 @@ public class StatefulTests
             new("built", "Books.BuiltStepsTests.the bank keeps its books", "0x1") { Project = Project },
             new("built-pinned", "Books.BuiltStepsTests.the bank keeps its books, pinned") { Project = Project },
             new("handles", "Books.HandlesTests.accounts opened as needed keep the books") { Project = Project },
-            new("handles-pinned", "Books.HandlesTests.accounts opened as needed keep the books, pinned") { Project = Project });
+            new("handles-pinned", "Books.HandlesTests.accounts opened as needed keep the books, pinned") { Project = Project },
+            new("handles-built", "Books.BuiltHandlesTests.accounts opened as needed keep the books") { Project = Project },
+            new("handles-built-pinned", "Books.BuiltHandlesTests.accounts opened as needed keep the books, pinned") { Project = Project },
+            new("handles-by-name", "Books.BuiltHandlesTests.a step by name takes the same reference") { Project = Project });
 
     [Fact]
     public void The_failures_are_the_async_pages() =>
