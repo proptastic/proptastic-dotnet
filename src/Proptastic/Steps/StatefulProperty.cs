@@ -33,7 +33,14 @@ public static partial class Properties
 // Step is the vocabulary's word in every edition; that it's a keyword in Visual Basic matters
 // less than one word across editions, and VB can still name it in brackets.
 [SuppressMessage("Naming", "CA1716", Justification = "The vocabulary's word")]
-public sealed record Step(string Name, IReadOnlyList<object?> Arguments);
+public sealed record Step(string Name, IReadOnlyList<object?> Arguments)
+{
+    /// <summary>Whether it's a step as a record, pinned as itself, its one argument: <c>Steps(start, domain, take)</c>'s.</summary>
+    internal bool Record { get; private init; }
+
+    /// <summary><paramref name="value"/> pinned as a step as a record, a value of the domain <c>Steps(start, domain, take)</c> draws them from.</summary>
+    internal static Step Of(object? value) => new("", [value]) { Record = true };
+}
 
 /// <summary>
 /// A stateful test, from <c>ForAll(steps)</c>: <c>.Tries</c>, <c>.Seed</c> and <c>.Example</c> as
@@ -83,13 +90,7 @@ public sealed partial record StatefulProperty<TState>
     public StatefulProperty<TState> Example(params object?[] records)
     {
         ArgumentNullException.ThrowIfNull(records);
-        if (!steps.Records)
-        {
-            var given = string.Join(", ", records.Select(record => Shown.Of(record).Flat));
-            return Refused(
-                $"proptastic: an example of these steps is Step(name, arguments…), such as Step(\"deposit\", \"alice\", 1L): {given}");
-        }
-        return Pinned([.. records.Select(record => new Step(steps.Kinds[0].Name.Name, [record]))]);
+        return Pinned([.. records.Select(Step.Of)]);
     }
 
     /// <summary>
@@ -189,21 +190,36 @@ public sealed partial record StatefulProperty<TState>
     /// <summary><paramref name="given"/> as the steps of <paramref name="steps"/> they pin; or why not, where one names no step, or gives a step what it doesn't take.</summary>
     internal static (List<DrawnStep<TState>>? Steps, string? Refusal) Pinning(Steps<TState> steps, IReadOnlyList<Step> given)
     {
+        if (Unrecorded(steps, given) is { } refusal)
+        {
+            return (null, refusal);
+        }
         var drawn = new List<DrawnStep<TState>>();
         foreach (var step in given)
         {
-            if (steps.Kinds.FirstOrDefault(kind => kind.Name.Name == step.Name) is not { } kind)
+            if (steps.Kinds.FirstOrDefault(kind => step.Record ? kind.Name.Record : kind.Name.Name == step.Name) is not { } kind)
             {
                 return (null, $"proptastic: there's no step called {Escaping.Quoted(step.Name)}");
             }
             if (kind.Pinned(step.Arguments) is not { } pinned)
             {
                 var gives = string.Join(", ", step.Arguments.Select(argument => argument is null ? "null" : Types.Named(argument.GetType())));
-                return (null, $"proptastic: step {Escaping.Quoted(step.Name)} takes {kind.Takes}, and the example gives ({gives}): write each argument as its type, such as 1L");
+                return (null, $"proptastic: step {Escaping.Quoted(kind.Name.Name)} takes {kind.Takes}, and the example gives ({gives}): write each argument as its type, such as 1L");
             }
             drawn.Add(pinned);
         }
         return (drawn, null);
+    }
+
+    /// <summary>Why <paramref name="given"/> can't pin <paramref name="steps"/>: steps as records, where they're steps by name; null where they can.</summary>
+    private static string? Unrecorded(Steps<TState> steps, IReadOnlyList<Step> given)
+    {
+        if (steps.Records || !given.Any(step => step.Record))
+        {
+            return null;
+        }
+        var records = string.Join(", ", given.Where(step => step.Record).Select(step => Shown.Of(step.Arguments[0]).Flat));
+        return $"proptastic: an example of these steps is Step(name, arguments…), such as Step(\"deposit\", \"alice\", 1L): {records}";
     }
 
     private StatefulProperty<TState> Refused(string reason) => this with { refusal = refusal ?? reason };

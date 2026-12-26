@@ -129,6 +129,17 @@ let ``steps as a union's cases follow the spec, each case its action`` () =
     Assert.Contains("is not one spec Counter allows", report)
     Assert.Contains("|> example [Increment; Increment; Increment; Increment]", report)
 
+[<Fact>]
+let ``a union's cases pinned follow the spec as the cases drawn do`` () =
+    let told =
+        printed (fun () ->
+            forAll (countingEach false)
+            |> example [ Increment; Reset; Increment ]
+            |> tries 0
+            |> follows counter)
+
+    Assert.StartsWith("followed spec Counter", told)
+
 type Light =
     | Red
     | Amber of seconds: int

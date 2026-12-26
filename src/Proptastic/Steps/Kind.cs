@@ -70,6 +70,9 @@ internal sealed record DrawnStep<TState>(int Kind, Said Said, Action<TState> Tak
 
     /// <summary>Its arguments as drawn, which a spec the steps follow compares.</summary>
     internal IReadOnlyList<object?> Arguments { get; init; } = [];
+
+    /// <summary>What was drawn for it, or pinned, each argument as the step's precondition on them reads it.</summary>
+    internal IReadOnlyList<object?> Drawn { get; init; } = [];
 }
 
 /// <summary>
@@ -80,6 +83,9 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
 {
     /// <summary>The step's precondition, if it has one.</summary>
     internal Func<TState, bool>? When { get; init; }
+
+    /// <summary>Its precondition on what it drew too, as a step as a record has one for each value: F#'s <c>Steps.onlyWhen (fun state step -> …)</c>.</summary>
+    internal Func<TState, IReadOnlyList<object?>, bool>? WhenDrawn { get; init; }
 
     /// <summary>The types of its arguments, as a pin that gives others is told: <c>(string, long)</c>.</summary>
     internal string Takes => "(" + string.Join(", ", Parts.Select(part => part.Takes)) + ")";
@@ -92,6 +98,28 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
 
     /// <summary>Whether the step's precondition holds of <paramref name="state"/>, as it does with none.</summary>
     internal bool Allows(TState state) => When?.Invoke(state) ?? true;
+
+    /// <summary>Whether the step's preconditions hold of <paramref name="state"/> and what <paramref name="drawn"/> drew.</summary>
+    internal bool Allows(TState state, DrawnStep<TState> drawn) => Allows(state) && Admits(state, drawn);
+
+    /// <summary>Whether its precondition on what it drew holds of <paramref name="drawn"/> on <paramref name="state"/>, as it does with none.</summary>
+    internal bool Admits(TState state, DrawnStep<TState> drawn) => WhenDrawn?.Invoke(state, drawn.Drawn) ?? true;
+
+    /// <summary>
+    /// The step drawn on the state <paramref name="drawing"/> holds, where its precondition allows
+    /// it: null, drawing no arguments, where the state doesn't; null too, its arguments drawn,
+    /// where what it drew doesn't.
+    /// </summary>
+    internal DrawnStep<TState>? Allowed(Source source, StepDrawing drawing)
+    {
+        var state = (TState)drawing.State!;
+        if (!Allows(state))
+        {
+            return null;
+        }
+        var drawn = Draw(source, drawing);
+        return Admits(state, drawn) ? drawn : null;
+    }
 
     /// <summary>The step, its arguments drawn from <paramref name="source"/>, each in a span of its own.</summary>
     internal DrawnStep<TState> Draw(Source source, StepDrawing? drawing) =>
@@ -109,6 +137,7 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
         {
             Name = name,
             Arguments = arguments,
+            Drawn = drawn,
         };
     }
 

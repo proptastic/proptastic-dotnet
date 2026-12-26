@@ -40,6 +40,16 @@ type Step(name: string, [<ParamArray>] arguments: obj array) =
     override _.ToString() =
         string (Properties.Step(name, arguments))
 
+/// <summary>What a pin of steps gives the core: a step by its name, or a value of the steps as values, pinned as itself.</summary>
+module internal Pins =
+
+    /// <paramref name="steps"/> as the core pins them: <c>Step</c>s by name, or values a domain draws, each pinned as itself.
+    let ofList (steps: 'Step list) : Proptastic.Step array =
+        match box steps with
+        | :? (Step list) as named -> named |> List.map (fun step -> step.Pinned) |> Array.ofList
+        | :? (Proptastic.Step list) as named -> Array.ofList named
+        | _ -> steps |> List.map (fun value -> Proptastic.Step.Of(box value)) |> Array.ofList
+
 /// <summary>
 /// A value steps kept, as a pin names it: <c>Handle("account", 1)</c>, the first the run's
 /// <c>Steps.handles "account"</c> kept, in a step's argument's place.
@@ -549,11 +559,9 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
 
     /// <summary>The steps to take before any random try: a list of the values steps are drawn as, or of <c>Step</c>s.</summary>
     member _.Example(steps: 'Step list) =
-        match box steps with
-        | :? (Step list) as named ->
-            StatefulProperty<'State>(inner.Example(named |> List.map (fun step -> step.Pinned) |> Array.ofList))
-        | :? (Proptastic.Step list) as named -> StatefulProperty<'State>(inner.Example(Array.ofList named))
-        | _ -> StatefulProperty<'State>(inner.Example(steps |> List.map box |> Array.ofList))
+        // In F#'s dialect, so a union's case pinned names the action its case does, as drawn.
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        StatefulProperty<'State>(inner.Example(Pins.ofList steps))
 
     /// <summary>The steps run on <paramref name="count"/> threads at once, sharing one state: <c>threads 2</c>.</summary>
     member _.Threads(count: int) =
@@ -601,6 +609,7 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
 
     /// <summary>The steps to take before any random try, a part for each thread: <c>|> example [ Steps.first [ … ]; Steps.thread [ … ]; Steps.thread [ … ] ]</c>.</summary>
     member _.Example(parts: Part list) =
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         ThreadedProperty<'State>(inner.Example(Array.ofList parts))
 
     /// <summary>Where the example before came from.</summary>
@@ -618,7 +627,7 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
     /// <summary>Runs it now: the examples, then the random tries, each on every schedule within the bound.</summary>
     member _.Check(()) =
         let tests, at = Running.tests ()
-        use _ = Dialect.Spoken(FSharpDialect([ typeof<'State> ], false))
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         inner.Checked(tests, at, null)
 
     /// <summary>
@@ -628,5 +637,5 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
     /// </summary>
     member _.Follows(model: unit -> 'State) =
         let tests, at = Running.tests ()
-        use _ = Dialect.Spoken(FSharpDialect([ typeof<'State> ], false))
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         inner.Checked(tests, at, Func<'State>(model))

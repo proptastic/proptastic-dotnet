@@ -54,6 +54,11 @@ module OrderedTransferDesk =
             second.WhileLocked(fun () -> from.GiveTo(into, quantity)))
 // end snippet
 
+// snippet: fsharp-deadlock-booking
+/// What the desk's callers do to the books: one step, a move.
+type Booking = Move of from: string * into: string * quantity: int64
+// end snippet
+
 /// London and New York, each guarded by a lock proptastic schedules, and the
 /// desk that moves between them.
 type Books(desk: Transfers) =

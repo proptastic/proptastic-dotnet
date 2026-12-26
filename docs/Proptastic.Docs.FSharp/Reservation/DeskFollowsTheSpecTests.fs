@@ -30,12 +30,26 @@ let reserveSpec =
 let theDesk (desks: ManualClock -> ReservationDesk) =
     let order = elements orders
 
+    let actions =
+        oneOf
+            [
+                order |> Domain.map Reserve
+                order |> Domain.map Execute
+                order |> Domain.map Crash
+                order |> Domain.map Expire
+            ]
+
     steps (fun () -> TradingFloor desks)
-    |> Steps.step "Reserve" order (fun floor order -> floor.Reserve order)
-    |> Steps.step "Execute" order (fun floor order -> floor.Execute order)
-    |> Steps.step "Crash" order (fun floor order -> floor.Crash order)
-    |> Steps.step "Expire" order (fun floor order -> floor.Expire order)
-    |> Steps.onlyWhen (fun floor -> floor.NoLiveLease())
+    |> Steps.each actions (fun floor action ->
+        match action with
+        | Reserve order -> floor.Reserve order
+        | Execute order -> floor.Execute order
+        | Crash order -> floor.Crash order
+        | Expire order -> floor.Expire order)
+    |> Steps.onlyWhen (fun floor action ->
+        match action with
+        | Expire _ -> floor.NoLiveLease()
+        | _ -> true)
 // end snippet
 
 // snippet: fsharp-spec-follows
@@ -79,7 +93,7 @@ let ``a check-then-execute desk doesn't`` () =
 let ``the fix keeps the race out`` () =
     theDesk (fun clock -> ReservationDesk(80L, 15L, 100L, clock))
     |> forAll
-    |> example [ Step("Reserve", "A"); Step("Reserve", "B") ] // the race
+    |> example [ Reserve "A"; Reserve "B" ] // the race
     |> seed 0x5eedUL
     |> follows reserveSpec
 // end snippet

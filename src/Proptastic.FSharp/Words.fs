@@ -133,6 +133,23 @@ type StepOf =
         steps.Step(name, first, second, third, fourth, Action<'State, 'A, 'B, 'C, 'D>(take))
 
 /// <summary>
+/// The forms <c>Steps.onlyWhen</c> takes, found by its precondition: on the state, for the step
+/// before it, or on the state and the step drawn, for <c>Steps.each</c>'s. Only proptastic's own
+/// code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type OnlyWhenOf =
+    static member When(holds: 'State -> bool, steps: Steps<'State>, _: OnlyWhenOf) =
+        if steps.Records then
+            steps.Refuse
+                "a precondition of steps as values is on the step drawn too: Steps.onlyWhen (fun state step -> …)"
+        else
+            steps.When(Func<'State, bool>(holds))
+
+    static member When(holds: 'State -> 'Step -> bool, steps: Steps<'State>, _: OnlyWhenOf) =
+        steps.WhenEach(Func<'State, obj, bool>(fun state drawn -> holds state (unbox<'Step> drawn)))
+
+/// <summary>
 /// Steps that await, added by <c>Steps.stepAsync</c>, and what their step returns: a task, a
 /// <c>task { }</c> or an <c>async { }</c>, which <c>Steps.stepAsync</c> reads, so a step that
 /// returns anything else doesn't compile. Only proptastic's own code uses it.
@@ -709,6 +726,23 @@ module Words =
     /// <summary>Steps to take on a state, each try on a new one from <paramref name="start"/>: then <c>Steps.each</c> or <c>Steps.step</c>.</summary>
     let steps (start: unit -> 'State) : Steps<'State> = Properties.Steps(Func<'State>(start))
 
+/// <summary>The member a quotation <c>Domain.withMember</c> takes names.</summary>
+module internal Picked =
+
+    /// The member <paramref name="body"/> reads of <paramref name="value"/>, the lambda's
+    /// parameter: a record's field, <c>trade.Quantity</c>, or a union case's, matched,
+    /// <c>fun (Move (quantity = quantity)) -> quantity</c> or <c>function Expire order -> order | _ -> ""</c>.
+    let rec from (value: Var) (body: Expr) : PropertyInfo option =
+        match body with
+        | Patterns.PropertyGet(Some(Patterns.Var read), picked, []) when read = value -> Some picked
+        | Patterns.Let(bound, Patterns.PropertyGet(Some(Patterns.Var read), picked, []), Patterns.Var result) when
+            read = value && result = bound
+            ->
+            Some picked
+        | Patterns.IfThenElse(Patterns.UnionCaseTest(Patterns.Var read, _), matched, _) when read = value ->
+            from value matched
+        | _ -> None
+
 /// <summary>
 /// What refines or combines a domain, qualified as F# qualifies <c>List.map</c>:
 /// <c>integers () |> Domain.atLeast 0</c>. <c>open Proptastic.FSharp.Domain</c> brings them bare.
@@ -920,13 +954,20 @@ module Domain =
     /// <summary>
     /// An <c>any</c> with one member, a record's field or a union case's, given a domain of its
     /// own: <c>any&lt;Trade&gt; () |> Domain.withMember &lt;@ fun trade -> trade.Quantity @&gt; (integers () |> Domain.atLeast 1)</c>.
+    /// A union case's field is named by matching it: <c>&lt;@ fun (Move (quantity = quantity)) -> quantity @&gt;</c>,
+    /// or, of a union of several cases, <c>&lt;@ function Deposit (amount = amount) -> amount | _ -> 0L @&gt;</c>.
     /// The vocabulary's <c>with</c>, a keyword in F#.
     /// </summary>
     let withMember (pick: Expr<'T -> 'Member>) (values: Domain<'Member>) (any: Domain<'T>) : Domain<'T> =
-        let owner, name =
+        let picked =
             match pick with
-            | Patterns.Lambda(_, Patterns.PropertyGet(_, picked, _)) -> picked.DeclaringType, picked.Name
-            | _ ->
+            | Patterns.Lambda(value, body) -> Picked.from value body
+            | _ -> None
+
+        let owner, name =
+            match picked with
+            | Some picked -> picked.DeclaringType, picked.Name
+            | None ->
                 invalidArg
                     "pick"
                     $"proptastic: Domain.withMember names a member, <@ fun value -> value.Member @>: {pick}"
@@ -959,8 +1000,20 @@ module Steps =
 
         Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
 
-    /// <summary>The step before this is taken only when <paramref name="holds"/> says the state allows it: the vocabulary's <c>when</c>, a keyword in F#.</summary>
-    let onlyWhen (holds: 'State -> bool) (steps: Steps<'State>) = steps.When(Func<'State, bool>(holds))
+    /// <summary>What <c>Steps.onlyWhen</c> calls, finding its form by its precondition: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline onlyWhenOf (witness: ^W) (holds: 'State -> ^R) (steps: Steps<'State>) =
+        ((^W or ^R): (static member When: ('State -> ^R) * Steps<'State> * ^W -> Steps<'State>) (holds, steps, witness))
+
+    /// <summary>
+    /// The step before this is taken only when <paramref name="holds"/> says the state allows it:
+    /// <c>Steps.onlyWhen (fun stack -> stack.Count > 0)</c>. After <c>Steps.each</c>, it says
+    /// whether the state allows the step drawn, case by case:
+    /// <c>Steps.onlyWhen (fun stack step -> match step with Pop -> stack.Count > 0 | _ -> true)</c>.
+    /// A step it doesn't allow is skipped. The vocabulary's <c>when</c>, a keyword in F#.
+    /// </summary>
+    let inline onlyWhen (holds: 'State -> ^R) (steps: Steps<'State>) : Steps<'State> =
+        onlyWhenOf Unchecked.defaultof<OnlyWhenOf> holds steps
 
     /// <summary>What holds at the start and after every step: a failure names it.</summary>
     let invariant (name: string) (holds: 'State -> bool) (steps: Steps<'State>) =
@@ -1013,13 +1066,14 @@ module Steps =
     /// </summary>
     let lock (name: string) = Properties.Lock name
 
-    /// <summary>One thread's steps, in order, pinning steps on threads: <c>Steps.thread [ Step("withdraw", 1L) ]</c>.</summary>
-    let thread (steps: Step list) : Part =
-        Properties.Thread(steps |> List.map (fun step -> step.Pinned) |> Array.ofList)
+    /// <summary>
+    /// One thread's steps, in order, pinning steps on threads: by name, <c>Steps.thread [ Step("withdraw", 1L) ]</c>,
+    /// or as the values <c>Steps.each</c> draws, <c>Steps.thread [ Withdraw 1L ]</c>.
+    /// </summary>
+    let thread (steps: 'Step list) : Part = Properties.Thread(Pins.ofList steps)
 
-    /// <summary>The steps taken on one thread before the threads start, pinning steps on threads, before the <c>Steps.thread</c>s.</summary>
-    let first (steps: Step list) : Part =
-        Properties.First(steps |> List.map (fun step -> step.Pinned) |> Array.ofList)
+    /// <summary>The steps taken on one thread before the threads start, pinning steps on threads, before the <c>Steps.thread</c>s, as <c>Steps.thread</c> takes them.</summary>
+    let first (steps: 'Step list) : Part = Properties.First(Pins.ofList steps)
 
     /// <summary>
     /// A step named <paramref name="name"/>: with no argument, <c>Steps.step "pop" () (fun stack -> …)</c>;

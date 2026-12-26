@@ -26,6 +26,7 @@
     <Compile Include="SpecTests.fs" />
     <Compile Include="ThreadsTests.fs" />
     <Compile Include="StepsTests.fs" />
+    <Compile Include="UnionStepsTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
