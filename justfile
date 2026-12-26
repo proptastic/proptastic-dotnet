@@ -57,6 +57,11 @@ docs-output:
     PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --filter-not-class Proptastic.Docs.Support.ExportTests
     PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --no-build --filter-class Proptastic.Docs.Support.ExportTests
 
+# Measures the shrinking challenge in C# and F#, 1,000 seeds from 1,001: just challenge [seeds] [from]
+[group('check')]
+challenge *args:
+    sh scripts/challenge.sh "$@"
+
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:
