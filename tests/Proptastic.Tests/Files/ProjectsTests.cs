@@ -50,6 +50,23 @@ public class ProjectsTests
         }
     }
 
+    [Fact]
+    public void An_fsharp_project_is_the_folder_with_its_fsproj()
+    {
+        var project = Directory.CreateTempSubdirectory("proptastic-fsharp").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(project, "Bank.Tests.fsproj"), "");
+            var tests = Directory.CreateDirectory(Path.Combine(project, "Accounts")).FullName;
+            File.WriteAllText(Path.Combine(tests, "AccountTests.fs"), "");
+            Assert.Equal(project, Projects.Holding(Path.Combine(tests, "AccountTests.fs")));
+        }
+        finally
+        {
+            Directory.Delete(project, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("/_/nowhere/Nothing.cs")]
