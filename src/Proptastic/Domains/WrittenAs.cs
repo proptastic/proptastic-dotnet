@@ -11,6 +11,8 @@ internal sealed class WrittenAs<T>(Domain<T> domain, Func<T, string> form) : Dom
 {
     internal override string? Refusal => domain.Refusal;
 
+    internal override int Cases => domain.Cases;
+
     internal override string? Name => domain.Name;
 
     internal override string Shape => domain.Shape;

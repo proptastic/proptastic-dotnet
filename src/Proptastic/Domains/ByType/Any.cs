@@ -34,6 +34,9 @@ public sealed class Any<T> : Domain<T>
 
     internal override string Shape => made?.Shape ?? $"Any<{ByType.Named(typeof(T))}>()";
 
+    /// <summary>The type's concrete cases, where it's a sum type, an F# union or an enum; otherwise one.</summary>
+    internal override int Cases => Proptastic.Cases.Of(typeof(T));
+
     /// <summary>
     /// This domain with <paramref name="property"/>, a property of the record it draws, drawn from
     /// <paramref name="domain"/>: <c>Any&lt;Trade&gt;().With(trade =&gt; trade.Quantity, Integers().AtLeast(1))</c>.
