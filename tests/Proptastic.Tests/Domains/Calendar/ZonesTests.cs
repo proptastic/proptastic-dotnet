@@ -227,6 +227,16 @@ public class ZonesTests
     }
 
     [Theory]
+    [InlineData(18_000, "+05:00")]
+    [InlineData(-18_000, "-05:00")]
+    [InlineData(-12_600, "-03:30")]
+    [InlineData(-1_800, "-00:30")]
+    [InlineData(20_476, "+05:41:16")]
+    [InlineData(-20_476, "-05:41:16")]
+    public void A_fixed_zone_is_shown_as_its_offset_east_or_west(int seconds, string shown) =>
+        Assert.Equal(shown, Shown.Of(DateTimeZone.ForOffset(Offset.FromSeconds(seconds))).Flat);
+
+    [Theory]
     [InlineData(0, "Offset.Zero")]
     [InlineData(3_600, "Offset.FromHours(1)")]
     [InlineData(-18_000, "Offset.FromHours(-5)")]
