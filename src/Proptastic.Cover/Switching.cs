@@ -9,7 +9,7 @@ namespace Proptastic.Cover;
 /// <summary>
 /// The build step that gives plain code switch points: <c>proptastic-cover threads &lt;folder&gt;
 /// &lt;tests&gt;</c>, which Proptastic's targets run after a build. Only where the tests take
-/// steps on threads, <c>.Threads(n)</c>, or use <c>Proptastic.Sync</c>, a cheap look at what they
+/// steps on threads, <c>.Threads(n)</c> or F#'s <c>threads n</c>, or use <c>Proptastic.Sync</c>, a cheap look at what they
 /// reference, does it rewrite the tests and the code under test that <see cref="Covering"/> picks,
 /// each once; elsewhere it changes nothing and marks nothing.
 /// </summary>
@@ -45,7 +45,7 @@ internal static class Switching
     {
         using var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true });
         return module.AssemblyReferences.Any(reference => reference.Name == Library)
-            || module.GetTypeReferences().Any(type => type.FullName == "Proptastic.ThreadedProperty`1");
+            || module.GetTypeReferences().Any(type => type.FullName is "Proptastic.ThreadedProperty`1" or "Proptastic.FSharp.ThreadedProperty`1");
     }
 
     private static Covered One(SwitchPoints rewriter, string folder, string file, bool underTest)

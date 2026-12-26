@@ -25,6 +25,18 @@ public class InventoryTests
 }
 ```
 
+## Installing
+
+Each release on GitHub has the package as a tarball, `io.proptastic-X.Y.Z.tgz`, beside the
+optional zones package, `io.proptastic.zones-X.Y.Z.tgz`:
+<https://github.com/proptastic/proptastic-dotnet/releases>. Download it, then in Unity open
+**Window › Package Manager**, choose **+ › Install package from tarball…**, and pick the file.
+Unity copies nothing: it refers to the tarball where it is, so keep it in the project, say under
+`Packages/`, and commit it, so every clone finds it. For zones, install `io.proptastic` first,
+then `io.proptastic.zones` the same way. The package needs Unity 6 or later.
+
+## What's in it
+
 The package holds proptastic built for .NET Standard 2.1, `Plugins/Proptastic.dll` and
 `Plugins/Proptastic.Sync.dll`; the step builder, `Plugins/Analyzers/Proptastic.Generators.dll`,
 labelled `RoslynAnalyzer` so Unity runs it on every assembly that references the package; and the

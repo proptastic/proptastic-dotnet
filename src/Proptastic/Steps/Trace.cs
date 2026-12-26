@@ -128,7 +128,7 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     internal string Note => Noted(Threads?.All ?? Taken);
 
     private static string Noted(IEnumerable<Said> taken) =>
-        taken.Any(said => said.ByName) ? TypedPins
+        taken.Any(said => said.ByName) ? Dialect.Current?.TypedPins ?? TypedPins
         : taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
         : "";
 

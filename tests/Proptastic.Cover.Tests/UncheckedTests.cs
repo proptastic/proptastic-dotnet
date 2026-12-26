@@ -31,6 +31,7 @@ public class UncheckedTests
                 "Returned.Async Property 27",
                 "Returned.FSharp Property 30",
                 "Returned.FSharpStateful StatefulProperty 33",
+                "Returned.FSharpThreaded ThreadedProperty 36",
             ],
             Found().Select(test => $"{test.Test["Proptastic.Cover.Tests.Samples.".Length..]} {test.Property} {test.Line}"));
         Assert.All(Found(), test => Assert.Equal("UncheckedSamples.cs", Path.GetFileName(test.File)));
