@@ -46,10 +46,14 @@ public class ExportTests
     /// </summary>
     private static readonly SortedDictionary<string, string> Twins = new(StringComparer.Ordinal)
     {
+        ["fsharp-big-counter-spec"] = "fsharp-big-counter-follows",
         ["fsharp-following-batched-counter"] = "fsharp-batched-counter",
         ["fsharp-split"] = "fsharp-bill",
         ["fsharp/formats/base64-non-canonical"] = "fsharp/formats-non-canonical",
         ["fsharp/formats/paths-checkout"] = "fsharp/formats-paths-checkout",
+        ["fsharp/counter-lean/follows"] = "fsharp-models/counter-lean",
+        ["fsharp/counter-spec/follows"] = "fsharp-specs/counter-spec",
+        ["fsharp/counter-spec/past-the-graph"] = "fsharp-specs/past-the-graph",
     };
 
     /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>

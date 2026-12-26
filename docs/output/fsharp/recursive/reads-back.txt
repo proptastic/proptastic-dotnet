@@ -1,0 +1,10 @@
+failed Nested.ExpressionsTests.what is printed reads back
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(expr, parse (print expr))   ExpressionsTests.fs:47
+
+  what is printed reads back failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: expr = Minus (Num _, Minus (Num _, Num _))
+                   pin it: |> example (Minus (Num 0, Minus (Num 0, Num 0)))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Nested.ExpressionsTests.what is printed reads back'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: Minus (Num 0, Minus (Num 0, Num 0))
+  Actual:   Minus (Minus (Num 0, Num 0), Num 0)

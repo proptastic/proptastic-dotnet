@@ -1,0 +1,19 @@
+failed Races.RacesTests.a deadlock through locks names the fields
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : deadlock: thread 1 holds monitor of Transfers.newYork, waits for monitor of Object; thread 2 holds monitor of Object, waits for monitor of Transfers.newYork
+
+  a deadlock through locks names the fields failed after 1 try (seed 0x5eed)
+    shrunk steps:
+      thread 1                                        thread 2
+      1. move(false)
+           locks monitor of Transfers.newYork
+           paused before it takes monitor of Object
+                                                      1. move(true)
+                                                           locks monitor of Object
+                                                           waits for monitor of Transfers.newYork
+           waits for monitor of Object
+    pin it:
+      |> example [Steps.thread [Step("move", false)]; Steps.thread [Step("move", true)]]
+      // typed pins come from steps as a union, Steps.each
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Races.RacesTests.a deadlock through locks names the fields'
+  ---- Proptastic.Stateful.Traced : deadlock: thread 1 holds monitor of Transfers.newYork, waits for monitor of Object; thread 2 holds monitor of Object, waits for monitor of Transfers.newYork
