@@ -1,0 +1,16 @@
+failed Books.FromStateTests.a withdrawal the purse covers is paid
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : a covered withdrawal is paid
+  step 2 failed: withdraw(1)
+
+  a withdrawal the purse covers is paid failed after 2 tries (seed 0x5eed)
+    shrunk steps:
+      1. deposit(1)
+      2. withdraw(1)    ← holds 1
+    pin it:
+      |> example [Step("deposit", 1L); Step("withdraw", 1L)]
+      // typed pins come from steps as a union, Steps.each
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Books.FromStateTests.a withdrawal the purse covers is paid'
+  ---- Proptastic.Stateful.Traced : a covered withdrawal is paid
+  step 2 failed: withdraw(1)
+  -------- a covered withdrawal is paid

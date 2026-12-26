@@ -1,0 +1,8 @@
+failed AnotherLibrary.AnotherLibraryTests.a fee is never zero
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(fee.Amount <> 0m, "the fee rounds to nothing")   AnotherLibraryTests.fs:57
+
+  a fee is never zero failed after 1 try (seed 0x5eed)
+    shrunk counterexample: amount = $0.01
+                   pin it: |> example (Money.FromMinorUnits(1L, Currency.FromCode("USD")))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'AnotherLibrary.AnotherLibraryTests.a fee is never zero'
+  ---- the fee rounds to nothing

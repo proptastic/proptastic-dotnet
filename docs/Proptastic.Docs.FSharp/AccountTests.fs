@@ -36,7 +36,7 @@ let anyStep =
 // end snippet
 
 [<FailsOnPurpose("stateful")>]
-// snippet: fsharp-stateful-check
+// snippet: fsharp-stateful-account-check
 [<Fact>]
 let ``the balance never goes below zero`` () =
     steps Account
@@ -48,7 +48,7 @@ let ``the balance never goes below zero`` () =
 
 [<Fact; FailsOnPurpose("stateful")>]
 let ``a pinned run of steps`` () =
-    // snippet: fsharp-stateful-pinned
+    // snippet: fsharp-stateful-account-pinned
     steps Account
     |> Steps.each anyStep take
     |> Steps.invariant "never below zero" (fun account -> account.Balance >= 0)

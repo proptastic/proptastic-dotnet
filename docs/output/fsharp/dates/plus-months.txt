@@ -1,0 +1,10 @@
+failed Desk.DateFailures.a month on and back is the same day
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(day, back)   DatesTests.fs:165
+
+  a month on and back is the same day failed after 18 tries (seed 0x5eed)
+    shrunk counterexample: day = 2001-01-29
+                   pin it: |> example (new DateOnly(2001, 1, 29))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.a month on and back is the same day'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2001-01-29
+  Actual:   2001-01-28

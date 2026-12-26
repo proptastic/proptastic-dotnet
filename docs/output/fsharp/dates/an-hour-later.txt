@@ -1,0 +1,15 @@
+failed Desk.DateFailures.a reminder comes an hour after the start
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(Duration.FromHours 1, waited)   DatesTests.fs:202
+
+  a reminder comes an hour after the start failed after 16 tries (seed 0x1)
+    shrunk counterexample:
+      start = 1985-12-31T23:15+05:30[Asia/Kathmandu]
+    tzdb:
+      2026f
+    pin it:
+      |> example (new ZonedDateTime(new LocalDateTime(1985, 12, 31, 23, 15, 0), DateTimeZoneProviders.Tzdb["Asia/Kathmandu"], Offset.FromHoursAndMinutes(5, 30)))
+    rerun:
+      PROPTASTIC_SEED=0x1 dotnet test --filter-method 'Desk.DateFailures.a reminder comes an hour after the start'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 0:01:00:00
+  Actual:   0:00:45:00

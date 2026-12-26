@@ -32,7 +32,17 @@
     <Compile Include="Concepts/TargetedTests.fs" />
     <Compile Include="Concepts/ShrinkingTests.fs" />
     <Compile Include="Concepts/SeedsTests.fs" />
+    <Compile Include="Domains/Trading.fs" />
+    <Compile Include="Domains/Drawn.fs" />
+    <Compile Include="Domains/DomainsTests.fs" />
+    <Compile Include="AnotherLibrary/Foreign.fs" />
+    <Compile Include="AnotherLibrary/AnotherLibraryTests.fs" />
     <Compile Include="FormatsTests.fs" />
+    <Compile Include="Dates/Certificates.fs" />
+    <Compile Include="Dates/BusinessCalendar.fs" />
+    <Compile Include="Dates/Cells.fs" />
+    <Compile Include="Dates/DatesTests.fs" />
+    <Compile Include="Types/LanguageTypesTests.fs" />
     <Compile Include="CalendarTests.fs" />
     <Compile Include="LeapYearTests.fs" />
     <Compile Include="Bill/Bill.fs" />
@@ -48,6 +58,22 @@
     <Compile Include="Patterns/Tasks.fs" />
     <Compile Include="Patterns/Money.fs" />
     <Compile Include="Patterns/PatternsTests.fs" />
+    <Compile Include="Books/LeakyBank.fs" />
+    <Compile Include="Books/Accounts.fs" />
+    <Compile Include="Books/Operation.fs" />
+    <Compile Include="Books/Purse.fs" />
+    <Compile Include="Books/Branch.fs" />
+    <Compile Include="Books/StatefulTests.fs" />
+    <Compile Include="Async/Shelf.fs" />
+    <Compile Include="Async/AsyncTests.fs" />
+    <Compile Include="Deadlock/Books.fs" />
+    <Compile Include="Deadlock/DeadlockTests.fs" />
+    <Compile Include="Races/RacesTests.fs" />
+    <Compile Include="Nested/ExpressionsTests.fs" />
+    <Compile Include="Nested/SearchTreeTests.fs" />
+    <Compile Include="Nested/ShapesTests.fs" />
+    <Compile Include="DeskOrders/Desk.fs" />
+    <Compile Include="DeskOrders/DeskFollowsTheModelTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />
     <Compile Include="TestFirst/Pages.fs" />
@@ -67,14 +93,19 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="NodaTime" />
+    <PackageReference Include="NodaMoney" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
     <!-- Built first: the calendar's model, which its properties start (LeapYearTests). -->
     <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <!-- Built first, where the how-sure page's properties start it: models/leap/LeapYear.dll. -->
     <ProjectReference Include="../LeapYearFSharp/LeapYearFSharp.fsproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../RacesFSharp/RacesFSharp.fsproj" />
+    <ProjectReference Include="../DeskModelFSharp/DeskModelFSharp.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <!-- The build step a project referencing the package gets: rewritten by the tool as built here,
        so steps on threads switch at F#'s lock. -->

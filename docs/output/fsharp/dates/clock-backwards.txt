@@ -1,0 +1,8 @@
+failed Desk.DateFailures.a run never takes less than nothing
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(took >= TimeSpan.Zero, $"the run took {took}")   DatesTests.fs:193
+
+  a run never takes less than nothing failed after 1 try (seed 0x5eed)
+    shrunk counterexample: readings = [PT-1S]
+                   pin it: |> example [TimeSpan.FromSeconds(-1.0)]
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.a run never takes less than nothing'
+  ---- the run took -00:00:01

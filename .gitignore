@@ -17,6 +17,7 @@ obj/
 /docs/Proptastic.Docs/models/leap/
 /docs/Proptastic.Docs.FSharp/models/leap/
 /docs/Proptastic.Docs/models/desk/
+/docs/Proptastic.Docs.FSharp/models/desk/
 
 # The docs' Lean models' build, lake build's
 /docs/Proptastic.Docs/models/lean/.lake/
