@@ -55,7 +55,7 @@ internal static class SourceLine
     private static (string File, int Line, int Column)? Where(Exception thrown, Type? test) => thrown switch
     {
         ReturnedFalse returned => (returned.File, returned.Line, 0),
-        _ when test is not null && Frame(thrown, test) is { } frame => (frame.GetFileName()!, frame.GetFileLineNumber(), frame.GetFileColumnNumber()),
+        _ when test is not null && Frame(thrown, test) is { } frame && frame.GetFileName() is { } path => (path, frame.GetFileLineNumber(), frame.GetFileColumnNumber()),
         _ => null,
     };
 

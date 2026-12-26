@@ -128,6 +128,7 @@ internal static class OnThreads
         {
             return scheduled;
         }
+        // stuck, the first steps never gave a state back, and a stuck run's state is never read
         var stuck = new Scheduled<TState>(default!, new Pool()) { Ended = new Stopped(Stop.Stuck, FirstStuck(run, taking)) };
         lock (taking)
         {
@@ -280,6 +281,7 @@ internal static class OnThreads
 
     /// <summary>A step's own failure, its message leading, then <paramref name="line"/> naming the step; keyed on the failure itself.</summary>
     private static Traced Own<TState>(Stopped ended, string line, Threaded<TState> run, Scheduled<TState> result) =>
+        // a step's own failure, a spawn's or a first step's, is stopped with what it threw
         new(ended.Thrown!.Message + "\n" + line, Trace(run, result, null), ended.Thrown);
 
     /// <summary>A failure of proptastic's own judging, saying <paramref name="message"/>, keyed on <paramref name="key"/>.</summary>

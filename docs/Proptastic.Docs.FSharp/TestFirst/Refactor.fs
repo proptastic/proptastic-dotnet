@@ -71,7 +71,7 @@ module ReferenceTests =
         |> check (fun items perPage ->
             let before = PagesBefore.count items perPage
             Assert.Equal(before, Pages.count items perPage))
-    // end snippet
+// end snippet
 
 
 namespace TestFirst.Refactored

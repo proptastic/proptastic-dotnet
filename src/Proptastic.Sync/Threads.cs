@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -285,7 +286,7 @@ public static partial class Points
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        private bool Next(out TSource item)
+        private bool Next([MaybeNullWhen(false)] out TSource item)
         {
             MonitorEnter(gate, null);
             try
@@ -294,7 +295,7 @@ public static partial class Points
                 if (stopped || cancellationToken.IsCancellationRequested || !items.MoveNext())
                 {
                     stopped = true;
-                    item = default!;
+                    item = default;
                     return false;
                 }
                 item = items.Current;

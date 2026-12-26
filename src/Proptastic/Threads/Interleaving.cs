@@ -68,16 +68,16 @@ internal sealed record Interleaving(IReadOnlyList<Move> Events, IReadOnlyList<Sa
     internal string? Pin(int width)
     {
         var sources = Said.Sources(All);
-        if (sources.Any(source => source is null))
+        if (NonNull.All(sources) is not { } every)
         {
             return null;
         }
-        var first = sources.Take(First.Count).Select(source => source!).ToList();
+        var first = every.Take(First.Count).ToList();
         var threads = new List<IReadOnlyList<Spelled>>();
         var at = First.Count;
         foreach (var steps in Threads)
         {
-            threads.Add([.. sources.Skip(at).Take(steps.Count).Select(source => source!)]);
+            threads.Add([.. every.Skip(at).Take(steps.Count)]);
             at += steps.Count;
         }
         if (Dialect.Current?.Parts(first, threads) is { } spoken)

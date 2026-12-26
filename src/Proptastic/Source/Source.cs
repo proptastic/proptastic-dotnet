@@ -224,6 +224,7 @@ public sealed partial class Source
         {
             recorder?.Close(open, Mark);
             HoleClosed();
+            // a source that replays branches records too: Branching makes it with both
             branches?.Closed(recorder!.IsClosed);
         }
     }
