@@ -47,6 +47,10 @@ public class ExportTests
     private static readonly SortedDictionary<string, string> Twins = new(StringComparer.Ordinal)
     {
         ["fsharp-following-batched-counter"] = "fsharp-batched-counter",
+        ["fsharp/cheatsheet/by-set"] = "fsharp/cheatsheet-by-set",
+        ["fsharp/quickstart/agent"] = "fsharp/quickstart-agent",
+        ["fsharp/quickstart/first"] = "fsharp/quickstart-first",
+        ["fsharp/quickstart/pinned"] = "fsharp/quickstart-pinned",
     };
 
     /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>

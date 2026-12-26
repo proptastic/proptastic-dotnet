@@ -1,0 +1,4 @@
+failed Errors.ErrorsTests.a quantity is positive
+  Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : proptastic: Integers().AtLeast(10).AtMost(1) has no values, because 10 is above 1.
+  Swap the bounds, or drop one:
+    Integers().AtLeast(1).AtMost(10)

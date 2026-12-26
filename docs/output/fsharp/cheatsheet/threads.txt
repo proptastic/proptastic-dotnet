@@ -1,0 +1,29 @@
+failed Cheatsheet.StepsTests.each next is new
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : no order of the threads' steps, one at a time, gives what they saw
+    they saw:       thread 1: next() → 1
+                    thread 2: next() → 1
+    one at a time:  next() → 1, then next() → 2
+    thread 1's next() → 1 began before thread 2's next() and ended after it
+
+  each next is new failed after 1 try (seed 0x5eed)
+    shrunk steps:
+      thread 1                                thread 2
+      1. next()
+           locks and unlocks "counter"
+           paused before it takes "counter"
+                                              1. next()
+                                                   locks and unlocks "counter"
+                                                   locks and unlocks
+                                                 → 1
+           locks and unlocks
+         → 1
+    pin it:
+      |> example [Steps.thread [Step("next")]; Steps.thread [Step("next")]]
+      // typed pins come from steps as a union, Steps.each
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Cheatsheet.StepsTests.each next is new'
+  ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw
+    they saw:       thread 1: next() → 1
+                    thread 2: next() → 1
+    one at a time:  next() → 1, then next() → 2
+    thread 1's next() → 1 began before thread 2's next() and ended after it
