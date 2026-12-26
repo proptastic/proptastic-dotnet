@@ -74,6 +74,9 @@
     <Compile Include="Nested/ShapesTests.fs" />
     <Compile Include="DeskOrders/Desk.fs" />
     <Compile Include="DeskOrders/DeskFollowsTheModelTests.fs" />
+    <Compile Include="Errors/ErrorsTests.fs" />
+    <Compile Include="Errors/LayoutTests.fs" />
+    <Compile Include="Cheatsheet/StepsTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />
     <Compile Include="TestFirst/Pages.fs" />

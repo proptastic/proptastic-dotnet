@@ -1,0 +1,12 @@
+failed Cheatsheet.StepsTests.the bank keeps its books
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "never below zero" broke after step 2: withdraw(account1, 1)
+
+  the bank keeps its books failed after 1 try (seed 0x5eed)
+    shrunk steps:
+      1. var account1 = open()
+      2. withdraw(account1, 1)    ← account 1 holds -1
+    pin it:
+      |> example [Step("open"); Step("withdraw", Handle("account", 1), 1L)]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Cheatsheet.StepsTests.the bank keeps its books'
+  ---- Proptastic.Stateful.Traced : invariant "never below zero" broke after step 2: withdraw(account1, 1)

@@ -70,6 +70,10 @@ public partial class ExportTests
         ["fsharp/counter-lean/follows"] = "fsharp-models/counter-lean",
         ["fsharp/counter-spec/follows"] = "fsharp-specs/counter-spec",
         ["fsharp/counter-spec/past-the-graph"] = "fsharp-specs/past-the-graph",
+        ["fsharp/cheatsheet/by-set"] = "fsharp/cheatsheet-by-set",
+        ["fsharp/quickstart/agent"] = "fsharp/quickstart-agent",
+        ["fsharp/quickstart/first"] = "fsharp/quickstart-first",
+        ["fsharp/quickstart/pinned"] = "fsharp/quickstart-pinned",
     };
 
     /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>
