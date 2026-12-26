@@ -211,8 +211,9 @@ public class SchedulesTests
               they saw:       thread 1: add() → 2
                               thread 2: add() → 1
               one at a time:  add() → 1
-              no two of the threads' steps overlapped, yet run again in that order they ended otherwise:
-              they use something outside their state, which every run shares, or a clock or a random number
+              no two of the threads' steps overlapped, yet run again in that order they ended otherwise: they
+              use something outside their state, such as what every run shares, a clock, a random number or the
+              thread they run on
             """,
             NoOrder.Of(linearizer)?.Message);
     }
@@ -235,7 +236,7 @@ public class SchedulesTests
     }
 
     [Fact]
-    public void Why_steps_that_didn_t_overlap_fit_no_order_breaks_between_words_where_narrow()
+    public void Why_steps_that_didn_t_overlap_fit_no_order_folds_between_words_where_narrow()
     {
         var recorded = Steps(() => new Tally()).Step("add", tally => Record(tally.Add()));
         var (one, two) = (new Took(Ended.Answered, Answer.Of(1)), new Took(Ended.Answered, Answer.Of(2)));
@@ -247,9 +248,9 @@ public class SchedulesTests
         Assert.EndsWith(
             """
               no two of the threads' steps overlapped, yet run again in
-              that order they ended otherwise:
-              they use something outside their state, which every run
-              shares, or a clock or a random number
+              that order they ended otherwise: they use something
+              outside their state, such as what every run shares, a
+              clock, a random number or the thread they run on
             """,
             NoOrder.Said(linearizer, linearizer.Check()!, 60));
     }

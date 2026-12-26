@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- F# steps that write state every run shares, and steps that don't, which proptastic-cover's
+       tests read for PT0014, as an F# build gets it. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <Nullable>disable</Nullable>
+    <!-- A sample's members say what they do by their names. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Shared.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+</Project>

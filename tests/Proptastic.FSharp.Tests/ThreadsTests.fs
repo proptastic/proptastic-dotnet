@@ -224,13 +224,17 @@ let ``Proptastic.Sync's atomics and switch points are F#'s as they are`` () =
 /// What every run's steps count, outside their state, so no schedule resets it.
 let mutable private taken = 0
 
+/// Counts one more in <c>taken</c>: a step that wrote it itself would be PT0014, which reads the
+/// step's own body, not what it calls.
+let private counted () =
+    taken <- taken + 1
+    taken
+
 [<Fact>]
 let ``steps that share state outside theirs say so when none overlapped`` () =
     let counted =
         steps (fun () -> obj ())
-        |> Steps.step "next" () (fun _ ->
-            taken <- taken + 1
-            Steps.record taken)
+        |> Steps.step "next" () (fun _ -> Steps.record (counted ()))
 
     let report =
         Failures.report (fun () ->
@@ -241,7 +245,8 @@ let ``steps that share state outside theirs say so when none overlapped`` () =
             |> check ())
 
     Assert.Contains(
-        "  no two of the threads' steps overlapped, yet run again in that order they ended otherwise:\n"
-        + "  they use something outside their state, which every run shares, or a clock or a random number\n",
+        "  no two of the threads' steps overlapped, yet run again in that order they ended otherwise: they\n"
+        + "  use something outside their state, such as what every run shares, a clock, a random number or the\n"
+        + "  thread they run on\n",
         report
     )

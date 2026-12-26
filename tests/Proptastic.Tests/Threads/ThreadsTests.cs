@@ -147,8 +147,9 @@ public class ThreadsTests
               they saw:       thread 1: next() → 1
                               thread 2: next() → 2
               one at a time:  next() → 3
-              no two of the threads' steps overlapped, yet run again in that order they ended otherwise:
-              they use something outside their state, which every run shares, or a clock or a random number
+              no two of the threads' steps overlapped, yet run again in that order they ended otherwise: they
+              use something outside their state, such as what every run shares, a clock, a random number or the
+              thread they run on
 
             """,
             Failure(pinned, "Shared"));

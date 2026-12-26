@@ -38,7 +38,7 @@ internal static class NoOrder
     /// </summary>
     private const string SharedState =
         NoneOverlapped + ", yet run again in that order they ended otherwise: they use something outside their state, "
-        + "which every run shares, or a clock or a random number";
+        + "such as what every run shares, a clock, a random number or the thread they run on";
 
     /// <summary>
     /// Why a failure on the model is no race: the threads' answers fit an order of the steps on
@@ -212,7 +212,7 @@ internal static class NoOrder
         {
             return Wrapped(sentence, width);
         }
-        return closest.Invariant is null ? Filled(SharedState, width) : ["  " + NoneOverlapped];
+        return closest.Invariant is null ? Folded(SharedState, width) : ["  " + NoneOverlapped];
     }
 
     /// <summary>
@@ -263,19 +263,10 @@ internal static class NoOrder
     }
 
     /// <summary>
-    /// <paramref name="text"/> two spaces in, on one line where it fits in <paramref name="width"/>,
-    /// else after its colon, each part broken between words to lines no wider.
+    /// <paramref name="text"/> two spaces in, folded between words to lines filled to
+    /// <paramref name="width"/>, a word wider than that on its own line.
     /// </summary>
-    private static List<string> Filled(string text, int width)
-    {
-        var colon = text.IndexOf(": ", StringComparison.Ordinal);
-        return 2 + Interleaving.Width(text) <= width || colon < 0
-            ? Words(text, width)
-            : [.. Words(text[..(colon + 1)], width), .. Words(text[(colon + 2)..], width)];
-    }
-
-    /// <summary><paramref name="text"/> two spaces in, broken between words to lines no wider than <paramref name="width"/>.</summary>
-    private static List<string> Words(string text, int width)
+    private static List<string> Folded(string text, int width)
     {
         var lines = new List<string>();
         var line = "";
