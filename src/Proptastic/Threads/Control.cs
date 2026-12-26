@@ -146,7 +146,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
     internal Explorer Explorer => explorer;
 
     /// <summary>Each thread's per-thread state, one entry for each of <paramref name="count"/> threads.</summary>
-    private static List<T> Each<T>(int count) => [.. Enumerable.Repeat(default(T)!, count)];
+    private static List<T> Each<T>(int count) => [.. new T[count]];
 
     /// <summary>When each step started and returned, in the order things happened.</summary>
     private int clock;
@@ -211,6 +211,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
     private string WaitsFor(int thread) =>
         Waits[thread] is { } waits ? "waits for " + waits.Name
         : Signal[thread] is { } signal ? "waits on " + signal.Name
+        // a thread that waits and isn't waiting for a lock or a signal is trying one
         : "waits for " + Tries[thread]!.Value.Name;
 
     /// <summary><paramref name="next"/> goes on, saying where <paramref name="from"/>, the thread that was running, paused, if it could have gone on.</summary>
@@ -260,7 +261,7 @@ internal sealed partial class Control(int threads, Explorer explorer)
         Moves++;
         var count = InStep.Count;
         var start = (thread ?? count - 1) + 1;
-        Running = Enumerable.Range(start, count).Select(place => place % count).Cast<int?>().FirstOrDefault(next => InStep[next!.Value]);
+        Running = Enumerable.Range(start, count).Select(place => place % count).Where(next => InStep[next]).Cast<int?>().FirstOrDefault();
     }
 
     /// <summary>No thread came back to a point in <paramref name="wait"/>: the running one is stuck, which ends the schedule unless it was over, and the threads still in a step are left.</summary>

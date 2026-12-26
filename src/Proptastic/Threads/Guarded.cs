@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Proptastic.Sync;
@@ -18,7 +19,7 @@ internal static class Guarded
     /// context, waiting for it as long as a thread on a schedule is waited for: whether it came back,
     /// with what it gave, throwing what it threw. One that doesn't come back is left running.
     /// </summary>
-    internal static bool Ran<T>(Hands hands, Func<T> body, out T given)
+    internal static bool Ran<T>(Hands hands, Func<T> body, [MaybeNullWhen(false)] out T given)
     {
         // Waited for as long as a schedule is, the body fails as stuck, which says more than a hang.
         using var untimed = Proptastic.Search.Watch.OwnDeadline();
@@ -48,12 +49,13 @@ internal static class Guarded
         });
         if (!back.Wait(Schedules.StuckAfter))
         {
-            given = default!;
+            given = default;
             return false;
         }
         back.Dispose();
         hands.Kept([hand], new System.Collections.Generic.HashSet<int>());
         thrown?.Throw();
+        // the body came back without throwing, so result is what it returned
         given = result!;
         return true;
     }
@@ -62,6 +64,7 @@ internal static class Guarded
     {
         var result = default(T);
         ExecutionContext.Run(context, _ => result = body(), null);
+        // Run runs the body before it returns, so result is what the body returned
         return result!;
     }
 }

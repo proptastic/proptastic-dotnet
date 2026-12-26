@@ -119,7 +119,8 @@ public static class Rewrite
     {
         // the Proptastic.Sync the rewritten code calls: the tests', or for code under test,
         // which references none, the one this holds, built with it
-        using var held = Referenced(compiled.References, Sync) is { } file ? File.OpenRead(file) : typeof(Rewrite).Assembly.GetManifestResourceStream(Sync + ".dll")!;
+        using var held = Referenced(compiled.References, Sync) is { } file ? File.OpenRead(file) : typeof(Rewrite).Assembly.GetManifestResourceStream(Sync + ".dll")
+            ?? throw new InvalidOperationException($"proptastic: the package holds no {Sync}.dll to rewrite with: install it again");
         using var sync = ModuleDefinition.ReadModule(held, new ReaderParameters { InMemory = true });
         new Cover.SwitchPoints(sync).Rewrite(module, underTest: !Tests(compiled));
         if (Tests(compiled) && listed is null && !compiled.Defines.Contains(Define))

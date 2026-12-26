@@ -54,7 +54,7 @@ internal abstract record ModelJson
         (Arr items, Arr codes) => items.Each.Count == codes.Each.Count && items.Each.Zip(codes.Each).All(pair => pair.Second.Allows(pair.First)),
         (Obj members, Obj fields) =>
             members.Members.Select(member => member.Name).ToHashSet().SetEquals(fields.Members.Select(field => field.Name))
-            && fields.Members.All(field => said[field.Name] is { } member && this[field.Name]!.Allows(member)),
+            && fields.Members.All(field => said[field.Name] is { } member && this[field.Name] is { } wanted && wanted.Allows(member)),
         (Float one, Float other) => BitConverter.DoubleToInt64Bits(one.Value) == BitConverter.DoubleToInt64Bits(other.Value)
             || (double.IsNaN(one.Value) && double.IsNaN(other.Value)),
         _ => said.Line == Line,
