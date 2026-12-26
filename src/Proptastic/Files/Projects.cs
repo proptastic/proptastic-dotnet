@@ -52,7 +52,7 @@ internal static class Projects
         return null;
     }
 
-    /// <summary>The nearest folder above <paramref name="file"/> with a <c>.csproj</c> in it, or a Unity project's; null where none is.</summary>
+    /// <summary>The nearest folder above <paramref name="file"/> with a <c>.csproj</c> or an <c>.fsproj</c> in it, or a Unity project's; null where none is.</summary>
     internal static string? Holding(string? file)
     {
         for (var folder = file is null ? null : new FileInfo(file).Directory; folder is not null; folder = folder.Parent)
@@ -69,7 +69,7 @@ internal static class Projects
     {
         try
         {
-            return folder.EnumerateFiles("*.csproj").Any() || File.Exists(Path.Combine(folder.FullName, "ProjectSettings", "ProjectVersion.txt"));
+            return folder.EnumerateFiles("*.csproj").Any() || folder.EnumerateFiles("*.fsproj").Any() || File.Exists(Path.Combine(folder.FullName, "ProjectSettings", "ProjectVersion.txt"));
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
