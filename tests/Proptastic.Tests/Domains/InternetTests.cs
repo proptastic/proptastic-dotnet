@@ -62,17 +62,34 @@ public class InternetTests
     [Fact]
     public void The_same_choices_draw_what_javas_edition_draws()
     {
-        var domains = new Dictionary<string, Domain<string>>
+        var domains = GoldenDomains();
+        var compared = 0;
+        foreach (var (group, choices, java) in Goldens("tests/Proptastic.Tests/Domains/internet-java-goldens.txt"))
         {
-            ["ipAddresses"] = IpAddresses().Map(address => Convert.ToHexStringLower(address.GetAddressBytes())),
-            ["domains"] = Internet.Domains(),
-            ["domains under"] = Internet.Domains(Elements("test", new string('a', 63))),
-            ["emails"] = Emails(),
-            ["emails at long hosts"] = Emails(Integers().AtLeast(193).AtMost(MostHost).Map(HostOf)),
-            ["urls"] = Urls(),
-        };
-        var (group, compared) = ("", 0);
-        foreach (var line in File.ReadAllLines(PathOf("tests/Proptastic.Tests/Domains/internet-java-goldens.txt")))
+            var source = Source.Replay([.. choices[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(choice => new Choice(ulong.Parse(choice, CultureInfo.InvariantCulture), ulong.MaxValue))]);
+            Assert.Equal((group, choices, java), (group, choices, source.Draw(domains[group])));
+            compared++;
+        }
+        Assert.Equal(200, compared);
+    }
+
+    /// <summary>The domain each group of Java's goldens draws from, by its name.</summary>
+    private static Dictionary<string, Domain<string>> GoldenDomains() => new()
+    {
+        ["ipAddresses"] = IpAddresses().Map(address => Convert.ToHexStringLower(address.GetAddressBytes())),
+        ["domains"] = Internet.Domains(),
+        ["domains under"] = Internet.Domains(Elements("test", new string('a', 63))),
+        ["emails"] = Emails(),
+        ["emails at long hosts"] = Emails(Integers().AtLeast(193).AtMost(MostHost).Map(HostOf)),
+        ["urls"] = Urls(),
+    };
+
+    /// <summary>Each golden of the file at <paramref name="path"/>: its group, the <c>== </c> line above it, its choices and what Java drew.</summary>
+    private static IEnumerable<(string Group, string Choices, string Java)> Goldens(string path)
+    {
+        var group = "";
+        foreach (var line in File.ReadAllLines(PathOf(path)))
         {
             if (line.StartsWith("== ", StringComparison.Ordinal))
             {
@@ -80,13 +97,9 @@ public class InternetTests
             }
             else if (line.StartsWith('[') && line.Split("] => ", 2) is [var choices, var java])
             {
-                var source = Source.Replay([.. choices[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(choice => new Choice(ulong.Parse(choice, CultureInfo.InvariantCulture), ulong.MaxValue))]);
-                Assert.Equal((group, choices, java), (group, choices, source.Draw(domains[group])));
-                compared++;
+                yield return (group, choices, java);
             }
         }
-        Assert.Equal(200, compared);
     }
 
     [Fact]

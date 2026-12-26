@@ -247,34 +247,53 @@ public class TlaTests
         Assert.Equal("  allowed nothing: the spec has no such step here\n  did     a = 1, b = 1", TlaWriting.Detail([], [], did));
     }
 
-    [Fact]
-    public void A_value_is_written_back_as_TLA()
+    /// <summary>The models' names a value is written back among: a text that's one is written bare.</summary>
+    private static readonly string[] WrittenModels = ["A", "B"];
+
+    /// <summary><paramref name="value"/> written back as TLA+, among <see cref="WrittenModels"/>, or <c>refused</c>.</summary>
+    private static string WrittenBack(Tla value)
     {
-        string[] models = ["A", "B"];
-        string Written(Tla value)
+        try
         {
-            try
-            {
-                return value.Written(models);
-            }
-            catch (NotTla)
-            {
-                return "refused";
-            }
+            return value.Written(WrittenModels);
         }
-        Assert.Equal("TRUE", Written(new Tla.Bool(true)));
-        Assert.Equal("FALSE", Written(new Tla.Bool(false)));
-        Assert.Equal("-4", Written(new Tla.Number("-4")));
-        Assert.Equal("A", Written(new Tla.Text("A")));
-        Assert.Equal("\"C\"", Written(new Tla.Text("C")));
-        Assert.Equal("\"say \\\"\\\\\"", Written(new Tla.Text("say \"\\")));
-        Assert.Equal("{1, 2}", Written(Read("{1, 2}")));
-        Assert.Equal("<<1, 2>>", Written(Read("<<1, 2>>")));
-        Assert.Equal("[key \\in {} |-> 0]", Written(Map()));
-        Assert.Equal("(2 :> <<>> @@ A :> \"new\" @@ \"c\" :> {})", Written(Read("(A :> \"new\" @@ 2 :> <<>> @@ c :> {})")));
-        Assert.Equal("TLA+ has no value null", Assert.Throws<NotTla>(() => Map(("A", new Tla.Other("null"))).Written(models)).Message);
-        Assert.Equal("refused", Written(new Tla.Seq([new Tla.Other("1.5")])));
-        Assert.Equal("refused", Written(new Tla.SetOf([new Tla.Other("1.5")])));
+        catch (NotTla)
+        {
+            return "refused";
+        }
+    }
+
+    [Fact]
+    public void A_plain_value_is_written_back_as_TLA()
+    {
+        Assert.Equal("TRUE", WrittenBack(new Tla.Bool(true)));
+        Assert.Equal("FALSE", WrittenBack(new Tla.Bool(false)));
+        Assert.Equal("-4", WrittenBack(new Tla.Number("-4")));
+        Assert.Equal("A", WrittenBack(new Tla.Text("A")));
+        Assert.Equal("\"C\"", WrittenBack(new Tla.Text("C")));
+        Assert.Equal("\"say \\\"\\\\\"", WrittenBack(new Tla.Text("say \"\\")));
+    }
+
+    [Fact]
+    public void A_set_a_sequence_and_a_function_are_written_back_as_TLA()
+    {
+        Assert.Equal("{1, 2}", WrittenBack(Read("{1, 2}")));
+        Assert.Equal("<<1, 2>>", WrittenBack(Read("<<1, 2>>")));
+        Assert.Equal("[key \\in {} |-> 0]", WrittenBack(Map()));
+        Assert.Equal("(2 :> <<>> @@ A :> \"new\" @@ \"c\" :> {})", WrittenBack(Read("(A :> \"new\" @@ 2 :> <<>> @@ c :> {})")));
+    }
+
+    [Fact]
+    public void A_value_TLA_has_no_form_for_is_refused()
+    {
+        Assert.Equal("TLA+ has no value null", Assert.Throws<NotTla>(() => Map(("A", new Tla.Other("null"))).Written(WrittenModels)).Message);
+        Assert.Equal("refused", WrittenBack(new Tla.Seq([new Tla.Other("1.5")])));
+        Assert.Equal("refused", WrittenBack(new Tla.SetOf([new Tla.Other("1.5")])));
+    }
+
+    [Fact]
+    public void Only_a_whole_number_is_whole()
+    {
         Assert.False(Tla.Whole("-"));
         Assert.False(Tla.Whole("1a"));
         Assert.True(Tla.Whole("-12"));
