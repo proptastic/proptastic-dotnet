@@ -13,7 +13,10 @@
     "tries" : 100,
     "budget" : null,
     "profile" : "local",
-    "at" : null,
+    "at" : {
+      "path" : "Banking/BankAccountTests.fs",
+      "line" : 44
+    },
     "task" : null,
     "displayName" : null
   } ]

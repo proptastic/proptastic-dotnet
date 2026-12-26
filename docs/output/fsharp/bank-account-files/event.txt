@@ -30,7 +30,10 @@
   "failsForAny" : [ "bobHas" ],
   "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.a transfer with a fee keeps the total'",
   "assertion" : "Assert.Equal() Failure: Values differ\nExpected: 50\nActual:   51",
-  "location" : null,
+  "location" : {
+    "path" : "Banking/BankAccountTests.fs",
+    "line" : 49
+  },
   "statistics" : { },
   "durationMs" : 103,
   "rendered" : "a transfer with a fee keeps the total failed after 8 tries (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample: aliceHas = 50, bobHas = 0, amount = 50\n          fails for any: bobHas\n                 pin it: |> example ((* aliceHas *) 50L, (* bobHas *) 0L, (* amount *) 50L)\n                  rerun: PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.a transfer with a fee keeps the total'"
