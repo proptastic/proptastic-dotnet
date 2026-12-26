@@ -4,7 +4,8 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
                     thread 2: withdraw(100) → true
     one at a time:  withdraw(100) → true, then withdraw(1) → false
                     withdraw(1) → true,   then withdraw(100) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it
 
   withdrawals at once keep the books failed after 3 tries (seed 0x5eed)
     shrunk steps:
@@ -19,7 +20,10 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
            locks and unlocks
          → true
     pin it:
-      |> example [Steps.thread [Step("withdraw", 1L)]; Steps.thread [Step("withdraw", 100L)]]
+      |> example [
+          Steps.thread [Step("withdraw", 1L)];
+          Steps.thread [Step("withdraw", 100L)];
+      ]
       // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals at once keep the books'
@@ -28,4 +32,5 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
                     thread 2: withdraw(100) → true
     one at a time:  withdraw(100) → true, then withdraw(1) → false
                     withdraw(1) → true,   then withdraw(100) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it

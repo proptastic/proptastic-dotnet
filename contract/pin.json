@@ -1,7 +1,35 @@
 {
   "repository": "https://github.com/proptastic/proptastic",
   "path": "contract/v1.json",
-  "commit": "4a88115cb511dee8b9eda6f36baa409a8ef373d0",
-  "date": "2026-12-26T01:58:01Z",
-  "sha256": "4842d1dda6ac5f0a73eb03a99fb9cb83f891f1c1bc5b621d6d1872f0c27065c7"
+  "commit": "f0cbefdb6249033fd6e70a82774ef5a1aa0a8c25",
+  "date": "2026-12-26T04:27:31Z",
+  "sha256": "1525ab718d90015637297e9121d82e0406a25c21817fbe7f459fbd313225f867",
+  "traces": {
+    "path": "src/test/resources/io/proptastic/traces",
+    "sha256": {
+      "adjacent.txt": "491a280d4c6a55ee9c353081dc5225feae7003d8a6d2406b3b2ef47594c5a9fb",
+      "again.txt": "152cd6a778006261c16e5f97d0f40065fd4b020635fcf208b9009c49131046b2",
+      "another-round.txt": "5ff0587e514e3d4cf76b43126fb1aaa570ac478edf231bd95d99ddc916222a96",
+      "blind.txt": "71f3230ec317d521779fbb387897e840e094069069587ad7e6c21455a8c15447",
+      "booleans.txt": "c830e69ac0f03f0548a38b09ad38f4f50a1ccc3fb6376fd227c941909d74dd4a",
+      "budgets.txt": "17ec8b951668f7f5e2bd6f6e22b077fc6dcb97af6306a9475c8f6d7662f9f638",
+      "elements.txt": "f8d84d994f7e77ff9dd0e717a43ca5841216933caeb0f97367e92a1a1eae8934",
+      "equal.txt": "dd51cbf3642a12b6f6830fef77988bbe09c0ef08488f0d15c3ee812245ea584e",
+      "halved.txt": "db70905d0f86ef3e08df3616d0a211673669358d4f348c51a658d127f88d840d",
+      "inner.txt": "347b6ea7b014b501090ec6cfecaa4963584249fac9266d9482e9aa6b154a30a8",
+      "later-simplest.txt": "f43b636a95bde10e228d1213e1124a76c84b1e6055c6e983e17bce787b3f3884",
+      "list-another-round.txt": "db2c9b8ad12fd880a3a51dbb52d27090d402e6a225f9471f8e97386280c39cb9",
+      "list-simplest.txt": "e04dd32756031d32ea70c8a0d433fa49b581dd811d9f31908cdfd554e8944e17",
+      "lists.txt": "c620a2df069341dcf42ff6a21399e92c449a4c64c04c886966d8bd0f0bb77daa",
+      "lower-simplest.txt": "391dfb3a3d85d0213ae22212ebe0d14f41ef10cae379217d73038c23f9d9e7bb",
+      "negated.txt": "515be7393b8828253264ef0a1fc7da1878a04b31ce3f2d78cc69dafc2c86267b",
+      "only.txt": "e59a1915034dad824b47be6c80b85322504b9e628ae923a3847acb7e17c84420",
+      "record-simplest.txt": "f351878f17f77fbddf43c9b35c5fe5522b18df50ca3f2eac9f539b6a41c7747f",
+      "record.txt": "36e345ea358a3e7316ad00fec41e6431b45a4a4f3f6ef2bcccce3864bcf6adb6",
+      "simplest.txt": "8458c010407b1257b11f2b6e480897be61684147e1ce49abaf909856967310dd",
+      "third.txt": "152cd6a778006261c16e5f97d0f40065fd4b020635fcf208b9009c49131046b2",
+      "turns.txt": "fd9a952a3e648bcfc88bc1aae8ea289ea58940d26e64ddeeedf9e966ab7e01b1",
+      "unlike.txt": "84715c830da89119ff0cb344e5ca1013d011bbdf7dda1cf0335b724d3ff115b4"
+    }
+  }
 }
