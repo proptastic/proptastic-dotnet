@@ -95,7 +95,6 @@
     <PackageReference Include="FSharp.Core" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="NodaMoney" />
-    <PackageReference Include="NodaTime" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>

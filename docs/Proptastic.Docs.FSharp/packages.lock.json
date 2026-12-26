@@ -8,6 +8,12 @@
         "resolved": "6.0.0",
         "contentHash": "fbv1UwJ2LXVcFCt+GGDPu0sIYA5C6gdDvAupDj3iLQF3clRkua/6J33f+FiGQa8P1tEa+zmz3wrjoTnXZ1UiYg=="
       },
+      "NodaMoney": {
+        "type": "Direct",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "ACZeZpZu0W9XgCHjAKiyunwSETJ77yZ1KwCnc6TiCfuuzVvpBbj1qUmusVHwahp823DeYWTVEqUda4pnhKCCnA=="
+      },
       "NodaTime": {
         "type": "Direct",
         "requested": "[3.3.7, )",
@@ -162,6 +168,12 @@
         "dependencies": {
           "NodaTime": "[3.3.7, )",
           "Proptastic": "[1.0.0, )"
+        }
+      },
+      "racesfsharp": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[6.0.0, )"
         }
       }
     }
