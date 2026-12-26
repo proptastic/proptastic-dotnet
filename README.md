@@ -105,7 +105,8 @@ declaration of each release.
 Region zones are a package of their own, `Proptastic.Zones`, which needs NodaTime 3.3.7 or later
 and takes its zones' rules from the tz database that NodaTime bundles. A newer NodaTime can change
 what a seed draws in a region zone, so a rerun line reproduces a failure only under the same
-NodaTime and tz database, the version its `tzdb` fact names.
+NodaTime and tz database, the version its `tzdb` fact names. In F#, the package
+`Proptastic.FSharp.Zones` spells them as F# does: `dateTimes () |> Domain.inZones (zones ())`.
 
 ## Status
 
