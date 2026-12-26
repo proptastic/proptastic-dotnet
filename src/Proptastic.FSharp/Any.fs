@@ -164,7 +164,7 @@ module internal Found =
                 record
                     [
                         for field in fields ->
-                            given.For(case.DeclaringType, field.Name)
+                            given.For(field.DeclaringType, field.Name)
                             |> Option.defaultWith (fun () -> lazyOf given field.PropertyType within)
                     ]
                     make

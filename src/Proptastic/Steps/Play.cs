@@ -71,7 +71,7 @@ internal sealed class Upcoming<TState>
             return null;
         }
         var drawn = script.Steps[place++];
-        return new Reached<TState>(steps.Kinds[drawn.Kind].Allows(state) ? drawn : null);
+        return new Reached<TState>(steps.Kinds[drawn.Kind].Allows(state, drawn) ? drawn : null);
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ internal sealed class Upcoming<TState>
         try
         {
             var kind = steps.Kinds[(int)source.Choice((ulong)(steps.Kinds.Count - 1))];
-            return new Reached<TState>(kind.Allows((TState)drawing.State!) ? kind.Draw(source, drawing) : null);
+            return new Reached<TState>(kind.Allowed(source, drawing));
         }
         finally
         {

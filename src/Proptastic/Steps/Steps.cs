@@ -44,6 +44,7 @@ public static partial class Properties
         return new Steps<TState>(start)
             .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
     }
+
 }
 
 /// <summary>
@@ -108,6 +109,19 @@ public sealed partial record Steps<TState>
     }
 
     /// <summary>
+    /// Steps as records taken only when <paramref name="holds"/> says the state allows the one
+    /// drawn, F#'s <c>Steps.onlyWhen (fun state step -> …)</c> after <c>Steps.each</c>; otherwise
+    /// the run skips it, as it does a step <c>.When</c> skips, once it's drawn.
+    /// </summary>
+    internal Steps<TState> WhenEach(Func<TState, object?, bool> holds)
+    {
+        ArgumentNullException.ThrowIfNull(holds);
+        return Records
+            ? this with { Kinds = Kinds.SetItem(0, Kinds[0] with { WhenDrawn = (state, drawn) => holds(state, drawn[0]) }) }
+            : Refuse("a precondition on the step drawn is for steps as values, Steps.each's: put it after Steps.each");
+    }
+
+    /// <summary>
     /// What holds at the start and after every step, whatever ran:
     /// <c>.Invariant("money is conserved", accounts =&gt; …)</c>. A failure names it, and the step
     /// after which it broke.
@@ -147,5 +161,5 @@ public sealed partial record Steps<TState>
     internal Steps<TState> On(Func<TState> model) => this with { Start = model };
 
     /// <summary>Keeps <paramref name="mistake"/> as why the steps can't run, unless one was said before it.</summary>
-    private Steps<TState> Refuse(string mistake) => this with { refusal = refusal ?? "proptastic: " + mistake };
+    internal Steps<TState> Refuse(string mistake) => this with { refusal = refusal ?? "proptastic: " + mistake };
 }

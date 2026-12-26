@@ -56,3 +56,13 @@ type TradingFloor(desks: ManualClock -> ReservationDesk) =
             string desk
         else
             $"""{desk}, abandoned [{String.concat ", " abandoned}]"""
+
+// snippet: fsharp-spec-actions
+/// Spec Reserve's actions, as the test takes them: each case is one,
+/// named for it, on an order.
+type Reserving =
+    | Reserve of order: string
+    | Execute of order: string
+    | Crash of order: string
+    | Expire of order: string
+// end snippet

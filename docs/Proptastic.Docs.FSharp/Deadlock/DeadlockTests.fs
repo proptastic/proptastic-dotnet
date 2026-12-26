@@ -40,11 +40,17 @@ let quantities = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 20L
 
 /// Moves between the two books, on whichever desk is given.
 let movesOn (desk: Transfers) =
+    let moves =
+        domain {
+            let! from = bookNames
+            and! into = bookNames
+            and! quantity = quantities
+            return Move(from, into, quantity)
+        }
+
     steps (fun () -> Books desk)
-    |> Steps.step
-        "Move"
-        (bookNames, bookNames, quantities)
-        (fun books from into quantity -> books.Move(from, into, quantity))
+    |> Steps.each moves (fun books (Move(from, into, quantity)) ->
+        books.Move(from, into, quantity))
     |> Steps.invariant "no book passes its limit" (fun books ->
         books.WithinLimits())
 // end snippet
@@ -69,8 +75,8 @@ let ``the trace TLC found stays fixed`` () =
     |> threads 2
     |> example
         [ // the trace TLC found
-            Steps.thread [ Step("Move", "London", "NewYork", 15L) ]
-            Steps.thread [ Step("Move", "NewYork", "London", 15L) ]
+            Steps.thread [ Move("London", "NewYork", 15L) ]
+            Steps.thread [ Move("NewYork", "London", 15L) ]
         ]
     |> check ()
 // end snippet

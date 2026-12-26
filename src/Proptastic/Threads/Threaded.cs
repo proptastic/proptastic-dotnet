@@ -100,8 +100,7 @@ internal sealed class FirstDrawing<TState>(Steps<TState> steps)
     private bool failed;
 
     /// <summary><paramref name="kind"/> drawn on the state, its arguments from it; null, drawing none, where its precondition doesn't hold.</summary>
-    internal DrawnStep<TState>? Draw(Source source, Kind<TState> kind) =>
-        kind.Allows((TState)drawing.State!) ? kind.Draw(source, drawing) : null;
+    internal DrawnStep<TState>? Draw(Source source, Kind<TState> kind) => kind.Allowed(source, drawing);
 
     /// <summary>Takes <paramref name="drawn"/> on the state. Once one fails, the steps after it draw on the state it left, and its failure comes up when the run is played.</summary>
     internal void Take(DrawnStep<TState> drawn)
