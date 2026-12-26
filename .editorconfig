@@ -45,10 +45,9 @@ dotnet_diagnostic.CA1502.severity = warning
 # own analyzer, src/Proptastic.Shape, in src alone. PTS001 counts a body's lines as Java's
 # Checkstyle MethodLength does: a line counts when code is on it, braces included, never a blank
 # or a comment. PTS002 counts a method's parameters, a constructor's left out as its type's data.
-# Suggestions until the code that's past them is split, then warnings, which fail the build.
 [src/**.cs]
-dotnet_diagnostic.PTS001.severity = suggestion
-dotnet_diagnostic.PTS002.severity = suggestion
+dotnet_diagnostic.PTS001.severity = warning
+dotnet_diagnostic.PTS002.severity = warning
 proptastic_shape.max_method_lines = 25
 proptastic_shape.max_parameters = 4
 # The typed arities of the fluent vocabulary: ForAll(d1, …, d6), Domain(d1, …, d6, make), each
