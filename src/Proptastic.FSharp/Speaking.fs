@@ -455,16 +455,34 @@ module internal Plain =
         else
             None
 
-type internal FSharpDialect(draws: Type list) =
+/// <summary>
+/// F#'s dialect for a run whose draws are of the types <paramref name="draws"/>; where
+/// <paramref name="union"/>, its steps could be a union's cases, <c>Steps.each</c>'s, as they
+/// can't on threads or following a spec.
+/// </summary>
+type internal FSharpDialect(draws: Type list, union: bool) =
     inherit Dialect()
+
 
     static let fsharpNull (held: Type) =
         not (isNull held)
         && ((held.IsGenericType && held.GetGenericTypeDefinition() = typedefof<option<obj>>)
             || held = typeof<unit>)
 
-    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases.
-    override _.TypedPins = "typed pins come from steps as a union, Steps.each"
+    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases, where
+    /// the steps could be one: not on threads, following a spec, or taking handles.
+    override _.TypedPins(handles: bool) =
+        if union && not handles then
+            "typed pins come from steps as a union, Steps.each"
+        else
+            ""
+
+    override _.Hint(message: string) = Hints.spoken message
+
+    new(draws: Type list) = FSharpDialect(draws, true)
+
+    /// <summary>F#'s dialect where no draws are known: for what a word refuses as it's said.</summary>
+    static member Words = FSharpDialect([], false)
 
     override _.Plain(value: obj, tla: bool, [<Out>] plain: byref<obj>) =
         match Plain.of' value tla with
@@ -541,3 +559,11 @@ type internal FSharpDialect(draws: Type list) =
             ]
 
         Field("|> example ", Forms.semis "[" parts "]")
+
+/// Words said outside a run, in F#'s dialect, so what they refuse names F#'s words.
+module internal Said =
+
+    /// What <paramref name="word"/> gives, said in F#: its refusal in F#'s words.
+    let inFSharp (word: unit -> 'T) =
+        use _ = Dialect.Spoken FSharpDialect.Words
+        word ()

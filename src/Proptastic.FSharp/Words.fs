@@ -786,7 +786,8 @@ module Domain =
     let from (alphabets: string list) (domain: Strings) = domain.From(Array.ofList alphabets)
 
     /// <summary>Strings that match <paramref name="regex"/>.</summary>
-    let matching (regex: string) (domain: Strings) = domain.Matching regex
+    let matching (regex: string) (domain: Strings) =
+        Said.inFSharp (fun () -> domain.Matching regex)
 
     /// <summary>Strings with a character other than white space.</summary>
     let nonBlank (domain: Strings) = domain.NonBlank()

@@ -1,1 +1,1 @@
-a fee is never more than a lot passed 100 tries · this draws 20 ways: .Exhaustively() checks them all
+a fee is never more than a lot passed 100 tries · this draws 20 ways: |> exhaustively checks them all
