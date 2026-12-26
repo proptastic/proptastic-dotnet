@@ -139,7 +139,7 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
     /// </summary>
     internal DrawnStep<TState>? Allowed(Source source, StepDrawing drawing)
     {
-        var state = (TState)drawing.State!;
+        var state = Untyped.As<TState>(drawing.State);
         if (!Allows(state))
         {
             return null;
