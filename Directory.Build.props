@@ -39,6 +39,15 @@
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.fsproj'">
     <WarnOn>$(WarnOn);21;22;52;1182;3366;3390;3517;3560;3570;3582;3878</WarnOn>
   </PropertyGroup>
+  <!-- The code's shape, AGENTS.md's rule 16, held by an analyzer of the repository's own that
+       every C# project here runs but the analyzer itself. A project that tests the analyzer sets
+       ProptasticShapeAsLibrary, so it references it as a library too. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(MSBuildProjectName)' != 'Proptastic.Shape'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Proptastic.Shape/Proptastic.Shape.csproj" OutputItemType="Analyzer" PrivateAssets="all"
+                      Condition="'$(ProptasticShapeAsLibrary)' == 'true'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Proptastic.Shape/Proptastic.Shape.csproj" OutputItemType="Analyzer" PrivateAssets="all"
+                      ReferenceOutputAssembly="false" Condition="'$(ProptasticShapeAsLibrary)' != 'true'" />
+  </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
   </ItemGroup>

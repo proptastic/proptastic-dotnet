@@ -1,2 +1,2 @@
-failed Errors.ErrorsTests.AListIsAllowedToBeLong
+failed Errors.ErrorsTests.SortingKeepsTheLength
   Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : Allow names a health check, one of filter, large, slow, nondeterministic, not size (Parameter 'check')

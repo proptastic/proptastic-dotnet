@@ -117,6 +117,8 @@ let private hasBoth pairs =
 
 let private distinctCount items = items |> List.distinct |> List.length
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInValue
 let private shrinks: (string * (string -> string)) list =
     [
         "sum", from (lists (smalls ())) (fun items -> sum items >= 3_500L)

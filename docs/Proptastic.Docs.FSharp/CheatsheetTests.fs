@@ -41,6 +41,8 @@ let ``two draws`` () =
     |> check (fun one two -> one + two = two + one)
 // end snippet
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 [<Fact>]
 let ``the domains`` () =
     // snippet: fsharp-cheatsheet-domains

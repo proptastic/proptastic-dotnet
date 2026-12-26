@@ -261,9 +261,13 @@ module private SystemF =
             return if FsubWays.HasTerm(around, ty) then ty else Type.Top
         }
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     /// A term of a type below the one told, which has one, each branch told the binders around it,
     /// the type to be below, and how many levels are left.
     let validTerm (around: Around) (ty: Type) =
+        // Over rule 16's 25 lines when the limit came: recorded, to split.
+        // fsharplint:disable-next-line MaxLinesInLambdaFunction
         recursive (around, ty, FsubWays.Levels) (fun (around: Around, ty: Type, levels) inner ->
             let within (place: Around) (asked: Type) deep = inner (place, asked, deep)
             let types = validType around.Bounds.Count

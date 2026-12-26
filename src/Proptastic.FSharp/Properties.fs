@@ -393,6 +393,8 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
             inner.Examples(
                 rows
                 |> Seq.map (fun (firstValue, secondValue, thirdValue, fourthValue, fifthValue) ->
+                    // Rule 16's exception: the typed arities, one item per draw, each of its own type.
+                    // fsharplint:disable-next-line MaxNumberOfItemsInTuple
                     struct (firstValue, secondValue, thirdValue, fourthValue, fifthValue))
             )
         )
@@ -481,6 +483,8 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
             inner.Examples(
                 rows
                 |> Seq.map (fun (firstValue, secondValue, thirdValue, fourthValue, fifthValue, sixthValue) ->
+                    // Rule 16's exception: the typed arities, one item per draw, each of its own type.
+                    // fsharplint:disable-next-line MaxNumberOfItemsInTuple
                     struct (firstValue, secondValue, thirdValue, fourthValue, fifthValue, sixthValue))
             )
         )

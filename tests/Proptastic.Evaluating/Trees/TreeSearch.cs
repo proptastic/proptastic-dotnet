@@ -139,22 +139,23 @@ internal sealed class TreeSearch
             if (moreTrees == 0)
             {
                 input.Ints.Add(Number(part));
-                Next(kind, size - part, input, see, last);
+                Next(kind, size - part, input, see);
                 input.Ints.RemoveAt(input.Ints.Count - 1);
                 continue;
             }
             foreach (var tree in Of(part, kind.Coloured))
             {
                 input.Trees.Add(tree);
-                Next(kind, size - part, input, see, last);
+                Next(kind, size - part, input, see);
                 input.Trees.RemoveAt(input.Trees.Count - 1);
             }
         }
     }
 
-    private void Next(((int Trees, int Ints) Shape, bool Coloured) kind, int left, (List<Tree> Trees, List<int> Ints) input, Action<TreeInput> see, bool last)
+    /// <summary>Hands <paramref name="see"/> the input once it holds all its shape asks, else fills in the rest, <paramref name="left"/> in size.</summary>
+    private void Next(((int Trees, int Ints) Shape, bool Coloured) kind, int left, (List<Tree> Trees, List<int> Ints) input, Action<TreeInput> see)
     {
-        if (last)
+        if (input.Trees.Count == kind.Shape.Trees && input.Ints.Count == kind.Shape.Ints)
         {
             see(new TreeInput([.. input.Trees], [.. input.Ints]));
         }

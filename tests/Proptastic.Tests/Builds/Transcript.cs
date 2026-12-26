@@ -38,16 +38,9 @@ namespace Proptastic.Tests.Builds
             var transcript = new StringBuilder();
             Draws(transcript);
             var folder = Path.Combine(Path.GetTempPath(), "proptastic-transcript-" + Guid.NewGuid().ToString("N"));
-            var settings = new Dictionary<string, string>
-            {
-                ["PROPTASTIC_DIR"] = Path.Combine(folder, "run"),
-                ["PROPTASTIC_CORPUS"] = Path.Combine(folder, "corpus"),
-                // as wide wherever it runs: a terminal's COLUMNS would stack a report's facts
-                ["COLUMNS"] = "100",
-            };
             try
             {
-                using (Settings.Within(settings))
+                using (Settings.Within(SettingsIn(folder)))
                 {
                     Failures(transcript, Path.Combine(folder, "run"));
                 }
@@ -62,6 +55,15 @@ namespace Proptastic.Tests.Builds
             ModelLines(transcript);
             return transcript.ToString();
         }
+
+        /// <summary>The settings the failures run under: their files in <paramref name="folder"/>, as wide wherever they run.</summary>
+        private static Dictionary<string, string> SettingsIn(string folder) => new()
+        {
+            ["PROPTASTIC_DIR"] = Path.Combine(folder, "run"),
+            ["PROPTASTIC_CORPUS"] = Path.Combine(folder, "corpus"),
+            // as wide wherever it runs: a terminal's COLUMNS would stack a report's facts
+            ["COLUMNS"] = "100",
+        };
 
         /// <summary>A transcript as it reads, its lines ended by \n whatever wrote it.</summary>
         public static string Read(string file) => File.ReadAllText(file).Replace("\r\n", "\n");
@@ -115,44 +117,59 @@ namespace Proptastic.Tests.Builds
 
         private static void Failures(StringBuilder transcript, string kept)
         {
-            Failed(transcript, kept, () => ForAll(Lists(Integers<int>())).Seed(0x5eed).Check(numbers =>
-            {
-                if (numbers.Sum(number => (long)number) >= 1000)
-                {
-                    throw new InvalidOperationException("too much");
-                }
-            }));
-            Failed(transcript, kept, () => ForAll(Doubles(), Doubles()).Seed(0x5eed).Check((first, second) =>
-            {
-                if (!first.Equals(first + second - second))
-                {
-                    throw new InvalidOperationException("not undone");
-                }
-            }));
-            Failed(transcript, kept, () => ForAll(Any<Order>()).Seed(0x5eed).Check(order =>
-            {
-                if (order.Quantity * order.Price >= 100)
-                {
-                    throw new InvalidOperationException("too dear");
-                }
-            }));
-            Failed(transcript, kept, () => ForAll(Strings()).Seed(0x5eed).Check(text =>
-            {
-                if (text.Contains('\u202e'))
-                {
-                    throw new InvalidOperationException("reversed");
-                }
-            }));
-            Failed(transcript, kept, () => ForAll(Decimals().Places(2)).Seed(0x5eed).Check(amount =>
-            {
-                if (amount * 3 / 3 != amount)
-                {
-                    throw new InvalidOperationException("rounded");
-                }
-            }));
+            Failed(transcript, kept, () => ForAll(Lists(Integers<int>())).Seed(0x5eed).Check(TooMuch));
+            Failed(transcript, kept, () => ForAll(Doubles(), Doubles()).Seed(0x5eed).Check(NotUndone));
+            Failed(transcript, kept, () => ForAll(Any<Order>()).Seed(0x5eed).Check(TooDear));
+            Failed(transcript, kept, () => ForAll(Strings()).Seed(0x5eed).Check(Reversed));
+            Failed(transcript, kept, () => ForAll(Decimals().Places(2)).Seed(0x5eed).Check(Rounded));
             Failed(transcript, kept, () => ForAll(Spending()).Seed(0x5eed).Check());
             Failed(transcript, kept, () => ForAll(Integers<int>()).Seed(0x5eed).Check(number => { }));
             transcript.Append("== manifest\n").Append(Normalised(Read(Path.Combine(kept, "properties.json"))));
+        }
+
+        /// <summary>Throws unless the sum of <paramref name="numbers"/> is under a thousand.</summary>
+        private static void TooMuch(List<int> numbers)
+        {
+            if (numbers.Sum(number => (long)number) >= 1000)
+            {
+                throw new InvalidOperationException("too much");
+            }
+        }
+
+        /// <summary>Throws unless adding <paramref name="second"/> to <paramref name="first"/> is undone by taking it away.</summary>
+        private static void NotUndone(double first, double second)
+        {
+            if (!first.Equals(first + second - second))
+            {
+                throw new InvalidOperationException("not undone");
+            }
+        }
+
+        /// <summary>Throws unless <paramref name="order"/> costs under a hundred.</summary>
+        private static void TooDear(Order order)
+        {
+            if (order.Quantity * order.Price >= 100)
+            {
+                throw new InvalidOperationException("too dear");
+            }
+        }
+
+        /// <summary>Throws unless <paramref name="text"/> holds no right-to-left override.</summary>
+        private static void Reversed(string text)
+        {
+            if (text.Contains('\u202e'))
+            {
+                throw new InvalidOperationException("reversed");
+            }
+        }
+
+        /// <summary>Throws unless <paramref name="amount"/> times three, divided by three, is itself.</summary>
+        private static void Rounded(decimal amount)
+        {
+            if (amount * 3 / 3 != amount)
+            {
+                throw new InvalidOperationException("rounded");
+            }
         }
 
         private static void Failed(StringBuilder transcript, string kept, Action property)

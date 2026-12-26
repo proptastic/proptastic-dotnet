@@ -13,7 +13,8 @@ namespace Proptastic.Shape;
 /// 25, counted as Java's Checkstyle MethodLength counts with <c>countEmpty</c> false. A line counts
 /// when a token of the body is on it, from the opening brace to the closing one, both included, or
 /// from <c>=&gt;</c> to the expression's end: blank lines, comments and directives don't, and a
-/// string over several lines counts each, as a Java text block does. PTS001.
+/// string over several lines counts each, as a Java text block does, but where
+/// <c>proptastic_shape.count_string_lines</c> is false, which counts only its first. PTS001.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MethodLengthAnalyzer : DiagnosticAnalyzer
@@ -58,7 +59,8 @@ public sealed class MethodLengthAnalyzer : DiagnosticAnalyzer
         }
         var limit = Limits.Of(
             context.Options, body.SyntaxTree, "proptastic_shape.max_method_lines", 25);
-        var lines = Lines(body);
+        var strings = Limits.Text(context.Options, body.SyntaxTree, "proptastic_shape.count_string_lines") != "false";
+        var lines = Lines(body, strings);
         if (lines > limit)
         {
             var name = context.ContainingSymbol?.ToDisplayString(
@@ -79,20 +81,32 @@ public sealed class MethodLengthAnalyzer : DiagnosticAnalyzer
         _ => null,
     };
 
-    /// <summary>The lines a token of the body is on, each once.</summary>
-    internal static int Lines(SyntaxNode body)
+    /// <summary>
+    /// The lines a token of the body is on, each once: a string's every line, or, where
+    /// <paramref name="strings"/> is false, only the line it starts on.
+    /// </summary>
+    internal static int Lines(SyntaxNode body, bool strings = true)
     {
         var lines = new HashSet<int>();
         foreach (var token in body.DescendantTokens())
         {
             var span = body.SyntaxTree.GetLineSpan(token.Span);
-            for (var line = span.StartLinePosition.Line; line <= span.EndLinePosition.Line; line++)
+            var last = strings || !Text(token) ? span.EndLinePosition.Line : span.StartLinePosition.Line;
+            for (var line = span.StartLinePosition.Line; line <= last; line++)
             {
                 lines.Add(line);
             }
         }
         return lines.Count;
     }
+
+    /// <summary>Whether <paramref name="token"/> is a string's text, which can run over lines, or an interpolated one's end.</summary>
+    private static bool Text(SyntaxToken token) =>
+        token.IsKind(SyntaxKind.StringLiteralToken)
+        || token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken)
+        || token.IsKind(SyntaxKind.InterpolatedStringTextToken)
+        || token.IsKind(SyntaxKind.InterpolatedStringEndToken)
+        || token.IsKind(SyntaxKind.InterpolatedRawStringEndToken);
 
     /// <summary>The declaration's name, or its first token where it has none.</summary>
     private static Location Where(SyntaxNode declaration) => declaration switch

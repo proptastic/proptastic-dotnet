@@ -34,7 +34,7 @@ module internal Found =
 
     /// How many ways back into a type being drawn a union is drawn inside before only its cases
     /// that reach none of them are, as C#'s <c>Any</c> and every other edition count them.
-    let private Deepest = 4
+    let private deepest = 4
 
     /// Where a draw is: the records and unions being drawn, the innermost first, and how many ways
     /// back into one of them it is inside.
@@ -127,6 +127,8 @@ module internal Found =
     let private reachesBack (within: Within) (value: Type) =
         reaches within.Drawing (HashSet()) value
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     let rec domainOf (given: Given) (value: Type) (within: Within) : Domain<obj> =
         if generic typedefof<list<obj>> value then
             let element = value.GetGenericArguments()[0]
@@ -186,7 +188,7 @@ module internal Found =
             csharp value
 
     /// A union's values: each case, its fields drawn as a record's, picked as <c>oneOf</c> picks;
-    /// past <see cref="Deepest"/> ways back, only the cases that reach no type being drawn.
+    /// past <c>deepest</c> ways back, only the cases that reach no type being drawn.
     and private union (given: Given) (value: Type) (within: Within) : Domain<obj> =
         let cases = FSharpType.GetUnionCases(value, true)
 
@@ -195,7 +197,7 @@ module internal Found =
             |> Array.exists (fun field -> reaches within.Drawing (HashSet()) field.PropertyType)
 
         let kept =
-            if within.Back >= Deepest && cases |> Array.exists (reachesBack >> not) then
+            if within.Back >= deepest && cases |> Array.exists (reachesBack >> not) then
                 cases |> Array.filter (reachesBack >> not)
             else
                 cases

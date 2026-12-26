@@ -47,6 +47,8 @@ lint:
     # build output
     dotnet tool restore
     dotnet fantomas --check src tests docs samples
+    # the F#'s shape: rule 16's limits and FSharpLint's other rules, as fsharplint.json sets them
+    sh scripts/fsharplint.sh
     # every file compiled again, so each analyzer sees all of it: cleaned first, then built, as a
     # parallel --no-incremental build cleans a project again each time one that references it
     # rebuilds, mid-build, as Proptastic.Cover's three referencers did

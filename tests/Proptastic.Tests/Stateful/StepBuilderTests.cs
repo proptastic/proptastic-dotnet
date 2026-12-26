@@ -76,7 +76,7 @@ public class StepBuilderTests
     }
 
     [Fact]
-    public void A_method_that_can_t_be_a_step_is_a_compile_error_saying_why()
+    public void A_step_named_as_another_or_as_the_builders_own_is_a_compile_error_saying_why()
     {
         Assert.Equal(
             "PT0003: two steps called Pay: a pin names a step by its name",
@@ -87,9 +87,19 @@ public class StepBuilderTests
         Assert.Equal(
             "PT0004: a step can't be called StepAsync: PaySteps has a method of that name already",
             Refusal("[StepBuilder] public interface IPay { void StepAsync(); }"));
+    }
+
+    [Fact]
+    public void A_handle_on_a_step_that_returns_nothing_is_a_compile_error_saying_why()
+    {
         Assert.Equal(
             "PT0009: [Handle(\"account\")] keeps what a step returns, and Open returns nothing",
             Refusal("[StepBuilder] public interface IPay { [Handle(\"account\")] System.Threading.Tasks.Task Open(); }"));
+    }
+
+    [Fact]
+    public void A_step_whose_arguments_can_t_be_drawn_is_a_compile_error_saying_why()
+    {
         Assert.Equal(
             "PT0005: a step can't be generic: each argument is drawn from a typed domain",
             Refusal("[StepBuilder] public interface IPay { void Pay<T>(T cents); }"));
