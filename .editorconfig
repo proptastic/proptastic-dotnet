@@ -42,10 +42,10 @@ dotnet_diagnostic.IDE0161.severity = warning
 dotnet_diagnostic.CA1502.severity = warning
 
 # Methods fit a screen: 25 lines and 4 parameters (AGENTS.md, rule 16), held by the repository's
-# own analyzer, src/Proptastic.Shape, in src alone. PTS001 counts a body's lines as Java's
+# own analyzer, src/Proptastic.Shape, in src, the tests and the docs. PTS001 counts a body's lines as Java's
 # Checkstyle MethodLength does: a line counts when code is on it, braces included, never a blank
 # or a comment. PTS002 counts a method's parameters, a constructor's left out as its type's data.
-[src/**.cs]
+[{src,tests,docs}/**.cs]
 dotnet_diagnostic.PTS001.severity = warning
 dotnet_diagnostic.PTS002.severity = warning
 proptastic_shape.max_method_lines = 25
@@ -59,6 +59,16 @@ proptastic_shape.max_parameters = 4
 proptastic_shape.parameters_exempt_types = Proptastic.Properties, Proptastic.Property, Proptastic.Steps
 
 [{tests,docs}/**.cs]
+# A test's fixture or expected output is often a string over many lines, read as one thing, as
+# Java's checks leave its tests out for: here a string counts as its first line alone.
+proptastic_shape.count_string_lines = false
+# The reasons a ! or a pragma gives (PTR001, PTR002) are held in src, where #273 set them: the
+# analyzer that holds them runs here for the shape alone.
+dotnet_diagnostic.PTR001.severity = none
+dotnet_diagnostic.PTR002.severity = none
+# Suggestions here until the tests past them are split, then warnings, as in src.
+dotnet_diagnostic.PTS001.severity = suggestion
+dotnet_diagnostic.PTS002.severity = suggestion
 # A test's name is a sentence with underscores, which the naming rule would refuse.
 dotnet_diagnostic.CA1707.severity = none
 

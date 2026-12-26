@@ -153,9 +153,10 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
     `CodeMetricsConfig.txt`), and 4 parameters. Past 4 parameters is a type waiting to be named.
     The one exception is the fluent vocabulary's typed arities (`ForAll` and every `Property`:
     one parameter per draw, each of its own type, which `params` would lose). The lines and the
-    parameters are held in `src` by an analyzer of the repository's own, `src/Proptastic.Shape`
-    (PTS001 and PTS002), which counts as Java's Checkstyle does; `.editorconfig` sets the limits,
-    and the exception beside them. The F# everywhere is held to the same by FSharpLint, pinned in
+    parameters are held in `src`, the tests and the docs by an analyzer of the repository's own,
+    `src/Proptastic.Shape` (PTS001 and PTS002), which counts as Java's Checkstyle does, but for a
+    test's strings, counted as one line; `.editorconfig` sets the limits, and the exceptions
+    beside them. The F# everywhere is held to the same by FSharpLint, pinned in
     `dotnet-tools.json` and set in `fsharplint.json` (`scripts/fsharplint.sh`), which counts a
     body's lines of code, not its blank lines and comments. A body that was over a limit when
     it came says so where it is, `recorded, to split`.

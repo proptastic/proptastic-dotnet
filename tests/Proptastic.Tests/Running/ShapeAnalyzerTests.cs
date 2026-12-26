@@ -76,6 +76,14 @@ public class ShapeAnalyzerTests
     }
 
     [Fact]
+    public async Task A_string_over_several_lines_counts_once_where_the_settings_say()
+    {
+        var code = "class Shaped\n{\n    string Long()\n    {\n        return \"\"\"\n"
+            + string.Concat(Enumerable.Repeat("            a line\n", 22)) + "            \"\"\";\n    }\n}\n";
+        Assert.Empty(await Said(code, ("proptastic_shape.count_string_lines", "false")));
+    }
+
+    [Fact]
     public async Task An_expression_body_and_an_accessor_are_measured()
     {
         var code = "class Shaped\n{\n    int Long() =>\n"
