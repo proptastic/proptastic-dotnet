@@ -230,11 +230,11 @@ public static partial class Points
     private static bool Until<T>(T held, object? owner, string verb, int millisecondsTimeout, CancellationToken cancellationToken, Func<T, bool> attempt, Func<bool> plain)
         where T : class
     {
-        if (!Scheduled(held))
+        if (On(held) is not { } scheduling)
         {
             return plain();
         }
-        return Scheduling.Current!.Until(Named(held, owner), verb, For(millisecondsTimeout), () =>
+        return scheduling.Until(Named(held, owner), verb, For(millisecondsTimeout), () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             return attempt(held);
@@ -242,10 +242,13 @@ public static partial class Points
     }
 
     /// <summary>Whether this thread takes steps on a schedule, <paramref name="held"/> not null.</summary>
-    private static bool Scheduled(object held)
+    private static bool Scheduled(object held) => On(held) is not null;
+
+    /// <summary>The schedule this thread takes steps on, <paramref name="held"/> not null; null off one.</summary>
+    private static IPoints? On(object held)
     {
         ArgumentNullException.ThrowIfNull(held);
-        return Scheduling.Current is not null;
+        return Scheduling.Current;
     }
 
     /// <summary><paramref name="timeout"/> as a wait on a schedule reads it, where no time passes: infinite, zero, or neither.</summary>

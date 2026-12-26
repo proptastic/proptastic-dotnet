@@ -12,6 +12,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic.Generators/Proptastic.Generators.csproj" OutputItemType="Analyzer" />
+    <!-- The code shape's analyzer, which src runs: here as a library, to hold its counts to tests. -->
+    <ProjectReference Include="../../src/Proptastic.Shape/Proptastic.Shape.csproj" />
     <!-- built first, and found by its path, as a model a test starts as a process of its own -->
     <ProjectReference Include="../LeapModel/LeapModel.csproj" ReferenceOutputAssembly="false" />
     <!-- records with required members marked as a Unity project marks them -->

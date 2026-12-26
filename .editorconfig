@@ -41,6 +41,24 @@ dotnet_diagnostic.IDE0161.severity = warning
 # sets the threshold.
 dotnet_diagnostic.CA1502.severity = warning
 
+# Methods fit a screen: 25 lines and 4 parameters (AGENTS.md, rule 16), held by the repository's
+# own analyzer, src/Proptastic.Shape, in src alone. PTS001 counts a body's lines as Java's
+# Checkstyle MethodLength does: a line counts when code is on it, braces included, never a blank
+# or a comment. PTS002 counts a method's parameters, a constructor's left out as its type's data.
+# Suggestions until the code that's past them is split, then warnings, which fail the build.
+[src/**.cs]
+dotnet_diagnostic.PTS001.severity = suggestion
+dotnet_diagnostic.PTS002.severity = suggestion
+proptastic_shape.max_method_lines = 25
+proptastic_shape.max_parameters = 4
+# The typed arities of the fluent vocabulary: ForAll(d1, …, d6), Domain(d1, …, d6, make), each
+# Property's Example(v1, …, v6), and Steps' Step(name, d1, …, d6, body) take one parameter per
+# draw, each of its own type (Domain<TA>, Domain<TB> → Property<TA, TB>). params would lose those
+# types, and a record would change what a property reads like, so these types are left out of
+# PTS002, whatever arities they gain, as Java's Proptastic, PropertyN and Steps are. Every other
+# method is held to 4.
+proptastic_shape.parameters_exempt_types = Proptastic.Properties, Proptastic.Property, Proptastic.Steps
+
 [{tests,docs}/**.cs]
 # A test's name is a sentence with underscores, which the naming rule would refuse.
 dotnet_diagnostic.CA1707.severity = none

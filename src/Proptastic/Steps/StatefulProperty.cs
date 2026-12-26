@@ -172,7 +172,7 @@ public sealed partial record StatefulProperty<TState>
         return new(
             at.Test,
             source => [asItGoes ? new Script<TState>(source) : source.Draw(domain, Label.Draw)],
-            values => Play.Of(steps, (Script<TState>)values[0]!),
+            values => Play.Of(steps, values.At<Script<TState>>(0)),
             [null],
             examples,
             seed,
@@ -184,8 +184,12 @@ public sealed partial record StatefulProperty<TState>
     }
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>
-    private StatefulProperty<TState> Pinned(IReadOnlyList<Step> given) =>
-        Pinning(steps, given) is ({ } drawn, _) ? this with { examples = examples.Add(new Example([new Script<TState>(drawn)])) } : Refused(Pinning(steps, given).Refusal!);
+    private StatefulProperty<TState> Pinned(IReadOnlyList<Step> given) => Pinning(steps, given) switch
+    {
+        ({ } drawn, _) => this with { examples = examples.Add(new Example([new Script<TState>(drawn)])) },
+        // Pinning says why wherever it pins no steps
+        (_, var refusal) => Refused(refusal!),
+    };
 
     /// <summary><paramref name="given"/> as the steps of <paramref name="steps"/> they pin; or why not, where one names no step, or gives a step what it doesn't take.</summary>
     internal static (List<DrawnStep<TState>>? Steps, string? Refusal) Pinning(Steps<TState> steps, IReadOnlyList<Step> given)

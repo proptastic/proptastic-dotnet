@@ -108,7 +108,7 @@ those too once a public declaration spells one. Write `<` and `&` in an example 
 ## Code conventions
 
 Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:
-that is the spec, not taste. The F# (`src/Proptastic.FSharp`, its tests and its sample) is
+that is the spec, not taste. The F#, every `.fs` in `src`, `tests`, `docs` and `samples`, is
 Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
 
 1. Every warning fails the build (`TreatWarningsAsErrors`, the `latest-recommended` analyzers and
@@ -139,7 +139,10 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
 16. Methods fit a screen: 25 lines, a cyclomatic complexity of 10 (CA1502, set in
     `CodeMetricsConfig.txt`), and 4 parameters. Past 4 parameters is a type waiting to be named.
     The one exception is the fluent vocabulary's typed arities (`ForAll` and every `Property`:
-    one parameter per draw, each of its own type, which `params` would lose).
+    one parameter per draw, each of its own type, which `params` would lose). The lines and the
+    parameters are held in `src` by an analyzer of the repository's own, `src/Proptastic.Shape`
+    (PTS001 and PTS002), which counts as Java's Checkstyle does; `.editorconfig` sets the limits,
+    and the exception beside them.
 17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
     null is meant.
 18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42

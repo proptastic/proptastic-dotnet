@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Proptastic.Generators/Proptastic.Generators.csproj" />
     <Project Path="src/Proptastic.Portable.Generators/Proptastic.Portable.Generators.csproj" />
+    <Project Path="src/Proptastic.Shape/Proptastic.Shape.csproj" />
     <Project Path="src/Proptastic.Cover/Proptastic.Cover.csproj" />
     <Project Path="src/Proptastic.Unity/Proptastic.Unity.csproj" />
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />

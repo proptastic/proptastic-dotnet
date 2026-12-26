@@ -74,7 +74,7 @@ public sealed partial class Handles<T> : Argument<T>
     /// ForAll(bank).Check();
     /// </code>
     /// </example>
-    public void Drop(T value) => Pool.Current?.Drop(name, kept => EqualityComparer<T>.Default.Equals((T)kept!, value));
+    public void Drop(T value) => Pool.Current?.Drop(name, kept => EqualityComparer<T>.Default.Equals(Untyped.As<T>(kept), value));
 
     Drawer Argument<T>.Drawer(Type state) =>
         new(Drawn, Resolved, nameof(KeptHandle), given => given is KeptHandle)
@@ -85,13 +85,12 @@ public sealed partial class Handles<T> : Argument<T>
                 : "handles are named as a word a number can follow, such as \"account\": " + Escaping.Quoted(name),
         };
 
+    /// <summary>What <see cref="Live"/> draws, where a step is drawn; null where none is.</summary>
+    private KeptHandle? Drawn(Source source, StepDrawing? drawing) => drawing is null ? null : Live(source, drawing);
+
     /// <summary>One of the live handles, by a choice among them, the first kept the simplest; with none live, a handle that names none, so the step is skipped.</summary>
-    private KeptHandle? Drawn(Source source, StepDrawing? drawing)
+    private KeptHandle Live(Source source, StepDrawing drawing)
     {
-        if (drawing is null)
-        {
-            return null;
-        }
         var live = drawing.Pool.Live(name);
         var pick = (int)source.Choice((ulong)Math.Max(live.Count - 1, 0));
         return new KeptHandle(name, live.Count == 0 ? 0 : live[pick]);
@@ -103,7 +102,7 @@ public sealed partial class Handles<T> : Argument<T>
     /// </summary>
     internal Domain<KeptHandle> Drawing() =>
         Properties.Domain(source => StepDrawing.Current is { } drawing
-            ? Drawn(source, drawing)!
+            ? Live(source, drawing)
             : throw new InvalidOperationException($"proptastic: the handles {Escaping.Quoted(name)} are drawn by steps, in a step's argument or a step as a value"));
 
     /// <summary>The value <paramref name="drawn"/>, a handle, names in the pool of the step being taken; it throws <see cref="NotLive"/> while it isn't.</summary>

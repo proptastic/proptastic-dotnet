@@ -29,7 +29,7 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
             return null;
         }
         var written = action.Arguments.Select(Shown.Written).ToList();
-        return written.Any(argument => argument is null) ? null : dialect.Step(action.Name, [.. written.Select(argument => argument!)]);
+        return NonNull.All(written) is { } every ? dialect.Step(action.Name, every) : null;
     }
 
     /// <summary>The step taking <paramref name="arguments"/>, as a failure shows it and pins it.</summary>
@@ -41,12 +41,12 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
             return new Said(Shown.Of(value), Shown.Written(value), Raw(value)) { ByName = false, Named = Named(value) };
         }
         var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
-        var source = written.Any(argument => argument is null)
+        var source = NonNull.All(written) is not { } every
             ? null
             : Owner is null
-            ? Dialect.Current?.Step(Name, [.. written.Select(argument => argument!)])
-                ?? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
-            : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
+            ? Dialect.Current?.Step(Name, [.. every])
+                ?? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. every], ")")
+            : new Items(Name + "(", [.. every], ")");
         return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner, Handles = arguments.Any(argument => argument is KeptHandle) };
     }
 
@@ -65,7 +65,8 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
     /// <summary>One argument as a failure shows it: a handle by its name and number, <c>account1</c>.</summary>
     internal static Spelled Showing(object? argument, bool raw) => argument switch
     {
-        KeptHandle or Empty => new Text(argument.ToString()!),
+        KeptHandle handle => new Text(handle.ToString()),
+        Empty empty => new Text(empty.ToString()),
         _ => raw ? new Text(Shown.Decimal(argument)) : Shown.Of(argument),
     };
 
@@ -139,7 +140,7 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
     /// </summary>
     internal DrawnStep<TState>? Allowed(Source source, StepDrawing drawing)
     {
-        var state = (TState)drawing.State!;
+        var state = Untyped.As<TState>(drawing.State);
         if (!Allows(state))
         {
             return null;

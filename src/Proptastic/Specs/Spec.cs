@@ -133,6 +133,7 @@ public sealed partial record StatefulProperty<TState>
     internal ISpecRoute<TState> Route(Spec<TState> spec, string root)
     {
         var file = spec.Graph is { } graph ? Path.GetFullPath(Path.Combine(root, graph)) : Path.Combine(root, Setting.Models.Said() ?? "models", "tla", spec.Name + ".dot");
+        // a full path to a graph, a file, is never a root, so has a folder
         var files = new SpecFiles(spec.Name, Path.GetDirectoryName(file)!);
         var tlc = Setting.Tlc.Said() is { } jar ? Tlc.At(Path.GetFullPath(Path.Combine(root, jar))) : null;
         var invariants = new Invariants(new SpecConfig(files), tlc, Setting.Mutant.Said() is not null);

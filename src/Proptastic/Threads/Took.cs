@@ -37,11 +37,11 @@ internal sealed record Took(Ended Ending, Answer? Answer = null, string? Error =
     /// <c>threw TooMuch: 60 is too much</c>; nothing when it was just done, or failed, which the
     /// failure says.
     /// </summary>
-    internal string? Shown => Ending switch
+    internal string? Shown => this switch
     {
-        Ended.Answered => Answer!.Shown,
-        Ended.Skipped => "skipped",
-        Ended.Threw => "threw " + Error,
+        { Ending: Ended.Answered, Answer: { } answer } => answer.Shown,
+        { Ending: Ended.Skipped } => "skipped",
+        { Ending: Ended.Threw } => "threw " + Error,
         _ => null,
     };
 

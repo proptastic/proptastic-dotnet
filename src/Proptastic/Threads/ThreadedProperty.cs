@@ -315,7 +315,7 @@ public sealed record ThreadedProperty<TState>
         return new(
             at.Test,
             source => [source.Draw(domain, Label.Draw)],
-            values => OnThreads.Play(steps, (Threaded<TState>)values[0]!, searched, model),
+            values => OnThreads.Play(steps, values.At<Threaded<TState>>(0), searched, model),
             [null],
             examples,
             seed,

@@ -280,10 +280,8 @@ public sealed class Strings : Domain<string>, Search.IFitting
     /// </summary>
     internal List<int>? CaseSwapped(List<int> text, ulong hint)
     {
-        List<(int At, int Other)> swaps = [.. text
-            .Select((code, at) => (At: at, Other: CasePairs.OtherCase(code)))
-            .Where(each => each.Other is { } other && letters.Holds(other))
-            .Select(each => (each.At, each.Other!.Value))];
+        List<(int At, int Other)> swaps = [.. text.SelectMany((code, at) =>
+            CasePairs.OtherCase(code) is { } other && letters.Holds(other) ? [(at, other)] : Array.Empty<(int At, int Other)>())];
         if (swaps.Count == 0)
         {
             return null;
@@ -324,9 +322,10 @@ public sealed class Strings : Domain<string>, Search.IFitting
 /// <summary>What a string draws its characters from: an alphabet of its own, or every scalar.</summary>
 internal sealed class Repertoire
 {
-    private readonly IReadOnlyList<Rune>? alphabet;
+    // empty where it's every scalar, so only All says which it is
+    private readonly IReadOnlyList<Rune> alphabet;
 
-    private Repertoire(IReadOnlyList<Rune>? alphabet, CodePoints? all)
+    private Repertoire(IReadOnlyList<Rune> alphabet, CodePoints? all)
     {
         this.alphabet = alphabet;
         All = all;
@@ -337,12 +336,12 @@ internal sealed class Repertoire
 
     internal static Repertoire FromAlphabet(IReadOnlyList<Rune> alphabet) => new(alphabet, null);
 
-    internal static Repertoire FromAll(CodePoints all) => new(null, all);
+    internal static Repertoire FromAll(CodePoints all) => new([], all);
 
     internal Repertoire Without(IReadOnlyList<Rune> leftOut) =>
-        All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet!.Where(scalar => !leftOut.Contains(scalar))]);
+        All is { } all ? FromAll(all.Without(leftOut)) : FromAlphabet([.. alphabet.Where(scalar => !leftOut.Contains(scalar))]);
 
-    internal bool IsEmpty => alphabet is { Count: 0 };
+    internal bool IsEmpty => All is null && alphabet.Count == 0;
 
     /// <summary>The choice that draws <paramref name="scalar"/> by its plain path; null where it isn't one of these.</summary>
     internal ulong? ChoiceOf(Rune scalar)
@@ -351,14 +350,14 @@ internal sealed class Repertoire
         {
             return StringOrder.PlacesLeft([scalar], all.Skipped) is [var place] ? place : null;
         }
-        var index = alphabet!.ToList().IndexOf(scalar);
+        var index = alphabet.ToList().IndexOf(scalar);
         return index >= 0 ? (ulong)index : null;
     }
 
     /// <summary>Whether the code point <paramref name="code"/> is one of these: in the alphabet, or not left out.</summary>
-    internal bool Holds(int code) => All is { } all ? all.Holds(code) : alphabet!.Any(scalar => scalar.Value == code);
+    internal bool Holds(int code) => All is { } all ? all.Holds(code) : alphabet.Any(scalar => scalar.Value == code);
 
     /// <summary>A character: from the alphabet, each as likely, or any scalar, leaning to the edges.</summary>
     internal int Draw(Source source) =>
-        All is { } all ? all.Scalar(source) : alphabet![(int)source.Even((ulong)(alphabet.Count - 1))].Value;
+        All is { } all ? all.Scalar(source) : alphabet[(int)source.Even((ulong)(alphabet.Count - 1))].Value;
 }

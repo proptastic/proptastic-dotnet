@@ -17,7 +17,7 @@ internal sealed class Discards
 
     /// <summary>What a failure names <paramref name="by"/> as: itself where it's an assumption, else <c>a filter</c>.</summary>
     internal static string Named(string? by) =>
-        by is Rejection.Assumed || Assumptions.Names(by) ? by! : "a filter";
+        by is Rejection.Assumed || Assumptions.Names(by) ? by : "a filter";
 
     /// <summary>A try <paramref name="by"/> discarded, counted.</summary>
     internal void Add(string? by)

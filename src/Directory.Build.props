@@ -20,6 +20,12 @@
     <!-- A build in CI writes paths a debugger maps back to the source, the same on every machine. -->
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
+  <!-- The code's shape, AGENTS.md's rule 16, held by an analyzer of the repository's own that
+       every C# project here runs but the analyzer itself; tests and the docs' examples are left
+       out, as Java's are, since a test reads top to bottom as the case it checks. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(MSBuildProjectName)' != 'Proptastic.Shape'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Proptastic.Shape/Proptastic.Shape.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
