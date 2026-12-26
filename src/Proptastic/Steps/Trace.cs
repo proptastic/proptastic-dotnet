@@ -20,6 +20,9 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// </summary>
     internal bool ByName { get; init; } = true;
 
+    /// <summary>Whether it takes a handle, or keeps one, so its steps can't be values a domain draws.</summary>
+    internal bool Handles { get; init; }
+
     /// <summary>The type whose methods pin it, where a step builder wrote them, <c>Bank.BankingStep</c>; null for any other step.</summary>
     internal string? Owner { get; init; }
 
@@ -32,7 +35,7 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// (decision 105).
     /// </summary>
     internal Said Keeping(IReadOnlyList<KeptHandle> kept) =>
-        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept), Raw = Making(Raw, kept) };
+        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept), Raw = Making(Raw, kept), Handles = true };
 
     private static Spelled Making(Spelled step, IReadOnlyList<KeptHandle> kept) =>
         kept.Count == 1
@@ -128,7 +131,7 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     internal string Note => Noted(Threads?.All ?? Taken);
 
     private static string Noted(IEnumerable<Said> taken) =>
-        taken.Any(said => said.ByName) ? Dialect.Current?.TypedPins ?? TypedPins
+        taken.Any(said => said.ByName) ? Dialect.Current?.TypedPins(taken.Any(said => said.Handles)) ?? TypedPins
         : taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
         : "";
 

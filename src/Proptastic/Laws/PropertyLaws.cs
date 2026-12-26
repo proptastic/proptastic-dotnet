@@ -95,7 +95,7 @@ public sealed partial record Property<T>
     {
         if (trios.Count > 0)
         {
-            throw new InvalidOperationException($"{ThreeForLaws}: {called} draws one, pinned as .Example(a)");
+            throw new InvalidOperationException(Report.Dialect.Hinted($"{ThreeForLaws}: {called} draws one, pinned as .Example(a)"));
         }
     }
 
@@ -121,7 +121,7 @@ public sealed partial record Property<T>
     {
         if (chain.Examples.Count > 0)
         {
-            throw new InvalidOperationException($"proptastic: {called} draws three values, a, b and c: pin them as .Example(a, b, c)");
+            throw new InvalidOperationException(Report.Dialect.Hinted($"proptastic: {called} draws three values, a, b and c: pin them as .Example(a, b, c)"));
         }
         var first = new Again<T>(domain, null);
         var second = new Again<T>(domain, first);

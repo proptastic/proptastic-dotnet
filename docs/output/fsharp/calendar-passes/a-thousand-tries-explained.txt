@@ -10,6 +10,7 @@ followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 264 · 
       each domain's edges most often. The bound says nothing of inputs they
       never draw, nor of how often real use meets any input.
     edge cases: a value outside the domains, or one they seldom draw, may never
-      have been tried: widen them, or add it with .Edges(…) or .Example(…).
+      have been tried: widen them, or add it with |> Domain.edges … or |>
+      example ….
     shrinking: only runs after a failure, so it has no part in a pass.
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
