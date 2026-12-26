@@ -12,7 +12,14 @@
     <!-- FSharp.Core is a package a test project already has: the oldest with what this uses,
          so a project on an older one isn't made to move. -->
     <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
-    <!-- Nullness is C#'s rule 17; F# values are never null, and the core's checks hold at its edge. -->
+    <!-- Nullness is C#'s rule 17, and off here. F# values are never null, but what F# takes from
+         C# and .NET can be, so it was tried on, with this project's tests: 42 warnings here and 45
+         in the tests. 29 were reflection's lookups that can't miss (GetMethod, GetProperty), about
+         6 guards F# doesn't follow across && or ||, about 6 overrides of C#'s nullable members
+         that return null as C# allows, and in the tests all 45 were JsonNode reads of checked-in
+         files. One was real, a null entry assembly passed on to C#, fixed by a refusal
+         (Running.testsOf). On, it also makes Domain.maps require 'K: not null, from Dictionary's
+         key, which changes the public signature: that is the owner's call. -->
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
