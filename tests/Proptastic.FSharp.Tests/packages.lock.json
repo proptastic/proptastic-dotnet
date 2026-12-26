@@ -175,6 +175,12 @@
           "Proptastic": "[1.0.0, )"
         }
       },
+      "refcellsample": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[6.0.0, )"
+        }
+      },
       "requiredsample": {
         "type": "Project"
       },

@@ -44,6 +44,8 @@
   <ItemGroup>
     <!-- C# records with required members, which any<'T> draws from F# -->
     <ProjectReference Include="../RequiredSample/RequiredSample.csproj" />
+    <!-- F# code under test that keeps its count in a ref cell, which the build step gives points -->
+    <ProjectReference Include="../RefCellSample/RefCellSample.fsproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />

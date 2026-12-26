@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- F# code under test that keeps its count in a ref cell, whose contents live in FSharp.Core,
+       which the build step doesn't rewrite: each read and write of it must still be a point. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <Nullable>disable</Nullable>
+    <!-- A sample's members say what they do by their names. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- FSharp.Core beside it, so the rewritten sample loads, and compiles, from its folder -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Counters.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+  </ItemGroup>
+</Project>
