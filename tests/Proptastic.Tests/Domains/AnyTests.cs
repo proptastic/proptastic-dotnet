@@ -38,6 +38,18 @@ public class AnyTests
 
     public record Tree(int Value, Tree? Left, Tree? Right);
 
+    public record Grove(Stand? Stand);
+
+    public record Stand(List<Grove> Groves);
+
+    public abstract record Plot;
+
+    public record Wood(Forest Forest) : Plot;
+
+    public record Copse(Forest Forest) : Plot;
+
+    public record Forest(List<Forest> Trees);
+
     public record Cycle(int Value, Cycle Next);
 
     public record Positive(int Amount)
@@ -125,6 +137,8 @@ public class AnyTests
     }
 
     private static int Depth(Tree? tree) => tree is null ? 0 : 1 + Math.Max(Depth(tree.Left), Depth(tree.Right));
+
+    private static int Depth(Grove grove) => 1 + (grove.Stand?.Groves.Select(Depth).DefaultIfEmpty(0).Max() ?? 0);
 
     private static int Depth(Node node) => 1 + node.Children.Select(Depth).DefaultIfEmpty(0).Max();
 
@@ -246,6 +260,24 @@ public class AnyTests
         Assert.Contains(trees, tree => Depth(tree) == ByType.Deep + 1);
         Assert.All(trees, tree => Assert.InRange(Depth(tree), 1, ByType.Deep + 1));
         Assert.Contains("counterexample: Tree { Value = 0, Left = null, Right = null }\n", Failure(Any<Tree>()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_nullable_member_that_reaches_its_record_through_another_ends_past_four_levels()
+    {
+        // a grove's stand holds groves again: past four levels a grove holds no stand, as in Rust and Swift
+        var groves = Drawn(Any<Grove>());
+        Assert.Contains(groves, grove => Depth(grove) >= 3);
+        Assert.All(groves, grove => Assert.InRange(Depth(grove), 1, ByType.Deep + 1));
+    }
+
+    [Fact]
+    public void A_sum_type_whose_records_hold_a_type_that_holds_itself_ends_a_draw()
+    {
+        // a forest holds forests, not a plot, so a wood and a copse each end a plot's draw
+        var plots = Drawn(Any<Plot>(), 200);
+        Assert.Contains(plots, plot => plot is Wood);
+        Assert.Contains(plots, plot => plot is Copse);
     }
 
     [Fact]
