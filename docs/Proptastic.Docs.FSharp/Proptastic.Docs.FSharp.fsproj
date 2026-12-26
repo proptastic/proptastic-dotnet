@@ -19,12 +19,15 @@
     <Compile Include="SortTests.fs" />
     <Compile Include="CheatsheetTests.fs" />
     <Compile Include="AccountTests.fs" />
+    <Compile Include="Banking/Bank.fs" />
+    <Compile Include="Banking/BankAccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="CalendarTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
     <Compile Include="Following/CounterSpecTests.fs" />
     <Compile Include="Following/BuildTheModels.fs" />
+    <Compile Include="Following/FollowingTests.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
   </ItemGroup>
   <ItemGroup>
