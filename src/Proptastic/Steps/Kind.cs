@@ -13,13 +13,32 @@ namespace Proptastic.Stateful;
 /// </summary>
 internal sealed record StepName(string Name, bool Record = false, string? Owner = null)
 {
+    /// <summary>
+    /// A record step as a pin by name writes it, where the dialect names the action it does, as
+    /// F#'s union case does: <c>Step("Deposit", Handle("account", 1), 1L)</c>; null elsewhere, or
+    /// where an argument has no source form.
+    /// </summary>
+    private static Lazy<Spelled?> Named(object? value) =>
+        Dialect.Current is { } dialect ? new(() => Named(dialect, value)) : Stateful.Said.Unnamed;
+
+    /// <summary>The step by name <paramref name="dialect"/> writes for <paramref name="value"/>, spelled once a pin asks for it.</summary>
+    private static Spelled? Named(Dialect dialect, object? value)
+    {
+        if (dialect.Action(value) is not { } action)
+        {
+            return null;
+        }
+        var written = action.Arguments.Select(Shown.Written).ToList();
+        return written.Any(argument => argument is null) ? null : dialect.Step(action.Name, [.. written.Select(argument => argument!)]);
+    }
+
     /// <summary>The step taking <paramref name="arguments"/>, as a failure shows it and pins it.</summary>
     internal Said Said(IReadOnlyList<object?> arguments)
     {
         if (Record)
         {
             var value = arguments[0];
-            return new Said(Shown.Of(value), Shown.Written(value), new Text(Shown.Decimal(value))) { ByName = false };
+            return new Said(Shown.Of(value), Shown.Written(value), new Text(Shown.Decimal(value))) { ByName = false, Named = Named(value) };
         }
         var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
         var source = written.Any(argument => argument is null)

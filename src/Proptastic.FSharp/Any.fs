@@ -20,6 +20,13 @@ type internal Given(members: Map<string * string, Domain<obj>>) =
 
     member _.For(owner: Type, name: string) = members.TryFind((owner.FullName, name))
 
+/// What <c>any</c> refuses of steps as values.
+module internal Refusals =
+
+    /// A field that holds a handle, refused, as nothing says which handles it holds.
+    let ungiven (field: PropertyInfo) =
+        $"proptastic: the field {field.Name} holds a Handle, so give it its handles: Domain.withMember <@ … @> (Domain.ofHandles accounts)"
+
 /// Domains found from an F# type, as C#'s <c>Any</c> finds them from a C# one: records field by
 /// field, unions case by case, tuples, and F#'s list, option, Set and Map; any other type C#'s
 /// <c>Any</c> finds. A union that holds itself is drawn ever shallower, so every draw ends.
@@ -71,7 +78,7 @@ module internal Found =
 
     /// Whether <paramref name="value"/> is one of <paramref name="drawing"/>, or holds one in what
     /// it holds, its unions' cases among them.
-    let rec private reaches (drawing: Type list) (seen: HashSet<Type>) (value: Type) =
+    let rec internal reaches (drawing: Type list) (seen: HashSet<Type>) (value: Type) =
         let parts =
             if not (seen.Add value) then
                 [||]
@@ -88,6 +95,33 @@ module internal Found =
                 [||]
 
         List.contains value drawing || parts |> Array.exists (reaches drawing seen)
+
+    /// <summary>
+    /// A field that holds a handle, refused, as nothing says which handles it holds: a field of
+    /// steps as values is given its handles, <c>Domain.ofHandles accounts</c>.
+    /// </summary>
+    let private handles (field: PropertyInfo) : Domain<obj> option =
+        if field.PropertyType = typeof<KeptHandle> then
+            Some(Properties.Domain<obj>(fun _ -> invalidOp (Refusals.ungiven field)))
+        else
+            None
+
+    /// The first field of <paramref name="value"/>'s cases, or of it, a record, that holds a
+    /// handle and isn't given its handles: so <c>any</c>'s steps as values can be refused as
+    /// they're built.
+    let ungiven (given: Given) (value: Type) : PropertyInfo option =
+        let fields =
+            if FSharpType.IsUnion(value, true) then
+                FSharpType.GetUnionCases(value, true) |> Array.collect _.GetFields()
+            elif FSharpType.IsRecord(value, true) then
+                FSharpType.GetRecordFields(value, true)
+            else
+                [||]
+
+        fields
+        |> Array.tryFind (fun field ->
+            field.PropertyType = typeof<KeptHandle>
+            && (given.For(field.DeclaringType, field.Name)).IsNone)
 
     let rec domainOf (given: Given) (value: Type) (within: Within) : Domain<obj> =
         if generic typedefof<list<obj>> value then
@@ -124,6 +158,7 @@ module internal Found =
                 [
                     for field in fields ->
                         given.For(value, field.Name)
+                        |> Option.orElse (handles field)
                         |> Option.defaultWith (fun () -> domainOf given field.PropertyType inside)
                 ]
                 make
@@ -165,6 +200,7 @@ module internal Found =
                     [
                         for field in fields ->
                             given.For(field.DeclaringType, field.Name)
+                            |> Option.orElse (handles field)
                             |> Option.defaultWith (fun () -> lazyOf given field.PropertyType within)
                     ]
                     make

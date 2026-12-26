@@ -216,3 +216,73 @@ module HandlesTests =
         |> tries 0
         |> check ()
     // end snippet
+
+[<FailsOnPurpose("stateful")>]
+module BuiltHandlesTests =
+    // snippet: fsharp-stateful-handles-built
+    let theBank () =
+        let accounts = Steps.handles<int64> "account"
+
+        let branching =
+            oneOf
+                [
+                    elements [ Branching.Open ]
+                    domain {
+                        let! account = Domain.ofHandles accounts
+                        and! amount = Drawn.amounts
+                        return Branching.Deposit(account, amount)
+                    }
+                    domain {
+                        let! from = Domain.ofHandles accounts
+                        and! into = Domain.ofHandles accounts
+                        and! amount = Drawn.amounts
+                        return Branching.Transfer(from, into, amount)
+                    }
+                ]
+
+        steps Branch
+        |> Steps.each branching (Branching.take accounts)
+        |> Steps.step "close" accounts (fun branch account ->
+            branch.Close account
+            accounts.Drop account)
+        |> Steps.invariant "money is conserved" (fun branch ->
+            branch.MoneyIsConserved())
+    // end snippet
+
+    [<Fact>]
+    let ``accounts opened as needed keep the books`` () =
+        forAll (theBank ()) |> check ()
+
+    // snippet: fsharp-stateful-handles-built-pinned
+    [<Fact>]
+    let ``accounts opened as needed keep the books, pinned`` () =
+        forAll (theBank ())
+        |> example
+            [
+                Branching.Open // pasted from the failure, as it printed it
+                Branching.Deposit(Handle("account", 1), 1L)
+                Branching.Transfer(
+                    Handle("account", 1),
+                    Handle("account", 1),
+                    1L
+                )
+            ]
+        |> tries 0
+        |> check ()
+    // end snippet
+
+    // snippet: fsharp-stateful-handles-by-name
+    [<Fact>]
+    let ``a step by name takes the same reference`` () =
+        forAll (theBank ())
+        |> example
+            [ // a union's case by name, as a run with a step by name pins it
+                Step("Open")
+                Step("Deposit", Handle("account", 1), 1L)
+                Step("Open")
+                Step("close", Handle("account", 2))
+                Step("Transfer", Handle("account", 1), Handle("account", 1), 1L)
+            ]
+        |> tries 0
+        |> check ()
+    // end snippet

@@ -363,12 +363,22 @@ module internal Forms =
             else
                 NotMine
 
+    /// A handle a step as a value holds: shown by its name and number, <c>account1</c>, and
+    /// written as a pin names it, <c>Handle("account", 1)</c>.
+    let private handle (kept: KeptHandle) (written: bool) =
+        if written then
+            let number = kept.Number.ToString(CultureInfo.InvariantCulture)
+            Spoken(Text $"Handle({Escaping.Quoted kept.Name}, {number})")
+        else
+            Spoken(Text(string kept))
+
     /// <paramref name="value"/> in F#, its parts each by <paramref name="child"/>; or written, as
     /// source, where <paramref name="written"/>.
     let spoken (child: obj -> Spelled) (value: obj) (written: bool) =
         let kind = value.GetType()
 
         match number value written with
+        | NotMine when (value :? KeptHandle) -> handle (value :?> KeptHandle) written
         | NotMine ->
             if isOf typedefof<option<obj>> kind || isOf typedefof<voption<obj>> kind then
                 option child value kind
@@ -480,10 +490,10 @@ type internal FSharpDialect(draws: Type list, union: bool) =
         && ((held.IsGenericType && held.GetGenericTypeDefinition() = typedefof<option<obj>>)
             || held = typeof<unit>)
 
-    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases, where
-    /// the steps could be one: in a run, and not taking handles.
-    override _.TypedPins(handles: bool) =
-        if union && not handles then
+    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases, handles
+    /// and all, where the steps could be one: in a run.
+    override _.TypedPins(_: bool) =
+        if union then
             "typed pins come from steps as a union, Steps.each"
         else
             ""
@@ -531,6 +541,30 @@ type internal FSharpDialect(draws: Type list, union: bool) =
                 Nullable(struct (case.Name, (fields :> IReadOnlyList<obj>)))
             else
                 Nullable()
+
+    /// The union's case a step pinned by name names, <c>Step("Deposit", Handle("account", 1), 1L)</c>,
+    /// holding the step's arguments as its fields; none where the case or its fields don't match.
+    override _.Case(kind: Type, name: string, arguments: IReadOnlyList<obj>) =
+        let case =
+            if FSharpType.IsUnion(kind, true) then
+                FSharpType.GetUnionCases(kind, true)
+                |> Array.tryFind (fun case -> case.Name = name)
+            else
+                None
+
+        let fits (case: UnionCaseInfo) =
+            let fields = case.GetFields()
+
+            fields.Length = arguments.Count
+            && Seq.forall2
+                (fun (field: PropertyInfo) (argument: obj) ->
+                    isNull argument || field.PropertyType.IsInstanceOfType argument)
+                fields
+                arguments
+
+        match case with
+        | Some case when fits case -> FSharpValue.MakeUnion(case, Array.ofSeq arguments, true)
+        | _ -> null
 
     override _.Of(value: obj) =
         match Forms.spoken Shown.Of value false with

@@ -41,8 +41,25 @@ public static partial class Properties
         ArgumentNullException.ThrowIfNull(take);
         ArgumentNullException.ThrowIfNull(steps);
         Argument<TStep> argument = steps;
-        return new Steps<TState>(start)
+        var adding = new Steps<TState>(start)
             .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
+        return adding with { RecordType = typeof(TStep) };
+    }
+
+    /// <summary>
+    /// Steps as values whose domain draws handles, F#'s <c>Steps.each</c> over a union whose
+    /// cases hold them: each drawn as the run takes it, the domain drawing on the run's handles.
+    /// </summary>
+    internal static Steps<TState> StepsDrawingHandles<TState, TStep>(Func<TState> start, Domain<TStep> steps, Action<TState, TStep> take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        ArgumentNullException.ThrowIfNull(steps);
+        Argument<TStep> argument = steps;
+        var plain = argument.Drawer(typeof(TState));
+        var drawer = plain with { Draw = (source, drawing) => StepDrawing.While(drawing, () => plain.Draw(source, drawing)), AsItGoes = true };
+        var adding = new Steps<TState>(start)
+            .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, (TStep)values[0]!), records: true);
+        return adding with { RecordType = typeof(TStep) };
     }
 
 }
@@ -72,6 +89,9 @@ public sealed partial record Steps<TState>
 
     /// <summary>Whether they're records, each step shown and pinned as itself.</summary>
     internal bool Records { get; init; }
+
+    /// <summary>The type of the steps as records, which a step pinned by name may name a value of; null for steps by name.</summary>
+    internal Type? RecordType { get; init; }
 
     /// <summary>Whether a step draws from what the run has done, handles or the state, so a try's steps are drawn as the run takes them (decisions 105, 106 and 167).</summary>
     internal bool AsItGoes => Kinds.Any(kind => kind.AsItGoes);

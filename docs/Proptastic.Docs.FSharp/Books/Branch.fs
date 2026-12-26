@@ -2,6 +2,7 @@
 namespace Books
 
 open System.Collections.Generic
+open Proptastic.FSharp
 
 // snippet: fsharp-stateful-numbered-bank
 /// A bank whose accounts are opened as they're needed, each with a
@@ -65,4 +66,24 @@ type Branch() =
 
     override branch.ToString() =
         $"holds {branch.Bank.Total()}, should hold {held}"
+// end snippet
+
+// snippet: fsharp-stateful-branching
+/// A branch's steps: Open keeps an account, the others hold one.
+[<RequireQualifiedAccess>]
+type Branching =
+    | Open
+    | Deposit of account: Handle * amount: int64
+    // into may be the same account as from
+    | Transfer of from: Handle * into: Handle * amount: int64
+
+module Branching =
+    /// Takes the step on the branch, each handle the account it names.
+    let take (accounts: Proptastic.Handles<int64>) (branch: Branch) step =
+        match step with
+        | Branching.Open -> accounts.Keep(branch.Open()) |> ignore
+        | Branching.Deposit(account, amount) ->
+            branch.Deposit(accounts[account], amount)
+        | Branching.Transfer(from, into, amount) ->
+            branch.Transfer(accounts[from], accounts[into], amount)
 // end snippet

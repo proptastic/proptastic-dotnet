@@ -195,7 +195,7 @@ public sealed partial record StatefulProperty<TState>
             return (null, refusal);
         }
         var drawn = new List<DrawnStep<TState>>();
-        foreach (var step in given)
+        foreach (var step in given.Select(named => Resolved(steps, named)))
         {
             if (steps.Kinds.FirstOrDefault(kind => step.Record ? kind.Name.Record : kind.Name.Name == step.Name) is not { } kind)
             {
@@ -210,6 +210,17 @@ public sealed partial record StatefulProperty<TState>
         }
         return (drawn, null);
     }
+
+    /// <summary>
+    /// <paramref name="step"/>, or, where it names no step of <paramref name="steps"/> and they're
+    /// records, the record it names in the dialect, as F#'s <c>Step("Deposit", …)</c> names a
+    /// union's case.
+    /// </summary>
+    private static Step Resolved(Steps<TState> steps, Step step) =>
+        !step.Record && steps.RecordType is { } type && steps.Kinds.All(kind => kind.Name.Name != step.Name)
+            && Dialect.Current?.Case(type, step.Name, step.Arguments) is { } record
+            ? Step.Of(record)
+            : step;
 
     /// <summary>Why <paramref name="given"/> can't pin <paramref name="steps"/>: steps as records, where they're steps by name; null where they can.</summary>
     private static string? Unrecorded(Steps<TState> steps, IReadOnlyList<Step> given)

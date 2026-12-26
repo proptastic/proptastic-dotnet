@@ -115,6 +115,13 @@ internal abstract class Dialect
     /// </summary>
     public virtual (string Name, IReadOnlyList<object?> Arguments)? Action(object? value) => null;
 
+    /// <summary>
+    /// The value of <paramref name="type"/>, the steps as values drawn, that a step pinned by its
+    /// name <paramref name="name"/> with <paramref name="arguments"/> names, as F#'s union case
+    /// named so holds them; null where none is.
+    /// </summary>
+    public virtual object? Case(System.Type type, string name, IReadOnlyList<object?> arguments) => null;
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {
