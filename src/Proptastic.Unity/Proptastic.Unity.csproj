@@ -11,6 +11,8 @@
     <!-- the rewrite itself, as proptastic-cover's threads verb does it -->
     <Compile Include="../Proptastic.Cover/SwitchPoints.cs" Link="SwitchPoints.cs" />
     <Compile Include="../Proptastic.Cover/Il.cs" Link="Il.cs" />
+    <Compile Include="../Proptastic.Cover/RefCells.cs" Link="RefCells.cs" />
+    <Compile Include="../Proptastic.Cover/Stack.cs" Link="Stack.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Proptastic.Sync, held inside: code under test references none, and the post-processor,

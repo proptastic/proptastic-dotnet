@@ -187,7 +187,7 @@ internal sealed class SwitchPoints
             Il.Before(body, instruction, Said(module, $"{verb} {field.DeclaringType.Name}.{field.Name}", "Point"));
             return true;
         }
-        if (FieldAt(module, body, instruction, where))
+        if (FieldAt(module, body, instruction, where) || CellAt(module, body, instruction, where))
         {
             return true;
         }
@@ -208,6 +208,31 @@ internal sealed class SwitchPoints
     }
 
     /// <summary>
+    /// In the code under test, a point before <paramref name="instruction"/> where it reads or
+    /// writes an F# ref cell, <c>writes Counter.count at Counter.cs:12</c>, as before a field's;
+    /// <c>incr</c> and <c>decr</c> taken apart, a point before the read and the write: whether it was one.
+    /// </summary>
+    private bool CellAt(ModuleDefinition module, MethodBody body, Instruction instruction, Where where)
+    {
+        if (!fields || instruction.OpCode.Code is not (Code.Call or Code.Callvirt) || instruction.Operand is not MethodReference called
+            || RefCells.Does(called) is not { } verb)
+        {
+            return false;
+        }
+        var said = $"{RefCells.Named(instruction, body.Method)} {where.At(instruction)}";
+        List<Instruction> Point(string does) => Said(module, $"{does} {said}", "Point");
+        if (verb == "adds")
+        {
+            RefCells.TakeApart(module, body, instruction, Point);
+        }
+        else
+        {
+            Il.Before(body, instruction, Point(verb));
+        }
+        return true;
+    }
+
+    /// <summary>
     /// The field <paramref name="instruction"/> reads or writes, where it's state threads may
     /// share, as Java's agent puts a point before each such read and write: a field of a class of
     /// this assembly, or a local a lambda captured, neither readonly nor a constant, read or written
@@ -220,8 +245,15 @@ internal sealed class SwitchPoints
         var field = instruction.OpCode.Code is Code.Ldfld or Code.Stfld or Code.Ldsfld or Code.Stsfld && instruction.Previous?.OpCode != OpCodes.Volatile
             ? instruction.Operand as FieldDefinition
             : null;
-        return field is null || field.IsInitOnly || field.IsLiteral || Unshared(method, field.DeclaringType) ? null : field;
+        return field is null || field.IsInitOnly || field.IsLiteral || Unshared(method, field.DeclaringType) || CellRead(instruction, field) ? null : field;
     }
+
+    /// <summary>
+    /// Whether <paramref name="instruction"/> reads <paramref name="field"/> only to reach the F#
+    /// ref cell it holds, whose read or write after has the point (<see cref="RefCells"/>).
+    /// </summary>
+    private static bool CellRead(Instruction instruction, FieldDefinition field) =>
+        instruction.OpCode.Code is Code.Ldfld or Code.Ldsfld && field.FieldType.GetElementType().FullName == RefCells.Cell;
 
     /// <summary>Whether no two threads share <paramref name="type"/>'s fields as <paramref name="method"/> reaches them: in its own constructor, a struct's, or a state machine's.</summary>
     private static bool Unshared(MethodDefinition method, TypeDefinition type) =>

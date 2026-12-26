@@ -28,13 +28,10 @@ internal static class SharedSteps
     /// <summary>The types whose <c>Of</c> F#'s step words call with the step function.</summary>
     private static readonly HashSet<string> Words = new(StringComparer.Ordinal) { "Proptastic.FSharp.StepOf", "Proptastic.FSharp.StepAsyncOf" };
 
-    /// <summary>The type that holds a ref cell's contents, as metadata names it.</summary>
-    private const string Cell = "Microsoft.FSharp.Core.FSharpRef`1";
-
     /// <summary>The calls that write a ref cell, the cell their first argument, by type and name.</summary>
     private static readonly HashSet<(string Type, string Method)> CellWrites =
     [
-        (Cell, "set_Value"), (Cell, "set_contents"),
+        (RefCells.Cell, "set_Value"), (RefCells.Cell, "set_contents"),
         ("Microsoft.FSharp.Core.Operators", "op_ColonEquals"),
         ("Microsoft.FSharp.Core.Operators", "Increment"),
         ("Microsoft.FSharp.Core.Operators", "Decrement"),
