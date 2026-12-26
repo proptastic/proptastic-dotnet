@@ -50,7 +50,7 @@ internal sealed class Health(IReadOnlyDictionary<string, string> allowed)
     internal static string Named(string check) =>
         Checks.Contains(check)
             ? check
-            : throw new ArgumentException($"Allow names a health check, one of {string.Join(", ", Checks)}, not {check}", nameof(check));
+            : throw new ArgumentException(Dialect.Hinted($"Allow names a health check, one of {string.Join(", ", Checks)}, not {check}"), nameof(check));
 
     /// <summary>One random draw: how many choices it took, whether it was discarded, and what drawing it took.</summary>
     internal void Count(int choices, bool wasDiscarded, DrawClock drawn)
