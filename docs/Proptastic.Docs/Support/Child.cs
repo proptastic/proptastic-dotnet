@@ -73,20 +73,29 @@ internal static class Child
         {
             started.ArgumentList.Add(argument);
         }
+        Settle(started.Environment, property, folder);
+        return started;
+    }
+
+    /// <summary>
+    /// <paramref name="environment"/> without the settings a run would read from this one, and with
+    /// <paramref name="property"/>'s seed, its folder <paramref name="folder"/>, what it runs under and English.
+    /// </summary>
+    private static void Settle(IDictionary<string, string?> environment, Failing property, string folder)
+    {
         foreach (var name in Unset)
         {
-            started.Environment.Remove(name);
+            environment.Remove(name);
         }
-        started.Environment["PROPTASTIC_DOCS_FAILING"] = "1";
-        started.Environment["PROPTASTIC_SEED"] = property.Seed;
-        started.Environment["PROPTASTIC_DIR"] = folder;
-        started.Environment["PROPTASTIC_CORPUS"] = "off";
+        environment["PROPTASTIC_DOCS_FAILING"] = "1";
+        environment["PROPTASTIC_SEED"] = property.Seed;
+        environment["PROPTASTIC_DIR"] = folder;
+        environment["PROPTASTIC_CORPUS"] = "off";
         foreach (var (name, value) in property.Under)
         {
-            started.Environment[name] = value;
+            environment[name] = value;
         }
-        started.Environment["DOTNET_CLI_UI_LANGUAGE"] = English;
-        return started;
+        environment["DOTNET_CLI_UI_LANGUAGE"] = English;
     }
 
     /// <summary>The configuration this run was built in, <c>Debug</c> or <c>Release</c>, from where it runs.</summary>
