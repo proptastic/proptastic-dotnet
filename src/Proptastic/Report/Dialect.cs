@@ -108,6 +108,13 @@ internal abstract class Dialect
     /// <summary><paramref name="message"/> in the flow's dialect: as it is in C#.</summary>
     internal static string Hinted(string message) => Current?.Hint(message) ?? message;
 
+    /// <summary>
+    /// A step that's a value, <paramref name="value"/>, as a spec the steps follow names it: its
+    /// action and arguments, where it's a value of the dialect's own that names one, as F#'s union
+    /// case names its action and holds its arguments; null where it names none.
+    /// </summary>
+    public virtual (string Name, IReadOnlyList<object?> Arguments)? Action(object? value) => null;
+
     /// <summary>The flow's dialect as it was, put back when the scope ends.</summary>
     private sealed class Scope(Dialect? before) : IDisposable
     {
