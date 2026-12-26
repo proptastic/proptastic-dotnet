@@ -1,0 +1,7 @@
+baskets of eighteen come up passed, but its coverage is incomplete after 6,400 tries (seed 0x5eed)
+  incomplete: "eighteen items or more" in 555 of 6,400 tries (8.67%), needs 10%
+     leaning: neither way yet; a call needs 1 in 1,000,000,000
+       rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ClassifyTests.baskets of eighteen come up'
+  ! more tries settle it, .Tries(…), and so does drawing it more often: Weighted(…), .Edges(…),
+    AverageSize(…), or a share asked for that the tries clear
+  ! PROPTASTIC_INCOMPLETE=fail fails the property on it, as for CI

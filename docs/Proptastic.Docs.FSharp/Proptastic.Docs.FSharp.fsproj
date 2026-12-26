@@ -22,6 +22,14 @@
     <Compile Include="Banking/Bank.fs" />
     <Compile Include="Banking/BankAccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
+    <Compile Include="Concepts/OverviewTests.fs" />
+    <Compile Include="Concepts/ClassifyTests.fs" />
+    <Compile Include="Concepts/ChoicesTests.fs" />
+    <Compile Include="Concepts/EveryValueTests.fs" />
+    <Compile Include="Concepts/Header.fs" />
+    <Compile Include="Concepts/FuzzingTests.fs" />
+    <Compile Include="Concepts/HealthChecksTests.fs" />
+    <Compile Include="Concepts/TargetedTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="CalendarTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
