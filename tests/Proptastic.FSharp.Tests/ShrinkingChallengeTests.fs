@@ -59,17 +59,23 @@ let private shrunk (property: unit -> unit) =
         |> Option.orElse (Some failure.Message)
 
 /// What the property <paramref name="run"/> checks from each seed ended at, for each seed whose tries found a failure.
+/// Each is the counterexample the failure printed, and the runs its shrink took.
 let private ends (run: uint64 -> unit) =
     use _ = Settings.Within plain
+    let runs = ref 0
+    use _ = ShrinkRuns.Told(fun took -> runs.Value <- took)
 
     [ from .. from + seeds - 1UL ]
-    |> List.choose (fun each -> shrunk (fun () -> run each))
+    |> List.choose (fun each -> shrunk (fun () -> run each) |> Option.map (fun value -> value, runs.Value))
 
-let private said name smallest (ends: string list) =
-    let counts = ends |> List.countBy id |> List.sortByDescending snd
+let private said name smallest (ends: (string * int) list) =
+    let counts = ends |> List.countBy fst |> List.sortByDescending snd
+    let atSmallest = ends |> List.filter (fst >> (=) smallest) |> List.length
+    let runs = ends |> List.map snd
 
     let lines =
-        $"{name}: {ends.Length} failures, {counts.Length} ways to end, {ends |> List.filter ((=) smallest) |> List.length} at {smallest}"
+        $"{name}: {ends.Length} failures, {counts.Length} ways to end, {atSmallest} at the smallest, %.0f{List.averageBy float runs} runs, {List.max runs} at most"
+        :: $"  smallest: {smallest}"
         :: [ for answer, count in List.truncate 5 counts -> $"  {count}  {answer}" ]
 
     let file =
@@ -82,10 +88,10 @@ let private said name smallest (ends: string list) =
 
 /// Holds that every seed's failure ended at <paramref name="smallest"/>, or, where a person
 /// measures, writes what they ended at.
-let private every name (smallest: string) (ends: string list) =
+let private every name (smallest: string) (ends: (string * int) list) =
     match measuring with
     | Some _ -> said name smallest ends
-    | None -> Assert.Equal<string list>(List.replicate (int seeds) smallest, ends)
+    | None -> Assert.Equal<string list>(List.replicate (int seeds) smallest, List.map fst ends)
 
 /// A list's sum as a 16-bit number, wrapping as the challenge's shorts wrap.
 let private sum (list: int16 list) = List.fold (+) 0s list

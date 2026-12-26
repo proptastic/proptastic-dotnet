@@ -1,8 +1,9 @@
 #!/bin/sh
 # Runs the shrinking challenge's checks, in C# and in F#, from many seeds, as the editions'
 # results are measured, and prints what each check's failures ended at: how many failures, how
-# many ways they ended, how many at the smallest answer, and the five commonest answers. A test
-# run checks 50 seeds; this is the full measure, 1,000 seeds from 1,001 unless said.
+# many ways they ended, how many at the smallest answer, the runs a shrink took on average and at
+# most, and the five commonest answers. A test run checks 50 seeds; this is the full measure,
+# 1,000 seeds from 1,001 unless said.
 #
 #   scripts/challenge.sh [seeds] [from]   # scripts/challenge.sh 1000 1001
 set -eu

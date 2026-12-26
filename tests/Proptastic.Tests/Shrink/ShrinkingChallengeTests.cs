@@ -42,19 +42,24 @@ public class ShrinkingChallengeTests
     /// <summary>How many tries a seed has to fail in, as the other editions give it.</summary>
     private const int Tries = 10_000;
 
+    /// <summary>One seed's failure, shrunk: the counterexample it printed, and the runs its shrink took.</summary>
+    private sealed record Ended(string Value, int Runs);
+
     /// <summary>
     /// What the property <paramref name="run"/> checks from a seed ended at, the shrunk
     /// counterexample its failure printed, for each seed whose tries found a failure.
     /// </summary>
-    private static List<string> Ends(Action<ulong> run)
+    private static List<Ended> Ends(Action<ulong> run)
     {
         using var plain = Settings.Within(Plain);
-        var ends = new List<string>();
+        var runs = 0;
+        using var told = ShrinkRuns.Told(took => runs = took);
+        var ends = new List<Ended>();
         for (var seed = From; seed < From + Seeds; seed++)
         {
             if (Shrunk(() => run(seed)) is { } end)
             {
-                ends.Add(end);
+                ends.Add(new Ended(end, runs));
             }
         }
         return ends;
@@ -83,22 +88,24 @@ public class ShrinkingChallengeTests
     /// Holds that every seed's failure ended at <paramref name="smallest"/>, or, where a person
     /// measures, writes what they ended at.
     /// </summary>
-    private static void Every(string name, string smallest, List<string> ends)
+    private static void Every(string name, string smallest, List<Ended> ends)
     {
         if (Measuring is not null)
         {
             Said(name, smallest, ends);
             return;
         }
-        Assert.Equal(Enumerable.Repeat(smallest, (int)Seeds), ends);
+        Assert.Equal(Enumerable.Repeat(smallest, (int)Seeds), ends.Select(end => end.Value));
     }
 
-    private static void Said(string name, string smallest, List<string> ends)
+    private static void Said(string name, string smallest, List<Ended> ends)
     {
-        var counts = ends.GroupBy(end => end).OrderByDescending(group => group.Count()).ToList();
+        var counts = ends.GroupBy(end => end.Value).OrderByDescending(group => group.Count()).ToList();
+        var runs = FormattableString.Invariant($"{ends.Average(end => end.Runs):F0} runs, {ends.Max(end => end.Runs)} at most");
         var lines = new List<string>
         {
-            $"{name}: {ends.Count} failures, {counts.Count} ways to end, {ends.Count(end => end == smallest)} at {smallest}",
+            $"{name}: {ends.Count} failures, {counts.Count} ways to end, {ends.Count(end => end.Value == smallest)} at the smallest, {runs}",
+            $"  smallest: {smallest}",
         };
         lines.AddRange(counts.Take(5).Select(group => $"  {group.Count()}  {group.Key}"));
         var file = Environment.GetEnvironmentVariable("PROPTASTIC_CHALLENGE_OUT") ?? Path.Combine(Path.GetTempPath(), "proptastic-challenge.txt");
@@ -205,7 +212,7 @@ public class ShrinkingChallengeTests
                 test: "deletion")));
     }
 
-    private static List<string> Differences(string name, Func<int, int, bool> fails)
+    private static List<Ended> Differences(string name, Func<int, int, bool> fails)
     {
         var positive = Integers().AtLeast(1);
         return Ends(seed => ForAll(positive, positive).Seed(seed).Tries(Tries).Check((a, b) => Holds(fails(a, b)), test: name));
