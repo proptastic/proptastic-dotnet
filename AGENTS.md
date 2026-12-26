@@ -25,6 +25,8 @@ just test-portable # the tests against the .NET Standard 2.1 build, Unity's
 just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
 just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#
 just package       # pack each package and check what NuGet shows of it
+just coverage      # what the tests cover of src, into artifacts/coverage: the floors are line
+                   # 84% (target 90%) and branch 79% (target 85%)
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
 
@@ -33,6 +35,12 @@ its author, the licence, the docs and repository URLs, the README, tags, SourceL
 package. A link in README.md is absolute, as NuGet shows it apart from the repository. `just
 package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
 release's.
+
+`just coverage` measures what the library's tests cover of `src`, C# and F#, line and branch, with
+Microsoft Testing Platform's coverage extension, into `artifacts/coverage`. CI runs `just coverage
+check` on Linux, which fails below the floors `scripts/coverage.sh` sets: line 84%, target 90%,
+and branch 79%, target 85%. A floor is where the code was, rounded down to a whole percent: it's
+raised as the code gets there, never lowered to pass (rules 4 and 5).
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the

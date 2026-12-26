@@ -118,6 +118,10 @@ jobs:
       # packed and checked, never pushed, on Linux only, as it's the same on each
       - if: runner.os == 'Linux' && matrix.part == 'library'
         run: just package
+      # what the library's tests cover of src, C# and F#, line and branch, failing below the floors
+      # scripts/coverage.sh sets; on Linux only, where every test runs, so the measure is the whole
+      - if: runner.os == 'Linux' && matrix.part == 'library'
+        run: just coverage check
       # the API reference, built with docfx from the /// doc comments, a warning failing it (the
       # contract's D6); built, never published here, on Linux only, as it's the same on each
       - name: API reference (docfx, warnings as errors)
