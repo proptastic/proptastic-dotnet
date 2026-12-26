@@ -88,7 +88,7 @@ let ``steps first and on threads take the union's cases`` () =
             |> tries 0
             |> check ())
 
-    Assert.Contains("Move (\"London\", \"London\", 1L)", report)
+    Assert.Contains("Move (\"London\", \"London\", 1)", report)
 
 [<Fact>]
 let ``a union's case pinning steps by name is refused, as on one thread`` () =

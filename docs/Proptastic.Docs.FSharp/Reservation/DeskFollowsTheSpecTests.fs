@@ -28,15 +28,11 @@ let reserveSpec =
 
 /// What the world does to a desk: the spec's actions, on any order.
 let theDesk (desks: ManualClock -> ReservationDesk) =
-    let order = elements orders
-
     let actions =
-        oneOf
+        elements
             [
-                order |> Domain.map Reserve
-                order |> Domain.map Execute
-                order |> Domain.map Crash
-                order |> Domain.map Expire
+                for action in [ Reserve; Execute; Crash; Expire ] do
+                    for order in orders -> action order
             ]
 
     steps (fun () -> TradingFloor desks)
