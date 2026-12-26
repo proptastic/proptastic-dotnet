@@ -42,6 +42,14 @@
     <Compile Include="Following/BuildTheModels.fs" />
     <Compile Include="Following/FollowingTests.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
+    <Compile Include="Books/LeakyBank.fs" />
+    <Compile Include="Books/Accounts.fs" />
+    <Compile Include="Books/Operation.fs" />
+    <Compile Include="Books/Purse.fs" />
+    <Compile Include="Books/Branch.fs" />
+    <Compile Include="Books/StatefulTests.fs" />
+    <Compile Include="Async/Shelf.fs" />
+    <Compile Include="Async/AsyncTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />
   </ItemGroup>
