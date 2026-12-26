@@ -13,8 +13,8 @@
 # rule 4). Never lower one to pass (rule 5): cover what moved it, and raise it as the code gets
 # there. The targets are where the floors are headed.
 set -eu
-line_floor=84
-branch_floor=79
+line_floor=87
+branch_floor=81
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 out=artifacts/coverage
