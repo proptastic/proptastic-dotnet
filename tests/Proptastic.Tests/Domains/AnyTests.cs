@@ -36,6 +36,8 @@ public class AnyTests
 
     public record Chain(int Value, Chain? Next);
 
+    public record Tree(int Value, Tree? Left, Tree? Right);
+
     public record Cycle(int Value, Cycle Next);
 
     public record Positive(int Amount)
@@ -121,6 +123,8 @@ public class AnyTests
         using var own = OwnFoldersAttribute.Fresh();
         return Assert.ThrowsAny<Exception>(() => ForAll(domain).Check(_ => { })).Message;
     }
+
+    private static int Depth(Tree? tree) => tree is null ? 0 : 1 + Math.Max(Depth(tree.Left), Depth(tree.Right));
 
     private static int Depth(Node node) => 1 + node.Children.Select(Depth).DefaultIfEmpty(0).Max();
 
@@ -232,6 +236,16 @@ public class AnyTests
         Assert.Contains("pin it: .Example(new Node(0, []))", failure, StringComparison.Ordinal);
         Assert.Empty(Source.Replay([]).Draw(Any<Node>()).Children);
         Assert.Contains(Drawn(Any<Chain>()), chain => chain.Next?.Next is not null);
+    }
+
+    [Fact]
+    public void A_record_that_may_hold_itself_twice_ends_past_four_levels()
+    {
+        // two children, each there three times in four, would grow without end two times in three
+        var trees = Drawn(Any<Tree>());
+        Assert.Contains(trees, tree => Depth(tree) == ByType.Deep + 1);
+        Assert.All(trees, tree => Assert.InRange(Depth(tree), 1, ByType.Deep + 1));
+        Assert.Contains("counterexample: Tree { Value = 0, Left = null, Right = null }\n", Failure(Any<Tree>()), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -338,7 +338,13 @@ internal sealed class ByType
             throw new Refused(
                 $"proptastic: {type.Name}.{wanted.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
         }
-        return mayBeNull ? Optional(domain) : domain;
+        if (!mayBeNull)
+        {
+            return domain;
+        }
+        // a record that holds itself where null may stand, as a tree holds two children, can hold
+        // two again at every level and never end: past Deep levels, it holds none
+        return domain is BackReference ? new Ending(Optional(domain), this) : Optional(domain);
     }
 
     private static Refused NotDrawable(Type type) =>
@@ -370,6 +376,16 @@ internal sealed class ByType
                 depth.Value--;
             }
         }
+    }
+
+    /// <summary>A record's own type, where it may be null: drawn as <paramref name="optional"/> but past <see cref="Deep"/> levels, null.</summary>
+    private sealed class Ending(Domain<object?> optional, ByType byType) : Domain<object?>
+    {
+        internal override string? Refusal => optional.Refusal;
+
+        internal override string Shape => optional.Shape;
+
+        public override object? Draw(Source source) => byType.DepthIn(source) >= Deep ? null : source.Draw(optional);
     }
 
     /// <summary>The <c>required</c> members a record's constructor leaves to be set, and the domain each is drawn from.</summary>
