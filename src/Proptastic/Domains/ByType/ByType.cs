@@ -149,9 +149,8 @@ internal sealed class ByType
     /// <summary>An array, list, set or dictionary from its element types; null for any other type.</summary>
     private Domain<object?>? Collection(Type type)
     {
-        if (type.IsSZArray)
+        if (type.IsSZArray && type.GetElementType() is { } element)
         {
-            var element = type.GetElementType()!;
             return Tracked<List<object?>, Lists<object?>>(element, elements => Properties.Lists(elements), list => Filled(Array.CreateInstance(element, list.Count), list));
         }
         if (!type.IsGenericType)
@@ -162,6 +161,7 @@ internal sealed class ByType
         var definition = type.GetGenericTypeDefinition();
         if (ListTypes.Contains(definition))
         {
+            // CreateInstance makes null only of a Nullable<T>, and a List<T> isn't one
             return Tracked<List<object?>, Lists<object?>>(arguments[0], elements => Properties.Lists(elements), list => Filled((IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(arguments))!, list));
         }
         if (SetTypes.Contains(definition))
@@ -195,11 +195,13 @@ internal sealed class ByType
 
     private Domain<object?> Map(Type[] arguments)
     {
-        var keys = Domain(arguments[0]);
+        // a key is never null, so a nullable key type's keys are its underlying type's, int for int?
+        var keys = Domain(Nullable.GetUnderlyingType(arguments[0]) ?? arguments[0]);
         var values = Domain(arguments[1]);
         var dictionary = typeof(Dictionary<,>).MakeGenericType(arguments);
         return Scalars.Boxed(Properties.Maps(new NotNull(keys), values).Map(map =>
         {
+            // CreateInstance makes null only of a Nullable<T>, and a Dictionary<K, V> isn't one
             var typed = (IDictionary)Activator.CreateInstance(dictionary)!;
             foreach (var (key, value) in map)
             {
@@ -227,7 +229,9 @@ internal sealed class ByType
 
     private static object Added(Type set, HashSet<object?> items)
     {
+        // CreateInstance makes null only of a Nullable<T>, and a HashSet<T> isn't one
         var typed = Activator.CreateInstance(set)!;
+        // every HashSet<T> has Add
         var add = set.GetMethod(nameof(HashSet<object>.Add))!;
         foreach (var item in items)
         {
@@ -265,7 +269,7 @@ internal sealed class ByType
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
         type.GetConstructors()
-            .Where(constructor => constructor.GetParameters().All(parameter => type.GetProperty(parameter.Name!)?.PropertyType == parameter.ParameterType))
+            .Where(constructor => constructor.GetParameters().All(parameter => parameter.Name is { } name && type.GetProperty(name)?.PropertyType == parameter.ParameterType))
             .OrderByDescending(constructor => constructor.GetParameters().Length)
             .FirstOrDefault();
 
@@ -294,6 +298,7 @@ internal sealed class ByType
     {
         var constructor = Positional(type);
         var fields = constructor?.GetParameters()
+            // Positional takes only a constructor whose every parameter is named for a property
             .Select(parameter => Member(type, new Wanted(parameter.Name!, parameter.ParameterType, () => ParameterNulls.MayBeNull(parameter))))
             .ToArray() ?? [];
         var required = Required(type, constructor);
@@ -348,6 +353,7 @@ internal sealed class ByType
             depth.Value++;
             try
             {
+                // a back reference is drawn only once the domain it refers back to is made
                 return source.Draw(Made!);
             }
             finally
@@ -393,6 +399,7 @@ internal sealed class ByType
 
         private object Made(object?[] values, object?[] set)
         {
+            // with no constructor it's a struct, made by its default, and a Nullable<T> is no record
             var made = constructor is null ? Activator.CreateInstance(type)! : constructor.Invoke(values);
             for (var at = 0; at < set.Length; at++)
             {
@@ -416,6 +423,7 @@ internal sealed class ByType
 
         internal override string Shape => keys.Shape;
 
+        // Map draws keys from a type's own domain, never an optional, which draws no null
         public override object Draw(Source source) => source.Draw(keys)!;
     }
 }

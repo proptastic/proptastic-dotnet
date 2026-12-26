@@ -48,12 +48,14 @@ internal sealed class Again<T>(Domain<T> domain, Again<T>? before) : Domain<T>
     {
         if (before is not null && source.Flag(Same))
         {
+            // the draw before drew first in this try, so its choices are remembered
             var from = source.Remembered(before)!;
             source.Remember(this, from);
             return Source.Again(domain, from);
         }
         if (before is not null && source.Flag(Near / (1 - Same)))
         {
+            // the draw before drew first in this try, so its choices are remembered
             return Nearby(source, source.Remembered(before)!);
         }
         var mark = source.Mark;

@@ -24,11 +24,13 @@ start-here:
 build:
     dotnet build Proptastic.slnx -m:12
 
-# Formats the code
+# Formats the code: the C# by dotnet format, the F# by Fantomas, pinned in dotnet-tools.json
 [group('check')]
 fmt:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
+    dotnet tool restore
+    dotnet fantomas src tests docs samples
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
@@ -41,6 +43,10 @@ lint:
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
+    # the F# in every folder, so a new project is checked without being listed: Fantomas skips
+    # build output
+    dotnet tool restore
+    dotnet fantomas --check src tests docs samples
     # every file compiled again, so each analyzer sees all of it: cleaned first, then built, as a
     # parallel --no-incremental build cleans a project again each time one that references it
     # rebuilds, mid-build, as Proptastic.Cover's three referencers did

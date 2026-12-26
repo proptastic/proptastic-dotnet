@@ -95,8 +95,9 @@ public sealed class Any<T> : Domain<T>
         ArgumentNullException.ThrowIfNull(source);
         if (made is null)
         {
-            // refused: the try stops on the refusal, so the value drawn is never seen
+            // ByType.Of says why wherever it makes no domain, so a domain made none is refused
             source.Stop(Refusal!);
+            // refused: the try stops on the refusal, so the value drawn is never seen
             return default!;
         }
         return Untyped.As<T>(source.Draw(made));

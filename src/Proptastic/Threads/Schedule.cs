@@ -211,6 +211,7 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         Action run = () => worker.Spawned(work);
         if (hand is null)
         {
+            // a hand is taken only where there's no host, so with none taken there's a host
             host!(run);
         }
         else
@@ -449,7 +450,7 @@ internal sealed class Hands(int most)
         List<Hand> spare;
         lock (idle)
         {
-            idle.AddRange(hands.Where((hand, index) => hand is not null && !left.Contains(index)).Select(hand => hand!));
+            idle.AddRange(hands.Where((hand, index) => !left.Contains(index)).OfType<Hand>());
             spare = idle.Skip(most).ToList();
             idle.RemoveRange(idle.Count - spare.Count, spare.Count);
         }

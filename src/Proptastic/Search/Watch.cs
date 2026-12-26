@@ -197,10 +197,11 @@ internal sealed class Watch(string folder, TimeSpan limit, Func<TimeSpan> clock,
     /// <summary>Writes <paramref name="choices"/> as <c>fuzz/&lt;kind&gt;-&lt;hash&gt;</c>; one that can't be written is said on stderr, as the hang still ends the process.</summary>
     private void Write(string kind, string choices)
     {
-        var file = Path.Combine(folder, "fuzz", kind + "-" + FileNames.Hex(choices, 4));
+        var fuzz = Path.Combine(folder, "fuzz");
+        var file = Path.Combine(fuzz, kind + "-" + FileNames.Hex(choices, 4));
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            Directory.CreateDirectory(fuzz);
             File.WriteAllText(file, choices + "\n");
         }
         catch (IOException failed)

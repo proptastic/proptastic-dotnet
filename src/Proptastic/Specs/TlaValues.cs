@@ -104,11 +104,11 @@ namespace Proptastic.Specs
         private static Tla? All(IEnumerable items, bool set)
         {
             var plain = items.Cast<object?>().Select(Plain).ToList();
-            if (plain.Any(item => item is null))
+            if (NonNull.All(plain) is not { } every)
             {
                 return null;
             }
-            return set ? new Tla.SetOf(plain!) : new Tla.Seq(plain!);
+            return set ? new Tla.SetOf(every) : new Tla.Seq(every);
         }
 
         /// <summary>

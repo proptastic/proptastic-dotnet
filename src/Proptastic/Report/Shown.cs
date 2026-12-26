@@ -69,6 +69,7 @@ internal static class Shown
         bool flag => new Text(flag ? "true" : "false"),
         double number => new Text(Floating.Shown(number)),
         float number => new Text(Floating.Shown(number)),
+        // Convert.ToString gives null only for null, and a whole number isn't
         _ when WholeNumbers.Of(value) is var (shown, _) => new Text(inDecimal ? Convert.ToString(value, CultureInfo.InvariantCulture)! : shown),
         ITuple tuple => new Items("(", [.. Elements(tuple).Select(Of)], ")"),
         IDictionary map => new Items("{", [.. Entries(map).Select(entry => new Field(Of(entry.Key).Flat + ": ", Of(entry.Value)))], "}"),
@@ -161,6 +162,7 @@ internal static class Shown
         {
             return null;
         }
+        // Recipes took only constructors whose every parameter names one of the members
         var arguments = All(made.Parameters.Select(parameter => Read(members[parameter.Name!], value)));
         var initialized = All(made.Initialized.Select(member => Read(member, value)));
         if (arguments is null || initialized is null)
@@ -228,18 +230,17 @@ internal static class Shown
     private static Spelled? Map(IDictionary map)
     {
         var entries = Entries(map).Select(entry => (Key: Written(entry.Key), Value: Written(entry.Value))).ToList();
-        if (entries.Any(entry => entry.Key is null || entry.Value is null))
+        var fields = NonNull.All(entries.Select(entry =>
+            entry is ({ } key, { } written) ? new Field($"[{key.Flat}] = ", written) : null));
+        if (fields is null)
         {
             return null;
         }
-        return entries.Count == 0
-            ? new Text("new()")
-            : new Items("new() { ", [.. entries.Select(entry => new Field($"[{entry.Key!.Flat}] = ", entry.Value!))], " }");
+        return fields.Count == 0 ? new Text("new()") : new Items("new() { ", fields, " }");
     }
 
     private static List<Spelled>? All(IEnumerable<object?> values)
     {
-        var written = values.Select(Written).ToList();
-        return written.Any(each => each is null) ? null : [.. written.Select(each => each!)];
+        return NonNull.All(values.Select(Written).ToList());
     }
 }

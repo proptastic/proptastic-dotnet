@@ -45,7 +45,7 @@ internal static class ParameterNulls
         Marked(attributes, "System.Runtime.CompilerServices." + name)?.ConstructorArguments.FirstOrDefault() switch
         {
             { Value: byte flag } => flag,
-            { Value: System.Collections.ObjectModel.ReadOnlyCollection<CustomAttributeTypedArgument> flags } when flags.Count > 0 => (byte)flags[0].Value!,
+            { Value: System.Collections.ObjectModel.ReadOnlyCollection<CustomAttributeTypedArgument> flags } when flags.Count > 0 => (byte)flags[0].Value,
             _ => null,
         };
 

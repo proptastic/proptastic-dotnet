@@ -241,7 +241,7 @@ internal static class Parts
             return differing switch
             {
                 [] => (true, (0, [])),
-                [var (draw, way)] when Elision.Elidable(drawn[draw], way!) is { } item => (false, (draw, item)),
+                [(var draw, { } way)] when Elision.Elidable(drawn[draw], way) is { } item => (false, (draw, item)),
                 _ => null,
             };
         }

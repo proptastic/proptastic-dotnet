@@ -179,9 +179,9 @@ internal sealed class Linearizer<TState>
     /// </summary>
     private (string? Got, int? Broken) Differed(Call call, Took took, TState state)
     {
-        if (took.Ending == Ended.Failed)
+        if (took is { Ending: Ended.Failed, Thrown: { } thrown })
         {
-            return ("failed: " + took.Thrown!.Message, null);
+            return ("failed: " + thrown.Message, null);
         }
         if (!took.Same(call.Took))
         {
