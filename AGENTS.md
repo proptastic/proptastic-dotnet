@@ -163,7 +163,8 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
     beside them. The F# everywhere is held to the same by FSharpLint, pinned in
     `dotnet-tools.json` and set in `fsharplint.json` (`scripts/fsharplint.sh`), which counts a
     body's lines of code, not its blank lines and comments. A body that was over a limit when
-    it came says so where it is, `recorded, to split`.
+    it came says so where it is, `recorded, to split`. It holds an F# file to 500 lines
+    (`maxLinesInFile`), as Swift's are.
 17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
     null is meant.
 18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42
