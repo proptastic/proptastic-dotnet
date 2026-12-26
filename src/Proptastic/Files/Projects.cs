@@ -6,14 +6,18 @@ using System.Linq;
 namespace Proptastic.Files;
 
 /// <summary>
-/// The test project's folder, the one its <c>.csproj</c> is in, where the corpus goes: found from
-/// the file a property's check is called in, <c>[CallerFilePath]</c>, walking up to the nearest
-/// <c>.csproj</c>, never from the process's working folder, which <c>dotnet test</c> makes the
-/// build's output folder. A Unity project, whose <c>.csproj</c> files only an IDE asks Unity
-/// for, is the folder with its <c>ProjectSettings/ProjectVersion.txt</c>.
+/// The test project's folder, the one its <c>.csproj</c>, <c>.fsproj</c> or <c>.vbproj</c> is in,
+/// where the corpus goes: found from the file a property's check is called in,
+/// <c>[CallerFilePath]</c> or F#'s stack frame, walking up to the nearest project file, never from
+/// the process's working folder, which <c>dotnet test</c> makes the build's output folder. A Unity
+/// project, whose <c>.csproj</c> files only an IDE asks Unity for, is the folder with its
+/// <c>ProjectSettings/ProjectVersion.txt</c>.
 /// </summary>
 internal static class Projects
 {
+    /// <summary>The project files a test project's folder holds, one for each .NET language.</summary>
+    private static readonly string[] ProjectFiles = ["*.csproj", "*.fsproj", "*.vbproj"];
+
     private static readonly ConcurrentDictionary<(string File, string Assembly), string?> Found = new();
 
     /// <summary>
@@ -52,7 +56,7 @@ internal static class Projects
         return null;
     }
 
-    /// <summary>The nearest folder above <paramref name="file"/> with a <c>.csproj</c> or an <c>.fsproj</c> in it, or a Unity project's; null where none is.</summary>
+    /// <summary>The nearest folder above <paramref name="file"/> with a project file in it, or a Unity project's; null where none is.</summary>
     internal static string? Holding(string? file)
     {
         for (var folder = file is null ? null : new FileInfo(file).Directory; folder is not null; folder = folder.Parent)
@@ -69,7 +73,7 @@ internal static class Projects
     {
         try
         {
-            return folder.EnumerateFiles("*.csproj").Any() || folder.EnumerateFiles("*.fsproj").Any() || File.Exists(Path.Combine(folder.FullName, "ProjectSettings", "ProjectVersion.txt"));
+            return ProjectFiles.Any(pattern => folder.EnumerateFiles(pattern).Any()) || File.Exists(Path.Combine(folder.FullName, "ProjectSettings", "ProjectVersion.txt"));
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
