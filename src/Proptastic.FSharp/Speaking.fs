@@ -257,7 +257,7 @@ module internal Forms =
                 kind.GetProperty("Key").GetValue entry, kind.GetProperty("Value").GetValue entry
         ]
 
-    let private map (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
+    let private map (child: obj -> Spelled) (value: obj) (kind: Type) =
         let arguments = kind.GetGenericArguments()
         let pairs = entries value
         let keys = each child arguments[0] (pairs |> Seq.map fst)
@@ -295,7 +295,7 @@ module internal Forms =
         elif isOf typedefof<Set<int>> kind then
             listed child value kind "set [" "]"
         elif isOf typedefof<Map<int, int>> kind then
-            map child value kind written
+            map child value kind
         elif kind = typeof<byte array> then
             bytes (value :?> byte array) written
         elif kind.IsArray && kind.GetArrayRank() = 1 then

@@ -633,7 +633,6 @@ module Words =
     /// <summary>A domain picked <paramref name="weight"/> times as often by <c>oneOf</c>.</summary>
     let weighted (weight: int) (domain: Domain<'T>) : Domain<'T> = Properties.Weighted(weight, domain)
 
-    /// <summary>A value that holds smaller ones: <paramref name="leaf"/>, or what <paramref name="inner"/> makes of the domain itself.</summary>
     /// <summary>What <c>recursive</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
     // The form is found by what comes first alone: a rule in the support would have F# settle it

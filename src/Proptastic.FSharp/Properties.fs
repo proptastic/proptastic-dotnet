@@ -118,7 +118,7 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
         Property<'T>(inner.Unreachable(outcome, reason))
 
     /// <summary>
-    /// Runs it now against a model: each try's answer, what <paramref name="answer"/> gives,
+    /// Runs it now against a model: each try's answer, what <c>answer</c> gives,
     /// must be the model's, and every outcome the model names must come up.
     /// </summary>
     member this.Follows((model: Model, answer: 'T -> 'Answer)) =
@@ -213,7 +213,7 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
     member _.Unreachable(outcome: string, reason: string) =
         Property<'T1, 'T2>(inner.Unreachable(outcome, reason))
 
-    /// <summary>Runs it now against a model, each try's answer what <paramref name="answer"/> gives for its two draws.</summary>
+    /// <summary>Runs it now against a model, each try's answer what <c>answer</c> gives for its two draws.</summary>
     member this.Follows((model: Model, answer: 'T1 -> 'T2 -> 'Answer)) =
         Running.follow inner.Chained this.Types answer (fun asked ->
             inner.Followed(

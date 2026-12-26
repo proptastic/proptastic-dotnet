@@ -88,6 +88,12 @@ challenge *args:
 evaluating *args:
     sh scripts/evaluating.sh "$@"
 
+# Measures what the library's tests cover of src, C# and F#, line and branch, into
+# artifacts/coverage; `just coverage check` fails below the floors scripts/coverage.sh sets
+[group('check')]
+coverage *args:
+    sh scripts/coverage.sh "$@"
+
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:

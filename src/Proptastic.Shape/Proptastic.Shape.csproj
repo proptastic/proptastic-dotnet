@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The code's shape, AGENTS.md's rule 16: a Roslyn analyzer every project in src runs on its
-       own code (src/Directory.Build.props), so it targets netstandard2.0 as every analyzer must.
-       Never shipped: it holds proptastic's code to proptastic's rules, not a user's. -->
+  <!-- The code's shape, AGENTS.md's rule 16, and the reason rule 7 asks of each ! and pragma:
+       Roslyn analyzers every project in src runs on its own code (src/Directory.Build.props), so
+       they target netstandard2.0 as every analyzer must. Never shipped: they hold proptastic's
+       code to proptastic's rules, not a user's. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Proptastic.Shape</RootNamespace>

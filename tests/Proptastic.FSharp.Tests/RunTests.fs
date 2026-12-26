@@ -107,7 +107,8 @@ let ``fuzz arms an F# property as it arms a C# one`` () =
         JsonNode.Parse(File.ReadAllText(Path.Combine(kept, "properties.json")))
 
     let listed = manifest["properties"].AsArray()
-    let id = listed.[0].["id"].GetValue<string>()
+    let first = listed[0]
+    let id = first["id"].GetValue<string>()
     let heard = Heard()
 
     let armed =
