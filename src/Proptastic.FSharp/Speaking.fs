@@ -127,10 +127,6 @@ module internal Forms =
 
     let private isOf (generic: Type) (value: Type) = definition value = generic
 
-    /// Whether a union's case needs its type's name: one the type says is always qualified.
-    let private qualified (union: Type) =
-        union.GetCustomAttributes(typeof<RequireQualifiedAccessAttribute>, true).Length > 0
-
     /// A type's name as F# writes it, without a generic's arity.
     let private named (value: Type) =
         let name = value.Name
@@ -210,18 +206,16 @@ module internal Forms =
         if spelled |> List.exists isNull then None else Some spelled
 
     let private union (child: obj -> Spelled) (value: obj) (kind: Type) =
-        let case, values = FSharpValue.GetUnionFields(value, kind, true)
+        let case, values = Reflected.unionFields value kind
         let union = case.DeclaringType
 
         let name =
-            if qualified union then
+            if Reflected.qualified union then
                 $"{named union}.{case.Name}"
             else
                 case.Name
 
-        let types = case.GetFields() |> Array.map (fun field -> field.PropertyType)
-
-        match fields child types values with
+        match fields child (Reflected.fieldsOf case) values with
         | None -> NoLiteral
         | Some [] -> Spoken(Text name)
         | Some [ only ] -> Spoken(applied name only)
@@ -308,7 +302,7 @@ module internal Forms =
             NotMine
 
     let private option (child: obj -> Spelled) (value: obj) (kind: Type) =
-        let case, values = FSharpValue.GetUnionFields(value, kind, true)
+        let case, values = Reflected.unionFields value kind
         let held = kind.GetGenericArguments()[0]
 
         match values with
@@ -384,13 +378,13 @@ module internal Forms =
                 option child value kind
             elif isOf typedefof<Result<obj, obj>> kind then
                 option child value kind
-            elif FSharpType.IsRecord(kind, true) then
+            elif Reflected.isRecord kind then
                 record child value kind
             elif FSharpType.IsTuple kind then
                 tuple child value kind
             else
                 match collection child value kind written with
-                | NotMine when FSharpType.IsUnion(kind, true) -> union child value kind
+                | NotMine when Reflected.isUnion kind -> union child value kind
                 | other -> other
         | spoken -> spoken
 
@@ -439,7 +433,7 @@ module internal Plain =
     /// A union's case: a case with no fields its name, and one with fields those fields, tagged
     /// with its name unless it's a spec's state, as C#'s variants are written.
     let private case (value: obj) (kind: Type) (tla: bool) : obj =
-        let case, values = FSharpValue.GetUnionFields(value, kind, true)
+        let case, values = Reflected.unionFields value kind
         let fields = Dictionary<obj, obj>()
 
         for field, held in Array.zip (case.GetFields()) values do
@@ -457,7 +451,7 @@ module internal Plain =
         let kind = value.GetType()
 
         if isOf typedefof<option<obj>> kind || isOf typedefof<voption<obj>> kind then
-            let case, values = FSharpValue.GetUnionFields(value, kind, true)
+            let case, values = Reflected.unionFields value kind
 
             Some(
                 if case.Tag = 0 && values.Length = 0 then
@@ -471,7 +465,7 @@ module internal Plain =
             Some(box (HashSet<obj>(Seq.cast<obj>(value :?> IEnumerable))))
         elif isOf typedefof<list<obj>> kind then
             None
-        elif FSharpType.IsUnion(kind, true) then
+        elif Reflected.isUnion kind then
             Some(case value kind tla)
         else
             None
@@ -536,8 +530,8 @@ type internal FSharpDialect(draws: Type list, union: bool) =
                         typedefof<Result<obj, obj>>
                     ]
 
-            if not own && FSharpType.IsUnion(kind, true) then
-                let case, fields = FSharpValue.GetUnionFields(value, kind, true)
+            if not own && Reflected.isUnion kind then
+                let case, fields = Reflected.unionFields value kind
                 Nullable(struct (case.Name, (fields :> IReadOnlyList<obj>)))
             else
                 Nullable()

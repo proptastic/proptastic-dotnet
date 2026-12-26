@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Hints.fs" />
+    <Compile Include="Reflected.fs" />
     <Compile Include="Speaking.fs" />
     <Compile Include="Caller.fs" />
     <Compile Include="Returned.fs" />

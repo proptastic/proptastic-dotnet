@@ -38,7 +38,7 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
         if (Record)
         {
             var value = arguments[0];
-            return new Said(Shown.Of(value), Shown.Written(value), new Text(Shown.Decimal(value))) { ByName = false, Named = Named(value) };
+            return new Said(Shown.Of(value), Shown.Written(value), new Deferred(() => Shown.Decimal(value))) { ByName = false, Named = Named(value) };
         }
         var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
         var source = written.Any(argument => argument is null)
