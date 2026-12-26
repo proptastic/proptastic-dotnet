@@ -66,9 +66,6 @@ proptastic_shape.count_string_lines = false
 # analyzer that holds them runs here for the shape alone.
 dotnet_diagnostic.PTR001.severity = none
 dotnet_diagnostic.PTR002.severity = none
-# Suggestions here until the tests past them are split, then warnings, as in src.
-dotnet_diagnostic.PTS001.severity = suggestion
-dotnet_diagnostic.PTS002.severity = suggestion
 # A test's name is a sentence with underscores, which the naming rule would refuse.
 dotnet_diagnostic.CA1707.severity = none
 
