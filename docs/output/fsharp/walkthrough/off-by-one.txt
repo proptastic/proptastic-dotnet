@@ -1,0 +1,10 @@
+failed Walkthrough.ReserveFollowsTheModelTests.an off-by-one desk doesn't
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow model Trading.reserve 0.1.0 (Lean)
+  model Trading.reserve said true, code said false (outcome fills)
+
+  an off-by-one desk doesn't failed after 9 tries (seed 0x5eed)
+    shrunk counterexample: order = { Position = 0; Reserved = 0; Quantity = 1; Limit = 1 }
+                   pin it: |> example { Position = 0L; Reserved = 0L; Quantity = 1L; Limit = 1L }
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Walkthrough.ReserveFollowsTheModelTests.an off-by-one desk doesn'\''t'
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Trading.reserve 0.1.0 (Lean)
+  model Trading.reserve said true, code said false (outcome fills)
