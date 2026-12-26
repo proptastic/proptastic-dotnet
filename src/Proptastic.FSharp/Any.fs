@@ -25,8 +25,26 @@ type internal Given(members: Map<string * string, Domain<obj>>) =
 /// <c>Any</c> finds. A union that holds itself is drawn ever shallower, so every draw ends.
 module internal Found =
 
-    /// How deep a union that holds itself is drawn before only its cases that don't are.
+    /// How many ways back into a type being drawn a union is drawn inside before only its cases
+    /// that reach none of them are, as C#'s <c>Any</c> and every other edition count them.
     let private Deepest = 4
+
+    /// Where a draw is: the records and unions being drawn, the innermost first, and how many ways
+    /// back into one of them it is inside.
+    type Within =
+        {
+            Drawing: Type list
+            Back: int
+        }
+
+        static member Top = { Drawing = []; Back = 0 }
+
+        /// Inside <paramref name="value"/> too, one way back further where it's being drawn already.
+        member within.Into(value: Type) =
+            {
+                Drawing = value :: within.Drawing
+                Back = within.Back + (if List.contains value within.Drawing then 1 else 0)
+            }
 
     let private generic (definition: Type) (value: Type) =
         value.IsGenericType && value.GetGenericTypeDefinition() = definition
@@ -51,22 +69,30 @@ module internal Found =
             source.Close(span)
             make values)
 
-    /// Whether <paramref name="value"/> holds <paramref name="union"/>, itself or in what it holds.
-    let rec private holds (union: Type) (seen: HashSet<Type>) (value: Type) =
-        value = union
-        || (seen.Add value
-            && value.IsGenericType
-            && value.GetGenericArguments() |> Array.exists (holds union seen))
-        || (FSharpType.IsRecord(value, true)
-            && FSharpType.GetRecordFields(value, true)
-               |> Array.exists (fun field -> seen.Add field.PropertyType && holds union seen field.PropertyType))
-        || (FSharpType.IsTuple value
-            && FSharpType.GetTupleElements value |> Array.exists (holds union seen))
+    /// Whether <paramref name="value"/> is one of <paramref name="drawing"/>, or holds one in what
+    /// it holds, its unions' cases among them.
+    let rec private reaches (drawing: Type list) (seen: HashSet<Type>) (value: Type) =
+        let parts =
+            if not (seen.Add value) then
+                [||]
+            elif value.IsArray then
+                [| value.GetElementType() |]
+            elif value.IsGenericType then
+                value.GetGenericArguments()
+            elif FSharpType.IsRecord(value, true) then
+                FSharpType.GetRecordFields(value, true) |> Array.map _.PropertyType
+            elif FSharpType.IsUnion(value, true) then
+                FSharpType.GetUnionCases(value, true)
+                |> Array.collect (fun case -> case.GetFields() |> Array.map _.PropertyType)
+            else
+                [||]
 
-    let rec domainOf (given: Given) (value: Type) (depth: int) : Domain<obj> =
+        List.contains value drawing || parts |> Array.exists (reaches drawing seen)
+
+    let rec domainOf (given: Given) (value: Type) (within: Within) : Domain<obj> =
         if generic typedefof<list<obj>> value then
             let element = value.GetGenericArguments()[0]
-            let lists = Properties.Lists(domainOf given element depth)
+            let lists = Properties.Lists(domainOf given element within)
             let cons = value.GetMethod("Cons")
             let empty = value.GetProperty("Empty").GetValue(null)
 
@@ -77,10 +103,10 @@ module internal Found =
         elif generic typedefof<option<obj>> value then
             let held = value.GetGenericArguments()[0]
             let some = value.GetMethod("Some")
-            Optionals<obj, obj>(domainOf given held depth, (fun drawn -> some.Invoke(null, [| drawn |])), null)
+            Optionals<obj, obj>(domainOf given held within, (fun drawn -> some.Invoke(null, [| drawn |])), null)
         elif value.IsArray && value.GetArrayRank() = 1 then
             let element = value.GetElementType()
-            let lists = Properties.Lists(domainOf given element depth)
+            let lists = Properties.Lists(domainOf given element within)
 
             Converted<List<obj>, obj>(
                 lists,
@@ -92,12 +118,13 @@ module internal Found =
         elif FSharpType.IsRecord(value, true) then
             let fields = FSharpType.GetRecordFields(value, true)
             let make = FSharpValue.PreComputeRecordConstructor(value, true)
+            let inside = within.Into value
 
             record
                 [
                     for field in fields ->
                         given.For(value, field.Name)
-                        |> Option.defaultWith (fun () -> domainOf given field.PropertyType depth)
+                        |> Option.defaultWith (fun () -> domainOf given field.PropertyType inside)
                 ]
                 make
         elif FSharpType.IsTuple value then
@@ -105,26 +132,26 @@ module internal Found =
 
             record
                 [
-                    for element in FSharpType.GetTupleElements value -> domainOf given element depth
+                    for element in FSharpType.GetTupleElements value -> domainOf given element within
                 ]
                 make
         elif FSharpType.IsUnion(value, true) then
-            union given value depth
+            union given value (within.Into value)
         else
             csharp value
 
     /// A union's values: each case, its fields drawn as a record's, picked as <c>oneOf</c> picks;
-    /// past <see cref="Deepest"/>, only the cases that don't hold the union.
-    and private union (given: Given) (value: Type) (depth: int) : Domain<obj> =
+    /// past <see cref="Deepest"/> ways back, only the cases that reach no type being drawn.
+    and private union (given: Given) (value: Type) (within: Within) : Domain<obj> =
         let cases = FSharpType.GetUnionCases(value, true)
 
-        let recursive (case: UnionCaseInfo) =
+        let reachesBack (case: UnionCaseInfo) =
             case.GetFields()
-            |> Array.exists (fun field -> holds value (HashSet()) field.PropertyType)
+            |> Array.exists (fun field -> reaches within.Drawing (HashSet()) field.PropertyType)
 
         let kept =
-            if depth >= Deepest && cases |> Array.exists (recursive >> not) then
-                cases |> Array.filter (recursive >> not)
+            if within.Back >= Deepest && cases |> Array.exists (reachesBack >> not) then
+                cases |> Array.filter (reachesBack >> not)
             else
                 cases
 
@@ -138,15 +165,15 @@ module internal Found =
                     [
                         for field in fields ->
                             given.For(case.DeclaringType, field.Name)
-                            |> Option.defaultWith (fun () -> lazyOf given field.PropertyType (depth + 1))
+                            |> Option.defaultWith (fun () -> lazyOf given field.PropertyType within)
                     ]
                     make
 
         Properties.OneOf(kept |> Array.map drawn)
 
     /// A domain drawn only when it's drawn, so a union that holds itself is found once at each depth.
-    and private lazyOf (given: Given) (value: Type) (depth: int) : Domain<obj> =
-        let found = lazy (domainOf given value depth)
+    and private lazyOf (given: Given) (value: Type) (within: Within) : Domain<obj> =
+        let found = lazy (domainOf given value within)
         Properties.Domain<obj>(fun source -> source.Draw(found.Value))
 
 /// The domains <c>any</c> made, each with what <c>Domain.withMember</c> gave it, so another
@@ -157,7 +184,8 @@ module internal Anys =
     /// Values of <typeparamref name="T"/>, found from the type, the members <paramref name="given"/> says drawn from theirs.
     let make<'T> (given: Given) : Domain<'T> =
         let domain =
-            Converted<obj, 'T>(Found.domainOf given typeof<'T> 0, (fun drawn -> unbox<'T> drawn)) :> Domain<'T>
+            Converted<obj, 'T>(Found.domainOf given typeof<'T> Found.Within.Top, (fun drawn -> unbox<'T> drawn))
+            :> Domain<'T>
 
         made.Add(domain, given)
         domain
