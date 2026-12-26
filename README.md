@@ -12,7 +12,8 @@ failure to the smallest input that still fails, prints the line that pins it as 
 gives you the seed that replays it.
 
 This is the C# edition of proptastic, one library with one vocabulary across Java, Rust, Swift and
-now .NET, built to the one contract every edition keeps. It is new: nothing is released yet.
+now .NET, built to the one contract every edition keeps. Its first release is 1.4.0, numbered as
+the train whose features it ships, for C# and F#, on .NET 10 and in Unity.
 The [docs](https://docs.proptastic.io/) are the place to start, for every edition.
 
 ## A property in C#
@@ -98,9 +99,11 @@ project, the paths from it to the clone:
 <Import Project="proptastic-dotnet/src/Proptastic/buildTransitive/Proptastic.targets" />
 ```
 
-The library targets `net10.0`. Once it's released, `dotnet add package Proptastic` adds it, and its
-[API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
-declaration of each release.
+The library targets `net10.0` and .NET Standard 2.1, the profile Unity compiles against.
+`dotnet add package Proptastic` adds it, `dotnet add package Proptastic.FSharp` the F# words,
+and its [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every
+public declaration of each release. In Unity, the package is `io.proptastic`, in
+[unity/](https://github.com/proptastic/proptastic-dotnet/tree/main/unity/).
 
 Region zones are a package of their own, `Proptastic.Zones`, which needs NodaTime 3.3.7 or later
 and takes its zones' rules from the tz database that NodaTime bundles. A newer NodaTime can change
@@ -110,11 +113,11 @@ NodaTime and tz database, the version its `tzdb` fact names. In F#, the package
 
 ## Status
 
-The C# edition is being built to the contract, and isn't released yet. It draws integers of every
+The C# edition keeps the contract, and its first release is 1.4.0. It draws integers of every
 width, doubles and floats, booleans, strings, lists, sets, maps and records, shrinks a failure as
 every edition does, choice for choice, and prints it as the contract's recorded cases do, byte for
 byte. [Editions](https://docs.proptastic.io/editions/) says how far each edition has come, and
-[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) will say what
+[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) says what
 each release changed; the changes waiting for the next are in
 [changes/](https://github.com/proptastic/proptastic-dotnet/tree/main/changes/).
 

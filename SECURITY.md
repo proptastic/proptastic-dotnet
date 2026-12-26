@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Nothing is released yet. Once it is, fixes ship as a patch release of the latest minor version,
-and older minor versions aren't patched: upgrade to the latest to get a fix.
+Fixes ship as a patch release of the latest minor version (1.4.x today). Older minor versions
+aren't patched: upgrade to the latest to get a fix.
 
 ## Reporting a vulnerability
 
