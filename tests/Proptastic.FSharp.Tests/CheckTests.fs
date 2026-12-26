@@ -315,11 +315,12 @@ let ``a property that gives up leaves its event, as its F# test`` () =
     let told =
         Text.Json.Nodes.JsonNode.Parse(IO.File.ReadAllText(Assert.Single(IO.Directory.GetFiles events)))
 
-    let field (name: string) = string told.[name]
+    let field (name: string) = string (told[name])
 
     Assert.Equal("property-inconclusive", field "reason")
     Assert.Equal("gaveUp", field "why")
-    Assert.Equal("Assume", string told.["names"].[0])
+    let names = told["names"]
+    Assert.Equal("Assume", string (names[0]))
     Assert.Equal("CheckTests#a property that gives up leaves its event, as its F# test", field "property")
     Assert.Equal(failure.Message, field "rendered")
 
