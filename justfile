@@ -47,6 +47,8 @@ lint:
     # build output
     dotnet tool restore
     dotnet fantomas --check src tests docs samples
+    # the F#'s shape: rule 16's limits and FSharpLint's other rules, as fsharplint.json sets them
+    sh scripts/fsharplint.sh
     # every file compiled again, so each analyzer sees all of it: cleaned first, then built, as a
     # parallel --no-incremental build cleans a project again each time one that references it
     # rebuilds, mid-build, as Proptastic.Cover's three referencers did
@@ -85,6 +87,18 @@ challenge *args:
 [group('check')]
 evaluating *args:
     sh scripts/evaluating.sh "$@"
+
+# Lists each package with a known vulnerability, direct or transitive, in the solution and the
+# framework samples, and fails if there's one
+[group('check')]
+audit:
+    sh scripts/audit.sh
+
+# Measures what the library's tests cover of src, C# and F#, line and branch, into
+# artifacts/coverage; `just coverage check` fails below the floors scripts/coverage.sh sets
+[group('check')]
+coverage *args:
+    sh scripts/coverage.sh "$@"
 
 # Checks the commit hooks against their own cases
 [group('check')]

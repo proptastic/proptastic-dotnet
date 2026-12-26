@@ -32,6 +32,7 @@
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="FsUnit.Xunit" />
   </ItemGroup>
   <!-- `just test-portable`: the same tests against the .NET Standard 2.1 builds, Unity's, of the

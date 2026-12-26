@@ -253,17 +253,22 @@ internal sealed class Lake(IReadOnlyList<string> places)
                 + "which installs the Lean its lean-toolchain names. A property that follows one fails until it's built.",
             ];
         }
-        (int Code, string Output) ended;
+        var ended = LakeBuild(lake, project);
+        return ended.Code == 0
+            ? [.. ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)]
+            : throw new ModelsFailure($"proptastic: lake build failed in {named} (exit {ended.Code}):\n{ended.Output.Trim()}");
+    }
+
+    /// <summary>How <c>lake build</c> ended in <paramref name="project"/>, and what it printed; refused where it couldn't run.</summary>
+    private static (int Code, string Output) LakeBuild(string lake, string project)
+    {
         try
         {
-            ended = Tlc.Ran(lake, ["build"], project, ModelsPlace.Limit);
+            return Tlc.Ran(lake, ["build"], project, ModelsPlace.Limit);
         }
         catch (TlcFailure unstarted)
         {
             throw new ModelsFailure("proptastic: " + unstarted.Message);
         }
-        return ended.Code == 0
-            ? [.. ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)]
-            : throw new ModelsFailure($"proptastic: lake build failed in {named} (exit {ended.Code}):\n{ended.Output.Trim()}");
     }
 }

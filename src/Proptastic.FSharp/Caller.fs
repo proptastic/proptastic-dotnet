@@ -37,7 +37,7 @@ module internal Caller =
         | called ->
             not (isNull called.DeclaringType)
             && not (Identity.Library called.DeclaringType.Assembly)
-            && not (called.DeclaringType.Assembly = typeof<obj>.Assembly)
+            && called.DeclaringType.Assembly <> typeof<obj>.Assembly
             && not (called.Name.StartsWith "<")
 
     /// The name of a test <paramref name="called"/> runs: its method's, or where it's a closure

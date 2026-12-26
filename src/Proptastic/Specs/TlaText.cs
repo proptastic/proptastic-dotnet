@@ -227,10 +227,15 @@ internal static class TlaWriting
             found.Add($"{path} null → {to.Plainly}");
             return;
         }
-        if (Tla.Allows(from, to))
+        if (!Tla.Allows(from, to))
         {
-            return;
+            DifferInside(found, path, from, to);
         }
+    }
+
+    /// <summary>Where <paramref name="from"/> and <paramref name="to"/>, values that differ, differ: inside a map with the same keys, or a sequence as long, each entry; else the whole.</summary>
+    private static void DifferInside(List<string> found, string path, Tla from, Tla to)
+    {
         switch (from, to)
         {
             case (Tla.Map before, Tla.Map after) when before.Entries.Select(entry => entry.Key).SequenceEqual(after.Entries.Select(entry => entry.Key)):

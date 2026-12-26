@@ -8,6 +8,8 @@ open System.IO
 /// lambda joined onto one line.
 module internal Returned =
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     /// Each character of <paramref name="text"/> with whether it's code: outside a string, a char
     /// literal or a // comment.
     let private code (text: string) =
@@ -74,6 +76,8 @@ module internal Returned =
         ]
         |> List.exists (fun infix -> line.StartsWith(infix + " ", StringComparison.Ordinal))
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     /// The body of the lambda <c>(fun … -> …)</c> that starts at or after <paramref name="first"/>
     /// of <paramref name="lines"/>, each piece with its line number, up to the bracket that closes
     /// it; none where there's no such lambda.
@@ -98,6 +102,8 @@ module internal Returned =
                     | arrow -> Some(at, opened, arrow + 2)
 
         find first
+        // Over rule 16's 25 lines when the limit came: recorded, to split.
+        // fsharplint:disable-next-line MaxLinesInLambdaFunction
         |> Option.bind (fun (at, opened, starts) ->
             let pieces = ResizeArray<int * string>()
             let mutable depth = 0
@@ -109,6 +115,8 @@ module internal Returned =
                 let isCode = code text
                 let from = if line = at then opened else 0
                 let mutable ends = text.Length
+                // Over rule 16's complexity of 10 when the limit came: recorded, to split.
+                // fsharplint:disable-next-line CyclomaticComplexity
                 let mutable column = from
 
                 while not closed && column < text.Length do

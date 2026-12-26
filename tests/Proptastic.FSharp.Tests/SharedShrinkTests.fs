@@ -13,7 +13,7 @@ open Xunit
 
 let private section (path: string list) =
     let read: JsonNode = ConformanceTests.contract.Value
-    path |> List.fold (fun (node: JsonNode) key -> node.[key]) read
+    path |> List.fold (fun (node: JsonNode) key -> node[key]) read
 
 /// What a shrink from a start came to: its runs, the runs it kept, the choices it found, and
 /// a hash of every candidate it tried, as the contract writes them.
@@ -117,6 +117,8 @@ let private hasBoth pairs =
 
 let private distinctCount items = items |> List.distinct |> List.length
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInValue
 let private shrinks: (string * (string -> string)) list =
     [
         "sum", from (lists (smalls ())) (fun items -> sum items >= 3_500L)
@@ -220,15 +222,15 @@ let ``each shrink follows the contract's trace, its domain in F#'s words`` () =
     let ran, expected =
         [
             for trace in traces do
-                let scenario = trace.["scenario"].GetValue<string>()
-                let start = trace.["start"].GetValue<string>()
+                let scenario = trace["scenario"].GetValue<string>()
+                let start = trace["start"].GetValue<string>()
 
                 let wanted =
                     summary
-                        (trace.["runs"].GetValue<int>())
-                        (trace.["steps"].GetValue<int>())
-                        (trace.["found"].GetValue<string>())
-                        (Convert.ToUInt64(trace.["candidates"].GetValue<string>(), 16))
+                        (trace["runs"].GetValue<int>())
+                        (trace["steps"].GetValue<int>())
+                        (trace["found"].GetValue<string>())
+                        (Convert.ToUInt64(trace["candidates"].GetValue<string>(), 16))
 
                 $"{scenario}: {found[scenario] start}", $"{scenario}: {wanted}"
         ]
@@ -241,7 +243,7 @@ let ``each shrink follows the contract's trace, its domain in F#'s words`` () =
 let ``every scenario has a shrink and every shrink a scenario`` () =
     let scenarios =
         (section [ "shrinks"; "traces" ]).AsArray()
-        |> Seq.map (fun trace -> trace.["scenario"].GetValue<string>())
+        |> Seq.map (fun trace -> trace["scenario"].GetValue<string>())
         |> Set.ofSeq
 
     Assert.Equal<Set<string>>(scenarios, shrinks |> List.map fst |> Set.ofList)
@@ -352,7 +354,7 @@ let ``a recursive shrink is every edition's, its domain in F#'s words`` () =
 
     for each in shrinks do
         let first =
-            run (Source.Spanned(ChoiceSequence.Parse(each.["from"].GetValue<string>()).Choices))
+            run (Source.Spanned(ChoiceSequence.Parse(each["from"].GetValue<string>()).Choices))
 
         Assert.True first.Failed
 
@@ -364,7 +366,7 @@ let ``a recursive shrink is every edition's, its domain in F#'s words`` () =
             )
 
         Assert.Equal(
-            (each.["found"].GetValue<string>(), each.["runs"].GetValue<int>(), each.["steps"].GetValue<int>()),
+            (each["found"].GetValue<string>(), each["runs"].GetValue<int>(), each["steps"].GetValue<int>()),
             (ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
         )
 
@@ -409,7 +411,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
     let names =
         [
             for each in shrinks do
-                let name = each.["name"].GetValue<string>()
+                let name = each["name"].GetValue<string>()
                 let domain, fails = found[name]
 
                 let run (source: Source) =
@@ -419,7 +421,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
                         Ran.Passing source.Typed
 
                 let first =
-                    run (Source.Spanned(ChoiceSequence.Parse(each.["from"].GetValue<string>()).Choices))
+                    run (Source.Spanned(ChoiceSequence.Parse(each["from"].GetValue<string>()).Choices))
 
                 Assert.True first.Failed
 
@@ -427,10 +429,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
                     Shrinker.ShrinkRelated(first.Drawn, (fun candidate -> run (Source.Spanned candidate)))
 
                 Assert.Equal(
-                    (name,
-                     each.["found"].GetValue<string>(),
-                     each.["runs"].GetValue<int>(),
-                     each.["steps"].GetValue<int>()),
+                    (name, each["found"].GetValue<string>(), each["runs"].GetValue<int>(), each["steps"].GetValue<int>()),
                     (name, ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
                 )
 

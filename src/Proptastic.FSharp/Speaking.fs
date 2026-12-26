@@ -54,6 +54,8 @@ module internal Numbers =
     let private bound =
         Regex(@"^(?<keyword>\w+)\.(?<end>MaxValue|MinValue)(?: (?<sign>[-+]) (?<offset>\d+))?$")
 
+    // Over rule 16's complexity of 10 when the limit came: recorded, to split.
+    // fsharplint:disable-next-line CyclomaticComplexity
     /// The keyword C# has for <paramref name="value"/>'s type.
     let private keyword (value: obj) =
         match value with
@@ -255,7 +257,7 @@ module internal Forms =
                 kind.GetProperty("Key").GetValue entry, kind.GetProperty("Value").GetValue entry
         ]
 
-    let private map (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
+    let private map (child: obj -> Spelled) (value: obj) (kind: Type) =
         let arguments = kind.GetGenericArguments()
         let pairs = entries value
         let keys = each child arguments[0] (pairs |> Seq.map fst)
@@ -267,6 +269,8 @@ module internal Forms =
             Spoken(semis "map [" spelled "]")
         | _ -> NoLiteral
 
+    // Over rule 16's 4 parameters when the limit came: recorded, to name a type for.
+    // fsharplint:disable-next-line MaxNumberOfFunctionParameters
     let private listed (child: obj -> Spelled) (value: obj) (kind: Type) (opening: string) (closing: string) =
         match each child (elementOf kind) (value :?> IEnumerable |> Seq.cast<obj>) with
         | Some spelled -> Spoken(semis opening spelled closing)
@@ -283,13 +287,15 @@ module internal Forms =
 
         Spoken(semis "[|" spelled "|]")
 
+    // Over rule 16's complexity of 10 when the limit came: recorded, to split.
+    // fsharplint:disable-next-line CyclomaticComplexity
     let private collection (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
         if isOf typedefof<list<obj>> kind then
             listed child value kind "[" "]"
         elif isOf typedefof<Set<int>> kind then
             listed child value kind "set [" "]"
         elif isOf typedefof<Map<int, int>> kind then
-            map child value kind written
+            map child value kind
         elif kind = typeof<byte array> then
             bytes (value :?> byte array) written
         elif kind.IsArray && kind.GetArrayRank() = 1 then

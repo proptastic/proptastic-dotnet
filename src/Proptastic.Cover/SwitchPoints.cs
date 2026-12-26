@@ -195,7 +195,7 @@ internal sealed class SwitchPoints
             return true;
         }
         return instruction.OpCode.Code is (Code.Call or Code.Callvirt or Code.Newobj) && instruction.Operand is MethodReference called
-            && Call(module, body, instruction, called, where);
+            && Call(module, (body, instruction, called), where);
     }
 
     /// <summary>A point before <paramref name="instruction"/> where it reads or writes a field threads may share, but one of a type <see cref="held"/> names, <c>writes Counter.count at Counter.cs:12</c>: whether it was one.</summary>
@@ -287,20 +287,21 @@ internal sealed class SwitchPoints
     private static string Plain(string field) =>
         field.StartsWith('<') && field.IndexOf('>', StringComparison.Ordinal) is var end and > 1 ? field[1..end] : field;
 
-    /// <summary>Rewrites the call <paramref name="instruction"/> of <paramref name="called"/> where it's one of these: whether it was.</summary>
-    private bool Call(ModuleDefinition module, MethodBody body, Instruction instruction, MethodReference called, Where where)
+    /// <summary>Rewrites the call <paramref name="site"/>, an instruction of a body and the method it calls, where it's one of these: whether it was.</summary>
+    private bool Call(ModuleDefinition module, (MethodBody Body, Instruction Instruction, MethodReference Called) site, Where where)
     {
+        var (body, instruction, called) = site;
         var key = (called.DeclaringType.GetElementType().FullName, called.Name);
         if (key is ("System.Threading.Thread", "Sleep"))
         {
-            return Replaced(module, body, instruction, called, "Sleep", [.. Said(module, "sleeps " + where.At(instruction), null)]);
+            return Replaced(module, site, "Sleep", [.. Said(module, "sleeps " + where.At(instruction), null)]);
         }
         if (Verbs.TryGetValue(key, out var does))
         {
             Il.Before(body, instruction, Said(module, $"{does} {where.At(instruction)}", "Point"));
             return true;
         }
-        if (Instead.TryGetValue(key, out var instead) && Replaced(module, body, instruction, called, instead.Name, instead.Owner ? Owner(module, body.Method) : []))
+        if (Instead.TryGetValue(key, out var instead) && Replaced(module, site, instead.Name, instead.Owner ? Owner(module, body.Method) : []))
         {
             return true;
         }
@@ -324,12 +325,13 @@ internal sealed class SwitchPoints
     }
 
     /// <summary>
-    /// Calls <c>Points</c>' <paramref name="name"/> in place of <paramref name="called"/>, with
+    /// Calls <c>Points</c>' <paramref name="name"/> in place of the method <paramref name="site"/> calls, with
     /// <paramref name="extra"/> loaded after its arguments, where <c>Points</c> has one that takes
     /// what it takes; leaves it where it hasn't, as a <c>Monitor.Wait</c> that exits its context.
     /// </summary>
-    private bool Replaced(ModuleDefinition module, MethodBody body, Instruction instruction, MethodReference called, string name, List<Instruction> extra)
+    private bool Replaced(ModuleDefinition module, (MethodBody Body, Instruction Instruction, MethodReference Called) site, string name, List<Instruction> extra)
     {
+        var (body, instruction, called) = site;
         if (Standing(called, name, extra.Count > 0 ? ExtraType(extra) : null) is not { } standing)
         {
             return false;

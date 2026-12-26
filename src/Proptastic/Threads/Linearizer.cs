@@ -163,28 +163,33 @@ internal sealed class Linearizer<TState>
     {
         var (state, pool) = Replayed(order);
         var took = Take(Calls[next], state, pool);
-        int? broken = null;
-        string? got;
-        if (took is { Ending: Ended.Failed, Thrown: { } thrown })
-        {
-            got = "failed: " + thrown.Message;
-        }
-        else if (took.Same(Calls[next].Took))
-        {
-            var index = steps.Invariants.FindIndex(invariant => !invariant.Holds(state));
-            broken = index >= 0 ? index : null;
-            got = broken is { } at ? "broke invariant " + Escaping.Quoted(steps.Invariants[at].Name) : null;
-        }
-        else
-        {
-            got = took.Shown ?? "";
-        }
+        var (got, broken) = Differed(Calls[next], took, state);
         if (got is null)
         {
             return seen?.Add((done, state)) ?? true;
         }
         Note(order, next, got, broken);
         return false;
+    }
+
+    /// <summary>
+    /// How <paramref name="took"/>, <paramref name="call"/> taken again one at a time, differed from
+    /// the call on its thread: it failed, gave another answer, or broke an invariant, said, with the
+    /// invariant's place; null where it didn't.
+    /// </summary>
+    private (string? Got, int? Broken) Differed(Call call, Took took, TState state)
+    {
+        if (took is { Ending: Ended.Failed, Thrown: { } thrown })
+        {
+            return ("failed: " + thrown.Message, null);
+        }
+        if (!took.Same(call.Took))
+        {
+            return (took.Shown ?? "", null);
+        }
+        var index = steps.Invariants.FindIndex(invariant => !invariant.Holds(state));
+        int? broken = index >= 0 ? index : null;
+        return (broken is { } at ? "broke invariant " + Escaping.Quoted(steps.Invariants[at].Name) : null, broken);
     }
 
     /// <summary>Whether <paramref name="order"/>, every step placed, leaves the state the threads left, where states are compared; a model's isn't.</summary>

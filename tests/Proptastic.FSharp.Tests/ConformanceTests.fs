@@ -24,12 +24,15 @@ let contract =
 /// The contract's conformance scenarios.
 let private contracted () =
     let read: JsonNode = contract.Value
-    read.["conformance"].["scenarios"].AsArray()
+    let conformance = read["conformance"]
+    conformance["scenarios"].AsArray()
 
 /// C11's counter, a class as C#'s is, so neither shows a state after a step.
 type Counter() =
     member val Value = 0 with get, set
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInValue
 /// The contract's scenarios as F# properties, each as C#'s ConformanceTests writes it.
 let private scenarios: (string * (unit -> unit)) list =
     [
@@ -177,7 +180,7 @@ let private inFSharp (line: string) =
 let ``each scenario is an F# property`` () =
     let ids =
         contracted ()
-        |> Seq.map (fun scenario -> scenario.["id"].GetValue<string>())
+        |> Seq.map (fun scenario -> scenario["id"].GetValue<string>())
         |> Seq.sort
         |> List.ofSeq
 
@@ -186,12 +189,12 @@ let ``each scenario is an F# property`` () =
 [<Fact>]
 let ``each scenario reports what the contract says, in F#'s literals`` () =
     for scenario in contracted () do
-        let id = scenario.["id"].GetValue<string>()
+        let id = scenario["id"].GetValue<string>()
         let property = scenarios |> List.find (fun (named, _) -> named = id) |> snd
         let failure = Failures.report property
 
         let expected =
-            scenario.["report"].AsArray()
+            scenario["report"].AsArray()
             |> Seq.map (fun line -> inFSharp (line.GetValue<string>()))
             |> List.ofSeq
 

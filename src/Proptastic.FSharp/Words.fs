@@ -385,6 +385,8 @@ type DomainBuilder internal () =
             third,
             fourth,
             fifth,
+            // The computation expression's and!: F# calls MergeSources5 with five sources, as many as are joined.
+            // fsharplint:disable-next-line MaxNumberOfItemsInTuple
             fun one two three four five -> (one, two, three, four, five)
         )
 
@@ -404,6 +406,8 @@ type DomainBuilder internal () =
             fourth,
             fifth,
             sixth,
+            // The computation expression's and!: F# calls MergeSources6 with six sources, as many as are joined.
+            // fsharplint:disable-next-line MaxNumberOfItemsInTuple
             fun one two three four five six -> (one, two, three, four, five, six)
         )
 
@@ -629,7 +633,6 @@ module Words =
     /// <summary>A domain picked <paramref name="weight"/> times as often by <c>oneOf</c>.</summary>
     let weighted (weight: int) (domain: Domain<'T>) : Domain<'T> = Properties.Weighted(weight, domain)
 
-    /// <summary>A value that holds smaller ones: <paramref name="leaf"/>, or what <paramref name="inner"/> makes of the domain itself.</summary>
     /// <summary>What <c>recursive</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
     // The form is found by what comes first alone: a rule in the support would have F# settle it
@@ -1082,12 +1085,20 @@ module Steps =
 
     /// <summary>What <c>Steps.step</c> calls, finding its form by its arguments: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    // The witness is how F# picks Steps.step's form; the four after it are Steps.step's own.
+    // fsharplint:disable-next-line MaxNumberOfFunctionParameters
     let inline stepOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        // The witness member's own: Steps.step's four and the witness.
+        // fsharplint:disable-next-line MaxNumberOfItemsInTuple
         ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^S) (arguments, take, steps, name, witness))
 
     /// <summary>What <c>Steps.stepAsync</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    // The witness is how F# picks Steps.stepAsync's form; the four after it are its own.
+    // fsharplint:disable-next-line MaxNumberOfFunctionParameters
     let inline stepAsyncOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        // The witness member's own: Steps.stepAsync's four and the witness.
+        // fsharplint:disable-next-line MaxNumberOfItemsInTuple
         ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^R) (arguments, take, steps, name, witness))
 
     /// <summary>What <c>Steps.stepAsync</c> calls, so a step that returns no task or async doesn't compile: only proptastic's own code calls it.</summary>
@@ -1150,6 +1161,9 @@ module Steps =
 /// </summary>
 [<RequireQualifiedAccess>]
 module Alphabets =
+    // Each literal is a word of the vocabulary, Alphabets.digits in every edition, cased as F#
+    // cases a value.
+    // fsharplint:disable LiteralNames
     /// <summary>0 to 9.</summary>
     [<Literal>]
     let digits = Properties.Digits

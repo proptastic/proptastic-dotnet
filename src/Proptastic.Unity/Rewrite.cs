@@ -109,18 +109,24 @@ public static class Rewrite
         }
         else
         {
-            // the Proptastic.Sync the rewritten code calls: the tests', or for code under test,
-            // which references none, the one this holds, built with it
-            using var held = Referenced(compiled.References, Sync) is { } file ? File.OpenRead(file) : typeof(Rewrite).Assembly.GetManifestResourceStream(Sync + ".dll")
-                ?? throw new InvalidOperationException($"proptastic: the package holds no {Sync}.dll to rewrite with: install it again");
-            using var sync = ModuleDefinition.ReadModule(held, new ReaderParameters { InMemory = true });
-            new Cover.SwitchPoints(sync).Rewrite(module, underTest: !Tests(compiled));
-            if (Tests(compiled) && listed is null && !compiled.Defines.Contains(Define))
-            {
-                Metadata(module, "Proptastic.CodeUnderTest", "unlisted");
-            }
+            Switched(module, compiled, listed);
         }
         return Written(module);
+    }
+
+    /// <summary>Gives <paramref name="module"/> switch points, marking tests with no <paramref name="listed"/> code under test.</summary>
+    private static void Switched(ModuleDefinition module, Compiled compiled, ISet<string>? listed)
+    {
+        // the Proptastic.Sync the rewritten code calls: the tests', or for code under test,
+        // which references none, the one this holds, built with it
+        using var held = Referenced(compiled.References, Sync) is { } file ? File.OpenRead(file) : typeof(Rewrite).Assembly.GetManifestResourceStream(Sync + ".dll")
+            ?? throw new InvalidOperationException($"proptastic: the package holds no {Sync}.dll to rewrite with: install it again");
+        using var sync = ModuleDefinition.ReadModule(held, new ReaderParameters { InMemory = true });
+        new Cover.SwitchPoints(sync).Rewrite(module, underTest: !Tests(compiled));
+        if (Tests(compiled) && listed is null && !compiled.Defines.Contains(Define))
+        {
+            Metadata(module, "Proptastic.CodeUnderTest", "unlisted");
+        }
     }
 
     /// <summary>Marks <paramref name="module"/> as the .NET build marks tests kept as compiled: <c>[assembly: AssemblyMetadata("Proptastic.Rewrite", "false")]</c>.</summary>

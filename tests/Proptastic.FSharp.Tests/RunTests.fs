@@ -90,6 +90,8 @@ type private Heard() =
 
         member _.Stopping = false
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 [<Fact>]
 let ``fuzz arms an F# property as it arms a C# one`` () =
     let kept = Settings.Said "PROPTASTIC_DIR"
@@ -105,7 +107,8 @@ let ``fuzz arms an F# property as it arms a C# one`` () =
         JsonNode.Parse(File.ReadAllText(Path.Combine(kept, "properties.json")))
 
     let listed = manifest["properties"].AsArray()
-    let id = listed.[0].["id"].GetValue<string>()
+    let first = listed[0]
+    let id = first["id"].GetValue<string>()
     let heard = Heard()
 
     let armed =

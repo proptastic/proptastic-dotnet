@@ -118,7 +118,7 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
         Property<'T>(inner.Unreachable(outcome, reason))
 
     /// <summary>
-    /// Runs it now against a model: each try's answer, what <paramref name="answer"/> gives,
+    /// Runs it now against a model: each try's answer, what <c>answer</c> gives,
     /// must be the model's, and every outcome the model names must come up.
     /// </summary>
     member this.Follows((model: Model, answer: 'T -> 'Answer)) =
@@ -213,7 +213,7 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
     member _.Unreachable(outcome: string, reason: string) =
         Property<'T1, 'T2>(inner.Unreachable(outcome, reason))
 
-    /// <summary>Runs it now against a model, each try's answer what <paramref name="answer"/> gives for its two draws.</summary>
+    /// <summary>Runs it now against a model, each try's answer what <c>answer</c> gives for its two draws.</summary>
     member this.Follows((model: Model, answer: 'T1 -> 'T2 -> 'Answer)) =
         Running.follow inner.Chained this.Types answer (fun asked ->
             inner.Followed(
@@ -393,6 +393,8 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
             inner.Examples(
                 rows
                 |> Seq.map (fun (firstValue, secondValue, thirdValue, fourthValue, fifthValue) ->
+                    // Rule 16's exception: the typed arities, one item per draw, each of its own type.
+                    // fsharplint:disable-next-line MaxNumberOfItemsInTuple
                     struct (firstValue, secondValue, thirdValue, fourthValue, fifthValue))
             )
         )
@@ -481,6 +483,8 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
             inner.Examples(
                 rows
                 |> Seq.map (fun (firstValue, secondValue, thirdValue, fourthValue, fifthValue, sixthValue) ->
+                    // Rule 16's exception: the typed arities, one item per draw, each of its own type.
+                    // fsharplint:disable-next-line MaxNumberOfItemsInTuple
                     struct (firstValue, secondValue, thirdValue, fourthValue, fifthValue, sixthValue))
             )
         )

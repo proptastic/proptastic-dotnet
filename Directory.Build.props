@@ -16,6 +16,28 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- A package with a known vulnerability, direct or transitive, of any severity, fails the
+         restore: NuGet's audit, its warnings errors whatever becomes of TreatWarningsAsErrors.
+         `just audit` lists them, the framework samples' too. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+  <!-- F#'s warnings that are off unless asked for, on, so rule 1 holds them: 21 and 22, a
+       recursive value checked or evaluated only at run time; 52, a struct copied to call a
+       member; 1182, a value nothing reads; 3366, the old index syntax, a.[i]; 3390, a doc
+       comment that names a parameter there isn't; 3517, an InlineIfLambda that couldn't be
+       inlined; 3560, a copy and update that changes every field; 3570, a discard that reads as a
+       dot lambda; 3582, a function that shadows a union case; 3878, an attribute a case with
+       fields ignores. Left off: 1178, which asks a type holding a function or a handle to say it
+       can't be compared, as the compiler already knows; 3180, a closure's ref cell, an
+       allocation and not a fault; 3388, 3389 and 3395, the conversions that hand an F# function
+       to C#'s Func, which the F# words are built on; 3559, a type inferred as obj, which found
+       only reflection's own: null as Invoke's target, obj where obj is meant; 3579, a typed
+       interpolation hole, $"%d{x}" for $"{x}", which the docs write as C# readers do. -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.fsproj'">
+    <WarnOn>$(WarnOn);21;22;52;1182;3366;3390;3517;3560;3570;3582;3878</WarnOn>
   </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
