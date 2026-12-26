@@ -7,6 +7,7 @@
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
     <Project Path="src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <Project Path="src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj" />
     <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </Folder>
   <Folder Name="/docs/">

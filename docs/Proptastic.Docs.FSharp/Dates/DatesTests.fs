@@ -196,7 +196,7 @@ module DateFailures =
     // snippet: fsharp-an-hour-later-test
     [<Fact>]
     let ``a reminder comes an hour after the start`` () =
-        forAll ((dateTimes ()).InZones(Regions.Zones()))
+        forAll (dateTimes () |> Domain.inZones (zones ()))
         |> check (fun start ->
             let waited = Desks.anHourLater start - start
             Assert.Equal(Duration.FromHours 1, waited))
