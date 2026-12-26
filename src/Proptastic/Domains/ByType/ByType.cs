@@ -108,7 +108,7 @@ internal sealed class ByType
     /// The records that derive from <paramref name="type"/>, an abstract record, in its assembly, in
     /// the order they're declared: a sum type's variants, as decision 84 has them. None for another type.
     /// </summary>
-    private static Type[] Variants(Type type) =>
+    internal static Type[] Variants(Type type) =>
         type.IsAbstract && type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
             ? [.. type.Assembly.GetTypes().Where(derived => derived.BaseType == type).OrderBy(derived => derived.MetadataToken)]
             : [];

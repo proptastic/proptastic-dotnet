@@ -43,7 +43,7 @@ public static partial class Properties
         Argument<TStep> argument = steps;
         var adding = new Steps<TState>(start)
             .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
-        return adding with { RecordType = typeof(TStep) };
+        return adding with { RecordType = typeof(TStep), Cases = steps.Cases };
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ public static partial class Properties
         var drawer = plain with { Draw = (source, drawing) => StepDrawing.While(drawing, () => plain.Draw(source, drawing)), AsItGoes = true };
         var adding = new Steps<TState>(start)
             .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, (TStep)values[0]!), records: true);
-        return adding with { RecordType = typeof(TStep) };
+        return adding with { RecordType = typeof(TStep), Cases = steps.Cases };
     }
 
 }
@@ -92,6 +92,12 @@ public sealed partial record Steps<TState>
 
     /// <summary>The type of the steps as records, which a step pinned by name may name a value of; null for steps by name.</summary>
     internal Type? RecordType { get; init; }
+
+    /// <summary>How many cases the domain of the steps as values draws, as the default tries count them (decision 185); one for steps by name.</summary>
+    internal int Cases { get; init; } = 1;
+
+    /// <summary>How many steps there are to pick from: the cases of the steps as values, and one for each step by name.</summary>
+    internal int ToPick => Records ? Cases + Kinds.Count - 1 : Kinds.Count;
 
     /// <summary>Whether a step draws from what the run has done, handles or the state, so a try's steps are drawn as the run takes them (decisions 105, 106 and 167).</summary>
     internal bool AsItGoes => Kinds.Any(kind => kind.AsItGoes);

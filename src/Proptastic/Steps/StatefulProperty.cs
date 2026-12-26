@@ -176,7 +176,7 @@ public sealed partial record StatefulProperty<TState>
             [null],
             examples,
             seed,
-            tries ?? StatefulTries.ByDefault(steps.Kinds.Count),
+            tries ?? StatefulTries.ByDefault(steps.ToPick),
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),

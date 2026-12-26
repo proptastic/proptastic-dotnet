@@ -430,3 +430,90 @@ let ``a union's case or a record that can't change is spelled for an event once 
         Assert.True(Stateful.Unchanging.Is(value.GetType()), string (value.GetType()))
 
     Assert.False(Stateful.Unchanging.Is(typeof<Tally>))
+
+/// A purse's operations: four cases, two holding a field.
+type Purse =
+    | Pay of cents: int64
+    | Spend of cents: int64
+    | Audit
+    | Close
+
+/// How many runs <paramref name="property"/> starts, each from a new list, seeded 1.
+let private runs (property: (unit -> List<int64>) -> StatefulProperty<List<int64>>) =
+    let mutable starts = 0
+
+    property (fun () ->
+        starts <- starts + 1
+        List<int64>())
+    |> seed 1UL
+    |> check ()
+
+    starts
+
+/// Steps as values from <paramref name="purses"/>, each paying in, spending or nothing.
+let private purses (domain: Domain<Purse>) (start: unit -> List<int64>) =
+    steps start
+    |> Steps.each domain (fun held step ->
+        match step with
+        | Pay cents -> held.Add cents
+        | Spend cents -> held.Add -cents
+        | Audit
+        | Close -> ())
+
+/// The runs the nondeterministic check starts again after the tries: 10, or every try where there are fewer.
+let private again tries = min 10 tries
+
+let private cents () =
+    integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 100L
+
+[<Fact>]
+let ``steps as any of a union count its cases, 500 tries each`` () =
+    Assert.Equal(4, (any<Purse>()).Cases)
+    Assert.Equal(2_000 + again 2_000, runs (fun start -> purses (any<Purse>()) start |> forAll))
+
+[<Fact>]
+let ``steps as oneOf count what their parts count, a case with its own domain one`` () =
+    let cases =
+        oneOf
+            [
+                cents () |> Domain.map Pay
+                cents () |> Domain.map Spend
+                elements [ Audit; Close ]
+            ]
+
+    Assert.Equal(4, cases.Cases)
+    Assert.Equal(2, (oneOf [ cents () |> Domain.map Pay; weighted 3 (elements [ Audit; Audit ]) ]).Cases)
+    Assert.Equal(2_000 + again 2_000, runs (fun start -> purses cases start |> forAll))
+
+[<Fact>]
+let ``elements count the distinct cases among their values`` () =
+    Assert.Equal(2, (elements [ Pay 1L; Pay 2L; Close ]).Cases)
+    Assert.Equal(4, (elements [ Pay 1L; Spend 1L; Audit; Close ]).Cases)
+    Assert.Equal(1, (elements [ 1; 2; 3 ]).Cases)
+    Assert.Equal(1, (elements [ "buy"; "sell" ]).Cases)
+
+[<Fact>]
+let ``a name, filter or withMember counts what the domain does, a map one`` () =
+    let operations = any<Purse>()
+    Assert.Equal(4, (operations |> Domain.named "operation").Cases)
+    Assert.Equal(4, (operations |> Domain.filter (fun step -> step <> Audit)).Cases)
+
+    Assert.Equal(
+        4,
+        (operations
+         |> Domain.withMember
+             <@
+                 function
+                 | Pay cents -> cents
+                 | _ -> 0L
+             @>
+             (cents ()))
+            .Cases
+    )
+
+    Assert.Equal(1, (operations |> Domain.map id).Cases)
+    Assert.Equal(1_000 + again 1_000, runs (fun start -> purses (cents () |> Domain.map Pay) start |> forAll))
+
+[<Fact>]
+let ``tries n wins over the cases`` () =
+    Assert.Equal(7 + again 7, runs (fun start -> purses (any<Purse>()) start |> forAll |> tries 7))

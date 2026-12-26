@@ -21,6 +21,9 @@ internal sealed class Elements<T>(IReadOnlyList<T> values, string? refusal = nul
 
     internal override string Shape => $"Elements({values.Count})";
 
+    /// <summary>The distinct cases among the values: an F# union's case, an enum's constant, or the value's type.</summary>
+    internal override int Cases => Proptastic.Cases.Among(values);
+
     /// <summary>The values without every copy of <paramref name="excluded"/>, so the rest keep their order and none is drawn. Refused if none is left.</summary>
     private protected override Domain<T> Without(T[] excluded)
     {
@@ -53,6 +56,8 @@ internal sealed class Weighted<T>(int weight, Domain<T> domain) : Domain<T>
 
     internal override string Shape => $"Weighted({Weight},{domain.Shape})";
 
+    internal override int Cases => domain.Cases;
+
     public override T Draw(Source source) => source.Draw(domain);
 }
 
@@ -63,6 +68,9 @@ internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
         parts.Count == 0 ? "proptastic: OneOf(…) needs at least one domain" : parts.Select(part => part.Refusal).FirstOrDefault(refusal => refusal is not null);
 
     internal override string Shape => $"OneOf({string.Join(",", parts.Select(part => part.Shape))})";
+
+    /// <summary>What its parts count, together.</summary>
+    internal override int Cases => Math.Max(1, parts.Sum(part => part.Cases));
 
     /// <summary>A value from the part a pick up to the total weight falls in, by each part's weight.</summary>
     public override T Draw(Source source)
