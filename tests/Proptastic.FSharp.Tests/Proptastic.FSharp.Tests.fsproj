@@ -16,6 +16,7 @@
     <Compile Include="DomainTests.fs" />
     <Compile Include="RecursiveTests.fs" />
     <Compile Include="ConformanceTests.fs" />
+    <Compile Include="NestingTests.fs" />
     <Compile Include="SharedShrinkTests.fs" />
     <Compile Include="ShrinkingChallengeTests.fs" />
     <Compile Include="EvaluatingShrinkingTests.fs" />
