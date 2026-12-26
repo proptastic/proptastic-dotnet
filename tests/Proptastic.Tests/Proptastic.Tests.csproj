@@ -16,6 +16,8 @@
     <ProjectReference Include="../LeapModel/LeapModel.csproj" ReferenceOutputAssembly="false" />
     <!-- records with required members marked as a Unity project marks them -->
     <ProjectReference Include="../RequiredSample/RequiredSample.csproj" />
+    <!-- "Evaluating Shrinking"'s programs and harness, which the C# and F# tests share -->
+    <ProjectReference Include="../Proptastic.Evaluating/Proptastic.Evaluating.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <Compile Remove="Portable/**" />

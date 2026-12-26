@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Evaluating Shrinking"'s four programs, their planted bugs, how far a shrink ends from the
+       smallest failure and the harness that measures it: shared by the C# and F# tests, which
+       each draw the inputs in their own words. It reaches the library's internals, as Rust's
+       benchmark reaches its crate's, only to find, replay and shrink a failure as a run does. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Answers/*.txt" LogicalName="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Proptastic.Tests" />
+    <InternalsVisibleTo Include="Proptastic.FSharp.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+  <!-- `just test-portable`: built against the library's .NET Standard 2.1 build, as the tests are. -->
+  <PropertyGroup Condition="'$(ProptasticPortable)' == 'true'">
+    <BaseOutputPath>bin/portable/</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj/portable/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <!-- the other build's output, which the default globs leave out only where it's their own -->
+    <Compile Remove="bin/**;obj/**" />
+  </ItemGroup>
+</Project>

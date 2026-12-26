@@ -62,6 +62,12 @@ docs-output:
 challenge *args:
     sh scripts/challenge.sh "$@"
 
+# Measures the evaluating shrinking benchmark in C# and F#, 20 seeds a task, and prints the docs'
+# table for each: just evaluating [seeds] [--portable]
+[group('check')]
+evaluating *args:
+    sh scripts/evaluating.sh "$@"
+
 # Checks the commit hooks against their own cases
 [group('check')]
 hooks:
