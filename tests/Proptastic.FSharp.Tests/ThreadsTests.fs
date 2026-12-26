@@ -300,3 +300,29 @@ let ``a race through a ref cell in the code under test is found, however F# read
             RefCellSample.Counters.byIncr
         ] do
         Assert.StartsWith("no order of the threads' steps, one at a time, gives what they saw", raced next)
+
+/// Two accounts a transfer locks one inside the other with F#'s lock, each lock in a closure:
+/// the order differs by direction, so two transfers at once can deadlock.
+type Transfers() =
+    let london = obj ()
+    let newYork = obj ()
+
+    member _.ToNewYork() =
+        lock london (fun () -> lock newYork (fun () -> ()))
+
+    member _.ToLondon() =
+        lock newYork (fun () -> lock london (fun () -> ()))
+
+[<Fact>]
+let ``F#'s lock in a closure is named by the field that holds it`` () =
+    let transfers =
+        steps (fun () -> Transfers())
+        |> Steps.step "to New York" amounts (fun transfers _ -> transfers.ToNewYork())
+        |> Steps.step "to London" amounts (fun transfers _ -> transfers.ToLondon())
+
+    let report =
+        Failures.report (fun () -> forAll transfers |> threads 2 |> seed 0x5eedUL |> check ())
+
+    Assert.Contains("monitor of Transfers.london", report)
+    Assert.Contains("monitor of Transfers.newYork", report)
+    Assert.DoesNotContain("monitor of Object", report)
