@@ -122,7 +122,11 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
    lower a floor (coverage, mutation score) to make a build pass: fix what moved it.
 6. A check earns its place by finding something worth fixing.
 7. When you reject a rule, write the reason beside the rule. A `#pragma warning disable` or
-   `[SuppressMessage]` carries a comment above it saying why the rule is wrong there.
+   `[SuppressMessage]` carries a comment above it saying why the rule is wrong there. So does a
+   null-forgiving `!`, where a pattern, a guard or `[NotNullWhen]` can't prove null never reaches
+   it: the reason goes at the end of its line, or on the line above it or its statement. In `src`,
+   the repository's own analyzers, `src/Proptastic.Shape`, fail the build on a `!` (PTR001) or a
+   pragma (PTR002) with none.
 8. Name and structure carefully; let the formatter handle whitespace.
 9. Boundaries are asserted in tests, not described in comments.
 10. A test that skips when its inputs are missing has checked nothing. Let the everyday task
