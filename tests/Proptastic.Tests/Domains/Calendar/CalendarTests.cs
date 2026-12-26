@@ -85,7 +85,7 @@ public class CalendarTests
     }
 
     [Fact]
-    public void The_edge_classes_are_javas_editions()
+    public void The_edge_classes_of_every_day_are_javas_editions()
     {
         Assert.Equal(
             [
@@ -98,6 +98,11 @@ public class CalendarTests
                 "11 1308602 1970-01-01 1969-12-31 2038-01-19 2038-01-20 1999-08-22 1999-08-21",
             ],
             Classes(AllowedDays.Every(Earliest, Latest)));
+    }
+
+    [Fact]
+    public void The_edge_classes_of_weekdays_are_javas_editions()
+    {
         Assert.Equal(
             [
                 "2 -3288 2100-12-31 1900-01-01",
@@ -112,6 +117,11 @@ public class CalendarTests
                 "23040 2907697900221 2000-02-29 1996-02-29 2008-02-29 2012-02-29 1988-02-29 2016-02-29",
             ],
             Classes(AllowedDays.Of(Earliest, Latest, day => day.Weekday < 5)));
+    }
+
+    [Fact]
+    public void The_edge_classes_of_a_years_weekdays_are_javas_editions()
+    {
         Assert.Equal(
             [
                 "2 62090 2026-01-01 2026-12-31",
@@ -126,11 +136,16 @@ public class CalendarTests
     }
 
     [Fact]
-    public void A_ranges_edges_are_javas_editions_where_it_has_them()
+    public void A_months_edges_are_javas_editions_where_it_has_them()
     {
         Assert.Equal(
             ["2 61599 2026-03-01 2026-03-31", "3 123254 2026-03-29 2026-03-30 2026-03-31", "1 20543 2026-03-31"],
             Classes(AllowedDays.Every(Day.Of(2026, 3, 1), Day.Of(2026, 3, 31))));
+    }
+
+    [Fact]
+    public void Two_later_centuries_edges_are_javas_editions()
+    {
         var later = Day.Of(2200, 1, 1);
         Assert.Equal(
             [
@@ -142,6 +157,11 @@ public class CalendarTests
                 "804 43032616071 2200-03-31 2200-06-30 2200-09-30 2200-12-31 2201-03-31 2201-06-30",
             ],
             Classes(AllowedDays.Every(later, later.Plus(73_413))));
+    }
+
+    [Fact]
+    public void Two_years_of_mondays_edges_are_javas_editions()
+    {
         Assert.Equal(
             [
                 "2 56243 2020-01-06 2021-12-27",
@@ -152,6 +172,11 @@ public class CalendarTests
                 "103 100387508 2020-01-06 2020-01-13 2020-01-20 2020-01-27 2020-02-03 2020-02-10",
             ],
             Classes(AllowedDays.Of(Day.Of(2020, 1, 1), Day.Of(2021, 12, 31), day => day.Weekday == 0)));
+    }
+
+    [Fact]
+    public void The_edges_from_the_anchor_are_javas_editions()
+    {
         Assert.Equal(
             [
                 "2 34697 2001-01-01 2001-12-31",

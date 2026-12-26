@@ -12,7 +12,8 @@ namespace Proptastic.Tests.Report;
 /// </summary>
 public class WholeNumbersTests
 {
-    public static TheoryData<object, string, string> Corpus => new()
+    /// <summary>The corpus's numbers in decimal, or named by the bound they're near.</summary>
+    public static TheoryData<object, string, string> InDecimal => new()
     {
         { 50, "50", "50" },
         { 50L, "50", "50L" },
@@ -32,6 +33,11 @@ public class WholeNumbersTests
         { nint.MaxValue - 2, "nint.MaxValue - 2", "nint.MaxValue - 2" },
         { nuint.MaxValue - 99, "nuint.MaxValue - 99", "nuint.MaxValue - 99" },
         { uint.MaxValue, "uint.MaxValue", "uint.MaxValue" },
+    };
+
+    /// <summary>The corpus's numbers in hexadecimal, from 2^17 on, grouped in fours.</summary>
+    public static TheoryData<object, string, string> InHexadecimal => new()
+    {
         { 4294967295UL, "0xFFFF_FFFF", "0xFFFF_FFFFUL" },
         { -131072L, "-0x2_0000", "-0x2_0000L" },
         { 131073, "0x2_0001", "0x2_0001" },
@@ -46,7 +52,8 @@ public class WholeNumbersTests
     };
 
     [Theory]
-    [MemberData(nameof(Corpus))]
+    [MemberData(nameof(InDecimal))]
+    [MemberData(nameof(InHexadecimal))]
     public void Each_number_is_shown_and_pinned_as_the_proposal_says(object number, string shown, string source)
     {
         Assert.Equal((shown, source), WholeNumbers.Of(number));

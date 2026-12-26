@@ -3,6 +3,8 @@
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
     <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <!-- Off as Proptastic.FSharp's is, which says what trying it on found: here, 45 JsonNode
+         reads of checked-in files, none real. -->
     <Nullable>disable</Nullable>
     <!-- A test's name says what it checks, so a test needs no doc comment. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

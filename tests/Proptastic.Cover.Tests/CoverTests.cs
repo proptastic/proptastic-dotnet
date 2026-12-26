@@ -282,15 +282,7 @@ public class CoverTests
         Compares.Keep(true);
         try
         {
-            Assert.Equal(false, Call("Magic", 7));
-            Assert.Equal(true, Call("Magic", 123_456_789));
-            Assert.Equal(false, Call("Wide", 3L));
-            Assert.Equal(true, Call("Before", 3, 9));
-            Assert.Equal(false, Call("Headed", new byte[] { 0xCA, 0x00 }));
-            Assert.Equal(false, Call("Word", "prop"));
-            Assert.Equal(true, Call("NotWord", "word"));
-            Assert.Equal(false, Call("Same", "different"));
-            Assert.Equal(true, Call("Same", "same"));
+            StillAnswers(Call);
             Assert.Contains(123_456_789L, Compares.KeptNumbers.ToArray());
             Assert.Contains(5_000_000_000L, Compares.KeptNumbers.ToArray());
             Assert.Contains(3L, Compares.KeptNumbers.ToArray());
@@ -306,6 +298,20 @@ public class CoverTests
         }
         Assert.Equal(true, Call("Magic", 123_456_789));
         Assert.Empty(Compares.KeptNumbers.ToArray());
+    }
+
+    /// <summary>The sample's comparisons, rewritten, answer as they did, each called through <paramref name="call"/>.</summary>
+    private static void StillAnswers(Func<string, object[], object> call)
+    {
+        Assert.Equal(false, call("Magic", [7]));
+        Assert.Equal(true, call("Magic", [123_456_789]));
+        Assert.Equal(false, call("Wide", [3L]));
+        Assert.Equal(true, call("Before", [3, 9]));
+        Assert.Equal(false, call("Headed", [new byte[] { 0xCA, 0x00 }]));
+        Assert.Equal(false, call("Word", ["prop"]));
+        Assert.Equal(true, call("NotWord", ["word"]));
+        Assert.Equal(false, call("Same", ["different"]));
+        Assert.Equal(true, call("Same", ["same"]));
     }
 
     [Theory]

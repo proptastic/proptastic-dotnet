@@ -122,7 +122,7 @@ public class ColourTests
     }
 
     [Fact]
-    public void The_roles_are_mutastics()
+    public void A_failures_roles_are_mutastics()
     {
         var failure = Painted(Failure);
         Assert.Contains("\u001b[1mSort_keeps_size\u001b[0m \u001b[1;31mfailed\u001b[0m after 2 tries", failure, StringComparison.Ordinal);
@@ -131,6 +131,11 @@ public class ColourTests
         Assert.Contains("\u001b[36m[InlineData(0L, 1L, 1L)]\u001b[0m", failure, StringComparison.Ordinal);
         Assert.Contains("\u001b[1morder = new Order(0, 1, 1)\u001b[0m\u001b[2m  // Order(held, quantity, limit)\u001b[0m", failure, StringComparison.Ordinal);
         Assert.Contains("\n  \u001b[33m! flaky: it passed when run again\u001b[0m", failure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_passs_roles_are_mutastics()
+    {
         var pass = Painted(Pass);
         Assert.StartsWith("\u001b[32mfollowed\u001b[0m model \u001b[1mTrading.reserve", pass, StringComparison.Ordinal);
         Assert.Contains("\u001b[36m0.1.0\u001b[0m", pass, StringComparison.Ordinal);
@@ -138,6 +143,11 @@ public class ColourTests
         Assert.Contains("    \u001b[2mthe bound:\u001b[0m if 2.95%", pass, StringComparison.Ordinal);
         Assert.Contains("\n      only 5% of the time\n", pass, StringComparison.Ordinal);
         Assert.Contains("\u001b[2mwhy:\u001b[0m \u001b[36mhttps://example.org/how-sure\u001b[0m", pass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_stateful_failures_roles_are_mutastics()
+    {
         var stateful = Painted(Stateful);
         Assert.StartsWith("\u001b[1;31mdoes not follow\u001b[0m spec", stateful, StringComparison.Ordinal);
         Assert.Contains("\u001b[2m2.\u001b[0m \u001b[1mreserve(\"B\")\u001b[0m", stateful, StringComparison.Ordinal);
