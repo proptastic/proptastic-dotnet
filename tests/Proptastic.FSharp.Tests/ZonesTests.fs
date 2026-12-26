@@ -43,6 +43,8 @@ let ``a zone pins as F# writes it`` () =
     forAll (dateTimes () |> Domain.inZones (zones ()))
     |> tries 1
     |> example (
+        // Written as the pin line above writes it, which is what this test shows.
+        // fsharplint:disable-next-line RedundantNewKeyword
         new ZonedDateTime(new LocalDateTime(2001, 1, 1, 0, 0, 0), DateTimeZoneProviders.Tzdb["UTC"], Offset.Zero)
     )
     |> check (fun zoned -> zoned.Zone.Id = "UTC" || zoned.Zone.Id <> "UTC")

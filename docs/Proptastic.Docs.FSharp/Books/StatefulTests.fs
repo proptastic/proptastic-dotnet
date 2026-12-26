@@ -84,6 +84,8 @@ module FromStateTests =
 module OperationsTests =
     open Books.Operations
 
+    // Over rule 16's 25 lines when the limit came: recorded, to split, outside the page's snippet.
+    // fsharplint:disable MaxLinesInValue
     // snippet: fsharp-stateful-operations
     let operations =
         oneOf
@@ -122,6 +124,7 @@ module OperationsTests =
     [<Fact>]
     let ``every operation keeps the books`` () = forAll theBank |> check ()
     // end snippet
+    // fsharplint:enable MaxLinesInValue
 
 [<FailsOnPurpose("stateful")>]
 module BuiltStepsTests =

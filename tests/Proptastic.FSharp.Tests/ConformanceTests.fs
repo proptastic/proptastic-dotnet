@@ -30,6 +30,8 @@ let private contracted () =
 type Counter() =
     member val Value = 0 with get, set
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInValue
 /// The contract's scenarios as F# properties, each as C#'s ConformanceTests writes it.
 let private scenarios: (string * (unit -> unit)) list =
     [
