@@ -245,3 +245,28 @@ let ``a plain field of a class the tests declare is a race named where it paused
             |> check ())
 
     Assert.Matches(@"paused before it (reads|writes) OwnLedger\.count at ThreadsTests\.fs:\d+", report)
+
+/// Two threads that each count by <paramref name="next"/> in a ref cell the steps make, which
+/// the code under test reads then writes: the report of the race found.
+let private raced (next: int ref -> int) =
+    let counters =
+        steps (fun () -> ref 0)
+        |> Steps.step "next" () (fun count -> Steps.record (next count))
+
+    Failures.report (fun () ->
+        forAll counters
+        |> threads 2
+        |> example [ Steps.thread [ Step("next") ]; Steps.thread [ Step("next") ] ]
+        |> tries 0
+        |> check ())
+
+[<Fact>]
+let ``a race through a ref cell in the code under test is found, however F# reads and writes it`` () =
+    for next in
+        [
+            RefCellSample.Counters.byValue
+            RefCellSample.Counters.byContents
+            RefCellSample.Counters.byOperators
+            RefCellSample.Counters.byIncr
+        ] do
+        Assert.StartsWith("no order of the threads' steps, one at a time, gives what they saw", raced next)

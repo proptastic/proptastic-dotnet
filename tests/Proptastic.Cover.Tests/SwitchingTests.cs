@@ -129,6 +129,30 @@ public class SwitchingTests
     }
 
     [Fact]
+    public void An_fsharp_ref_cell_in_the_code_under_test_gets_a_point_at_each_read_and_write()
+    {
+        var folder = Build("RefCellSample");
+        File.Copy(Path.Combine(Path.GetDirectoryName(Sample("RefCellSample"))!, "FSharp.Core.dll"), Path.Combine(folder, "FSharp.Core.dll"));
+        var file = Path.Combine(folder, "RefCellSample.dll");
+        using var library = ModuleDefinition.ReadModule(Path.Combine(folder, "Proptastic.Sync.dll"));
+        using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = true }))
+        {
+            new SwitchPoints(library).Rewrite(module, underTest: true);
+            module.Write(file, new WriterParameters { WriteSymbols = true });
+        }
+        Assert.Empty(Jit.Failures(folder, ["RefCellSample"]));
+        using var rewritten = ModuleDefinition.ReadModule(file);
+        foreach (var counter in new[] { "byValue", "byContents", "byOperators", "byIncr" })
+        {
+            var next = rewritten.GetType("RefCellSample.Counters").Methods.Single(method => method.Name == counter);
+            var said = next.Body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ldstr).Select(instruction => (string)instruction.Operand);
+            Assert.Equal(
+                ["reads", "writes"],
+                said.Select(text => Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "^(?<verb>reads|writes) count at Counters.fs:[0-9]+$")).Groups["verb"].Value).Take(2));
+        }
+    }
+
+    [Fact]
     public void Tests_that_take_no_steps_on_threads_are_left_as_they_were()
     {
         var folder = Build("CoveredSample");
