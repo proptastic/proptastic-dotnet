@@ -88,6 +88,12 @@ challenge *args:
 evaluating *args:
     sh scripts/evaluating.sh "$@"
 
+# Lists each package with a known vulnerability, direct or transitive, in the solution and the
+# framework samples, and fails if there's one
+[group('check')]
+audit:
+    sh scripts/audit.sh
+
 # Measures what the library's tests cover of src, C# and F#, line and branch, into
 # artifacts/coverage; `just coverage check` fails below the floors scripts/coverage.sh sets
 [group('check')]

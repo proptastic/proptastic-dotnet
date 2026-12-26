@@ -80,21 +80,7 @@ internal sealed class Rewriter(ModuleDefinition library)
         var places = new HashSet<Instruction> { body.Instructions[0] };
         foreach (var instruction in body.Instructions)
         {
-            switch (instruction.Operand)
-            {
-                case Instruction target:
-                    places.Add(target);
-                    break;
-                case Instruction[] targets:
-                    places.UnionWith(targets);
-                    break;
-                default:
-                    break;
-            }
-            if (instruction.OpCode.FlowControl == FlowControl.Cond_Branch && instruction.Next is { } next)
-            {
-                places.Add(next);
-            }
+            Landings(instruction, places);
         }
         foreach (var handler in body.ExceptionHandlers)
         {
@@ -105,6 +91,26 @@ internal sealed class Rewriter(ModuleDefinition library)
             }
         }
         return [.. body.Instructions.Where(places.Contains)];
+    }
+
+    /// <summary>Adds to <paramref name="places"/> where <paramref name="instruction"/> can go: each target it jumps to, and the next after a conditional branch.</summary>
+    private static void Landings(Instruction instruction, HashSet<Instruction> places)
+    {
+        switch (instruction.Operand)
+        {
+            case Instruction target:
+                places.Add(target);
+                break;
+            case Instruction[] targets:
+                places.UnionWith(targets);
+                break;
+            default:
+                break;
+        }
+        if (instruction.OpCode.FlowControl == FlowControl.Cond_Branch && instruction.Next is { } next)
+        {
+            places.Add(next);
+        }
     }
 
     /// <summary>A probe's id: FNV-1a of its method's full name and its place among the method's probes.</summary>

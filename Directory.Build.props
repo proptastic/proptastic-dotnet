@@ -16,6 +16,13 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- A package with a known vulnerability, direct or transitive, of any severity, fails the
+         restore: NuGet's audit, its warnings errors whatever becomes of TreatWarningsAsErrors.
+         `just audit` lists them, the framework samples' too. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
   <!-- F#'s warnings that are off unless asked for, on, so rule 1 holds them: 21 and 22, a
        recursive value checked or evaluated only at run time; 52, a struct copied to call a

@@ -73,13 +73,7 @@ internal sealed class StepInterface
     /// <summary><paramref name="marked"/> read, its steps and handles, or why it can't be a step builder's.</summary>
     internal static StepInterface Read(INamedTypeSymbol marked)
     {
-        var read = new StepInterface
-        {
-            Namespace = marked.ContainingNamespace.IsGlobalNamespace ? null : marked.ContainingNamespace.ToDisplayString(),
-            Access = marked.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
-            Interface = marked.ToDisplayString(Qualified),
-            Name = Named(marked.Name),
-        };
+        var read = Declared(marked);
         var at = marked.Locations.FirstOrDefault();
         if (marked.ContainingType is not null)
         {
@@ -89,8 +83,7 @@ internal sealed class StepInterface
         {
             read.Refuse(Refusals.Generic, at, marked.Name);
         }
-        var methods = marked.GetMembers().OfType<IMethodSymbol>()
-            .Where(method => method.MethodKind == MethodKind.Ordinary && method.IsAbstract && !method.IsStatic).ToList();
+        var methods = Abstract(marked);
         if (methods.Count == 0)
         {
             read.Refuse(Refusals.NoSteps, at, marked.Name);
@@ -102,6 +95,20 @@ internal sealed class StepInterface
         read.CheckReferences();
         return read;
     }
+
+    /// <summary><paramref name="marked"/>'s names and access, its steps and handles not yet read.</summary>
+    private static StepInterface Declared(INamedTypeSymbol marked) => new()
+    {
+        Namespace = marked.ContainingNamespace.IsGlobalNamespace ? null : marked.ContainingNamespace.ToDisplayString(),
+        Access = marked.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
+        Interface = marked.ToDisplayString(Qualified),
+        Name = Named(marked.Name),
+    };
+
+    /// <summary><paramref name="marked"/>'s abstract methods, its steps, static ones aside.</summary>
+    private static List<IMethodSymbol> Abstract(INamedTypeSymbol marked) =>
+        marked.GetMembers().OfType<IMethodSymbol>()
+            .Where(method => method.MethodKind == MethodKind.Ordinary && method.IsAbstract && !method.IsStatic).ToList();
 
     /// <summary><c>Banking</c> for <c>IBanking</c>: an interface's name without C#'s <c>I</c>.</summary>
     private static string Named(string name) =>

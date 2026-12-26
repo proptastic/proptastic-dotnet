@@ -124,14 +124,7 @@ public static partial class Points
         ArgumentNullException.ThrowIfNull(thread);
         if (Scheduling.Current is not { } points || !Made.TryGetValue(thread, out var work))
         {
-            if (given)
-            {
-                thread.Start(parameter);
-            }
-            else
-            {
-                thread.Start();
-            }
+            PlainStart(thread, parameter, given);
             return;
         }
         work.Name = points.Spawn(
@@ -143,16 +136,22 @@ public static partial class Points
             run =>
             {
                 work.Host = run;
-                if (given)
-                {
-                    thread.Start(parameter);
-                }
-                else
-                {
-                    thread.Start();
-                }
+                PlainStart(thread, parameter, given);
             });
         Names.AddOrUpdate(thread, new LockName(work.Name));
+    }
+
+    /// <summary>Starts <paramref name="thread"/> as the code under test asked: with <paramref name="parameter"/> where it was <paramref name="given"/> one.</summary>
+    private static void PlainStart(Thread thread, object? parameter, bool given)
+    {
+        if (given)
+        {
+            thread.Start(parameter);
+        }
+        else
+        {
+            thread.Start();
+        }
     }
 
     /// <summary>On a schedule, waits until the work of <paramref name="thread"/>, one it started there, is done, as another thread moves; else, or after, <paramref name="plain"/>.</summary>

@@ -76,6 +76,28 @@ internal sealed class ByType
 
     private Domain<object?> Domain(Type type)
     {
+        if (Unmade(type) is { } unmade)
+        {
+            return unmade;
+        }
+        if (making.TryGetValue(type, out var back))
+        {
+            reachedBack = true;
+            return back;
+        }
+        if (IsRecord(type))
+        {
+            return WithBackReference(type);
+        }
+        return Variants(type) is { Length: > 0 } variants ? WithBackReference(type, () => SumType(type, variants)) : throw NotDrawable(type);
+    }
+
+    /// <summary>
+    /// <paramref name="type"/>'s domain where it's one no record is made in: a scalar, a nullable,
+    /// an enum or a collection; null for another type.
+    /// </summary>
+    private Domain<object?>? Unmade(Type type)
+    {
         if (Scalars.Of(type) is { } scalar)
         {
             return scalar;
@@ -88,20 +110,7 @@ internal sealed class ByType
         {
             return Scalars.Boxed(Properties.Elements(Enum.GetValues(type).Cast<object?>().ToArray()));
         }
-        if (Collection(type) is { } collection)
-        {
-            return collection;
-        }
-        if (making.TryGetValue(type, out var back))
-        {
-            reachedBack = true;
-            return back;
-        }
-        if (IsRecord(type))
-        {
-            return WithBackReference(type);
-        }
-        return Variants(type) is { Length: > 0 } variants ? WithBackReference(type, () => SumType(type, variants)) : throw NotDrawable(type);
+        return Collection(type);
     }
 
     /// <summary>

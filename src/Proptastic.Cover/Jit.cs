@@ -74,35 +74,21 @@ internal static class Jit
     {
         try
         {
-            if (method.IsGenericMethodDefinition)
+            if (Compilable(method) is { } compilable)
             {
-                if (Closed((MethodInfo)method) is not { } closed)
-                {
-                    return null;
-                }
-                RuntimeHelpers.PrepareMethod(closed.MethodHandle);
-                return null;
+                RuntimeHelpers.PrepareMethod(compilable.MethodHandle);
             }
-            RuntimeHelpers.PrepareMethod(method.MethodHandle);
             return null;
         }
-        catch (InvalidProgramException invalid)
+        catch (Exception failed) when (failed is InvalidProgramException or BadImageFormatException or TypeLoadException or MissingMethodException)
         {
-            return invalid.Message;
-        }
-        catch (BadImageFormatException bad)
-        {
-            return bad.Message;
-        }
-        catch (TypeLoadException unloadable)
-        {
-            return unloadable.Message;
-        }
-        catch (MissingMethodException missing)
-        {
-            return missing.Message;
+            return failed.Message;
         }
     }
+
+    /// <summary><paramref name="method"/>, or a generic one closed over types it takes: null where none fit.</summary>
+    private static MethodBase? Compilable(MethodBase method) =>
+        method.IsGenericMethodDefinition ? Closed((MethodInfo)method) : method;
 
     private static Type? Closed(Type type)
     {

@@ -102,16 +102,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
     /// <summary>The property passed: its tries, its corpus entries, and how sure the random ones make it.</summary>
     internal void Passed(Seed seed, Count count, IReadOnlyList<Unsure> incomplete)
     {
-        var @event = Head("property-passed");
-        @event["tries"] = count.Tried;
-        @event["discarded"] = count.Discarded;
-        @event["seed"] = seed.ToString();
-        @event["corpus"] = count.Entries;
-        @event["profile"] = Settings.Profile();
-        if (count.Budget is { } budget)
-        {
-            @event["budget"] = budget;
-        }
+        var @event = PassedHead(seed, count);
         @event["statistics"] = Statistics();
         Sizes(@event);
         if (count.Targets is { } targets)
@@ -129,6 +120,22 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
             @event["howSure"] = HowSure(count.Random);
         }
         keeping?.Event(@event);
+    }
+
+    /// <summary>A pass's event as far as its budget: its tries, its seed and its corpus entries.</summary>
+    private JsonObject PassedHead(Seed seed, Count count)
+    {
+        var @event = Head("property-passed");
+        @event["tries"] = count.Tried;
+        @event["discarded"] = count.Discarded;
+        @event["seed"] = seed.ToString();
+        @event["corpus"] = count.Entries;
+        @event["profile"] = Settings.Profile();
+        if (count.Budget is { } budget)
+        {
+            @event["budget"] = budget;
+        }
+        return @event;
     }
 
     /// <summary>Each label a pass covered too little, as an event holds it.</summary>
