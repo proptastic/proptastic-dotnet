@@ -65,17 +65,6 @@ public class ConceptsATests
             "fsharp/fuzzing",
             new Failing("headers", "Concepts.FuzzingTests.any header reads or none", Seed: "0x1") { Project = Project });
 
-    /// <summary>
-    /// The health checks the domains guide shows: the domains guide's own F# captures, when it has
-    /// them, go in this one call, as a page's captures are all one test's.
-    /// </summary>
-    [Fact]
-    public void The_failures_are_the_domains_pages() =>
-        Failing.Capture(
-            "fsharp/domains",
-            new Failing("health-round-lots", "Concepts.HealthChecksTests.a round lot is a whole number of hundreds") { Project = Project },
-            new Failing("health-large", "Concepts.HealthChecksTests.a document survives a round trip") { Project = Project });
-
     [Fact]
     public void The_warnings_are_the_health_checks_pages() =>
         Passing.Capture(

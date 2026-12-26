@@ -1,0 +1,8 @@
+failed AnotherLibrary.AnotherLibraryTests.a trade settles on a weekday
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(settled <= IsoDayOfWeek.Friday, $"settles on {settled}")   AnotherLibraryTests.fs:44
+
+  a trade settles on a weekday failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: trade = Friday, 02 January 2026
+                   pin it: |> example (LocalDate(2026, 1, 2))
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'AnotherLibrary.AnotherLibraryTests.a trade settles on a weekday'
+  ---- settles on Sunday
