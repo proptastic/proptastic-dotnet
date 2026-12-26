@@ -1,0 +1,12 @@
+failed Patterns.PatternsTests.tidying twice is tidying once
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(once, twice)   PatternsTests.fs:56
+
+  tidying twice is tidying once failed after 1 try (seed 0x5eed)
+    shrunk counterexample: name = "Ada   Ada"
+                   pin it: |> example "Ada   Ada"
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.tidying twice is tidying once'
+  ---- Assert.Equal() Failure: Strings differ
+                 ↓ (pos 4)
+  Expected: "Ada  Ada"
+  Actual:   "Ada Ada"
+                 ↑ (pos 4)

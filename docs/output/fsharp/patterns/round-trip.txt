@@ -1,0 +1,10 @@
+failed Patterns.PatternsTests.parsing undoes formatting
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(cents, Money.parse (Money.format cents))   PatternsTests.fs:127
+
+  parsing undoes formatting failed after 1 try (seed 0x5eed)
+    shrunk counterexample: cents = 1
+                   pin it: |> example 1
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.parsing undoes formatting'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 1
+  Actual:   10

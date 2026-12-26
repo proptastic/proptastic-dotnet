@@ -63,6 +63,7 @@ public partial class ExportTests
     private static readonly SortedDictionary<string, string> Twins = new(StringComparer.Ordinal)
     {
         ["fsharp-following-batched-counter"] = "fsharp-batched-counter",
+        ["fsharp-split"] = "fsharp-bill",
     };
 
     /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>

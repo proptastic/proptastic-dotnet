@@ -1,0 +1,10 @@
+failed Patterns.PatternsTests.binary search agrees with a scan
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(expected, Search.contains sorted target)   PatternsTests.fs:119
+
+  binary search agrees with a scan failed after 7 tries (seed 0x5eed)
+    shrunk counterexample: sorted = [0], target = 0
+                   pin it: |> example ((* sorted *) [0], (* target *) 0)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.binary search agrees with a scan'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: True
+  Actual:   False
