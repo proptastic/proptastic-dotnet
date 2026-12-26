@@ -26,105 +26,115 @@ module internal Hints =
         /// A union case of <c>Size</c>, a bound of a size: <c>AtMost 10</c>.
         | Case
 
+    /// The domains of numbers and text, and the rest of the scalars: <c>Integers</c>.
+    let private scalars =
+        [
+            "Integers"
+            "Doubles"
+            "Floats"
+            "Decimals"
+            "BigIntegers"
+            "Strings"
+            "Bytes"
+            "Booleans"
+        ]
+
+    /// The domains that hold or pick others: <c>Lists</c>, <c>OneOf</c>.
+    let private holders =
+        [
+            "Lists"
+            "Sets"
+            "Maps"
+            "Optionals"
+            "Elements"
+            "OneOf"
+            "Weighted"
+            "Recursive"
+        ]
+
+    /// The domains of dates and times: <c>Dates</c>, <c>Zones</c>.
+    let private times =
+        [ "Dates"; "Times"; "DateTimes"; "Instants"; "Durations"; "Offsets"; "Zones" ]
+
+    /// The domains of identifiers and what the internet writes: <c>Uuids</c>, <c>Emails</c>.
+    let private identifiers =
+        [
+            "Uuids"
+            "Numerals"
+            "LuhnNumbers"
+            "Ibans"
+            "Isins"
+            "Isbns"
+            "IpAddresses"
+            "Emails"
+            "Urls"
+        ]
+
+    /// What draws a type's values, steps or a spec, and the property: <c>Any</c>, <c>ForAll</c>.
+    let private wholes = [ "Any"; "Steps"; "Spec"; "ForAll" ]
+
+    /// What refines a number or a date: <c>Finite</c>, <c>On</c>.
+    let private ranges = [ "Finite"; "Places"; "On"; "Every" ]
+
+    /// What refines a string: <c>From</c>, <c>NonBlank</c>.
+    let private texts =
+        [ "From"; "Matching"; "NonBlank"; "SingleLine"; "LoneSurrogates" ]
+
+    /// What bounds a size or a length: <c>OfSize</c>, <c>NonEmpty</c>.
+    let private sizes =
+        [ "AverageLength"; "AverageSize"; "OfSize"; "OfLength"; "NonEmpty" ]
+
+    /// What any domain is refined by: <c>Map</c>, <c>Named</c>, <c>Edges</c>.
+    let private shapes = [ "Map"; "Filter"; "FlatMap"; "Named"; "Excluding"; "Edges" ]
+
+    /// How a value is written: <c>InBase64</c>, <c>WrittenAs</c>, <c>InZones</c>.
+    let private writings =
+        [
+            "InBase64"
+            "InHex"
+            "UrlSafe"
+            "Unpadded"
+            "NonCanonical"
+            "InSerials"
+            "Mistyped"
+            "WrittenAs"
+            "InZones"
+        ]
+
+    /// The words of the property's chain: <c>Example</c>, <c>Follows</c>.
+    let private modifiers =
+        [
+            "Example"
+            "Examples"
+            "Via"
+            "Seed"
+            "Tries"
+            "Exhaustively"
+            "Allow"
+            "Unreachable"
+            "Threads"
+            "Follows"
+        ]
+
+    /// A word as F# names its function: <c>integers</c> for <c>Integers</c>.
+    let private lowered (word: string) =
+        string (Char.ToLowerInvariant word[0]) + word.Substring 1
+
+    /// Each C# word that F# says otherwise, by its name in C#: what F# writes, and its form.
     let private words =
         Map.ofList
             [
-                for maker in
-                    [
-                        "Integers"
-                        "Doubles"
-                        "Floats"
-                        "Decimals"
-                        "BigIntegers"
-                        "Strings"
-                        "Bytes"
-                        "Booleans"
-                        "Lists"
-                        "Sets"
-                        "Maps"
-                        "Optionals"
-                        "Elements"
-                        "OneOf"
-                        "Weighted"
-                        "Recursive"
-                        "Dates"
-                        "Times"
-                        "DateTimes"
-                        "Instants"
-                        "Durations"
-                        "Offsets"
-                        "Uuids"
-                        "Numerals"
-                        "LuhnNumbers"
-                        "Ibans"
-                        "Isins"
-                        "Isbns"
-                        "IpAddresses"
-                        "Emails"
-                        "Urls"
-                        "Zones"
-                        "Any"
-                        "Steps"
-                        "Spec"
-                        "ForAll"
-                    ] do
-                    maker, (string (Char.ToLowerInvariant maker[0]) + maker.Substring 1, Maker)
+                for maker in scalars @ holders @ times @ identifiers @ wholes do
+                    maker, (lowered maker, Maker)
                 "Thread", ("Steps.thread", Maker)
                 "First", ("Steps.first", Maker)
-                for refinement in
-                    [
-                        "Finite"
-                        "Places"
-                        "On"
-                        "Every"
-                        "From"
-                        "Matching"
-                        "NonBlank"
-                        "SingleLine"
-                        "LoneSurrogates"
-                        "AverageLength"
-                        "AverageSize"
-                        "OfSize"
-                        "OfLength"
-                        "NonEmpty"
-                        "Map"
-                        "Filter"
-                        "FlatMap"
-                        "Named"
-                        "Excluding"
-                        "Edges"
-                        "InBase64"
-                        "InHex"
-                        "UrlSafe"
-                        "Unpadded"
-                        "NonCanonical"
-                        "InSerials"
-                        "Mistyped"
-                        "WrittenAs"
-                        "InZones"
-                    ] do
-                    refinement,
-                    ("Domain."
-                     + string (Char.ToLowerInvariant refinement[0])
-                     + refinement.Substring 1,
-                     Refinement)
+                for refinement in ranges @ texts @ sizes @ shapes @ writings do
+                    refinement, ("Domain." + lowered refinement, Refinement)
                 "With", ("Domain.withMember", Refinement)
                 for bound in [ "AtLeast"; "AtMost"; "GreaterThan"; "LessThan" ] do
                     bound, (bound, Case)
-                for modifier in
-                    [
-                        "Example"
-                        "Examples"
-                        "Via"
-                        "Seed"
-                        "Tries"
-                        "Exhaustively"
-                        "Allow"
-                        "Unreachable"
-                        "Threads"
-                        "Follows"
-                    ] do
-                    modifier, (string (Char.ToLowerInvariant modifier[0]) + modifier.Substring 1, Modifier)
+                for modifier in modifiers do
+                    modifier, (lowered modifier, Modifier)
                 "Id", ("withId", Modifier)
                 "Step", ("Steps.step", Modifier)
                 "When", ("Steps.onlyWhen", Modifier)
@@ -356,6 +366,50 @@ module internal Hints =
 
         at
 
+    /// The C# word that starts at <paramref name="at"/>, written into <paramref name="written"/> as
+    /// F# says it, or as it is where F# says it no other way; where it ends.
+    let private word (text: string) (at: int) (written: StringBuilder) =
+        let name, typed, inside, ended = call text at
+
+        match Map.tryFind name words, inside with
+        | Some(_, Case), Some inside ->
+            written.Append(name).Append(arguments inside false) |> ignore
+            chained text ended written
+        | Some(_, (Maker | Running)), Some _ ->
+            written.Append(alone name typed inside) |> ignore
+            chained text ended written
+        | Some(_, Refinement), Some _ when typed = "" ->
+            written.Append(alone name typed inside) |> ignore
+            chained text ended written
+        | _, None when bare.ContainsKey name && (ended >= text.Length || text[ended] <> '.') ->
+            written.Append(bare[name]) |> ignore
+            ended
+        | _ ->
+            written.Append(text, at, ended - at) |> ignore
+            ended
+
+    /// Whether the dot at <paramref name="at"/> starts a C# call on nothing the message writes,
+    /// <c>.OfSize(atMost: …)</c>: after no word and no closing bracket.
+    let private callsAlone (text: string) (at: int) (before: char) =
+        text[at] = '.'
+        && at + 1 < text.Length
+        && Char.IsUpper text[at + 1]
+        && not (isWord before)
+        && before <> ')'
+
+    /// The C# word called after the dot at <paramref name="at"/>, written into
+    /// <paramref name="written"/> as F# pipes it, or the dot as it is; where it ends.
+    let private pipedWord (text: string) (at: int) (written: StringBuilder) =
+        let name, typed, inside, ended = call text (at + 1)
+
+        match Map.tryFind name words with
+        | Some(_, (Refinement | Modifier | Case)) when typed = "" ->
+            written.Append(piped name inside) |> ignore
+            chained text ended written
+        | _ ->
+            written.Append('.') |> ignore
+            at + 1
+
     /// <paramref name="text"/>, a message of proptastic's own, its C# words in F#.
     let spoken (text: string) =
         let written = StringBuilder()
@@ -365,47 +419,17 @@ module internal Hints =
             let each = text[at]
             let before = if at = 0 then ' ' else text[at - 1]
 
-            if each = '"' then
-                let ended = pastQuote text at
-                written.Append(text, at, ended - at) |> ignore
-                at <- ended
-            elif Char.IsUpper each && not (isWord before) && before <> '.' then
-                let name, typed, inside, ended = call text at
-
-                match Map.tryFind name words, inside with
-                | Some(_, Case), Some inside ->
-                    written.Append(name).Append(arguments inside false) |> ignore
-                    at <- chained text ended written
-                | Some(_, (Maker | Running)), Some _ ->
-                    written.Append(alone name typed inside) |> ignore
-                    at <- chained text ended written
-                | Some(_, Refinement), Some _ when typed = "" ->
-                    written.Append(alone name typed inside) |> ignore
-                    at <- chained text ended written
-                | _, None when bare.ContainsKey name && (ended >= text.Length || text[ended] <> '.') ->
-                    written.Append(bare[name]) |> ignore
-                    at <- ended
-                | _ ->
+            at <-
+                if each = '"' then
+                    let ended = pastQuote text at
                     written.Append(text, at, ended - at) |> ignore
-                    at <- ended
-            elif
-                each = '.'
-                && at + 1 < text.Length
-                && Char.IsUpper text[at + 1]
-                && not (isWord before)
-                && before <> ')'
-            then
-                let name, typed, inside, ended = call text (at + 1)
-
-                match Map.tryFind name words with
-                | Some(_, (Refinement | Modifier | Case)) when typed = "" ->
-                    written.Append(piped name inside) |> ignore
-                    at <- chained text ended written
-                | _ ->
+                    ended
+                elif Char.IsUpper each && not (isWord before) && before <> '.' then
+                    word text at written
+                elif callsAlone text at before then
+                    pipedWord text at written
+                else
                     written.Append(each) |> ignore
-                    at <- at + 1
-            else
-                written.Append(each) |> ignore
-                at <- at + 1
+                    at + 1
 
         written.ToString()
