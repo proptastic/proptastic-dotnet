@@ -23,8 +23,8 @@ public class ExportTests
         var export = new SortedDictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal)
         {
             ["coloured"] = Captures("ansi"),
-            ["outputs"] = With(Captures("txt"), UnityCaptures()),
-            ["snippets"] = Snippets.All(),
+            ["outputs"] = Aliased(With(Captures("txt"), UnityCaptures())),
+            ["snippets"] = Aliased(Snippets.All()),
         };
         var json = JsonSerializer.Serialize(export, Written).ReplaceLineEndings("\n") + "\n";
         DocsFolder.Hold(Path.Combine(DocsFolder.Root, "csharp.json"), json, "csharp.json");
@@ -37,6 +37,27 @@ public class ExportTests
             .SelectMany(snippet => snippet.Value.Split('\n').Where(line => line.Length > Snippets.Width).Select(line => $"{snippet.Key}: {line}"))
             .ToList();
         Assert.True(wide.Count == 0, $"wider than {Snippets.Width}:\n{string.Join('\n', wide)}");
+    }
+
+    /// <summary>
+    /// The F# twins written before a twin's name was the C#'s with <c>fsharp-</c> before a snippet's
+    /// and <c>fsharp/</c> before a capture's: each is kept under the name a page already shows it by,
+    /// and under the name the site finds a twin by.
+    /// </summary>
+    private static readonly SortedDictionary<string, string> Twins = new(StringComparer.Ordinal)
+    {
+        ["fsharp-following-batched-counter"] = "fsharp-batched-counter",
+    };
+
+    /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>
+    private static SortedDictionary<string, string> Aliased(SortedDictionary<string, string> found)
+    {
+        foreach (var (twin, name) in Twins.Where(alias => found.ContainsKey(alias.Value)))
+        {
+            Assert.False(found.ContainsKey(twin), $"{twin} is written now: take it out of the twins");
+            found[twin] = found[name];
+        }
+        return found;
     }
 
     /// <summary>

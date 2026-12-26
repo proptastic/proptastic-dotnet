@@ -1,0 +1,10 @@
+failed Reading.ReadingTests.a basket costs under a thousand
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(basket.Total, 0, 999)   ReadingTests.fs:47
+
+  a basket costs under a thousand failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: basket = Basket [500, 500]
+                   pin it: |> seed 0x5eedUL  // no source form for this input
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Reading.ReadingTests.a basket costs under a thousand'
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 999)
+  Actual: 1000

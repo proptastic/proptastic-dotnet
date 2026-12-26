@@ -54,6 +54,7 @@ let ``the counter follows its Lean model`` () =
     forAll (lists (any<Op>())) |> follows (lean "Counter", counts)
 // end snippet
 
+// snippet: fsharp-following-batched-counter-fixed
 /// The counter, fixed: the batch is added, then cleared.
 type FixedCounter() =
     let mutable total = 0L
@@ -71,6 +72,7 @@ type FixedCounter() =
         pending <- 0
 
     member _.Get() = total + int64 pending
+// end snippet
 
 let fixedCounts (ops: Op list) =
     let counter = FixedCounter()

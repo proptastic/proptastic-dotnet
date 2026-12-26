@@ -31,6 +31,26 @@ public class FSharpTests
             new("formats-paths-checkout", "Formats.FormatsTests.a checkout never writes into .git") { Project = Project });
 
     [Fact]
+    public void The_failures_are_the_bank_account_pages() =>
+        Failing.Capture(
+            "fsharp/bank-account",
+            new Failing("step-2", "Banking.BankAccountTests.a transfer with a fee keeps the total", "0x4f1c2a9e7b3d5f60") { Project = Project });
+
+    [Fact]
+    public void The_failures_are_the_reading_pages() =>
+        Failing.Capture(
+            "fsharp/reading",
+            new("a-basket", "Reading.ReadingTests.a basket costs under a thousand") { Project = Project },
+            new("a-pin-that-fails", "Reading.ReadingTests.sort by set keeps size") { Project = Project });
+
+    [Fact]
+    public void The_failures_are_the_following_pages() =>
+        Failing.Capture(
+            "fsharp/following",
+            new("first", "Following.FollowingTests.the counter follows its model") { Project = Project },
+            new("pinned", "Following.FollowingTests.the counter follows its model, pinned") { Project = Project });
+
+    [Fact]
     public void The_passes_are_the_fsharp_pages() =>
         Passing.Capture(
             "fsharp-passes",
