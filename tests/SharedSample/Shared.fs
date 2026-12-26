@@ -13,6 +13,7 @@ type Purse() =
 /// Writes a captured ref cell.
 let capturedCell () =
     let taken = ref 0
+
     steps (fun () -> Purse())
     |> Steps.step "pay" () (fun purse ->
         taken.Value <- taken.Value + 1
@@ -39,6 +40,7 @@ type Tests() =
 let quiet () =
     let start = ref 0
     start.Value <- 1
+
     steps (fun () -> Purse())
     |> Steps.step "pay" () (fun purse ->
         let mine = ref start.Value
