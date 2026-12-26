@@ -32,6 +32,12 @@
     <Compile Include="Following/BuildTheModels.fs" />
     <Compile Include="Following/FollowingTests.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
+    <Compile Include="Patterns/Shop.fs" />
+    <Compile Include="Patterns/Tidy.fs" />
+    <Compile Include="Patterns/Playlist.fs" />
+    <Compile Include="Patterns/Tasks.fs" />
+    <Compile Include="Patterns/Money.fs" />
+    <Compile Include="Patterns/PatternsTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

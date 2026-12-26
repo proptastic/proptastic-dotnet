@@ -1,0 +1,25 @@
+failed Patterns.PatternsTests.a playlist never holds more than five songs
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(count <= 5, $"the playlist holds {count}")   PatternsTests.fs:74
+
+  a playlist never holds more than five songs failed after 3 tries (seed 0x5eed)
+    shrunk counterexample:
+      changes = [
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+      ]
+    pin it:
+      |> example [
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+          AddSong "Blackbird";
+      ]
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.a playlist never holds more than five songs'
+  ---- the playlist holds 6
