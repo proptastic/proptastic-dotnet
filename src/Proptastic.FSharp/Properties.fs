@@ -581,7 +581,7 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     /// </summary>
     member _.Follows(spec: Spec<'State>) =
         let tests, at = Running.tests ()
-        use _ = Dialect.Spoken(FSharpDialect([ typeof<'State> ], false))
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         inner.Followed(spec, tests, at)
 
     /// <summary>Runs it now: the examples, then the random tries, each on a new state.</summary>
