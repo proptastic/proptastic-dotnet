@@ -168,17 +168,30 @@ internal sealed partial class Run(Asked asked)
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
         Before(armed, () => SavedPasses(keeping, telling));
-        var entries = Entries(keeping);
-        Matrix(keeping, entries);
-        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
-        targeting = new Targeting(seed.Value);
-        health = new Health(asked.Allowed);
-        var trial = new Trial(inputs, seed, (keeping, telling), (budget, Stopwatch.StartNew()));
+        var trial = new Trial(Prepared(keeping, seed), seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         if (armed is not null)
         {
             Search(armed, trial);
             return;
         }
+        Passes(trial, tries);
+    }
+
+    /// <summary>The run's inputs, the corpus <paramref name="keeping"/> holds, then a stream keyed on <paramref name="seed"/> and the test's name, its targeting and health checks started.</summary>
+    private Inputs Prepared(Keeping? keeping, Seed seed)
+    {
+        var entries = Entries(keeping);
+        Matrix(keeping, entries);
+        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
+        targeting = new Targeting(seed.Value);
+        health = new Health(asked.Allowed);
+        return inputs;
+    }
+
+    /// <summary>The run's random tries, <paramref name="tries"/> of them, or its every value, then all a pass judges and says.</summary>
+    private void Passes(Trial trial, int tries)
+    {
+        var (inputs, seed) = (trial.Inputs, trial.Seed);
         var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
         TryUpToLimit(count, trial);
         JudgedLater(trial, count);
@@ -187,10 +200,10 @@ internal sealed partial class Run(Asked asked)
         determinism.AfterTries(AgainFor(seed));
         Followed(seed, count);
         PrintPassed(count, inputs);
-        Log(count.Budget is null ? "passed" : "budget", count, "-", (keeping, entries));
+        Log(count.Budget is null ? "passed" : "budget", count, "-", (trial.Keeping, inputs.Corpus));
         PrintStatistics(count);
         count.Targets = targeting.Started ? [.. targeting.Scores()] : null;
-        telling.Passed(seed, count, incomplete);
+        trial.Telling.Passed(seed, count, incomplete);
     }
 
     /// <summary>
@@ -281,12 +294,7 @@ internal sealed partial class Run(Asked asked)
     private void Try(Count count, Trial run, Choice[]? guided = null)
     {
         var inputs = run.Inputs;
-        var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
-        var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
-        source.Sizes = [];
-        source.Fitting = lastFits = Fits();
-        var outcome = Watched(source);
-        lastDrawn = source.Drew.Choices;
+        var (source, sizes, outcome) = Drawn(count, inputs, guided);
         if (inputs.By == By.Random)
         {
             Healthy(source, run.Seed, count);
@@ -299,20 +307,49 @@ internal sealed partial class Run(Asked asked)
             return;
         }
         Counted(count, inputs.FromEntry);
-        classified.Add(lastTry);
-        classified.Sizes.Add(source.Sizes);
-        Require(lastTry);
-        targeting.Scored(lastTry.Targets, source.Typed.Choices);
+        Recorded(source, sizes);
         if (outcome is { } failed)
         {
-            Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
-            var found = new Found(count.Tried, run.Seed);
-            JudgedLater(run, count, (found, source.Typed.Choices));
-            throw Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
+            throw Failure(failed, count, run, source.Typed.Choices);
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
         determinism.Passed(count.Tried, source.Typed.Choices);
         Kept(new Found(count.Tried, run.Seed), source.Typed.Choices);
+    }
+
+    /// <summary>
+    /// A try's source, from the run's inputs: guided, targeted once a quarter of the tries are
+    /// done, or the next; the sizes it draws; and what came of its draw and run, null where it passed.
+    /// </summary>
+    private (Source Source, List<SizeDrawn> Sizes, Failed? Outcome) Drawn(Count count, Inputs inputs, Choice[]? guided)
+    {
+        var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
+        var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
+        List<SizeDrawn> sizes = [];
+        source.Sizes = sizes;
+        source.Fitting = lastFits = Fits();
+        var outcome = Watched(source);
+        lastDrawn = source.Drew.Choices;
+        return (source, sizes, outcome);
+    }
+
+    /// <summary>A try that ran, counted in the classifications and <paramref name="sizes"/>, its requirements and its targets.</summary>
+    private void Recorded(Source source, List<SizeDrawn> sizes)
+    {
+        classified.Add(lastTry);
+        classified.Sizes.Add(sizes);
+        Require(lastTry);
+        targeting.Scored(lastTry.Targets, source.Typed.Choices);
+    }
+
+    /// <summary>The try <paramref name="count"/> reached failed: logged, judged and shrunk, the exception that says so.</summary>
+    private PropertyFailedException Failure(Failed failed, Count count, Trial run, Choice[] choices)
+    {
+        var inputs = run.Inputs;
+        Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
+        var found = new Found(count.Tried, run.Seed);
+        JudgedLater(run, count, (found, choices));
+        return Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
     }
 
     /// <summary>How this property's choices run again, for <c>nondeterministic</c>, and what it says when they give another outcome (decision 160).</summary>

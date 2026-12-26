@@ -40,15 +40,7 @@ internal sealed class Reached(long loaded)
             return 0;
         }
         // most of the map is 0 after an input: each scan skips to the next place that isn't
-        var passing = Probes.Reached;
-        for (var place = passing.IndexOf(true); place >= 0; place = Next(passing, place))
-        {
-            if (!passed[place])
-            {
-                passed[place] = true;
-                Branches++;
-            }
-        }
+        CountPassed();
         var live = Probes.Live;
         var fresh = 0;
         for (var edge = live.IndexOfAnyExcept((byte)0); edge >= 0; edge = Next(live, edge))
@@ -63,6 +55,20 @@ internal sealed class Reached(long loaded)
         }
         Features += fresh;
         return fresh;
+    }
+
+    /// <summary>Counts each probe the last input passed that no input had passed before.</summary>
+    private void CountPassed()
+    {
+        var passing = Probes.Reached;
+        for (var place = passing.IndexOf(true); place >= 0; place = Next(passing, place))
+        {
+            if (!passed[place])
+            {
+                passed[place] = true;
+                Branches++;
+            }
+        }
     }
 
     /// <summary>The next probe passed after <paramref name="place"/>; -1 where none is.</summary>

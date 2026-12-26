@@ -69,12 +69,8 @@ internal sealed class Coverage(IReadOnlyDictionary<string, double> required, dou
     {
         var tooRare = new List<string>();
         var unsure = new List<Unsure>();
-        foreach (var (label, asked) in required)
+        foreach (var (label, asked) in required.Where(each => tries > 0 && !enough.Contains(each.Key)))
         {
-            if (tries == 0 || enough.Contains(label))
-            {
-                continue;
-            }
             var held = counts.TryGetValue(label, out var count) ? count : 0;
             var standing = exact ? ((double)held / tries < asked / 100 ? Standing.TooRare : Standing.Enough) : StandingOf(held, tries, asked / 100, certainty);
             if (standing == Standing.Enough)
