@@ -2,8 +2,9 @@ using System;
 using System.Globalization;
 
 // The leap-year rule as a model: its first line names it and its outcomes, then for each line,
-// an array holding a year, which outcome that year is and whether it's a leap year. A line that
-// isn't one says an error; "stop" stops it without a word, as a model that crashed would.
+// an array of draws, the first a year, which outcome that year is and whether it's a leap year.
+// A line that isn't one says an error; "stop" stops it without a word, as a model that crashed
+// would.
 Console.Out.NewLine = "\n";
 Console.WriteLine("""{"model":"Leap","outcomes":[{"name":"leap","about":"divisible by 4, but not 100 unless 400"},{"name":"common","about":null}],"proved":[]}""");
 Console.Out.Flush();
@@ -13,7 +14,7 @@ while (Console.ReadLine() is { } line)
     {
         return;
     }
-    if (!long.TryParse(line.Trim('[', ']'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var year))
+    if (!long.TryParse(line.Trim('[', ']').Split(',')[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var year))
     {
         Console.WriteLine("""{"error":"not a year"}""");
     }

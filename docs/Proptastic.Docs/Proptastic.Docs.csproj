@@ -28,6 +28,9 @@
     <!-- Built first, as the F#'s: the quickstart's step 4, a reader's SortTests of their own. -->
     <ProjectReference Include="../SortingPinned/SortingPinned.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../SortingPinnedFSharp/SortingPinnedFSharp.fsproj" ReferenceOutputAssembly="false" />
+    <!-- Built first, so the fixed bill's pass is a capture's (BillPageTests). -->
+    <ProjectReference Include="../BillFixed/BillFixed.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../BillFixedFSharp/BillFixedFSharp.fsproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Races/Races.csproj" />
     <ProjectReference Include="../Sorting/Sorting.csproj" />
     <ProjectReference Include="../SortingFixed/SortingFixed.csproj" Aliases="Fixed" />

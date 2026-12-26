@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Proptastic.Report;
 using Proptastic.Running;
 using Proptastic.Stateful;
 using Proptastic.Sync;
@@ -48,6 +49,13 @@ public static partial class Properties
     /// </code>
     /// </example>
     public static Part Thread(params Step[] steps) => new(false, [.. steps]);
+
+    /// <summary>
+    /// One thread's steps as records, in order, for <c>.Example(…)</c> on steps run on threads:
+    /// each a value of the domain <c>Steps(start, domain, take)</c> draws them from,
+    /// <c>Thread(new Withdrawal(60L))</c>, as a failure's <c>pin it:</c> line gives them.
+    /// </summary>
+    public static Part Thread(params object?[] records) => new(false, Records(records));
 
     /// <summary>
     /// The steps taken on one thread before the threads start, for <c>.Example(…)</c> on steps run
@@ -96,6 +104,19 @@ public static partial class Properties
     /// </code>
     /// </example>
     public static Part First(params Step[] steps) => new(true, [.. steps]);
+
+    /// <summary>
+    /// The steps as records taken on one thread before the threads start, for <c>.Example(…)</c>
+    /// on steps run on threads, before the <c>Thread(…)</c>s: <c>First(new Deposit(100L))</c>.
+    /// </summary>
+    public static Part First(params object?[] records) => new(true, Records(records));
+
+    /// <summary><paramref name="records"/> pinned as steps as records, each itself.</summary>
+    private static Step[] Records(object?[] records)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        return [.. records.Select(Proptastic.Step.Of)];
+    }
 
     /// <summary>
     /// Inside a step, what the step saw, which the steps one at a time must give too, in some
@@ -228,7 +249,7 @@ public sealed record ThreadedProperty<TState>
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Check([CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
-        Checked(Assembly.GetCallingAssembly(), (test, file, line), null);
+        Checked(Assembly.GetCallingAssembly(), (test, file, line), (Steps<TState>?)null);
 
     /// <summary>
     /// Runs it now, as <c>Check()</c> does, and checks each step's answer against a model too:
@@ -269,12 +290,16 @@ public sealed record ThreadedProperty<TState>
         Checked(Assembly.GetCallingAssembly(), (test, file, line), steps.On(model));
     }
 
+    /// <summary>Runs it, as <c>Check()</c> or, with <paramref name="model"/>, <c>Follows</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
+    internal void Checked(Assembly tests, (string Test, string File, int Line) at, Func<TState>? model) =>
+        Checked(tests, at, model is null ? null : steps.On(model));
+
     /// <summary>Runs it, its tests in <paramref name="tests"/>, each schedule's answers <paramref name="model"/>'s too where there's one.</summary>
     private void Checked(Assembly tests, (string Test, string File, int Line) at, Steps<TState>? model)
     {
         if (refusal is not null)
         {
-            throw new ArgumentException(refusal);
+            throw new ArgumentException(Dialect.Hinted(refusal));
         }
         if (Rewriting.Refusal(tests) is { } unrewritten)
         {

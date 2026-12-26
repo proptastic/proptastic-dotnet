@@ -1,0 +1,10 @@
+failed Concepts.HowSureTests.every case
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow model Calendar.isLeap (command)
+  model Calendar.isLeap said true, code said false (outcome every-400th)
+
+  every case failed after 33 tries (seed 0x5eed)
+    shrunk counterexample: year = 400
+                   pin it: |> example 400
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.HowSureTests.every case'
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Calendar.isLeap (command)
+  model Calendar.isLeap said true, code said false (outcome every-400th)

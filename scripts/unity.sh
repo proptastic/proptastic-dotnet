@@ -8,6 +8,10 @@
 #                                       executable) in batch mode; results in unity/tests/results
 #   scripts/unity.sh player <unity> [dir]  build a Windows player with IL2CPP that runs the same
 #                                       tests, and run it
+#   scripts/unity.sh tarballs <version> [dir]  build the packages, then pack each as the tarball
+#                                       Unity's "Install package from tarball" takes,
+#                                       io.proptastic-<version>.tgz and
+#                                       io.proptastic.zones-<version>.tgz, into [dir] (artifacts/unity)
 #
 # Unity won't open a project on a case-sensitive file system, as WSL's and most Linux ones are, so
 # the project runs from a copy in [dir], on Windows by default the user's temporary folder. Batch
@@ -89,6 +93,27 @@ copied() {
   echo "$dir"
 }
 
+# Packs each package as npm does, its files under package/, into [dir]: what a release attaches.
+# It refuses a version the packages' package.json files don't both name.
+tarballs() {
+  version=$1 out=${2:-$root/artifacts/unity}
+  for named in "$package/package.json" "$zones/package.json"; do
+    grep -q "\"version\": \"$version\"" "$named" || { echo "unity: $named isn't version $version" >&2; exit 1; }
+  done
+  grep -q "\"io.proptastic\": \"$version\"" "$zones/package.json" || { echo "unity: io.proptastic.zones doesn't depend on io.proptastic $version" >&2; exit 1; }
+  build
+  mkdir -p "$out"
+  for each in "$package" "$zones"; do
+    staging=$(mktemp -d)
+    mkdir "$staging/package"
+    cp -R "$each/." "$staging/package/"
+    name=$(basename "$each")-$version.tgz
+    tar -czf "$out/$name" -C "$staging" package
+    rm -rf "$staging"
+    echo "$out/$name"
+  done
+}
+
 windows() { if command -v wslpath >/dev/null; then wslpath -w "$1"; else echo "$1"; fi; }
 
 case "${1:-}" in
@@ -101,8 +126,12 @@ case "${1:-}" in
   player)
     run "$2" StandaloneWindows64 "${3:-}"
     ;;
+  tarballs)
+    [ -n "${2:-}" ] || { echo "unity: name the version: scripts/unity.sh tarballs X.Y.Z" >&2; exit 2; }
+    tarballs "$2" "${3:-}"
+    ;;
   *)
-    sed -n '2,15p' "$0" >&2
+    sed -n '2,19p' "$0" >&2
     exit 2
     ;;
 esac

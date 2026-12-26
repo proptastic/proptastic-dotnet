@@ -13,13 +13,32 @@ namespace Proptastic.Stateful;
 /// </summary>
 internal sealed record StepName(string Name, bool Record = false, string? Owner = null)
 {
+    /// <summary>
+    /// A record step as a pin by name writes it, where the dialect names the action it does, as
+    /// F#'s union case does: <c>Step("Deposit", Handle("account", 1), 1L)</c>; null elsewhere, or
+    /// where an argument has no source form.
+    /// </summary>
+    private static Lazy<Spelled?> Named(object? value) =>
+        Dialect.Current is { } dialect ? new(() => Named(dialect, value)) : Stateful.Said.Unnamed;
+
+    /// <summary>The step by name <paramref name="dialect"/> writes for <paramref name="value"/>, spelled once a pin asks for it.</summary>
+    private static Spelled? Named(Dialect dialect, object? value)
+    {
+        if (dialect.Action(value) is not { } action)
+        {
+            return null;
+        }
+        var written = action.Arguments.Select(Shown.Written).ToList();
+        return written.Any(argument => argument is null) ? null : dialect.Step(action.Name, [.. written.Select(argument => argument!)]);
+    }
+
     /// <summary>The step taking <paramref name="arguments"/>, as a failure shows it and pins it.</summary>
     internal Said Said(IReadOnlyList<object?> arguments)
     {
         if (Record)
         {
             var value = arguments[0];
-            return new Said(Shown.Of(value), Shown.Written(value), new Text(Shown.Decimal(value))) { ByName = false };
+            return new Said(Shown.Of(value), Shown.Written(value), Raw(value)) { ByName = false, Named = Named(value) };
         }
         var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
         var source = written.Any(argument => argument is null)
@@ -28,8 +47,16 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
             ? Dialect.Current?.Step(Name, [.. written.Select(argument => argument!)])
                 ?? new Items("Step(", [new Text(Escaping.Quoted(Name)), .. written.Select(argument => argument!)], ")")
             : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
-        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner };
+        return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner, Handles = arguments.Any(argument => argument is KeptHandle) };
     }
+
+    /// <summary>
+    /// A record step's form for an event, its whole numbers in decimal: spelled only once a
+    /// failure's event reads it where <paramref name="value"/> can't change, as a pass never does;
+    /// as drawn otherwise, as the step may change it.
+    /// </summary>
+    private static Spelled Raw(object? value) =>
+        value is not null && Unchanging.Is(value.GetType()) ? new Deferred(() => Shown.Decimal(value)) : new Text(Shown.Decimal(value));
 
     /// <summary>The step as a failure shows it, <c>deposit("alice", 1)</c>; or, <paramref name="raw"/>, its whole numbers in decimal.</summary>
     private Items Step(IReadOnlyList<object?> arguments, bool raw) =>
@@ -70,6 +97,9 @@ internal sealed record DrawnStep<TState>(int Kind, Said Said, Action<TState> Tak
 
     /// <summary>Its arguments as drawn, which a spec the steps follow compares.</summary>
     internal IReadOnlyList<object?> Arguments { get; init; } = [];
+
+    /// <summary>What was drawn for it, or pinned, each argument as the step's precondition on them reads it.</summary>
+    internal IReadOnlyList<object?> Drawn { get; init; } = [];
 }
 
 /// <summary>
@@ -80,6 +110,9 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
 {
     /// <summary>The step's precondition, if it has one.</summary>
     internal Func<TState, bool>? When { get; init; }
+
+    /// <summary>Its precondition on what it drew too, as a step as a record has one for each value: F#'s <c>Steps.onlyWhen (fun state step -> …)</c>.</summary>
+    internal Func<TState, IReadOnlyList<object?>, bool>? WhenDrawn { get; init; }
 
     /// <summary>The types of its arguments, as a pin that gives others is told: <c>(string, long)</c>.</summary>
     internal string Takes => "(" + string.Join(", ", Parts.Select(part => part.Takes)) + ")";
@@ -93,6 +126,28 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
     /// <summary>Whether the step's precondition holds of <paramref name="state"/>, as it does with none.</summary>
     internal bool Allows(TState state) => When?.Invoke(state) ?? true;
 
+    /// <summary>Whether the step's preconditions hold of <paramref name="state"/> and what <paramref name="drawn"/> drew.</summary>
+    internal bool Allows(TState state, DrawnStep<TState> drawn) => Allows(state) && Admits(state, drawn);
+
+    /// <summary>Whether its precondition on what it drew holds of <paramref name="drawn"/> on <paramref name="state"/>, as it does with none.</summary>
+    internal bool Admits(TState state, DrawnStep<TState> drawn) => WhenDrawn?.Invoke(state, drawn.Drawn) ?? true;
+
+    /// <summary>
+    /// The step drawn on the state <paramref name="drawing"/> holds, where its precondition allows
+    /// it: null, drawing no arguments, where the state doesn't; null too, its arguments drawn,
+    /// where what it drew doesn't.
+    /// </summary>
+    internal DrawnStep<TState>? Allowed(Source source, StepDrawing drawing)
+    {
+        var state = (TState)drawing.State!;
+        if (!Allows(state))
+        {
+            return null;
+        }
+        var drawn = Draw(source, drawing);
+        return Admits(state, drawn) ? drawn : null;
+    }
+
     /// <summary>The step, its arguments drawn from <paramref name="source"/>, each in a span of its own.</summary>
     internal DrawnStep<TState> Draw(Source source, StepDrawing? drawing) =>
         Made([.. Parts.Select(part => source.Draw(Drawing(part, drawing), Label.Argument))]);
@@ -102,12 +157,16 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
         given.Count == Parts.Count && Parts.Zip(given).All(pair => pair.First.Gives(pair.Second)) ? Made([.. given]) : null;
 
     /// <summary>The step as taken with <paramref name="drawn"/>, each argument resolved as it's taken.</summary>
-    private DrawnStep<TState> Made(object?[] drawn) =>
-        new(Index, Name.Said(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
+    private DrawnStep<TState> Made(object?[] drawn)
+    {
+        var (name, arguments) = Name.Record && Dialect.Current?.Action(drawn[0]) is { } action ? action : (Name.Name, drawn);
+        return new(Index, Name.Said(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
         {
-            Name = Name.Name,
-            Arguments = drawn,
+            Name = name,
+            Arguments = arguments,
+            Drawn = drawn,
         };
+    }
 
     /// <summary>One argument's draw as a domain, so the source spans it as any draw.</summary>
     private static Domain<object?> Drawing(Drawer part, StepDrawing? drawing) => new Made<object?>(source => part.Draw(source, drawing));

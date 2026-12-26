@@ -41,9 +41,27 @@ public static partial class Properties
         ArgumentNullException.ThrowIfNull(take);
         ArgumentNullException.ThrowIfNull(steps);
         Argument<TStep> argument = steps;
-        return new Steps<TState>(start)
+        var adding = new Steps<TState>(start)
             .Adding(new StepName("step", Record: true), [argument.Drawer(typeof(TState))], values => state => take(state, (TStep)values[0]!), records: true);
+        return adding with { RecordType = typeof(TStep) };
     }
+
+    /// <summary>
+    /// Steps as values whose domain draws handles, F#'s <c>Steps.each</c> over a union whose
+    /// cases hold them: each drawn as the run takes it, the domain drawing on the run's handles.
+    /// </summary>
+    internal static Steps<TState> StepsDrawingHandles<TState, TStep>(Func<TState> start, Domain<TStep> steps, Action<TState, TStep> take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        ArgumentNullException.ThrowIfNull(steps);
+        Argument<TStep> argument = steps;
+        var plain = argument.Drawer(typeof(TState));
+        var drawer = plain with { Draw = (source, drawing) => StepDrawing.While(drawing, () => plain.Draw(source, drawing)), AsItGoes = true };
+        var adding = new Steps<TState>(start)
+            .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, (TStep)values[0]!), records: true);
+        return adding with { RecordType = typeof(TStep) };
+    }
+
 }
 
 /// <summary>
@@ -71,6 +89,9 @@ public sealed partial record Steps<TState>
 
     /// <summary>Whether they're records, each step shown and pinned as itself.</summary>
     internal bool Records { get; init; }
+
+    /// <summary>The type of the steps as records, which a step pinned by name may name a value of; null for steps by name.</summary>
+    internal Type? RecordType { get; init; }
 
     /// <summary>Whether a step draws from what the run has done, handles or the state, so a try's steps are drawn as the run takes them (decisions 105, 106 and 167).</summary>
     internal bool AsItGoes => Kinds.Any(kind => kind.AsItGoes);
@@ -105,6 +126,19 @@ public sealed partial record Steps<TState>
             return Refuse(".When(…) is the precondition of the step before it: put it after a .Step(…)");
         }
         return this with { Kinds = Kinds.SetItem(Kinds.Count - 1, Kinds[^1] with { When = holds }) };
+    }
+
+    /// <summary>
+    /// Steps as records taken only when <paramref name="holds"/> says the state allows the one
+    /// drawn, F#'s <c>Steps.onlyWhen (fun state step -> …)</c> after <c>Steps.each</c>; otherwise
+    /// the run skips it, as it does a step <c>.When</c> skips, once it's drawn.
+    /// </summary>
+    internal Steps<TState> WhenEach(Func<TState, object?, bool> holds)
+    {
+        ArgumentNullException.ThrowIfNull(holds);
+        return Records
+            ? this with { Kinds = Kinds.SetItem(0, Kinds[0] with { WhenDrawn = (state, drawn) => holds(state, drawn[0]) }) }
+            : Refuse("a precondition on the step drawn is for steps as values, Steps.each's: put it after Steps.each");
     }
 
     /// <summary>
@@ -147,5 +181,5 @@ public sealed partial record Steps<TState>
     internal Steps<TState> On(Func<TState> model) => this with { Start = model };
 
     /// <summary>Keeps <paramref name="mistake"/> as why the steps can't run, unless one was said before it.</summary>
-    private Steps<TState> Refuse(string mistake) => this with { refusal = refusal ?? "proptastic: " + mistake };
+    internal Steps<TState> Refuse(string mistake) => this with { refusal = refusal ?? "proptastic: " + mistake };
 }

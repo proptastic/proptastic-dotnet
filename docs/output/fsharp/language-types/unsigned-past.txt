@@ -1,0 +1,10 @@
+failed Types.LanguageTypesTests.a larger counter is past
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(later > earlier, past)   LanguageTypesTests.fs:34
+
+  a larger counter is past failed after 1 try (seed 0x5eed)
+    shrunk counterexample: later = 0, earlier = 0x8000_0000_0000_0000
+                   pin it: |> example ((* later *) 0UL, (* earlier *) 0x8000_0000_0000_0000UL)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Types.LanguageTypesTests.a larger counter is past'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: False
+  Actual:   True

@@ -102,6 +102,12 @@ public class AnyTests
         return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Check(value => Assert.True(holds(value)))).Message;
     }
 
+    private static string Failure<T>(Domain<T> domain, ulong seed, Func<T, bool> holds)
+    {
+        using var own = OwnFoldersAttribute.Fresh();
+        return Assert.Throws<PropertyFailedException>(() => ForAll(domain).Seed(seed).Check(value => Assert.True(holds(value)))).Message;
+    }
+
     private static List<T> Checked<T>(Property<T> property)
     {
         using var own = OwnFoldersAttribute.Fresh();
@@ -342,9 +348,15 @@ public class AnyTests
     [Fact]
     public void A_required_member_shrinks_and_its_seed_draws_the_same_every_run()
     {
+        // a seed of its own: about one seed in sixty first fails on the simplest input, Name "" and
+        // Level 1, which shrinks to nothing smaller, so nothing is drawn afresh and Name is shown
         Assert.Contains(
             "shrunk counterexample: value = Saved { Name = _, Level = 1, Note = \"\" }\n                 pin it: .Example(new Saved { Name = \"\", Level = 1, Note = \"\" })",
-            Failure(Any<Saved>(), saved => saved.Level <= 0),
+            Failure(Any<Saved>(), 0x5eed, saved => saved.Level <= 0),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "counterexample: value = Saved { Name = \"\", Level = 1, Note = \"\" }\n",
+            Failure(Any<Saved>(), 0xa021ff08e5f87669, saved => saved.Level <= 0),
             StringComparison.Ordinal);
         Assert.Equal(Drawn(Any<Saved>(), 200), Drawn(Any<Saved>(), 200));
         Assert.Equal(Drawn(Any<RequiredSample.SlotSave>(), 200), Drawn(Any<RequiredSample.SlotSave>(), 200));

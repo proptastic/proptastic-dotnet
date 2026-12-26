@@ -36,6 +36,8 @@ lint:
     # no build output in the repository: a built .dll, .pdb or package is the build's to make, and
     # one committed by mistake ships what nobody reviewed, a third party's without its licence
     ! git ls-files | grep -iE '\.(dll|pdb|nupkg|snupkg)$' || { echo 'lint: build output is tracked: git rm --cached it'; exit 1; }
+    # each project in one of the solution's filters, as CI tests each filter in a job of its own
+    sh scripts/solution-filters.sh
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
@@ -50,12 +52,33 @@ lint:
 test *args:
     dotnet test --solution Proptastic.slnx "$@"
 
+# Runs the library's tests alone, every project in src and tests: Proptastic.Library.slnf
+[group('check')]
+test-library *args:
+    dotnet test --solution Proptastic.Library.slnf "$@"
+
+# Runs the docs' tests alone, every project in docs: Proptastic.Docs.slnf
+[group('check')]
+test-docs *args:
+    dotnet test --solution Proptastic.Docs.slnf "$@"
+
 # The export runs after the captures, as it reads them: in one run it could read one unwritten.
 # Writes the docs' captures and docs/csharp.json again, from a run: read the diff
 [group('check')]
 docs-output:
     PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --filter-not-class Proptastic.Docs.Support.ExportTests
     PROPTASTIC_DOCS_WRITE=1 dotnet test --project docs/Proptastic.Docs --no-build --filter-class Proptastic.Docs.Support.ExportTests
+
+# Measures the shrinking challenge in C# and F#, 1,000 seeds from 1,001: just challenge [seeds] [from]
+[group('check')]
+challenge *args:
+    sh scripts/challenge.sh "$@"
+
+# Measures the evaluating shrinking benchmark in C# and F#, 20 seeds a task, and prints the docs'
+# table for each: just evaluating [seeds] [--portable]
+[group('check')]
+evaluating *args:
+    sh scripts/evaluating.sh "$@"
 
 # Checks the commit hooks against their own cases
 [group('check')]
@@ -74,6 +97,12 @@ frameworks *args:
 [group('check')]
 package:
     sh scripts/package.sh
+
+# Runs the fixed bill proptastic.io ends on, writing what it printed to docs/output/fixed/: C#'s
+# through the proptastic command, on the PATH or in $PROPTASTIC, and F#'s through dotnet test
+[group('docs')]
+capture-fixed:
+    sh scripts/capture-fixed.sh
 
 # Builds the API reference from the /// doc comments with docfx into artifacts/reference,
 # failing on any warning; it builds only, publishing is a release's
@@ -106,9 +135,18 @@ unity-player editor *args:
 [group('check')]
 check: lint hooks test test-portable
 
-# What CI runs on every pull request
+# The docs' tests take as long as the rest together, so CI runs them in a job beside the rest's.
+# What CI runs on every pull request, `just check`, as two jobs side by side
 [group('ci')]
-ci: check
+ci: ci-library ci-docs
+
+# CI's first job: the format, the analyzers, the hooks and the library's tests on both builds
+[group('ci')]
+ci-library: lint hooks test-library test-portable
+
+# CI's second job: the docs' tests
+[group('ci')]
+ci-docs: test-docs
 
 # Prints the next release's changelog section, as it would read
 [group('release')]

@@ -44,14 +44,6 @@ internal sealed partial class Shrinker
         return new Shrunk(relate.Current, relate.Steps, relate.Runs);
     }
 
-    /// <summary>What <paramref name="stage"/> found from the best, made the best, and what it cost counted.</summary>
-    private void Absorb(Shrunk stage)
-    {
-        Runs += stage.Runs;
-        Steps += stage.Steps;
-        Current = stage.Choices;
-    }
-
     /// <summary>Brings each two draws together, the earlier with each later one: whether any was kept.</summary>
     private bool RelateDraws()
     {

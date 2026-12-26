@@ -6,6 +6,7 @@ open System.Reflection
 open System.Threading.Tasks
 open Microsoft.FSharp.Linq.RuntimeHelpers
 open Microsoft.FSharp.Quotations
+open Microsoft.FSharp.Reflection
 open Proptastic
 open Proptastic.FSharp
 
@@ -87,6 +88,9 @@ type ForAll =
     static member Of(steps: Steps<'State>, _: ForAll) =
         StatefulProperty<'State>(Properties.ForAll steps)
 
+    static member Of(built: BuiltSteps<'State>, _: ForAll) =
+        StatefulProperty<'State>(Properties.ForAll built)
+
 /// <summary>
 /// The forms <c>Steps.step</c> takes, found by its arguments: none, one, or a tuple of up to
 /// four. Only proptastic's own code calls it.
@@ -130,6 +134,121 @@ type StepOf =
         steps.Step(name, first, second, third, fourth, Action<'State, 'A, 'B, 'C, 'D>(take))
 
 /// <summary>
+/// The forms <c>Steps.onlyWhen</c> takes, found by its precondition: on the state, for the step
+/// before it, or on the state and the step drawn, for <c>Steps.each</c>'s. Only proptastic's own
+/// code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type OnlyWhenOf =
+    static member When(holds: 'State -> bool, steps: Steps<'State>, _: OnlyWhenOf) =
+        if steps.Records then
+            steps.Refuse
+                "a precondition of steps as values is on the step drawn too: Steps.onlyWhen (fun state step -> …)"
+        else
+            steps.When(Func<'State, bool>(holds))
+
+    static member When(holds: 'State -> 'Step -> bool, steps: Steps<'State>, _: OnlyWhenOf) =
+        steps.WhenEach(Func<'State, obj, bool>(fun state drawn -> holds state (unbox<'Step> drawn)))
+
+/// <summary>
+/// Steps that await, added by <c>Steps.stepAsync</c>, and what their step returns: a task, a
+/// <c>task { }</c> or an <c>async { }</c>, which <c>Steps.stepAsync</c> reads, so a step that
+/// returns anything else doesn't compile. Only proptastic's own code uses it.
+/// </summary>
+[<Sealed; ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type Awaiting<'Result, 'State> internal (steps: Steps<'State>) =
+    /// <summary>The steps, the one that awaits added.</summary>
+    member _.Steps = steps
+
+/// <summary>What a step that awaits returns, as a task: its own, or its <c>async</c> started on this thread.</summary>
+module internal Awaited =
+    let task (returned: obj) : Task =
+        match returned with
+        | :? Task as running -> running
+        | :? Async<unit> as running -> Async.StartImmediateAsTask running :> Task
+        | _ -> invalidOp "proptastic: a step that awaits returns a task, a task { } or an async { }"
+
+/// <summary>
+/// The forms <c>Steps.stepAsync</c> takes, found by its arguments, as <c>Steps.step</c>'s are.
+/// Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type StepAsyncOf =
+    static member Of((), take: 'State -> 'R, steps: Steps<'State>, name: string, _: StepAsyncOf) =
+        Awaiting<'R, 'State>(steps.StepAsync(name, Func<'State, Task>(fun state -> Awaited.task (box (take state)))))
+
+    static member Of
+        (first: Argument<'A>, take: 'State -> 'A -> 'R, steps: Steps<'State>, name: string, _: StepAsyncOf)
+        =
+        Awaiting<'R, 'State>(
+            steps.StepAsync(name, first, Func<'State, 'A, Task>(fun state a -> Awaited.task (box (take state a))))
+        )
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>),
+            take: 'State -> 'A -> 'B -> 'R,
+            steps: Steps<'State>,
+            name: string,
+            _: StepAsyncOf
+        ) =
+        Awaiting<'R, 'State>(
+            steps.StepAsync(
+                name,
+                first,
+                second,
+                Func<'State, 'A, 'B, Task>(fun state a b -> Awaited.task (box (take state a b)))
+            )
+        )
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>, third: #Argument<'C>),
+            take: 'State -> 'A -> 'B -> 'C -> 'R,
+            steps: Steps<'State>,
+            name: string,
+            _: StepAsyncOf
+        ) =
+        Awaiting<'R, 'State>(
+            steps.StepAsync(
+                name,
+                first,
+                second,
+                third,
+                Func<'State, 'A, 'B, 'C, Task>(fun state a b c -> Awaited.task (box (take state a b c)))
+            )
+        )
+
+    static member Of
+        (
+            (first: #Argument<'A>, second: #Argument<'B>, third: #Argument<'C>, fourth: #Argument<'D>),
+            take: 'State -> 'A -> 'B -> 'C -> 'D -> 'R,
+            steps: Steps<'State>,
+            name: string,
+            _: StepAsyncOf
+        ) =
+        Awaiting<'R, 'State>(
+            steps.StepAsync(
+                name,
+                first,
+                second,
+                third,
+                fourth,
+                Func<'State, 'A, 'B, 'C, 'D, Task>(fun state a b c d -> Awaited.task (box (take state a b c d)))
+            )
+        )
+
+/// <summary>
+/// What a step that awaits may return, named for the compiler's message where it returns
+/// something else: a task, a <c>task { }</c> or an <c>async { }</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type AStepAwaits =
+    static member TaskOrAsync(awaiting: Awaiting<Task, 'State>, _: AStepAwaits) = awaiting.Steps
+    static member TaskOrAsync(awaiting: Awaiting<Task<unit>, 'State>, _: AStepAwaits) = awaiting.Steps
+    static member TaskOrAsync(awaiting: Awaiting<Async<unit>, 'State>, _: AStepAwaits) = awaiting.Steps
+
+/// <summary>
 /// The forms <c>recursive</c> takes, found by its rule: a leaf and what holds the inner values,
 /// <c>recursive leaf (fun inner -> …)</c>, or what the first is told and the rule that makes a
 /// value from what it's told, <c>recursive start (fun told inner -> …)</c>. Only proptastic's own
@@ -145,6 +264,71 @@ type RecursiveOf =
             start,
             Func<'Told, Func<'Told, Domain<'T>>, Domain<'T>>(fun told inner -> rule told inner.Invoke)
         )
+
+/// <summary>
+/// The forms <c>Domain.excluding</c> takes, found by what it's given and the domain: values, as
+/// any domain takes them, keeping integers and dates the domains they were; or, for dates,
+/// days of the week, or what says a date is left out. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type ExcludingOf =
+    static member Of(values: 'T list, domain: Domain<'T>, _: ExcludingOf) = domain.Excluding(Array.ofList values)
+
+    static member Of(values: 'T list, domain: Integers<'T>, _: ExcludingOf) = domain.Excluding(Array.ofList values)
+
+    static member Of(weekdays: DayOfWeek list, domain: Dates, _: ExcludingOf) = domain.Excluding(Array.ofList weekdays)
+
+#if NETSTANDARD2_1
+    static member Of(values: DateTime list, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(values = Array.ofList values)
+
+    static member Of(leftOut: DateTime -> bool, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(Func<DateTime, bool>(leftOut))
+#else
+    static member Of(values: DateOnly list, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(values = Array.ofList values)
+
+    static member Of(leftOut: DateOnly -> bool, domain: Dates, _: ExcludingOf) =
+        domain.Excluding(Func<DateOnly, bool>(leftOut))
+#endif
+
+/// <summary>
+/// The forms the internet's words and <c>paths</c> take, found by their argument: nothing,
+/// <c>emails ()</c>, or what C# gives the same word, <c>emails (domains ())</c>,
+/// <c>paths PathProfile.Posix</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type GivenOf =
+    static member Domains((), _: GivenOf) = Internet.Domains()
+    static member Domains(topLevel: Domain<string>, _: GivenOf) = Internet.Domains topLevel
+    static member Emails((), _: GivenOf) = Internet.Emails()
+    static member Emails(hosts: Domain<string>, _: GivenOf) = Internet.Emails hosts
+    static member Urls((), _: GivenOf) = Internet.Urls()
+    static member Urls(hosts: Domain<string>, _: GivenOf) = Internet.Urls hosts
+    static member Paths((), _: GivenOf) = Properties.Paths()
+    static member Paths(profile: PathProfile, _: GivenOf) = Properties.Paths profile
+
+/// <summary>
+/// The forms <c>lean</c> takes, found by its argument: a model's name, <c>lean "Counter"</c>, or a
+/// project at a path and its executable, <c>lean ("models/lean", "counter")</c>. Only
+/// proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type LeanOf =
+    static member Of(name: string, _: LeanOf) = Properties.Lean name
+
+    static member Of((project: string, executable: string), _: LeanOf) = Properties.Lean(project, executable)
+
+/// <summary>
+/// The forms <c>spec</c> takes its name in, found by its type: a name, <c>spec "Reserve" …</c>,
+/// whose graph is models/tla/Reserve.dot, or a name and a graph at a path of its own,
+/// <c>spec ("Reserve", "specs/Reserve.dot") …</c>. Only proptastic's own code calls it.
+/// </summary>
+[<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+type SpecOf =
+    static member Of(name: string, _: SpecOf) = struct (name, (null: string))
+
+    static member Of((name: string, graph: string), _: SpecOf) = struct (name, graph)
 
 /// <summary>
 /// What a check may return, named for the compiler's message where it returns something else:
@@ -311,6 +495,63 @@ module Words =
     let inline allow (check: string) (why: string) (property: ^P) : ^P =
         (^P: (member Allow: string * string -> ^P) (property, check, why))
 
+    /// <summary>
+    /// An outcome of the model the property follows that its draws can't reach, and why:
+    /// <c>unreachable "breach" "these orders are all far below the limit"</c>. A pass prints the
+    /// reason, and fails if the outcome comes up.
+    /// </summary>
+    let inline unreachable (outcome: string) (reason: string) (property: ^P) : ^P =
+        (^P: (member Unreachable: string * string -> ^P) (property, outcome, reason))
+
+    /// <summary>
+    /// Runs the property now against a model: a model and what the code answers for each try,
+    /// <c>follows (lean "Counter", Ops.counts)</c>. Each try's answer must be the model's, and
+    /// every outcome the model names must come up, or be said <c>unreachable</c>.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// forAll (lists (any&lt;Op&gt; ()))
+    /// |> follows (lean "Counter", Ops.counts)
+    /// </code></example>
+    let inline follows (model: ^M) (property: ^P) : unit =
+        (^P: (member Follows: ^M -> unit) (property, model))
+
+    /// <summary>What <c>lean</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline leanOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Of: ^A * ^W -> Model) (given, witness))
+
+    /// <summary>
+    /// A model Lean's Lake built: by its name, <c>lean "Counter"</c>, the program Lake built in
+    /// models/lean; or a project at a path and its executable, <c>lean ("models/lean", "counter")</c>.
+    /// </summary>
+    let inline lean given =
+        leanOf Unchecked.defaultof<LeanOf> given
+
+    /// <summary>What <c>spec</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline specOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Of: ^A * ^W -> struct (string * string)) (given, witness))
+
+    /// <summary>
+    /// A TLA+ spec a stateful test follows, <c>|> follows (spec "Counter" variables within)</c>:
+    /// by its name, the graph TLC dumped in models/tla, or with none, each step judged by TLC; or
+    /// a name and a graph at a path, <c>spec ("Reserve", "specs/Reserve.dot") …</c>.
+    /// <paramref name="variables"/> gives the spec's variables from the state, as a record,
+    /// <c>fun counter -> {| i = counter.Get() |}</c>, and <paramref name="within"/> says whether
+    /// the state is within the config's constants.
+    /// </summary>
+    let inline spec given (variables: 'State -> 'Variables) (within: 'State -> bool) : Spec<'State> =
+        let struct (name, graph) = specOf Unchecked.defaultof<SpecOf> given
+        Properties.Spec(name, Func<'State, 'Variables>(variables), Func<'State, bool>(within), graph)
+
+    /// <summary>A model in any language: an executable that speaks the model protocol, and its arguments, <c>command "python3" [ "model.py" ]</c>.</summary>
+    let command (executable: string) (arguments: string list) : Model =
+        Properties.Command(executable, Array.ofList arguments)
+
+    /// <summary>The steps run on <paramref name="count"/> threads at once, sharing one state, every schedule within the bound: <c>forAll steps |> threads 2 |> check ()</c>.</summary>
+    let inline threads (count: int) (property: ^P) =
+        (^P: (member Threads: int -> ^T) (property, count))
+
     /// <summary>Inside a check: skips the try unless <paramref name="condition"/> holds.</summary>
     let assume (condition: bool) = Properties.Assume condition
 
@@ -391,8 +632,10 @@ module Words =
     /// <summary>A value that holds smaller ones: <paramref name="leaf"/>, or what <paramref name="inner"/> makes of the domain itself.</summary>
     /// <summary>What <c>recursive</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    // The form is found by what comes first alone: a rule in the support would have F# settle it
+    // before it reads a lambda, so `recursive leaf (fun inner -> …)` wouldn't compile.
     let inline recursiveOf (witness: ^W) (first: ^A) (rule: ^F) =
-        ((^W or ^A or ^F): (static member Of: ^A * ^F * ^W -> ^D) (first, rule, witness))
+        ((^W or ^A): (static member Of: ^A * ^F * ^W -> ^D) (first, rule, witness))
 
     /// <summary>
     /// Values that hold others like them: <c>recursive leaf (fun inner -> …)</c>, a leaf or what
@@ -430,8 +673,14 @@ module Words =
     /// <summary>Numbers written as text.</summary>
     let numerals () = Properties.Numerals()
 
-    /// <summary>Paths.</summary>
-    let paths () = Properties.Paths()
+    /// <summary>What <c>paths</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline pathsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Paths: ^A * ^W -> Paths) (given, witness))
+
+    /// <summary>Paths: <c>paths ()</c>, portable ones, or under a profile, <c>paths PathProfile.Posix</c>.</summary>
+    let inline paths given =
+        pathsOf Unchecked.defaultof<GivenOf> given
 
     /// <summary>Numbers that pass the Luhn check.</summary>
     let luhnNumbers () = Properties.LuhnNumbers()
@@ -448,17 +697,94 @@ module Words =
     /// <summary>IP addresses.</summary>
     let ipAddresses () = Internet.IpAddresses()
 
-    /// <summary>Domain names.</summary>
-    let domains () = Internet.Domains()
+    /// <summary>What <c>domains</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline domainsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Domains: ^A * ^W -> Domain<string>) (given, witness))
 
-    /// <summary>Email addresses.</summary>
-    let emails () = Internet.Emails()
+    /// <summary>What <c>emails</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline emailsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Emails: ^A * ^W -> Domain<string>) (given, witness))
 
-    /// <summary>URLs.</summary>
-    let urls () = Internet.Urls()
+    /// <summary>What <c>urls</c> calls: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline urlsOf (witness: ^W) (given: ^A) =
+        ((^W or ^A): (static member Urls: ^A * ^W -> Domain<string>) (given, witness))
+
+    /// <summary>Domain names: <c>domains ()</c>, under common top-level domains, or under the test's own, <c>domains (elements [ "test" ])</c>.</summary>
+    let inline domains given =
+        domainsOf Unchecked.defaultof<GivenOf> given
+
+    /// <summary>Email addresses: <c>emails ()</c>, or at the test's own hosts, <c>emails (elements [ "example.com" ])</c>.</summary>
+    let inline emails given =
+        emailsOf Unchecked.defaultof<GivenOf> given
+
+    /// <summary>URLs: <c>urls ()</c>, or at the test's own hosts, <c>urls (domains ())</c>.</summary>
+    let inline urls given =
+        urlsOf Unchecked.defaultof<GivenOf> given
+
+    /// <summary>
+    /// The value <paramref name="handle"/> names in the run taking the step, as a step as a value
+    /// takes a handle it holds: <c>accounts[account]</c>.
+    /// </summary>
+    type Handles<'T> with
+        member handles.Item
+            with get (handle: Handle): 'T = unbox<'T>(handles.Resolved handle)
 
     /// <summary>Steps to take on a state, each try on a new one from <paramref name="start"/>: then <c>Steps.each</c> or <c>Steps.step</c>.</summary>
     let steps (start: unit -> 'State) : Steps<'State> = Properties.Steps(Func<'State>(start))
+
+/// <summary>The handles a step as a value holds, so it's skipped while one isn't live, as a step by name is.</summary>
+module internal Kept =
+
+    /// Whether values of <paramref name="value"/> can hold a handle.
+    let holds (value: Type) =
+        Found.reaches [ typeof<KeptHandle> ] (HashSet()) value
+
+    /// The handles <paramref name="value"/> holds, in its fields and what they hold.
+    let rec private within (value: obj) : KeptHandle seq =
+        match value with
+        | null -> Seq.empty
+        | :? KeptHandle as handle -> Seq.singleton handle
+        | _ ->
+            let kind = value.GetType()
+
+            if FSharpType.IsUnion(kind, true) then
+                snd (FSharpValue.GetUnionFields(value, kind, true)) |> Seq.collect within
+            elif FSharpType.IsRecord(kind, true) then
+                FSharpValue.GetRecordFields(value, true) |> Seq.collect within
+            elif FSharpType.IsTuple kind then
+                FSharpValue.GetTupleFields value |> Seq.collect within
+            else
+                Seq.empty
+
+    /// Skips the step being taken where <paramref name="step"/> holds a handle that isn't live in its run.
+    let live (step: obj) =
+        let pool = Stateful.Pool.Current
+
+        if
+            within step
+            |> Seq.exists (fun handle -> isNull pool || isNull (pool.Value handle))
+        then
+            raise (Stateful.NotLive())
+
+/// <summary>The member a quotation <c>Domain.withMember</c> takes names.</summary>
+module internal Picked =
+
+    /// The member <paramref name="body"/> reads of <paramref name="value"/>, the lambda's
+    /// parameter: a record's field, <c>trade.Quantity</c>, or a union case's, matched,
+    /// <c>fun (Move (quantity = quantity)) -> quantity</c> or <c>function Expire order -> order | _ -> ""</c>.
+    let rec from (value: Var) (body: Expr) : PropertyInfo option =
+        match body with
+        | Patterns.PropertyGet(Some(Patterns.Var read), picked, []) when read = value -> Some picked
+        | Patterns.Let(bound, Patterns.PropertyGet(Some(Patterns.Var read), picked, []), Patterns.Var result) when
+            read = value && result = bound
+            ->
+            Some picked
+        | Patterns.IfThenElse(Patterns.UnionCaseTest(Patterns.Var read, _), matched, _) when read = value ->
+            from value matched
+        | _ -> None
 
 /// <summary>
 /// What refines or combines a domain, qualified as F# qualifies <c>List.map</c>:
@@ -466,6 +792,13 @@ module Words =
 /// </summary>
 [<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
 module Domain =
+
+    /// <summary>
+    /// A handle the run kept and hasn't dropped, drawn as a step's argument draws one, for a step
+    /// as a value to hold: <c>domain { let! account = Domain.ofHandles accounts … }</c>. Its step
+    /// takes the value it names, <c>accounts[account]</c>, and is skipped while it isn't live.
+    /// </summary>
+    let ofHandles (handles: Handles<'T>) : Domain<Handle> = handles.Drawing()
 
     /// <summary>The domain's values, each made into another by <paramref name="transform"/>.</summary>
     let map (transform: 'T -> 'U) (domain: Domain<'T>) : Domain<'U> = domain.Map(Func<'T, 'U>(transform))
@@ -481,8 +814,19 @@ module Domain =
     let ofSource (body: Source -> 'T) : Domain<'T> =
         Properties.Domain<'T>(Func<Source, 'T>(body))
 
-    /// <summary>The domain without <paramref name="values"/>.</summary>
-    let excluding (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Excluding(Array.ofList values)
+    /// <summary>What <c>Domain.excluding</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline excludingOf (witness: ^W) (left: ^V) (domain: ^D) =
+        ((^W or ^D): (static member Of: ^V * ^D * ^W -> ^R) (left, domain, witness))
+
+    /// <summary>
+    /// The domain without <paramref name="left"/>: values, <c>Domain.excluding [ 0 ]</c>, integers
+    /// and dates staying what they were; or, of dates, days of the week,
+    /// <c>Domain.excluding [ DayOfWeek.Sunday ]</c>, or what leaves a date out,
+    /// <c>Domain.excluding (fun day -> day.Day = 13)</c>.
+    /// </summary>
+    let inline excluding left domain =
+        excludingOf Unchecked.defaultof<ExcludingOf> left domain
 
     /// <summary>The domain, <paramref name="values"/> drawn more often, as its edges.</summary>
     let edges (values: 'T list) (domain: Domain<'T>) : Domain<'T> = domain.Edges(Array.ofList values)
@@ -528,7 +872,8 @@ module Domain =
     let from (alphabets: string list) (domain: Strings) = domain.From(Array.ofList alphabets)
 
     /// <summary>Strings that match <paramref name="regex"/>.</summary>
-    let matching (regex: string) (domain: Strings) = domain.Matching regex
+    let matching (regex: string) (domain: Strings) =
+        Said.inFSharp (fun () -> domain.Matching regex)
 
     /// <summary>Strings with a character other than white space.</summary>
     let nonBlank (domain: Strings) = domain.NonBlank()
@@ -541,6 +886,26 @@ module Domain =
 
     /// <summary>Strings of about <paramref name="average"/> characters.</summary>
     let averageLength (average: float) (domain: Strings) = domain.AverageLength average
+
+    /// <summary>The bytes as base64 text, standard and padded unless refined: <c>bytes () |> Domain.inBase64</c>.</summary>
+    let inBase64 (domain: Bytes) = domain.InBase64()
+
+    /// <summary>Base64 text in the URL-safe alphabet.</summary>
+    let urlSafe (domain: InBase64) = domain.UrlSafe()
+
+    /// <summary>Base64 text without its padding.</summary>
+    let unpadded (domain: InBase64) = domain.Unpadded()
+
+    /// <summary>The bytes as hex text: <c>bytes () |> Domain.inHex</c>.</summary>
+    let inHex (domain: Bytes) = domain.InHex()
+
+    /// <summary>Encoded text a strict decoder must refuse: <c>bytes () |> Domain.inHex |> Domain.nonCanonical</c>.</summary>
+    let inline nonCanonical (domain: ^D) : Domain<string> =
+        (^D: (member NonCanonical: unit -> Domain<string>) domain)
+
+    /// <summary>Dates or date-times as a spreadsheet's serial numbers: <c>dates () |> Domain.inSerials Serial.Excel1900</c>.</summary>
+    let inline inSerials (system: Serial) (domain: ^D) : Domain<float> =
+        (^D: (member InSerials: Serial -> Domain<float>) (domain, system))
 
     /// <summary>Identifiers with one character mistyped, which the check must refuse.</summary>
     let mistyped (domain: Identifiers) = domain.Mistyped()
@@ -639,13 +1004,20 @@ module Domain =
     /// <summary>
     /// An <c>any</c> with one member, a record's field or a union case's, given a domain of its
     /// own: <c>any&lt;Trade&gt; () |> Domain.withMember &lt;@ fun trade -> trade.Quantity @&gt; (integers () |> Domain.atLeast 1)</c>.
+    /// A union case's field is named by matching it: <c>&lt;@ fun (Move (quantity = quantity)) -> quantity @&gt;</c>,
+    /// or, of a union of several cases, <c>&lt;@ function Deposit (amount = amount) -> amount | _ -> 0L @&gt;</c>.
     /// The vocabulary's <c>with</c>, a keyword in F#.
     /// </summary>
     let withMember (pick: Expr<'T -> 'Member>) (values: Domain<'Member>) (any: Domain<'T>) : Domain<'T> =
-        let owner, name =
+        let picked =
             match pick with
-            | Patterns.Lambda(_, Patterns.PropertyGet(_, picked, _)) -> picked.DeclaringType, picked.Name
-            | _ ->
+            | Patterns.Lambda(value, body) -> Picked.from value body
+            | _ -> None
+
+        let owner, name =
+            match picked with
+            | Some picked -> picked.DeclaringType, picked.Name
+            | None ->
                 invalidArg
                     "pick"
                     $"proptastic: Domain.withMember names a member, <@ fun value -> value.Member @>: {pick}"
@@ -676,10 +1048,33 @@ module Steps =
         if not start.Kinds.IsEmpty then
             invalidOp "proptastic: Steps.each takes the steps from steps (fun () -> …) before any other step"
 
-        Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
+        match Anys.given steps |> Option.bind (fun given -> Found.ungiven given typeof<'Step>) with
+        | Some field -> invalidArg "steps" (Refusals.ungiven field)
+        | None -> ()
 
-    /// <summary>The step before this is taken only when <paramref name="holds"/> says the state allows it: the vocabulary's <c>when</c>, a keyword in F#.</summary>
-    let onlyWhen (holds: 'State -> bool) (steps: Steps<'State>) = steps.When(Func<'State, bool>(holds))
+        if Kept.holds typeof<'Step> then
+            let taking state step =
+                Kept.live (box step)
+                take state step
+
+            Properties.StepsDrawingHandles(start.Start, steps, Action<'State, 'Step>(taking))
+        else
+            Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
+
+    /// <summary>What <c>Steps.onlyWhen</c> calls, finding its form by its precondition: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline onlyWhenOf (witness: ^W) (holds: 'State -> ^R) (steps: Steps<'State>) =
+        ((^W or ^R): (static member When: ('State -> ^R) * Steps<'State> * ^W -> Steps<'State>) (holds, steps, witness))
+
+    /// <summary>
+    /// The step before this is taken only when <paramref name="holds"/> says the state allows it:
+    /// <c>Steps.onlyWhen (fun stack -> stack.Count > 0)</c>. After <c>Steps.each</c>, it says
+    /// whether the state allows the step drawn, case by case:
+    /// <c>Steps.onlyWhen (fun stack step -> match step with Pop -> stack.Count > 0 | _ -> true)</c>.
+    /// A step it doesn't allow is skipped. The vocabulary's <c>when</c>, a keyword in F#.
+    /// </summary>
+    let inline onlyWhen (holds: 'State -> ^R) (steps: Steps<'State>) : Steps<'State> =
+        onlyWhenOf Unchecked.defaultof<OnlyWhenOf> holds steps
 
     /// <summary>What holds at the start and after every step: a failure names it.</summary>
     let invariant (name: string) (holds: 'State -> bool) (steps: Steps<'State>) =
@@ -689,6 +1084,57 @@ module Steps =
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
     let inline stepOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
         ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^S) (arguments, take, steps, name, witness))
+
+    /// <summary>What <c>Steps.stepAsync</c> calls, finding its form: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline stepAsyncOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^R) (arguments, take, steps, name, witness))
+
+    /// <summary>What <c>Steps.stepAsync</c> calls, so a step that returns no task or async doesn't compile: only proptastic's own code calls it.</summary>
+    [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    let inline stepAwaits (witness: ^W) (awaiting: ^R) =
+        ((^W or ^R): (static member TaskOrAsync: ^R * ^W -> ^S) (awaiting, witness))
+
+    /// <summary>
+    /// A step that awaits, named <paramref name="name"/>, its arguments as <c>Steps.step</c>'s:
+    /// <c>Steps.stepAsync "save" (strings ()) (fun shelf title -> task { … })</c>, a task, a
+    /// <c>task { }</c> or an <c>async { }</c>, each taken to its end before the next step.
+    /// </summary>
+    let inline stepAsync (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
+        stepAwaits
+            Unchecked.defaultof<AStepAwaits>
+            (stepAsyncOf Unchecked.defaultof<StepAsyncOf> name arguments take steps)
+
+    /// <summary>
+    /// Values steps make that later steps use, named for what they are: in an argument's place,
+    /// <c>Steps.handles "account"</c> draws one the run kept and hasn't dropped. A step keeps one
+    /// with <c>accounts.Keep account</c>, and lets it go with <c>accounts.Drop account</c>.
+    /// </summary>
+    let handles<'T> (name: string) : Handles<'T> = Properties.Handles<'T> name
+
+    /// <summary>A step's argument drawn from a domain the state gives, as it is when the run reaches the step: <c>Steps.fromState (fun (purse: Purse) -> integers () |> Domain.atMost purse.Cents)</c>.</summary>
+    let fromState (domain: 'State -> #Domain<'T>) : Argument<'T> =
+        Properties.FromState<'State, 'T>(Func<'State, Domain<'T>>(fun state -> domain state :> Domain<'T>))
+
+    /// <summary>Inside a step on threads: what the step saw, which the steps one at a time must give too, in some order; anywhere else it does nothing.</summary>
+    let record (value: obj) = Properties.Record value
+
+    /// <summary>
+    /// A named lock for the state of steps on threads, <c>Steps.lock "account"</c>, so a failure
+    /// names it: take it with <c>guard.Enter()</c> and <c>guard.Exit()</c> in a <c>try … finally</c>.
+    /// Taking it is a point where another thread may run; off a schedule it's a plain lock. F#'s
+    /// own <c>lock</c> is one too, in a build proptastic's build step rewrites.
+    /// </summary>
+    let lock (name: string) = Properties.Lock name
+
+    /// <summary>
+    /// One thread's steps, in order, pinning steps on threads: by name, <c>Steps.thread [ Step("withdraw", 1L) ]</c>,
+    /// or as the values <c>Steps.each</c> draws, <c>Steps.thread [ Withdraw 1L ]</c>.
+    /// </summary>
+    let thread (steps: 'Step list) : Part = Properties.Thread(Pins.ofList steps)
+
+    /// <summary>The steps taken on one thread before the threads start, pinning steps on threads, before the <c>Steps.thread</c>s, as <c>Steps.thread</c> takes them.</summary>
+    let first (steps: 'Step list) : Part = Properties.First(Pins.ofList steps)
 
     /// <summary>
     /// A step named <paramref name="name"/>: with no argument, <c>Steps.step "pop" () (fun stack -> …)</c>;

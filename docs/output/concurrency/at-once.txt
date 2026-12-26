@@ -4,7 +4,8 @@ failed Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooks
                     thread 2: withdraw(100) → true
     one at a time:  withdraw(100) → true, then withdraw(1) → false
                     withdraw(1) → true,   then withdraw(100) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it
 
   WithdrawalsAtOnceKeepTheBooks failed after 21 tries (seed 0x5eed)
     shrunk steps:
@@ -28,4 +29,5 @@ failed Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooks
                     thread 2: withdraw(100) → true
     one at a time:  withdraw(100) → true, then withdraw(1) → false
                     withdraw(1) → true,   then withdraw(100) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it

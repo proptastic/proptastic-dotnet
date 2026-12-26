@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection;
+using Proptastic.Report;
 
 namespace Proptastic.Running;
 
@@ -56,7 +57,7 @@ internal sealed record Chain(IReadOnlyList<Drawing> Draws)
         ArgumentNullException.ThrowIfNull(text);
         return examples is [.., var last]
             ? [.. examples.Take(examples.Count - 1), last with { Via = text }]
-            : throw new InvalidOperationException(".Via(…) says where an example came from: put it after .Example(…)");
+            : throw new InvalidOperationException(Dialect.Hinted(".Via(…) says where an example came from: put it after .Example(…)"));
     }
 
     /// <summary>What the check runs: <paramref name="body"/> over each input the chain draws or was given.</summary>

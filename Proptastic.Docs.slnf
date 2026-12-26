@@ -1,0 +1,22 @@
+{
+  "solution": {
+    "path": "Proptastic.slnx",
+    "projects": [
+      "docs/Proptastic.Docs/Proptastic.Docs.csproj",
+      "docs/Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj",
+      "docs/Proptastic.Docs.FSharp/Proptastic.Docs.FSharp.fsproj",
+      "docs/BillFixed/BillFixed.csproj",
+      "docs/BillFixedFSharp/BillFixedFSharp.fsproj",
+      "docs/DeskModel/DeskModel.csproj",
+      "docs/DeskModelFSharp/DeskModelFSharp.fsproj",
+      "docs/LeapYear/LeapYear.csproj",
+      "docs/LeapYearFSharp/LeapYearFSharp.fsproj",
+      "docs/Races/Races.csproj",
+      "docs/RacesFSharp/RacesFSharp.fsproj",
+      "docs/Sorting/Sorting.csproj",
+      "docs/SortingFixed/SortingFixed.csproj",
+      "docs/SortingPinned/SortingPinned.csproj",
+      "docs/SortingPinnedFSharp/SortingPinnedFSharp.fsproj"
+    ]
+  }
+}

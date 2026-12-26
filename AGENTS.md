@@ -20,7 +20,10 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just test-library   # the library's tests alone; just test-docs, the docs'
 just test-portable # the tests against the .NET Standard 2.1 build, Unity's
+just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
+just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#
 just package       # pack each package and check what NuGet shows of it
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
@@ -84,7 +87,11 @@ in a `dotnet test` of its own, and holds what it printed to `docs/output/<page>/
 `docs/csharp.json` is every snippet and capture, which proptastic's site pins at a commit. Each
 C# block of the README follows a marker, `<!-- snippet: a b -->` or `<!-- capture: … -->`, and
 `ReadmeTests` holds it to what it names. A change to what a failure prints fails those tests
-until `just docs-output` writes them again: read the diff.
+until `just docs-output` writes them again: read the diff. A snippet may hold another, a part a
+page shows alone. A capture marked `Coloured` is taken again as a terminal 80 columns wide shows
+it, into `<name>.ansi`, its escapes kept, which the export has under `coloured`.
+`docs/output/fixed/` is no test's: it's the fixed bill proptastic.io ends on, as `just
+capture-fixed` runs it, C#'s through the proptastic command; run it after a change to the bill.
 
 Each word of the vocabulary has an example in the doc comment of a declaration that spells it, an
 `<example><code>` after its summary (the contract's D9). The build writes each as a test of

@@ -21,6 +21,41 @@ type Checked<'Result> internal (task: Task) =
     /// <summary>The run, ended where the check didn't await.</summary>
     member _.Task = task
 
+/// <summary>
+/// A step pinned by its name, as a failure's pin writes it: <c>Step("deposit", Handle("account", 1), 5L)</c>,
+/// in a list, <c>|> example [ Step("open"); Step("deposit", Handle("account", 1), 5L) ]</c>, or in
+/// a thread's, <c>Steps.thread [ Step("withdraw", 1L) ]</c>.
+/// </summary>
+[<Sealed>]
+type Step(name: string, [<ParamArray>] arguments: obj array) =
+    /// <summary>The step's name.</summary>
+    member _.Name = name
+
+    /// <summary>What the step was given, in order.</summary>
+    member _.Arguments = arguments
+
+    /// <summary>The step as the core pins it.</summary>
+    member internal _.Pinned = Properties.Step(name, arguments)
+
+    override _.ToString() =
+        string (Properties.Step(name, arguments))
+
+/// <summary>What a pin of steps gives the core: a step by its name, or a value of the steps as values, pinned as itself.</summary>
+module internal Pins =
+
+    /// <paramref name="steps"/> as the core pins them: <c>Step</c>s by name, or values a domain draws, each pinned as itself.
+    let ofList (steps: 'Step list) : Proptastic.Step array =
+        match box steps with
+        | :? (Step list) as named -> named |> List.map (fun step -> step.Pinned) |> Array.ofList
+        | :? (Proptastic.Step list) as named -> Array.ofList named
+        | _ -> steps |> List.map (fun value -> Proptastic.Step.Of(box value)) |> Array.ofList
+
+/// <summary>
+/// A value steps kept, as a pin names it: <c>Handle("account", 1)</c>, the first the run's
+/// <c>Steps.handles "account"</c> kept, in a step's argument's place.
+/// </summary>
+type Handle = KeptHandle
+
 /// <summary>A property of one draw, made by <c>forAll</c>: <c>forAll (lists (integers ())) |> check (fun xs -> …)</c>. Each word of its chain returns a new property.</summary>
 [<Sealed>]
 type Property<'T> internal (inner: Proptastic.Property<'T>) =
@@ -36,7 +71,8 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
     member _.Examples(values: 'T seq) = Property<'T>(inner.Examples values)
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) = Property<'T>(inner.Seed value)
@@ -51,7 +87,8 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
     member _.Exhaustively() = Property<'T>(inner.Exhaustively())
 
     /// <summary>A health check that's fine for this property, and why.</summary>
-    member _.Allow(check: string, why: string) = Property<'T>(inner.Allow(check, why))
+    member _.Allow(check: string, why: string) =
+        Property<'T>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -75,6 +112,18 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
                 check
                 (Running.awaiting<'Result>(fun values -> box (check (Running.value<'T> values 0))))
         )
+
+    /// <summary>An outcome of the model it follows that its draws can't reach, and why: printed, and a failure if it comes up.</summary>
+    member _.Unreachable(outcome: string, reason: string) =
+        Property<'T>(inner.Unreachable(outcome, reason))
+
+    /// <summary>
+    /// Runs it now against a model: each try's answer, what <paramref name="answer"/> gives,
+    /// must be the model's, and every outcome the model names must come up.
+    /// </summary>
+    member this.Follows((model: Model, answer: 'T -> 'Answer)) =
+        Running.follow inner.Chained this.Types answer (fun asked ->
+            inner.Followed(asked, model, fun values -> box (answer (Running.value<'T> values 0))))
 
     /// <summary>Runs it now as the laws of equality over three values it draws.</summary>
     member _.CheckEquals() =
@@ -116,7 +165,8 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
         )
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T1, 'T2>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T1, 'T2>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) = Property<'T1, 'T2>(inner.Seed value)
@@ -133,7 +183,7 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2>(inner.Allow(check, why))
+        Property<'T1, 'T2>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -159,6 +209,19 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
                     box (check (Running.value<'T1> values 0) (Running.value<'T2> values 1))))
         )
 
+    /// <summary>An outcome of the model it follows that its draws can't reach, and why.</summary>
+    member _.Unreachable(outcome: string, reason: string) =
+        Property<'T1, 'T2>(inner.Unreachable(outcome, reason))
+
+    /// <summary>Runs it now against a model, each try's answer what <paramref name="answer"/> gives for its two draws.</summary>
+    member this.Follows((model: Model, answer: 'T1 -> 'T2 -> 'Answer)) =
+        Running.follow inner.Chained this.Types answer (fun asked ->
+            inner.Followed(
+                asked,
+                model,
+                fun values -> box (answer (Running.value<'T1> values 0) (Running.value<'T2> values 1))
+            ))
+
 /// <summary>A property of 3 draws, one from each domain of the tuple <c>forAll</c> took, its check taking each in order: <c>forAll (lists (integers ()), integers ()) |> check (fun xs n -> …)</c>.</summary>
 [<Sealed>]
 type Property<'T1, 'T2, 'T3> internal (inner: Proptastic.Property<'T1, 'T2, 'T3>) =
@@ -181,7 +244,8 @@ type Property<'T1, 'T2, 'T3> internal (inner: Proptastic.Property<'T1, 'T2, 'T3>
         )
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T1, 'T2, 'T3>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T1, 'T2, 'T3>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -200,7 +264,7 @@ type Property<'T1, 'T2, 'T3> internal (inner: Proptastic.Property<'T1, 'T2, 'T3>
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -253,7 +317,7 @@ type Property<'T1, 'T2, 'T3, 'T4> internal (inner: Proptastic.Property<'T1, 'T2,
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -273,7 +337,7 @@ type Property<'T1, 'T2, 'T3, 'T4> internal (inner: Proptastic.Property<'T1, 'T2,
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -335,7 +399,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4, 'T5>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -355,7 +419,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4, 'T5>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -423,7 +487,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -443,7 +507,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -495,13 +559,17 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
 
     /// <summary>The steps to take before any random try: a list of the values steps are drawn as, or of <c>Step</c>s.</summary>
     member _.Example(steps: 'Step list) =
-        match box steps with
-        | :? (Step list) as named -> StatefulProperty<'State>(inner.Example(Array.ofList named))
-        | _ -> StatefulProperty<'State>(inner.Example(steps |> List.map box |> Array.ofList))
+        // In F#'s dialect, so a union's case pinned names the action its case does, as drawn.
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        StatefulProperty<'State>(inner.Example(Pins.ofList steps))
+
+    /// <summary>The steps run on <paramref name="count"/> threads at once, sharing one state: <c>threads 2</c>.</summary>
+    member _.Threads(count: int) =
+        ThreadedProperty<'State>(inner.Threads count)
 
     /// <summary>Where the example before came from: <c>example [Push 1] |> via "issue 123"</c>.</summary>
     member _.Via(text: string) =
-        StatefulProperty<'State>(inner.Via text)
+        StatefulProperty<'State>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -511,8 +579,63 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     member _.Tries(count: int) =
         StatefulProperty<'State>(inner.Tries count)
 
+    /// <summary>An action of the spec the steps follow that can't come up, and why: printed, and a failure if it does.</summary>
+    member _.Unreachable(action: string, reason: string) =
+        StatefulProperty<'State>(inner.Unreachable(action, reason))
+
+    /// <summary>
+    /// Runs the steps now following a TLA+ spec, in place of <c>check ()</c>: after every step,
+    /// the state must be one the spec's step for that action allows, and every action must come up.
+    /// </summary>
+    member _.Follows(spec: Spec<'State>) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Followed(spec, tests, at)
+
     /// <summary>Runs it now: the examples, then the random tries, each on a new state.</summary>
     member _.Check(()) =
         let tests, at = Running.tests ()
         use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
         inner.Checked(tests, at)
+
+/// <summary>
+/// A stateful test's steps on threads, from <c>forAll steps |> threads 2</c>: <c>tries</c>,
+/// <c>seed</c> and <c>example</c> as on any property, then <c>check ()</c>, or <c>follows</c> a
+/// plain state. Each word returns a new property.
+/// </summary>
+and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProperty<'State>) =
+
+    member internal _.Inner = inner
+
+    /// <summary>The steps to take before any random try, a part for each thread: <c>|> example [ Steps.first [ … ]; Steps.thread [ … ]; Steps.thread [ … ] ]</c>.</summary>
+    member _.Example(parts: Part list) =
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        ThreadedProperty<'State>(inner.Example(Array.ofList parts))
+
+    /// <summary>Where the example before came from.</summary>
+    member _.Via(text: string) =
+        ThreadedProperty<'State>(Said.inFSharp (fun () -> inner.Via text))
+
+    /// <summary>The seed the random tries are drawn from.</summary>
+    member _.Seed(value: uint64) =
+        ThreadedProperty<'State>(inner.Seed value)
+
+    /// <summary>How many random tries to make, each played on many schedules.</summary>
+    member _.Tries(count: int) =
+        ThreadedProperty<'State>(inner.Tries count)
+
+    /// <summary>Runs it now: the examples, then the random tries, each on every schedule within the bound.</summary>
+    member _.Check(()) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Checked(tests, at, null)
+
+    /// <summary>
+    /// Runs it now, as <c>check ()</c> does, and checks each step's answer against a model too: a
+    /// plain state <paramref name="model"/> makes, the steps one at a time on it, must give each
+    /// answer a step <c>Steps.record</c>s.
+    /// </summary>
+    member _.Follows(model: unit -> 'State) =
+        let tests, at = Running.tests ()
+        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        inner.Checked(tests, at, Func<'State>(model))

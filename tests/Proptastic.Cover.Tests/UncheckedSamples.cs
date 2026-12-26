@@ -31,6 +31,9 @@ namespace Proptastic.Cover.Tests.Samples
 
         [Fact]
         public Proptastic.FSharp.StatefulProperty<List<int>> FSharpStateful() => new();
+
+        [Fact]
+        public Proptastic.FSharp.ThreadedProperty<List<int>> FSharpThreaded() => new();
     }
 
     public class Kept
@@ -100,6 +103,11 @@ namespace Proptastic.FSharp
 
     /// <summary>A stand-in for the F# package's stateful property.</summary>
     public sealed class StatefulProperty<TState>
+    {
+    }
+
+    /// <summary>A stand-in for the F# package's steps on threads, which <c>threads n</c> returns.</summary>
+    public sealed class ThreadedProperty<TState>
     {
     }
 }

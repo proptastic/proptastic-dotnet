@@ -16,6 +16,8 @@
     <ProjectReference Include="../LeapModel/LeapModel.csproj" ReferenceOutputAssembly="false" />
     <!-- records with required members marked as a Unity project marks them -->
     <ProjectReference Include="../RequiredSample/RequiredSample.csproj" />
+    <!-- "Evaluating Shrinking"'s programs and harness, which the C# and F# tests share -->
+    <ProjectReference Include="../Proptastic.Evaluating/Proptastic.Evaluating.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <Compile Remove="Portable/**" />
@@ -45,7 +47,7 @@
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <!-- the build step's rewriting, and Times() as TimeOnly, which Portable/UnityTests.cs holds
          that build's TimeSpan to -->
-    <Compile Remove="Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;bin/**;obj/**" />
+    <Compile Remove="Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;Threads/OwnRaceTests.cs;bin/**;obj/**" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="LeapModel" Value="$(MSBuildThisFileDirectory)../LeapModel/bin/$(Configuration)/$(TargetFramework)/LeapModel.dll" />

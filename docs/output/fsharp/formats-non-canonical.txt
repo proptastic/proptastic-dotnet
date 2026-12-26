@@ -1,0 +1,12 @@
+failed Formats.FormatsTests.only one text decodes to these bytes
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(text, Convert.ToBase64String bytes)   FormatsTests.fs:38
+
+  only one text decodes to these bytes failed after 6 tries (seed 0x5eed)
+    shrunk counterexample: text = "AI=="
+                   pin it: |> example "AI=="
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Formats.FormatsTests.only one text decodes to these bytes'
+  ---- Assert.Equal() Failure: Strings differ
+              ↓ (pos 1)
+  Expected: "AI=="
+  Actual:   "AA=="
+              ↑ (pos 1)

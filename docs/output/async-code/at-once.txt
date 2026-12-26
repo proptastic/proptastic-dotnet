@@ -8,11 +8,11 @@ failed Async.AsyncTests.TakesAtOnceKeepTheShelf
 
   TakesAtOnceKeepTheShelf failed after 8 tries (seed 0x5eed)
     shrunk steps:
-      thread 1                  thread 2
+      thread 1                                                 thread 2
       1. take(1)
-           paused at an await
-                                1. take(100)
-                                   → true
+           paused before it writes Shelf.Held at Shelf.cs:38
+                                                               1. take(100)
+                                                                  → true
          → true
     pin it:
       .Example(Thread(Step("take", 1)), Thread(Step("take", 100)))

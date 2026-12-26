@@ -20,6 +20,30 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// </summary>
     internal bool ByName { get; init; } = true;
 
+    /// <summary>
+    /// A step as a record pinned by name, <c>Step("Deposit", …)</c>, for a pin that names other
+    /// steps by theirs, as F#'s list of steps can't hold both; null where the dialect has no
+    /// such form.
+    /// </summary>
+    internal Lazy<Spelled?> Named { get; init; } = Unnamed;
+
+    /// <summary>No step by name: a step's own, or a record's where no dialect names it.</summary>
+    internal static Lazy<Spelled?> Unnamed { get; } = new(() => null);
+
+    /// <summary>
+    /// <paramref name="taken"/>'s sources for one pin: where some are named and some records
+    /// that can be named, every one by name, so the pin is one kind of step; else as they are.
+    /// </summary>
+    internal static List<Spelled?> Sources(IEnumerable<Said> taken)
+    {
+        var all = taken.ToList();
+        var byName = all.Any(said => said.ByName) && all.Any(said => !said.ByName && said.Named.Value is not null);
+        return [.. all.Select(said => byName && !said.ByName ? said.Named.Value : said.Source)];
+    }
+
+    /// <summary>Whether it takes a handle, or keeps one, so its steps can't be values a domain draws.</summary>
+    internal bool Handles { get; init; }
+
     /// <summary>The type whose methods pin it, where a step builder wrote them, <c>Bank.BankingStep</c>; null for any other step.</summary>
     internal string? Owner { get; init; }
 
@@ -32,7 +56,7 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// (decision 105).
     /// </summary>
     internal Said Keeping(IReadOnlyList<KeptHandle> kept) =>
-        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept), Raw = Making(Raw, kept) };
+        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept), Raw = Making(Raw, kept), Handles = true };
 
     private static Spelled Making(Spelled step, IReadOnlyList<KeptHandle> kept) =>
         kept.Count == 1
@@ -110,7 +134,7 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
         {
             return Threads.Pin(width);
         }
-        var sources = Taken.Select(said => said.Source).ToList();
+        var sources = Said.Sources(Taken);
         if (sources.Any(source => source is null))
         {
             return null;
@@ -128,7 +152,7 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
     internal string Note => Noted(Threads?.All ?? Taken);
 
     private static string Noted(IEnumerable<Said> taken) =>
-        taken.Any(said => said.ByName) ? TypedPins
+        taken.Any(said => said.ByName) ? Dialect.Current?.TypedPins(taken.Any(said => said.Handles)) ?? TypedPins
         : taken.Select(said => said.Owner).FirstOrDefault(owner => owner is not null) is { } owner ? $"using static {owner};"
         : "";
 

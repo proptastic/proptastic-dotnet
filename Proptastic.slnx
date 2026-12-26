@@ -7,15 +7,21 @@
     <Project Path="src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <Project Path="src/Proptastic/Proptastic.csproj" />
     <Project Path="src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <Project Path="src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj" />
     <Project Path="src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <Project Path="docs/Proptastic.Docs/Proptastic.Docs.csproj" />
     <Project Path="docs/Proptastic.Docs.Examples/Proptastic.Docs.Examples.csproj" />
     <Project Path="docs/Proptastic.Docs.FSharp/Proptastic.Docs.FSharp.fsproj" />
+    <Project Path="docs/BillFixed/BillFixed.csproj" />
+    <Project Path="docs/BillFixedFSharp/BillFixedFSharp.fsproj" />
     <Project Path="docs/DeskModel/DeskModel.csproj" />
+    <Project Path="docs/DeskModelFSharp/DeskModelFSharp.fsproj" />
     <Project Path="docs/LeapYear/LeapYear.csproj" />
+    <Project Path="docs/LeapYearFSharp/LeapYearFSharp.fsproj" />
     <Project Path="docs/Races/Races.csproj" />
+    <Project Path="docs/RacesFSharp/RacesFSharp.fsproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
     <Project Path="docs/SortingPinned/SortingPinned.csproj" />
@@ -24,9 +30,12 @@
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />
     <Project Path="tests/SwitchedSample/SwitchedSample.csproj" />
+    <Project Path="tests/SharedSample/SharedSample.fsproj" />
+    <Project Path="tests/RefCellSample/RefCellSample.fsproj" />
     <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/RequiredSample/RequiredSample.csproj" />
     <Project Path="tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj" />
+    <Project Path="tests/Proptastic.Evaluating/Proptastic.Evaluating.csproj" />
     <Project Path="tests/Proptastic.FSharp.Tests/Proptastic.FSharp.Tests.fsproj" />
     <Project Path="tests/Proptastic.Tests/Proptastic.Tests.csproj" />
   </Folder>

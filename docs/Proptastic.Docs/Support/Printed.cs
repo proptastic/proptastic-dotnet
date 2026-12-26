@@ -61,6 +61,13 @@ internal static partial class Printed
     }
 
     /// <summary>
+    /// <paramref name="text"/>, a pass's output as <c>dotnet test</c> shows it, with each escape
+    /// the property printed given back: the test platform shows a control character of a test's
+    /// output as its picture, so a colour's <c>ESC</c> reads <c>␛</c> there.
+    /// </summary>
+    internal static string Escaped(string text) => text.Replace('\u241B', '\u001B');
+
+    /// <summary>
     /// <paramref name="text"/> as it reads on any machine: the repository's folder taken off its
     /// paths, and an agent's fence, whose token is random each run, shown as <c>0badc0de</c>.
     /// </summary>

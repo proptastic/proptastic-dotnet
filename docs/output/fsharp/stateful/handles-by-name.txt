@@ -1,0 +1,11 @@
+failed Books.BuiltHandlesTests.a step by name takes the same reference
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "money is conserved" broke after step 5: Branching.Transfer (account1, account1, 1)
+
+  a step by name takes the same reference failed on example 1 of 1
+    steps:
+      1. var account1 = Branching.Open
+      2. Branching.Deposit (account1, 1)
+      3. var account2 = Branching.Open
+      4. close(account2)
+      5. Branching.Transfer (account1, account1, 1)    ← holds 2, should hold 1
+  ---- Proptastic.Stateful.Traced : invariant "money is conserved" broke after step 5: Branching.Transfer (account1, account1, 1)

@@ -43,7 +43,29 @@ internal sealed record Drawer(
 }
 
 /// <summary>What a step drawn as the run takes it draws from: the state as the run reached the step, and the handles the run kept.</summary>
-internal sealed record StepDrawing(object? State, Pool Pool);
+internal sealed record StepDrawing(object? State, Pool Pool)
+{
+    [ThreadStatic]
+    private static StepDrawing? current;
+
+    /// <summary>What the step being drawn on this thread draws from, while a domain draws it whole, as F#'s steps as values are: null when none is.</summary>
+    internal static StepDrawing? Current => current;
+
+    /// <summary>What <paramref name="draw"/> draws, with <paramref name="drawing"/> the <see cref="Current"/> while it does.</summary>
+    internal static object? While(StepDrawing? drawing, Func<object?> draw)
+    {
+        var before = current;
+        current = drawing;
+        try
+        {
+            return draw();
+        }
+        finally
+        {
+            current = before;
+        }
+    }
+}
 
 /// <summary>A domain is a step's argument: what it draws is what the step takes, whatever the state.</summary>
 public abstract partial class Domain<T> : Argument<T>

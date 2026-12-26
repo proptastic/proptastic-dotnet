@@ -1,0 +1,11 @@
+failed Banking.BankAccountTests.a transfer with a fee keeps the total
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(Bank.total bank, Bank.total after)   BankAccountTests.fs:49
+
+  a transfer with a fee keeps the total failed after 8 tries (seed 0x4f1c2a9e7b3d5f60)
+    shrunk counterexample: aliceHas = 50, bobHas = 0, amount = 50
+            fails for any: bobHas
+                   pin it: |> example ((* aliceHas *) 50L, (* bobHas *) 0L, (* amount *) 50L)
+                    rerun: PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.a transfer with a fee keeps the total'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 50
+  Actual:   51

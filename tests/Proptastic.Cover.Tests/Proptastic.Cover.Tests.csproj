@@ -15,9 +15,13 @@
     <!-- built first, and copied by its path, as the code a test rewrites -->
     <ProjectReference Include="../CoveredSample/CoveredSample.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../SwitchedSample/SwitchedSample.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../SharedSample/SharedSample.fsproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../RefCellSample/RefCellSample.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="CoveredSample" Value="$(MSBuildThisFileDirectory)../CoveredSample/bin/$(Configuration)/$(TargetFramework)/CoveredSample.dll" />
     <AssemblyMetadata Include="SwitchedSample" Value="$(MSBuildThisFileDirectory)../SwitchedSample/bin/$(Configuration)/$(TargetFramework)/SwitchedSample.dll" />
+    <AssemblyMetadata Include="SharedSample" Value="$(MSBuildThisFileDirectory)../SharedSample/bin/$(Configuration)/$(TargetFramework)/SharedSample.dll" />
+    <AssemblyMetadata Include="RefCellSample" Value="$(MSBuildThisFileDirectory)../RefCellSample/bin/$(Configuration)/$(TargetFramework)/RefCellSample.dll" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,10 @@
+failed HowSure.LeapYearTests.every case
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : [1;31mdoes not follow[0m model [1mCalendar.IsLeap[0m (command)
+  model Calendar.IsLeap said true, code said false (outcome every-400th)
+
+  [1mevery case[0m [1;31mfailed[0m after 33 tries (seed [36m0x5eed[0m)
+    [2mshrunk counterexample:[0m [1myear = 400[0m
+                   [2mpin it:[0m [36m|> example 400[0m
+                    [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed dotnet test --filter-method 'HowSure.LeapYearTests.every case'[0m
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Calendar.IsLeap (command)
+  model Calendar.IsLeap said true, code said false (outcome every-400th)

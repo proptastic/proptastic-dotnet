@@ -1,0 +1,20 @@
+failed Reservation.DeskThroughTheDayTests.a desk restarted as new doesn't
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "within the limit" broke after step 5: fill("B")
+
+  a desk restarted as new doesn't failed after 103 tries (seed 0x5eed)
+    shrunk steps:
+      1. reserve("A")
+      2. restart()
+      3. reserve("B")
+      4. fill("A")
+      5. fill("B")    ← filled 110, sent [], desk position 110, reserved 0, {B=Done, A=Done}
+    pin it:
+      |> example [
+          Step("reserve", "A");
+          Step("restart");
+          Step("reserve", "B");
+          Step("fill", "A");
+          Step("fill", "B");
+      ]
+      // typed pins come from steps as a union, Steps.each
+  ---- Proptastic.Stateful.Traced : invariant "within the limit" broke after step 5: fill("B")

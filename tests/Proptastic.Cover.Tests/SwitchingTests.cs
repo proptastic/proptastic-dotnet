@@ -56,9 +56,10 @@ public class SwitchingTests
         Assert.DoesNotContain("Monitor::Enter", calls["Locked"]);
         Assert.Contains("Points::EnterScope", calls["Guarded"]);
         Assert.Contains("Points::ExitScope", calls["Guarded"]);
-        Assert.Equal(["Points::LockEnter", "Points::LockExit"], calls["Entered"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
+        Assert.Equal(["Points::LockEnter", "Points::LockExit"], calls["Entered"].Where(call => call.StartsWith("Points", StringComparison.Ordinal) && call != "Points::Point"));
         Assert.Equal(["Points::Point", "Interlocked::Increment"], calls["Interlocked"]);
-        Assert.Equal(4, calls["Volatiles"].Count(call => call == "Points::Point"));
+        // four at the volatile reads and writes, one at the plain read of count
+        Assert.Equal(5, calls["Volatiles"].Count(call => call == "Points::Point"));
         Assert.Contains("Points::MonitorWait", calls["Waits"]);
         Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
         Assert.Equal(["Points::Sleep"], calls["Naps"]);
@@ -115,12 +116,69 @@ public class SwitchingTests
     }
 
     [Fact]
+    public void The_tests_own_classes_get_a_point_at_each_field_but_those_that_call_proptastic()
+    {
+        var folder = Build("SwitchedSample");
+        Switching.Rewrite(folder, "SwitchedSample");
+        using var rewritten = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        var said = rewritten.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions).Where(instruction => instruction.OpCode == OpCodes.Ldstr)
+            .Select(instruction => (string)instruction.Operand).ToList();
+        Assert.Contains(said, text => text.StartsWith("writes Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.Contains("LedgerTests.runs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_fsharp_ref_cell_in_the_code_under_test_gets_a_point_at_each_read_and_write()
+    {
+        var folder = Build("RefCellSample");
+        File.Copy(Path.Combine(Path.GetDirectoryName(Sample("RefCellSample"))!, "FSharp.Core.dll"), Path.Combine(folder, "FSharp.Core.dll"));
+        var file = Path.Combine(folder, "RefCellSample.dll");
+        using var library = ModuleDefinition.ReadModule(Path.Combine(folder, "Proptastic.Sync.dll"));
+        using (var module = ModuleDefinition.ReadModule(file, new ReaderParameters { InMemory = true, ReadSymbols = true }))
+        {
+            new SwitchPoints(library).Rewrite(module, underTest: true);
+            module.Write(file, new WriterParameters { WriteSymbols = true });
+        }
+        Assert.Empty(Jit.Failures(folder, ["RefCellSample"]));
+        using var rewritten = ModuleDefinition.ReadModule(file);
+        foreach (var counter in new[] { "byValue", "byContents", "byOperators", "byIncr" })
+        {
+            var next = rewritten.GetType("RefCellSample.Counters").Methods.Single(method => method.Name == counter);
+            var said = next.Body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ldstr).Select(instruction => (string)instruction.Operand);
+            Assert.Equal(
+                ["reads", "writes"],
+                said.Select(text => Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "^(?<verb>reads|writes) count at Counters.fs:[0-9]+$")).Groups["verb"].Value).Take(2));
+        }
+    }
+
+    [Fact]
     public void Tests_that_take_no_steps_on_threads_are_left_as_they_were()
     {
         var folder = Build("CoveredSample");
         var before = File.ReadAllBytes(Path.Combine(folder, "CoveredSample.dll"));
         Assert.Empty(Switching.Rewrite(folder, "CoveredSample"));
         Assert.Equal(before, File.ReadAllBytes(Path.Combine(folder, "CoveredSample.dll")));
+    }
+
+    [Theory]
+    [InlineData("Proptastic", true)]
+    [InlineData("Proptastic.FSharp", true)]
+    [InlineData("Proptastic.Elsewhere", false)]
+    public void Tests_that_hold_steps_on_threads_in_either_language_are_seen(string space, bool threaded)
+    {
+        var file = Path.Combine(Path.GetTempPath(), "proptastic-threaded-" + Guid.NewGuid().ToString("N") + ".dll");
+        using (var module = ModuleDefinition.CreateModule("HoldsThreads", ModuleKind.Dll))
+        {
+            var package = new AssemblyNameReference(space, new Version(1, 0, 0, 0));
+            module.AssemblyReferences.Add(package);
+            var property = new TypeReference(space, "ThreadedProperty`1", module, package);
+            var holder = new TypeDefinition("Tests", "Holder", Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class, module.TypeSystem.Object);
+            holder.Fields.Add(new FieldDefinition("held", Mono.Cecil.FieldAttributes.Public, property));
+            module.Types.Add(holder);
+            module.Write(file);
+        }
+        Assert.Equal(threaded, Switching.Threaded(file));
     }
 
     [Fact]

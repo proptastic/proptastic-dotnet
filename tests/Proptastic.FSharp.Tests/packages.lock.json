@@ -158,6 +158,12 @@
           "Proptastic.Sync": "[1.4.0, )"
         }
       },
+      "proptastic.evaluating": {
+        "type": "Project",
+        "dependencies": {
+          "Proptastic": "[1.0.0, )"
+        }
+      },
       "proptastic.fsharp": {
         "type": "Project",
         "dependencies": {
@@ -165,11 +171,38 @@
           "Proptastic": "[1.4.0, )"
         }
       },
+      "proptastic.fsharp.zones": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[6.0.0, )",
+          "Proptastic.FSharp": "[1.0.0, )",
+          "Proptastic.Zones": "[1.0.0, )"
+        }
+      },
       "proptastic.sync": {
         "type": "Project"
       },
+      "proptastic.zones": {
+        "type": "Project",
+        "dependencies": {
+          "NodaTime": "[3.3.7, )",
+          "Proptastic": "[1.0.0, )"
+        }
+      },
+      "refcellsample": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[6.0.0, )"
+        }
+      },
       "requiredsample": {
         "type": "Project"
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       }
     }
   }

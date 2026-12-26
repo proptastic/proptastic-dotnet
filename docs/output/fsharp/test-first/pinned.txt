@@ -1,0 +1,6 @@
+failed TestFirst.Pinned.PagesTests.every item has a place
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(places >= int64 items, $"{places} places for {items} items")   PagesTests.fs:50
+
+  every item has a place failed on example 1 of 1
+    counterexample: items = 1, perPage = 1
+  ---- 0 places for 1 items
