@@ -38,7 +38,7 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
         if (Record)
         {
             var value = arguments[0];
-            return new Said(Shown.Of(value), Shown.Written(value), new Deferred(() => Shown.Decimal(value))) { ByName = false, Named = Named(value) };
+            return new Said(Shown.Of(value), Shown.Written(value), Raw(value)) { ByName = false, Named = Named(value) };
         }
         var written = arguments.Select(argument => Written(argument, Owner is not null)).ToList();
         var source = written.Any(argument => argument is null)
@@ -49,6 +49,14 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
             : new Items(Name + "(", [.. written.Select(argument => argument!)], ")");
         return new Said(Step(arguments, raw: false), source, Step(arguments, raw: true)) { ByName = Owner is null, Owner = Owner, Handles = arguments.Any(argument => argument is KeptHandle) };
     }
+
+    /// <summary>
+    /// A record step's form for an event, its whole numbers in decimal: spelled only once a
+    /// failure's event reads it where <paramref name="value"/> can't change, as a pass never does;
+    /// as drawn otherwise, as the step may change it.
+    /// </summary>
+    private static Spelled Raw(object? value) =>
+        value is not null && Unchanging.Is(value.GetType()) ? new Deferred(() => Shown.Decimal(value)) : new Text(Shown.Decimal(value));
 
     /// <summary>The step as a failure shows it, <c>deposit("alice", 1)</c>; or, <paramref name="raw"/>, its whole numbers in decimal.</summary>
     private Items Step(IReadOnlyList<object?> arguments, bool raw) =>

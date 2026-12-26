@@ -406,3 +406,27 @@ let ``a step by name that names no case is refused`` () =
             forAll (bank ()) |> example [ Step("Deposit", 1L) ] |> tries 0 |> check ())
 
     Assert.Equal("proptastic: there's no step called \"Deposit\"", refused.Message)
+
+/// A move between two books, its leg a union of its own.
+type Leg =
+    | Out of book: string
+    | Back
+
+/// A union whose cases hold a string, a union and a list.
+type Moved =
+    | Moved of leg: Leg * amount: int64
+    | Moves of amounts: int64 list
+    | Nothing
+
+/// A record one of whose fields can be set after.
+type Tally = { mutable Count: int }
+
+/// A record of fields set only as it's made.
+type Settled = { Account: string; Amount: int64 }
+
+[<Fact>]
+let ``a union's case or a record that can't change is spelled for an event once read`` () =
+    for value in [ box (Moved(Out "London", 1L)); box Nothing; box (Moves [ 1L ]); box { Account = "a"; Amount = 1L } ] do
+        Assert.True(Stateful.Unchanging.Is(value.GetType()), string (value.GetType()))
+
+    Assert.False(Stateful.Unchanging.Is(typeof<Tally>))
