@@ -27,7 +27,7 @@ just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and
 just package       # pack each package and check what NuGet shows of it
 just audit         # every package with a known vulnerability, the samples' too: none, or it fails
 just coverage      # what the tests cover of src, into artifacts/coverage: the floors are line
-                   # 87% (target 90%) and branch 81% (target 85%)
+                   # 88% (target 90%) and branch 81% (target 85%)
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
 
@@ -39,7 +39,7 @@ release's.
 
 `just coverage` measures what the library's tests cover of `src`, C# and F#, line and branch, with
 Microsoft Testing Platform's coverage extension, into `artifacts/coverage`. CI runs `just coverage
-check` on Linux, which fails below the floors `scripts/coverage.sh` sets: line 87%, target 90%,
+check` on Linux, which fails below the floors `scripts/coverage.sh` sets: line 88%, target 90%,
 and branch 81%, target 85%. A floor is where the code was, rounded down to a whole percent: it's
 raised as the code gets there, never lowered to pass (rules 4 and 5).
 
