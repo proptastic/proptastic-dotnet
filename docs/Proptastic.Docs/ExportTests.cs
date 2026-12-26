@@ -48,6 +48,8 @@ public class ExportTests
     {
         ["fsharp-following-batched-counter"] = "fsharp-batched-counter",
         ["fsharp-split"] = "fsharp-bill",
+        ["fsharp/formats/base64-non-canonical"] = "fsharp/formats-non-canonical",
+        ["fsharp/formats/paths-checkout"] = "fsharp/formats-paths-checkout",
     };
 
     /// <summary><paramref name="found"/> with each of <see cref="Twins"/> it has, under its twin's name too.</summary>

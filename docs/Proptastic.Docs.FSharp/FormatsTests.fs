@@ -4,6 +4,7 @@
 module Formats.FormatsTests
 
 open System
+open System.Globalization
 open Proptastic
 open Proptastic.Docs.Support
 open Proptastic.FSharp
@@ -53,16 +54,35 @@ let ``a hex text decodes and encodes back`` () =
 // end snippet
 
 /// A checkout's one rule here: it never writes into .git, a name it compares exactly.
-let accepts (path: string) =
-    not (path.Split '/' |> Array.contains ".git")
+module Checkout =
+    // snippet: fsharp-checkout-accepts
+    let accepts (path: string) =
+        not (path.Split '/' |> Array.contains ".git")
+    // end snippet
+
+/// A colour parser's one rule here: #rgb and #rgba are the short forms.
+module Colours =
+    let isShort (colour: string) = colour.Length = 4 || colour.Length = 5
+
+/// Quantities typed into an order form.
+module Quantities =
+    // snippet: fsharp-quantity-parse
+    /// The quantity typed, or none if it isn't a whole number.
+    let parse (text: string) =
+        let invariant = CultureInfo.InvariantCulture
+
+        match Int32.TryParse(text.Trim(), invariant) with
+        | true, typed -> Some typed
+        | false, _ -> None
+    // end snippet
 
 [<FailsOnPurpose("formats")>]
 // snippet: fsharp-paths-checkout
 [<Fact>]
 let ``a checkout never writes into .git`` () =
-    forAll (paths PathProfile.Windows)
+    forAll (paths ())
     |> check (fun path ->
-        if accepts path then
+        if Checkout.accepts path then
             for name in path.Split '/' do
                 Assert.NotEqual<string>(".git", name.ToLowerInvariant()))
 // end snippet
@@ -75,6 +95,54 @@ let ``a number's text parses, or is refused`` () =
         match Int32.TryParse text with
         | true, typed -> typed.ToString() |> ignore
         | false, _ -> ())
+// end snippet
+
+[<FailsOnPurpose("formats")>]
+// snippet: fsharp-numerals-quantity
+[<Fact>]
+let ``a quantity reads as it was typed`` () =
+    forAll (numerals ())
+    |> check (fun text ->
+        match Quantities.parse text with
+        | Some typed ->
+            let shown = typed.ToString(CultureInfo.InvariantCulture)
+            Assert.Equal(text, shown)
+        | None -> ())
+// end snippet
+
+// snippet: fsharp-hex-colour
+let hex = "[0-9a-fA-F]"
+let colour = $"#({hex}{{3,4}}|{hex}{{6}}|{hex}{{8}})"
+
+[<Fact>]
+let ``a colour parses to its rgb`` () =
+    forAll (
+        strings ()
+        |> Domain.matching colour
+        |> Domain.edges [ "#000000"; "#FFFFFF"; "#fff" ]
+    )
+    |> check (fun colour ->
+        let shortForm = colour.Length <= 5
+        Assert.Equal(shortForm, Colours.isShort colour))
+// end snippet
+
+[<FailsOnPurpose("formats")>]
+// snippet: fsharp-locales
+[<Fact>]
+let ``a title lowers the same everywhere`` () =
+    let cultures =
+        elements
+            [
+                CultureInfo.InvariantCulture
+                CultureInfo.GetCultureInfo "tr"
+                CultureInfo.GetCultureInfo "az"
+                CultureInfo.GetCultureInfo "lt"
+            ]
+
+    forAll cultures
+    |> check (fun culture ->
+        let lowered = "TITLE".ToLower culture
+        Assert.Equal("title", lowered))
 // end snippet
 
 // snippet: fsharp-internet-hosts
