@@ -1,0 +1,37 @@
+{
+  "schema" : "proptastic.events/v1",
+  "edition" : "csharp",
+  "reason" : "property-failed",
+  "property" : "BankAccountTests#a transfer with a fee keeps the total",
+  "run" : "4c6e602f2d91dcb8",
+  "started" : "2026-12-26T04:21:32.539Z",
+  "id" : "ce524b7bc",
+  "tries" : 8,
+  "discarded" : 0,
+  "shrinkSteps" : 7,
+  "fromCorpus" : false,
+  "seed" : "0x4f1c2a9e7b3d5f60",
+  "shrunk" : true,
+  "flaky" : false,
+  "counterexample" : {
+    "text" : "aliceHas = 50, bobHas = 0, amount = 50",
+    "values" : [ {
+      "name" : "aliceHas",
+      "text" : "50"
+    }, {
+      "name" : "bobHas",
+      "text" : "0"
+    }, {
+      "name" : "amount",
+      "text" : "50"
+    } ]
+  },
+  "pin" : "|> example ((* aliceHas *) 50L, (* bobHas *) 0L, (* amount *) 50L)",
+  "failsForAny" : [ "bobHas" ],
+  "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.a transfer with a fee keeps the total'",
+  "assertion" : "Assert.Equal() Failure: Values differ\nExpected: 50\nActual:   51",
+  "location" : null,
+  "statistics" : { },
+  "durationMs" : 103,
+  "rendered" : "a transfer with a fee keeps the total failed after 8 tries (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample: aliceHas = 50, bobHas = 0, amount = 50\n          fails for any: bobHas\n                 pin it: |> example ((* aliceHas *) 50L, (* bobHas *) 0L, (* amount *) 50L)\n                  rerun: PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.a transfer with a fee keeps the total'"
+}

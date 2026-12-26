@@ -22,6 +22,8 @@
     <Compile Include="Banking/Bank.fs" />
     <Compile Include="Banking/BankAccountTests.fs" />
     <Compile Include="ReadingTests.fs" />
+    <Compile Include="Concepts/ShrinkingTests.fs" />
+    <Compile Include="Concepts/SeedsTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="CalendarTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
