@@ -52,7 +52,7 @@ public static partial class Points
         }
         var phase = barrier.CurrentPhaseNumber;
         using var signal = new BarrierSignal(barrier);
-        return Until(barrier, owner, "waits at", millisecondsTimeout, cancellationToken, held => held.CurrentPhaseNumber != phase, () => true) && signal.Passed();
+        return Until(barrier, new Asked(owner, "waits at", millisecondsTimeout, cancellationToken), held => held.CurrentPhaseNumber != phase, () => true) && signal.Passed();
     }
 
     /// <summary>A barrier's signal, given by a thread of its own, which waits for the phase to end.</summary>
