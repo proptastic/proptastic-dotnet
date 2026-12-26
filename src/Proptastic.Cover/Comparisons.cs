@@ -58,22 +58,34 @@ internal sealed class Comparisons
     /// <summary>A comparison of numbers made to keep its operands: whether it was.</summary>
     private int Numbers(MethodDefinition method, Instruction comparison)
     {
-        var body = method.Body;
         if (comparison.Previous is { } constant && constant.OpCode.Code is Code.Ldc_I4 or Code.Ldc_I8)
         {
-            var wide = constant.OpCode.Code == Code.Ldc_I8;
-            // [x] becomes [x, x, k], the call takes x and k, and the constant pushed again leaves [x, k]
-            Il.Before(body, constant, [
-                Instruction.Create(OpCodes.Dup),
-                Pushing(constant),
-                Instruction.Create(OpCodes.Call, calls[wide ? "LcmpConstant" : "IcmpConstant"]),
-            ]);
+            KeptWithConstant(method.Body, constant);
             return 1;
         }
         if (comparison.Previous is not { } second || Width(method, second) is not { } width)
         {
             return 0;
         }
+        KeptWithOperand(method.Body, comparison, width);
+        return 1;
+    }
+
+    /// <summary>A comparison with <paramref name="constant"/> made to keep its operand and the constant.</summary>
+    private void KeptWithConstant(MethodBody body, Instruction constant)
+    {
+        var wide = constant.OpCode.Code == Code.Ldc_I8;
+        // [x] becomes [x, x, k], the call takes x and k, and the constant pushed again leaves [x, k]
+        Il.Before(body, constant, [
+            Instruction.Create(OpCodes.Dup),
+            Pushing(constant),
+            Instruction.Create(OpCodes.Call, calls[wide ? "LcmpConstant" : "IcmpConstant"]),
+        ]);
+    }
+
+    /// <summary><paramref name="comparison"/> of two operands <paramref name="width"/> bits wide made to keep both.</summary>
+    private void KeptWithOperand(MethodBody body, Instruction comparison, int width)
+    {
         // [a, b] becomes [a] with b put aside, [a, a, b] for the call, then [a, b] again
         var aside = Il.Local(body, width == 64 ? module.TypeSystem.Int64 : module.TypeSystem.Int32);
         Il.Before(body, comparison, [
@@ -83,7 +95,6 @@ internal sealed class Comparisons
             Instruction.Create(OpCodes.Call, calls[width == 64 ? "Lcmp" : "Icmp"]),
             Instruction.Create(OpCodes.Ldloc, aside),
         ]);
-        return 1;
     }
 
     private static Instruction Pushing(Instruction constant) =>

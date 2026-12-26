@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -78,23 +79,33 @@ internal static class Program
         try
         {
             var covered = threads ? Switching.Rewrite(args[1], args[2]) : Covering.Rewrite(args[0], args[1], [.. args.Skip(2)]);
-            var folder = threads ? args[1] : args[0];
-            var failures = Jit.Failures(folder, covered.Where(one => one.Probes > 0).Select(one => one.Name));
-            if (failures.Count > 0)
-            {
-                Console.Error.WriteLine("proptastic-cover: the rewritten code wouldn't compile:\n  " + string.Join("\n  ", failures));
-                return 1;
-            }
-            foreach (var one in covered)
-            {
-                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{(threads ? "switched" : "covered")}\t{one.Name}\t{one.Probes}"));
-            }
-            return 0;
+            return Compiled(threads ? args[1] : args[0], covered) ? Told(covered, threads ? "switched" : "covered") : 1;
         }
         catch (Exception failed) when (failed is InvalidOperationException or System.IO.IOException or BadImageFormatException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"proptastic-cover: {failed.Message}");
             return 1;
         }
+    }
+
+    /// <summary>Whether each assembly <paramref name="covered"/> rewrote in <paramref name="folder"/> still compiles, saying which methods don't.</summary>
+    private static bool Compiled(string folder, IReadOnlyList<Covered> covered)
+    {
+        var failures = Jit.Failures(folder, covered.Where(one => one.Probes > 0).Select(one => one.Name));
+        if (failures.Count > 0)
+        {
+            Console.Error.WriteLine("proptastic-cover: the rewritten code wouldn't compile:\n  " + string.Join("\n  ", failures));
+        }
+        return failures.Count == 0;
+    }
+
+    /// <summary>Prints each assembly rewritten, <paramref name="verb"/> and its probes: 0, the exit code.</summary>
+    private static int Told(IReadOnlyList<Covered> covered, string verb)
+    {
+        foreach (var one in covered)
+        {
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{verb}\t{one.Name}\t{one.Probes}"));
+        }
+        return 0;
     }
 }
