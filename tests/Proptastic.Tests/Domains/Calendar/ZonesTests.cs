@@ -199,6 +199,43 @@ public class ZonesTests
         }
     }
 
+    /// <summary>London's clocks going forward in 2026, and its edges: a second, an hour and a day either side.</summary>
+    private static readonly Instant SpringForward = Instant.FromUtc(2026, 3, 29, 1, 0);
+
+    private static Instant[] SpringEdges() =>
+        [.. new long[] { -1, 1, -3_600, 3_600, -86_400, 86_400 }.Select(width => SpringForward.Plus(Duration.FromSeconds(width)))];
+
+    private static ZonedDateTimes InLondon(DateTime from, DateTime to) =>
+        DateTimes().AtLeast(from).AtMost(to).InZones(Elements(Zone("Europe/London")));
+
+    [Fact]
+    public void Every_edge_of_a_transition_is_drawn_where_the_range_holds_them_all_to_its_ends()
+    {
+        // the range runs from the edge a day before to the edge a day after, each wall time exactly
+        var drawn = Sampled(InLondon(new DateTime(2026, 3, 28, 1, 0, 0), new DateTime(2026, 3, 30, 2, 0, 0)), 0x5eed, 3_000)
+            .Select(at => at.ToInstant()).ToHashSet();
+        Assert.All(SpringEdges(), edge => Assert.Contains(edge, drawn));
+    }
+
+    [Theory]
+    [InlineData("2026-03-28T01:00:01", "2026-03-31T00:00:00")]
+    [InlineData("2026-03-27T00:00:00", "2026-03-30T01:00:00")]
+    public void A_transition_whose_edges_the_range_cuts_off_draws_none_of_them(string start, string end)
+    {
+        // either end cuts off an edge a day from it, inside the day the range starts or ends on
+        var (from, to) = (LocalDateTimePattern.ExtendedIso.Parse(start).Value, LocalDateTimePattern.ExtendedIso.Parse(end).Value);
+        var drawn = Sampled(InLondon(from.ToDateTimeUnspecified(), to.ToDateTimeUnspecified()), 0x5eed, 1_000);
+        Assert.DoesNotContain(drawn, at => SpringEdges().Contains(at.ToInstant()));
+    }
+
+    [Fact]
+    public void Zoned_date_times_refuse_a_null_as_any_other_domain_does()
+    {
+        Assert.Throws<ArgumentNullException>(() => ((DateTimes)null!).InZones(Zones()));
+        Assert.Throws<ArgumentNullException>(() => DateTimes().InZones(null!));
+        Assert.Throws<ArgumentNullException>(() => DateTimes().InZones(Zones()).Draw(null!));
+    }
+
     [Fact]
     public void A_wall_time_a_zone_repeats_takes_the_later_offset_as_a_choice()
     {
