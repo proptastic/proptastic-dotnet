@@ -1,0 +1,8 @@
+failed TestFirst.RoundUp.PagesTests.every item has a place
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True( places >= int64 items, $"{places} places for {items} items" )   PagesTests.fs:185
+
+  every item has a place failed after 7 tries (seed 0x5eed)
+    shrunk counterexample: items = 2, perPage = Int32.MaxValue
+                   pin it: |> example ((* items *) 2, (* perPage *) System.Int32.MaxValue)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'TestFirst.RoundUp.PagesTests.every item has a place'
+  ---- -2147483647 places for 2 items

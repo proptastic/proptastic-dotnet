@@ -50,6 +50,10 @@
     <Compile Include="Patterns/PatternsTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />
+    <Compile Include="TestFirst/Pages.fs" />
+    <Compile Include="TestFirst/PagesTests.fs" />
+    <Compile Include="TestFirst/Refactor.fs" />
+    <Compile Include="FromExamples/MoneyTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
