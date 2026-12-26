@@ -32,6 +32,16 @@
     <Compile Include="Following/BuildTheModels.fs" />
     <Compile Include="Following/FollowingTests.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
+    <Compile Include="Inherited/TradingDesk.fs" />
+    <Compile Include="Inherited/TradingDeskTests.fs" />
+    <Compile Include="Inherited/InheritedDeskTests.fs" />
+    <Compile Include="Reservation/ReservationDesk.fs" />
+    <Compile Include="Reservation/TradingFloor.fs" />
+    <Compile Include="Reservation/TradingDay.fs" />
+    <Compile Include="Reservation/DeskFollowsTheSpecTests.fs" />
+    <Compile Include="Reservation/DeskThroughTheDayTests.fs" />
+    <Compile Include="Walkthrough/Reservation.fs" />
+    <Compile Include="Walkthrough/ReserveFollowsTheModelTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
