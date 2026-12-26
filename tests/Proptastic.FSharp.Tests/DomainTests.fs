@@ -412,3 +412,65 @@ let ``recursive takes its rule as a lambda`` () =
         | Minus(left, right) -> 1 + max (depth left) (depth right)
 
     forAll expressions |> tries 50 |> check (fun expr -> depth expr < 100)
+
+/// A record that holds itself through a list.
+type Forest = { Trees: Forest list }
+
+/// A union each case of which holds a forest, which holds forests but never a plot.
+type Plot =
+    | Wood of Forest
+    | Copse of Forest
+
+[<Fact>]
+let ``any ends a union whose cases hold a type that holds itself`` () =
+    let plots =
+        [
+            for seed in 1UL .. 200UL -> let plot, _, _ = drawn seed (any<Plot>()) in plot
+        ]
+
+    Assert.Contains(plots, (fun plot -> plot.IsWood))
+    Assert.Contains(plots, (fun plot -> plot.IsCopse))
+
+/// A record that may hold itself twice.
+type Branch =
+    {
+        Value: int
+        Left: Branch option
+        Right: Branch option
+    }
+
+let rec private depth (branch: Branch option) =
+    match branch with
+    | None -> 0
+    | Some branch -> 1 + max (depth branch.Left) (depth branch.Right)
+
+[<Fact>]
+let ``any ends a record that may hold itself twice past four levels`` () =
+    let depths =
+        [
+            for seed in 1UL .. 500UL -> let branch, _, _ = drawn seed (any<Branch>()) in depth (Some branch)
+        ]
+
+    Assert.Contains(5, depths)
+    Assert.All(depths, (fun each -> Assert.InRange(each, 1, 5)))
+
+/// A record that reaches itself through an option of another, which holds a list of it.
+type Grove = { Stand: Stand option }
+
+and Stand = { Groves: Grove list }
+
+let rec private groveDepth (grove: Grove) =
+    1
+    + (grove.Stand
+       |> Option.map (fun stand -> stand.Groves |> List.map groveDepth |> List.fold max 0)
+       |> Option.defaultValue 0)
+
+[<Fact>]
+let ``any ends an option that reaches its record through another past four levels`` () =
+    let depths =
+        [
+            for seed in 1UL .. 500UL -> let grove, _, _ = drawn seed (any<Grove>()) in groveDepth grove
+        ]
+
+    Assert.Contains(depths, (fun each -> each >= 3))
+    Assert.All(depths, (fun each -> Assert.InRange(each, 1, 5)))

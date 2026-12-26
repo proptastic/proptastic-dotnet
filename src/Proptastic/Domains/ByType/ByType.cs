@@ -44,8 +44,8 @@ internal sealed class ByType
     /// <summary>The overrides a property was drawn from, as <c>Record.Property</c>.</summary>
     private readonly HashSet<string> used = [];
 
-    /// <summary>Whether a back reference was handed out while making the domain in hand.</summary>
-    private bool reachedBack;
+    /// <summary>The types a back reference was handed out for while making the domain in hand.</summary>
+    private HashSet<Type> reached = [];
 
 
     private ByType(IReadOnlyDictionary<Type, IReadOnlyDictionary<string, Domain<object?>>> overrides) => this.overrides = overrides;
@@ -82,7 +82,7 @@ internal sealed class ByType
         }
         if (making.TryGetValue(type, out var back))
         {
-            reachedBack = true;
+            reached.Add(type);
             return back;
         }
         if (IsRecord(type))
@@ -104,7 +104,7 @@ internal sealed class ByType
         }
         if (Nullable.GetUnderlyingType(type) is { } underlying)
         {
-            return Optional(Domain(underlying));
+            return OptionalOf(() => Domain(underlying));
         }
         if (type.IsEnum)
         {
@@ -133,14 +133,11 @@ internal sealed class ByType
         var ending = new List<Domain<object?>>();
         foreach (var variant in variants)
         {
-            var before = reachedBack;
-            reachedBack = false;
-            var domain = Domain(variant);
-            if (!reachedBack)
+            var (domain, reachesBack, _) = Tracking(() => Domain(variant));
+            if (!reachesBack)
             {
                 ending.Add(domain);
             }
-            reachedBack = before || reachedBack;
             all.Add(domain);
         }
         if (ending.Count == 0)
@@ -187,12 +184,10 @@ internal sealed class ByType
     private Domain<object?> Tracked<TCollection, TSized>(Type element, Func<Domain<object?>, TSized> sized, Func<TCollection, object> typed)
         where TSized : Sized<TCollection, TSized>
     {
-        var before = reachedBack;
-        reachedBack = false;
-        var collection = sized(Domain(element));
-        var reached = reachedBack;
-        reachedBack = before || reached;
-        if (!reached)
+        // shortened where its element reached any back reference, its own type's too, as Java's is
+        var (elements, _, reachedAny) = Tracking(() => Domain(element));
+        var collection = sized(elements);
+        if (!reachedAny)
         {
             return Scalars.Boxed(collection.Map(typed));
         }
@@ -331,14 +326,50 @@ internal sealed class ByType
             used.Add($"{type.Name}.{wanted.Name}");
             return overridden;
         }
-        var domain = Domain(wanted.Type);
         var mayBeNull = !wanted.Type.IsValueType && wanted.MayBeNull();
+        if (mayBeNull)
+        {
+            return OptionalOf(() => Domain(wanted.Type));
+        }
+        var domain = Domain(wanted.Type);
         if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(
                 $"proptastic: {type.Name}.{wanted.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
         }
-        return mayBeNull ? Optional(domain) : domain;
+        return domain;
+    }
+
+    /// <summary>
+    /// <paramref name="make"/>'s domain, whether it reaches a type still being made outside it, a
+    /// back reference handed out for one of those at any depth, and whether it reached any at all.
+    /// </summary>
+    private (Domain<object?> Made, bool ReachesBack, bool ReachedAny) Tracking(Func<Domain<object?>> make)
+    {
+        var outside = reached;
+        reached = [];
+        try
+        {
+            var made = make();
+            return (made, reached.Any(making.ContainsKey), reached.Count > 0);
+        }
+        finally
+        {
+            outside.UnionWith(reached);
+            reached = outside;
+        }
+    }
+
+    /// <summary>
+    /// An optional value of <paramref name="make"/>'s domain: where that reaches a type still being
+    /// made, as a tree's child does, it can hold two again at every level and never end, so past
+    /// <see cref="Deep"/> levels it is none, as Rust's and Swift's are.
+    /// </summary>
+    private Domain<object?> OptionalOf(Func<Domain<object?>> make)
+    {
+        var (values, reachesBack, _) = Tracking(make);
+        var optional = Optional(values);
+        return reachesBack ? new Ending(optional, this) : optional;
     }
 
     private static Refused NotDrawable(Type type) =>
@@ -370,6 +401,16 @@ internal sealed class ByType
                 depth.Value--;
             }
         }
+    }
+
+    /// <summary>An optional value that reaches a type being drawn: drawn as <paramref name="optional"/>, but past <see cref="Deep"/> levels null, from no choice.</summary>
+    private sealed class Ending(Domain<object?> optional, ByType byType) : Domain<object?>
+    {
+        internal override string? Refusal => optional.Refusal;
+
+        internal override string Shape => optional.Shape;
+
+        public override object? Draw(Source source) => byType.DepthIn(source) >= Deep ? null : source.Draw(optional);
     }
 
     /// <summary>The <c>required</c> members a record's constructor leaves to be set, and the domain each is drawn from.</summary>
