@@ -1,5 +1,5 @@
 failed TestFirst.OneEach.LastPageTests.the last page is never empty
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True( beforeTheLast < int64 items, $"{beforeTheLast} before the last p…   PagesTests.fs:117
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(beforeTheLast < int64 items, $"{beforeTheLast} before the last pa…   PagesTests.fs:117
 
   the last page is never empty failed after 3 tries (seed 0x5eed)
     shrunk counterexample: items = 2, perPage = 2

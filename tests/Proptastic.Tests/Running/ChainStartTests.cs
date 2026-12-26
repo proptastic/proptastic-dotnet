@@ -33,6 +33,29 @@ public class ChainStartTests
         Assert.Equal(3, ChainStart.Line(["ForAll(Integers())", "Console.WriteLine();", "    .Check(number => { });"], 3));
 
     [Fact]
+    public void An_fsharp_check_below_its_forAll_is_at_the_forAll() =>
+        Assert.Equal(2, ChainStart.Line(
+            [
+                "let ``splitting a bill keeps every cent`` () =",
+                "    forAll (bills, people)",
+                "    |> example (1L, 2)",
+                "    |> check (fun totalInCents people ->",
+            ], 4));
+
+    [Theory]
+    [InlineData("    forAll(bills)")]
+    [InlineData("    forAll bills")]
+    public void An_fsharp_forAll_is_found_however_its_domains_follow(string call) =>
+        Assert.Equal(1, ChainStart.Line([call, "    |> check ignore"], 2));
+
+    [Theory]
+    [InlineData("    forAllOf witness bills")]
+    [InlineData("    Domain.forAll bills")]
+    [InlineData("    let forAllBills = bills")]
+    public void Another_word_with_forAll_in_it_starts_no_chain(string other) =>
+        Assert.Equal(2, ChainStart.Line([other, "    |> check ignore"], 2));
+
+    [Fact]
     public void A_line_past_the_file_is_itself() => Assert.Equal(9, ChainStart.Line(Chain, 9));
 
     [Fact]

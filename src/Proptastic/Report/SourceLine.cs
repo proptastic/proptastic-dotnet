@@ -100,6 +100,10 @@ internal static class SourceLine
             return null;
         }
         var from = column > 0 ? Math.Clamp(column - 1, 0, lines[at].Length) : lines[at].Length - lines[at].TrimStart().Length;
+        if (file.EndsWith(".fs", StringComparison.OrdinalIgnoreCase))
+        {
+            (at, from) = FSharpStatement.Start(lines, at, from);
+        }
         var statement = Read(lines, at, from);
         return statement.Length == 0 ? null : Escaping.Visible(statement);
     }
@@ -133,11 +137,16 @@ internal static class SourceLine
 
         internal string Text => text.ToString();
 
+        /// <summary>
+        /// <paramref name="part"/>, the next line's, after what's read: a space between but where a
+        /// bracket opens before it or closes, or a call goes on, at its start, as Java's are joined.
+        /// </summary>
         internal void Join(string part)
         {
             if (part.Length > 0)
             {
-                text.Append(text.Length > 0 && !part.StartsWith('.') ? " " : "").Append(part);
+                var tight = text.Length == 0 || text[^1] is '(' or '[' || part[0] is ')' or ']' or '.';
+                text.Append(tight ? "" : " ").Append(part);
             }
         }
 
@@ -148,6 +157,12 @@ internal static class SourceLine
             quote = null;
             for (var index = 0; index < line.Length && !Ended; index++)
             {
+                if (!inComment && quote is null && TypeArguments(line, index) is > 0 and var length)
+                {
+                    kept.Append(line, index, length);
+                    index += length - 1;
+                    continue;
+                }
                 var pair = (line[index], index + 1 < line.Length ? line[index + 1] : '\0');
                 var taken = inComment ? Commented(pair) : quote is not null ? Quoted(pair, kept) : Code(pair, kept);
                 if (taken < 0)
@@ -160,6 +175,37 @@ internal static class SourceLine
         }
 
         private char? quote;
+
+        /// <summary>Whether <paramref name="character"/> can be part of type arguments: a name, a tuple's or an array's, F#'s <c>'T</c>.</summary>
+        private static bool InType(char character) =>
+            char.IsLetterOrDigit(character) || character is '<' or '>' or '_' or '.' or ',' or ' ' or '[' or ']' or '?' or '\'';
+
+        /// <summary>
+        /// How long the type arguments are that open at <paramref name="index"/> of
+        /// <paramref name="line"/>, <c>&lt;Map&lt;string, int&gt;&gt;</c> after a name, up to a call's
+        /// bracket, so a comma inside them doesn't end the statement; 0 where none open there.
+        /// </summary>
+        private static int TypeArguments(string line, int index)
+        {
+            if (line[index] != '<' || index == 0 || !(char.IsLetterOrDigit(line[index - 1]) || line[index - 1] == '_'))
+            {
+                return 0;
+            }
+            var depth = 0;
+            for (var at = index; at < line.Length; at++)
+            {
+                depth += line[at] switch { '<' => 1, '>' => -1, _ => 0 };
+                if (depth == 0)
+                {
+                    return at + 1 < line.Length && line[at + 1] is '(' or '.' ? at + 1 - index : 0;
+                }
+                if (!InType(line[at]))
+                {
+                    return 0;
+                }
+            }
+            return 0;
+        }
 
         /// <summary>Inside a <c>/* … */</c>: how many characters past this one its close takes.</summary>
         private int Commented((char This, char Next) pair)
