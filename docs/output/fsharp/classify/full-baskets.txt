@@ -2,8 +2,8 @@ failed Concepts.ClassifyTests.full baskets come up
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : full baskets come up covered too little in 400 tries (seed 0x5eed)
     too rare: "twenty items or more" in 25 of 400 tries (6.25%), needs 20%
        rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ClassifyTests.full baskets come up'
-    ! draw it more often: Weighted(…), .Edges(…), AverageSize(…) or a domain of its own
-      or check one input you know every run: .Example(…), in place of Require
+    ! draw it more often: weighted …, |> Domain.edges …, Domain.averageSize … or a domain of its own
+      or check one input you know every run: |> example …, in place of require
 
     classify                tries
     twenty items or more       25    6.3%  █▎
