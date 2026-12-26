@@ -1,2 +1,2 @@
 failed Errors.ErrorsTests.a code is not a word
-  Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : proptastic: Matching() can't draw a lookaround, (?!, at 0 in (?!word)[a-z]{4}
+  Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : proptastic: Domain.matching can't draw a lookaround, (?!, at 0 in (?!word)[a-z]{4}
