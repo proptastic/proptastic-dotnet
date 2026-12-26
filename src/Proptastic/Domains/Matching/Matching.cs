@@ -48,7 +48,7 @@ internal sealed class Matching : Domain<string>
             {
                 throw new ArgumentException(refusal.Message);
             }
-            throw new ArgumentException($"proptastic: Matching() needs a regular expression: {compiled.Message}", compiled);
+            throw new ArgumentException($"proptastic: {Dialect.Hinted("Matching()")} needs a regular expression: {compiled.Message}", compiled);
         }
     }
 
@@ -147,7 +147,7 @@ internal sealed class Matching : Domain<string>
         switch (node)
         {
             case Node.Chars { Class.Count: 0 }:
-                throw new ArgumentException($"proptastic: Matching() can't draw a class that holds no character in {pattern}");
+                throw new ArgumentException($"proptastic: {Dialect.Hinted("Matching()")} can't draw a class that holds no character in {pattern}");
             case Node.Sequence sequence:
                 Array.ForEach([.. sequence.Parts], Refuse);
                 break;

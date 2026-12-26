@@ -78,7 +78,7 @@ let ``unreachable says why an outcome can't come up, and fails a pass where it d
             |> unreachable "leap" "these years are all odd"
             |> follows (command "dotnet" [ leap ], fun year -> DateTime.IsLeapYear year))
 
-    Assert.Contains("but .Unreachable said: these years are all odd", report)
+    Assert.Contains("but unreachable said: these years are all odd", report)
 
     let told =
         printed (fun () ->
