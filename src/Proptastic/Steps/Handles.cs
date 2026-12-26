@@ -74,7 +74,7 @@ public sealed partial class Handles<T> : Argument<T>
     /// ForAll(bank).Check();
     /// </code>
     /// </example>
-    public void Drop(T value) => Pool.Current?.Drop(name, kept => EqualityComparer<T>.Default.Equals((T)kept!, value));
+    public void Drop(T value) => Pool.Current?.Drop(name, kept => EqualityComparer<T>.Default.Equals(Untyped.As<T>(kept), value));
 
     Drawer Argument<T>.Drawer(Type state) =>
         new(Drawn, Resolved, nameof(KeptHandle), given => given is KeptHandle)

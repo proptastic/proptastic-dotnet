@@ -99,6 +99,6 @@ public sealed class Any<T> : Domain<T>
             source.Stop(Refusal!);
             return default!;
         }
-        return (T)source.Draw(made)!;
+        return Untyped.As<T>(source.Draw(made));
     }
 }

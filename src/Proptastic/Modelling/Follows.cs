@@ -54,7 +54,7 @@ public sealed partial record Property<T>
 
     /// <summary><see cref="Follows{TAnswer}(Model, Func{T, TAnswer}, string, string, int)"/>, its model the one <paramref name="start"/> starts.</summary>
     internal void Follows<TAnswer>(Func<Asked, ModelSession> start, Func<T, TAnswer> answer, (string Test, string File, int Line) at, Action<string>? skip = null) =>
-        Follow.Run(chain.Asked(answer, _ => { }, at), (start, skip ?? ModelSkip.Skip), unreachable, values => answer((T)values[0]!));
+        Follow.Run(chain.Asked(answer, _ => { }, at), (start, skip ?? ModelSkip.Skip), unreachable, values => answer(values.At<T>(0)));
 }
 
 public sealed partial record Property<T1, T2>
@@ -70,7 +70,7 @@ public sealed partial record Property<T1, T2>
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(answer);
         var asked = chain.Asked(answer, _ => { }, (test, file, line));
-        Followed(asked, model, values => answer((T1)values[0]!, (T2)values[1]!));
+        Followed(asked, model, values => answer(values.At<T1>(0), values.At<T2>(1)));
     }
 
     /// <summary>Runs <paramref name="asked"/> against <paramref name="model"/>, as <see cref="Property{T}.Followed"/> does.</summary>
