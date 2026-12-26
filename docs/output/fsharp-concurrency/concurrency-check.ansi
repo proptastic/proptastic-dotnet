@@ -1,16 +1,22 @@
 failed Concurrency.SharedAccountTests.withdrawals at once keep the books
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant [1m"the balance is never below zero"[0m [1;31mbroke[0m after the threads' steps
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : [1;31mno order[0m of the threads' steps, one at a time, gives what they saw
+    [2mthey saw:[0m       thread 1: withdraw(1) → true
+                    thread 2: withdraw(100) → true
+    [2mone at a time:[0m  withdraw(100) → true, then withdraw(1) → false
+                    withdraw(1) → true,   then withdraw(100) → false
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it
 
-  [1mwithdrawals at once keep the books[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)
+  [1mwithdrawals at once keep the books[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
     [2mshrunk steps:[0m
-      [1mthread 1[0m                                                     [1mthread 2[0m
+      [1mthread 1[0m                                [1mthread 2[0m
       [2m1.[0m [1mwithdraw(1)[0m
-           locks and unlocks monitor of SharedAccount.guard
-           paused before it takes monitor of SharedAccount.guard
-                                                                   [2m1.[0m [1mwithdraw(100)[0m
-                                                                        locks and unlocks monitor of SharedAccount.guard
-                                                                        [2mlocks and unlocks[0m
-                                                                      → true
+           [2mlocks and unlocks[0m [1m"account"[0m
+           paused before it takes "account"
+                                              [2m1.[0m [1mwithdraw(100)[0m
+                                                   [2mlocks and unlocks[0m [1m"account"[0m
+                                                   [2mlocks and unlocks[0m
+                                                 → true
            [2mlocks and unlocks[0m
          → true
     [2mpin it:[0m
@@ -21,4 +27,10 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
       [2m// typed pins come from steps as a union, Steps.each[0m
     [2mrerun:[0m
       [36mPROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals at once keep the books'[0m
-  ---- Proptastic.Stateful.Traced : invariant "the balance is never below zero" broke after the threads' steps
+  ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw
+    they saw:       thread 1: withdraw(1) → true
+                    thread 2: withdraw(100) → true
+    one at a time:  withdraw(100) → true, then withdraw(1) → false
+                    withdraw(1) → true,   then withdraw(100) → false
+    thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+    and ended after it
