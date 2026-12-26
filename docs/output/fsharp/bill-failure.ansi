@@ -1,0 +1,10 @@
+failed Billing.BillTests.splitting a bill keeps every cent
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(totalInCents, paid)   BillTests.fs:32
+
+  [1msplitting a bill keeps every cent[0m [1;31mfailed[0m after 1 try (seed [36m0x3a9b3a170143cbac[0m)
+    [2mshrunk counterexample:[0m [1mtotalInCents = 1, people = 2[0m
+                   [2mpin it:[0m [36m|> example ((* totalInCents *) 1L, (* people *) 2)[0m
+                    [2mrerun:[0m [36mPROPTASTIC_SEED=0x3a9b3a170143cbac dotnet test --filter-method 'Billing.BillTests.splitting a bill keeps every cent'[0m
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 1
+  Actual:   0

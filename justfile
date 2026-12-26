@@ -86,6 +86,12 @@ frameworks *args:
 package:
     sh scripts/package.sh
 
+# Runs the fixed bill proptastic.io ends on, writing what it printed to docs/output/fixed/: C#'s
+# through the proptastic command, on the PATH or in $PROPTASTIC, and F#'s through dotnet test
+[group('docs')]
+capture-fixed:
+    sh scripts/capture-fixed.sh
+
 # Builds the API reference from the /// doc comments with docfx into artifacts/reference,
 # failing on any warning; it builds only, publishing is a release's
 [group('docs')]

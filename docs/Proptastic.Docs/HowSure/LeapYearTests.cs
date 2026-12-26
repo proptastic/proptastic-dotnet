@@ -75,9 +75,11 @@ public class CalendarTests
     [Fact]
     public void EveryCase()
     {
+        // snippet: every-case
         ForAll(LeapYears.YearsAndCenturies())
             .Tries(1_000)
             .Follows(LeapYears.RuleByCase(), Calendar.IsLeap);
+        // end snippet
     }
     // end snippet
 
@@ -111,8 +113,8 @@ public class HowSurePageTests
     public void The_passes_are_the_how_sure_pages() =>
         Passing.Capture(
             "calendar-passes",
-            Tried("ten-tries", "10"),
-            Tried("a-hundred-tries", "100"),
+            Tried("ten-tries", "10") with { Coloured = true },
+            Tried("a-hundred-tries", "100") with { Coloured = true },
             Tried("a-thousand-tries", "1000"),
             Tried("a-thousand-tries-explained", "1000") with
             {
@@ -128,5 +130,5 @@ public class HowSurePageTests
             "calendar",
             Tried("ten-thousand-tries", "10000"),
             new Failing("this-century-by-rule", "HowSure.CalendarTests.ThisCenturyByRule", "0x5eed"),
-            new Failing("every-case", "HowSure.CalendarTests.EveryCase", "0x5eed"));
+            new Failing("every-case", "HowSure.CalendarTests.EveryCase", "0x5eed") { Coloured = true });
 }

@@ -38,30 +38,36 @@ internal static class Snippets
     private static string[] Segments(string path) =>
         Path.GetRelativePath(DocsFolder.Root, path).Split(Path.DirectorySeparatorChar);
 
-    /// <summary>Each snippet in <paramref name="text"/> added to <paramref name="snippets"/> by name.</summary>
+    /// <summary>
+    /// Each snippet in <paramref name="text"/> added to <paramref name="snippets"/> by name. A snippet
+    /// may hold another, a part of it a page shows alone: <c>// end snippet</c> ends the one opened
+    /// last, and neither shows the other's markers.
+    /// </summary>
     private static void Regions(string text, string file, SortedDictionary<string, string> snippets)
     {
-        (string Name, List<string> Lines)? open = null;
+        var open = new Stack<(string Name, List<string> Lines)>();
         foreach (var line in text.Split('\n'))
         {
             var trimmed = line.TrimStart(' ').TrimEnd('\r');
-            if (open is { } region)
+            if (trimmed.StartsWith(Start, StringComparison.Ordinal))
             {
-                if (trimmed != End)
-                {
-                    region.Lines.Add(line.TrimEnd('\r'));
-                    continue;
-                }
+                open.Push((trimmed[Start.Length..], []));
+            }
+            else if (trimmed == End && open.Count > 0)
+            {
+                var region = open.Pop();
                 Assert.False(snippets.ContainsKey(region.Name), $"two snippets named {region.Name}");
                 snippets[region.Name] = Dedented(region.Lines);
-                open = null;
             }
-            else if (trimmed.StartsWith(Start, StringComparison.Ordinal))
+            else
             {
-                open = (trimmed[Start.Length..], []);
+                foreach (var region in open)
+                {
+                    region.Lines.Add(line.TrimEnd('\r'));
+                }
             }
         }
-        Assert.True(open is null, $"{file} has a snippet with no end");
+        Assert.True(open.Count == 0, $"{file} has a snippet with no end");
     }
 
     /// <summary>

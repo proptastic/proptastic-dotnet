@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    proptastic.io's bill once it's fixed, as a reader's project has it: the split that gives the
+    leftover cents out one each, and the property with its pin kept, which passes. A project of its
+    own, so `proptastic run` runs it alone, as the site's capture of the pass does.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+  </ItemGroup>
+</Project>
