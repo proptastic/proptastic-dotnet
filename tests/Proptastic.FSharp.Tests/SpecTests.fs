@@ -71,7 +71,7 @@ let ``a step the spec doesn't allow fails, shrunk and pinned in F#`` () =
         report
     )
 
-    Assert.DoesNotContain("typed pins", report)
+    Assert.Contains("typed pins come from steps as a union, Steps.each", report)
 
 [<Fact>]
 let ``an action said unreachable needn't come up`` () =
