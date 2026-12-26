@@ -3,7 +3,8 @@ failed Concurrency.SharedAccountTests.withdrawals from an empty account keep the
     they saw:       thread 1: withdraw(1) → true
                     thread 2: withdraw(1) → true
     one at a time:  withdraw(1) → true, then withdraw(1) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(1) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(1)
+    and ended after it
 
   withdrawals from an empty account keep the books failed after 9 tries (seed 0x5eed)
     shrunk steps:
@@ -31,4 +32,5 @@ failed Concurrency.SharedAccountTests.withdrawals from an empty account keep the
     they saw:       thread 1: withdraw(1) → true
                     thread 2: withdraw(1) → true
     one at a time:  withdraw(1) → true, then withdraw(1) → false
-    thread 1's withdraw(1) → true began before thread 2's withdraw(1) and ended after it
+    thread 1's withdraw(1) → true began before thread 2's withdraw(1)
+    and ended after it
