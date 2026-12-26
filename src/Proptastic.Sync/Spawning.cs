@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -84,6 +85,9 @@ public static partial class Points
     }
 
     /// <summary>In place of <c>factory.StartNew(action, cancellationToken, creationOptions, scheduler)</c>: on a schedule it runs there, whatever the scheduler.</summary>
+    // The factory, then TaskFactory.StartNew's own parameters: the build step puts this call in
+    // place of that one, its arguments already on the stack, so they can't be a type of ours.
+    [SuppressMessage("Proptastic.Shape", "PTS002", Justification = "TaskFactory.StartNew's parameters")]
     public static Task StartNew(TaskFactory factory, Action action, CancellationToken cancellationToken, TaskCreationOptions creationOptions, TaskScheduler scheduler)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -109,6 +113,9 @@ public static partial class Points
     }
 
     /// <summary>In place of <c>factory.StartNew(action, state, cancellationToken, creationOptions, scheduler)</c>.</summary>
+    // The factory, then TaskFactory.StartNew's own parameters: the build step puts this call in
+    // place of that one, its arguments already on the stack, so they can't be a type of ours.
+    [SuppressMessage("Proptastic.Shape", "PTS002", Justification = "TaskFactory.StartNew's parameters")]
     public static Task StartNew(TaskFactory factory, Action<object?> action, object? state, CancellationToken cancellationToken, TaskCreationOptions creationOptions, TaskScheduler scheduler)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -134,6 +141,9 @@ public static partial class Points
     }
 
     /// <summary>In place of <c>factory.StartNew(function, cancellationToken, creationOptions, scheduler)</c>.</summary>
+    // The factory, then TaskFactory.StartNew's own parameters: the build step puts this call in
+    // place of that one, its arguments already on the stack, so they can't be a type of ours.
+    [SuppressMessage("Proptastic.Shape", "PTS002", Justification = "TaskFactory.StartNew's parameters")]
     public static Task<TResult> StartNew<TResult>(TaskFactory factory, Func<TResult> function, CancellationToken cancellationToken, TaskCreationOptions creationOptions, TaskScheduler scheduler)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -159,6 +169,9 @@ public static partial class Points
     }
 
     /// <summary>In place of <c>factory.StartNew(function, state, cancellationToken, creationOptions, scheduler)</c>.</summary>
+    // The factory, then TaskFactory.StartNew's own parameters: the build step puts this call in
+    // place of that one, its arguments already on the stack, so they can't be a type of ours.
+    [SuppressMessage("Proptastic.Shape", "PTS002", Justification = "TaskFactory.StartNew's parameters")]
     public static Task<TResult> StartNew<TResult>(TaskFactory factory, Func<object?, TResult> function, object? state, CancellationToken cancellationToken, TaskCreationOptions creationOptions, TaskScheduler scheduler)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -203,26 +216,26 @@ public static partial class Points
 #endif
 
     /// <summary>In place of <c>task.Wait()</c>.</summary>
-    public static void TaskWait(Task task, object? owner) => _ = Joined(task, owner, Timeout.Infinite, default, () => Plain(task.Wait));
+    public static void TaskWait(Task task, object? owner) => _ = Joined(task, new Asked(owner, "waits for", Timeout.Infinite, default), () => Plain(task.Wait));
 
     /// <summary>In place of <c>task.Wait(millisecondsTimeout)</c>.</summary>
-    public static bool TaskWait(Task task, int millisecondsTimeout, object? owner) => Joined(task, owner, millisecondsTimeout, default, () => task.Wait(millisecondsTimeout));
+    public static bool TaskWait(Task task, int millisecondsTimeout, object? owner) => Joined(task, new Asked(owner, "waits for", millisecondsTimeout, default), () => task.Wait(millisecondsTimeout));
 
     /// <summary>In place of <c>task.Wait(timeout)</c>.</summary>
-    public static bool TaskWait(Task task, TimeSpan timeout, object? owner) => Joined(task, owner, Milliseconds(timeout), default, () => task.Wait(timeout));
+    public static bool TaskWait(Task task, TimeSpan timeout, object? owner) => Joined(task, new Asked(owner, "waits for", Milliseconds(timeout), default), () => task.Wait(timeout));
 
     /// <summary>In place of <c>task.Wait(cancellationToken)</c>.</summary>
     public static void TaskWait(Task task, CancellationToken cancellationToken, object? owner) =>
-        _ = Joined(task, owner, Timeout.Infinite, cancellationToken, () => Plain(() => task.Wait(cancellationToken)));
+        _ = Joined(task, new Asked(owner, "waits for", Timeout.Infinite, cancellationToken), () => Plain(() => task.Wait(cancellationToken)));
 
     /// <summary>In place of <c>task.Wait(millisecondsTimeout, cancellationToken)</c>.</summary>
     public static bool TaskWait(Task task, int millisecondsTimeout, CancellationToken cancellationToken, object? owner) =>
-        Joined(task, owner, millisecondsTimeout, cancellationToken, () => task.Wait(millisecondsTimeout, cancellationToken));
+        Joined(task, new Asked(owner, "waits for", millisecondsTimeout, cancellationToken), () => task.Wait(millisecondsTimeout, cancellationToken));
 
     /// <summary>In place of <c>task.Result</c>.</summary>
     public static TResult TaskResult<TResult>(Task<TResult> task, object? owner)
     {
-        _ = Joined(task, owner, Timeout.Infinite, default, () => true);
+        _ = Joined(task, new Asked(owner, "waits for", Timeout.Infinite, default), () => true);
         return task.Result;
     }
 
@@ -249,32 +262,32 @@ public static partial class Points
     }
 
     /// <summary>In place of <c>Task.WaitAll(tasks)</c>.</summary>
-    public static void WaitAll(Task[] tasks, object? owner) => _ = JoinedAll(tasks, owner, Timeout.Infinite, default, () => Plain(() => Task.WaitAll(tasks)));
+    public static void WaitAll(Task[] tasks, object? owner) => _ = JoinedAll(tasks, new Asked(owner, "waits for", Timeout.Infinite, default), () => Plain(() => Task.WaitAll(tasks)));
 
     /// <summary>In place of <c>Task.WaitAll(tasks, millisecondsTimeout)</c>.</summary>
     public static bool WaitAll(Task[] tasks, int millisecondsTimeout, object? owner) =>
-        JoinedAll(tasks, owner, millisecondsTimeout, default, () => Task.WaitAll(tasks, millisecondsTimeout));
+        JoinedAll(tasks, new Asked(owner, "waits for", millisecondsTimeout, default), () => Task.WaitAll(tasks, millisecondsTimeout));
 
     /// <summary>In place of <c>Task.WaitAll(tasks, timeout)</c>.</summary>
-    public static bool WaitAll(Task[] tasks, TimeSpan timeout, object? owner) => JoinedAll(tasks, owner, Milliseconds(timeout), default, () => Task.WaitAll(tasks, timeout));
+    public static bool WaitAll(Task[] tasks, TimeSpan timeout, object? owner) => JoinedAll(tasks, new Asked(owner, "waits for", Milliseconds(timeout), default), () => Task.WaitAll(tasks, timeout));
 
     /// <summary>In place of <c>Task.WaitAll(tasks, cancellationToken)</c>.</summary>
     public static void WaitAll(Task[] tasks, CancellationToken cancellationToken, object? owner) =>
-        _ = JoinedAll(tasks, owner, Timeout.Infinite, cancellationToken, () => Plain(() => Task.WaitAll(tasks, cancellationToken)));
+        _ = JoinedAll(tasks, new Asked(owner, "waits for", Timeout.Infinite, cancellationToken), () => Plain(() => Task.WaitAll(tasks, cancellationToken)));
 
     /// <summary>In place of <c>Task.WaitAny(tasks)</c>.</summary>
-    public static int WaitAny(Task[] tasks, object? owner) => JoinedAny(tasks, owner, Timeout.Infinite, default, () => Task.WaitAny(tasks));
+    public static int WaitAny(Task[] tasks, object? owner) => JoinedAny(tasks, new Asked(owner, "waits for", Timeout.Infinite, default), () => Task.WaitAny(tasks));
 
     /// <summary>In place of <c>Task.WaitAny(tasks, millisecondsTimeout)</c>.</summary>
     public static int WaitAny(Task[] tasks, int millisecondsTimeout, object? owner) =>
-        JoinedAny(tasks, owner, millisecondsTimeout, default, () => Task.WaitAny(tasks, millisecondsTimeout));
+        JoinedAny(tasks, new Asked(owner, "waits for", millisecondsTimeout, default), () => Task.WaitAny(tasks, millisecondsTimeout));
 
     /// <summary>In place of <c>Task.WaitAny(tasks, timeout)</c>.</summary>
-    public static int WaitAny(Task[] tasks, TimeSpan timeout, object? owner) => JoinedAny(tasks, owner, Milliseconds(timeout), default, () => Task.WaitAny(tasks, timeout));
+    public static int WaitAny(Task[] tasks, TimeSpan timeout, object? owner) => JoinedAny(tasks, new Asked(owner, "waits for", Milliseconds(timeout), default), () => Task.WaitAny(tasks, timeout));
 
     /// <summary>In place of <c>Task.WaitAny(tasks, cancellationToken)</c>.</summary>
     public static int WaitAny(Task[] tasks, CancellationToken cancellationToken, object? owner) =>
-        JoinedAny(tasks, owner, Timeout.Infinite, cancellationToken, () => Task.WaitAny(tasks, cancellationToken));
+        JoinedAny(tasks, new Asked(owner, "waits for", Timeout.Infinite, cancellationToken), () => Task.WaitAny(tasks, cancellationToken));
 
     /// <summary>
     /// <paramref name="work"/> started as a thread of the schedule's own: a task done when the work
@@ -340,29 +353,35 @@ public static partial class Points
     /// <paramref name="plain"/>: a task spawned on the schedule that nothing can end is a deadlock,
     /// one from outside it is waited for for real once no thread can go on. Off a schedule, <paramref name="plain"/>.
     /// </summary>
-    private static bool Joined(Task task, object? owner, int millisecondsTimeout, CancellationToken cancellationToken, Func<bool> plain) =>
-        Joined(task, [task], owner, millisecondsTimeout, cancellationToken, () => task.IsCompleted, plain);
+    private static bool Joined(Task task, Asked asked, Func<bool> plain) =>
+        Joined(task, asked, () => task.IsCompleted, plain);
 
-    private static bool JoinedAll(Task[] tasks, object? owner, int millisecondsTimeout, CancellationToken cancellationToken, Func<bool> plain) =>
-        Joined(tasks, tasks, owner, millisecondsTimeout, cancellationToken, () => Array.TrueForAll(tasks, task => task.IsCompleted), plain);
+    private static bool JoinedAll(Task[] tasks, Asked asked, Func<bool> plain) =>
+        Joined(tasks, asked, () => Array.TrueForAll(tasks, task => task.IsCompleted), plain);
 
-    private static int JoinedAny(Task[] tasks, object? owner, int millisecondsTimeout, CancellationToken cancellationToken, Func<int> plain)
+    private static int JoinedAny(Task[] tasks, Asked asked, Func<int> plain)
     {
         var index = -1;
-        _ = Joined(tasks, tasks, owner, millisecondsTimeout, cancellationToken, () => Array.Exists(tasks, task => task.IsCompleted), () => (index = plain()) >= 0);
+        _ = Joined(tasks, asked, () => Array.Exists(tasks, task => task.IsCompleted), () => (index = plain()) >= 0);
         return index;
     }
 
-    private static bool Joined(object held, Task[] tasks, object? owner, int millisecondsTimeout, CancellationToken cancellationToken, Func<bool> done, Func<bool> plain)
+    /// <summary>
+    /// On a schedule, waits until <paramref name="done"/>, as another thread moves, then
+    /// <paramref name="plain"/>: <paramref name="held"/> is a task, or an array of them.
+    /// </summary>
+    private static bool Joined(object held, Asked asked, Func<bool> done, Func<bool> plain)
     {
         ArgumentNullException.ThrowIfNull(held);
         if (Scheduling.Current is not { } points || done())
         {
             return plain();
         }
+        var tasks = held as Task[] ?? [(Task)held];
         var spawned = Array.TrueForAll(tasks, task => Spawned.TryGetValue(task, out _));
-        var waiting = For(millisecondsTimeout);
-        var finished = points.Until(Named(held, owner), "waits for", spawned || waiting != Waiting.Untimed ? waiting : Waiting.Timed, () =>
+        var waiting = For(asked.MillisecondsTimeout);
+        var cancellationToken = asked.CancellationToken;
+        var finished = points.Until(Named(held, asked.Owner), asked.Verb, spawned || waiting != Waiting.Untimed ? waiting : Waiting.Timed, () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             return done();
