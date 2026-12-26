@@ -3,7 +3,6 @@
 // can. The model is the C# docs' (docs/LeapYear), as a reader's would be a program of their own.
 module HowSure.LeapYearTests
 
-open System.IO
 open Proptastic.Docs.Support
 open Proptastic.FSharp
 open Xunit
@@ -23,18 +22,9 @@ let years () =
 let yearsAndCenturies () =
     years () |> Domain.edges [ 100; 400; 1900; 2000 ]
 
-/// The model's program, the C# docs' build of docs/LeapYear, by its full path: proptastic starts a
-/// command's model in the folder of the test project's .csproj, and this one's is an .fsproj.
-let private leapYear =
-    Path.Combine(
-        __SOURCE_DIRECTORY__,
-        "..",
-        "Proptastic.Docs",
-        "models",
-        "leap",
-        "LeapYear.dll"
-    )
-    |> Path.GetFullPath
+/// The model's program, the C# docs' build of docs/LeapYear, by its path from this project's
+/// folder, where proptastic starts a command's model.
+let private leapYear = "../Proptastic.Docs/models/leap/LeapYear.dll"
 
 /// The model of the rule, with two outcomes: leap and common.
 let rule () = command "dotnet" [ leapYear ]

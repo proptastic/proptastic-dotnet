@@ -21,6 +21,7 @@
     <Compile Include="CallerTests.fs" />
     <Compile Include="RunTests.fs" />
     <Compile Include="FollowsTests.fs" />
+    <Compile Include="ProjectsTests.fs" />
     <Compile Include="SpecTests.fs" />
     <Compile Include="ThreadsTests.fs" />
     <Compile Include="StepsTests.fs" />
