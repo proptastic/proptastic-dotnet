@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Proptastic.Running;
 using Proptastic.Sync;
 using Xunit;
@@ -7,10 +8,12 @@ using static Proptastic.Properties;
 
 namespace Proptastic.Tests.Threads;
 
-/// <summary>A counter whose add reads, then writes, with a point between where another thread may go on.</summary>
+/// <summary>A counter whose add reads, then writes, with a point between: its count boxed, as the build step rewrites no field of .NET's, so it prints the same in both builds.</summary>
 public sealed class Tally
 {
-    public int Count { get; set; }
+    private readonly StrongBox<int> count = new(0);
+
+    public int Count { get => count.Value; set => count.Value = value; }
 
     /// <summary>Adds one, unguarded: two threads can both read the same count.</summary>
     public int Add()
@@ -24,10 +27,16 @@ public sealed class Tally
     public override string ToString() => $"Tally({Count})";
 }
 
-/// <summary>A counter compared by its count, as a record is, so the steps one at a time must leave the count the threads left.</summary>
+/// <summary>A counter compared by its count, as a record is, so the steps one at a time must leave the count the threads left; boxed as <see cref="Tally"/>'s is.</summary>
 public sealed record Tallied
 {
-    public int Count { get; set; }
+    private readonly StrongBox<int> count = new(0);
+
+    public int Count { get => count.Value; set => count.Value = value; }
+
+    public bool Equals(Tallied? other) => other is not null && Count == other.Count;
+
+    public override int GetHashCode() => Count;
 
     /// <summary>Adds one, unguarded.</summary>
     public void Add()
@@ -73,10 +82,12 @@ public sealed class Cities
     }
 }
 
-/// <summary>An account whose withdraw checks the balance, then takes it, with a point between.</summary>
+/// <summary>An account whose withdraw checks the balance, then takes it, with a point between; boxed as <see cref="Tally"/>'s count is.</summary>
 public sealed class Account
 {
-    public long Balance { get; set; } = 100;
+    private readonly StrongBox<long> balance = new(100);
+
+    public long Balance { get => balance.Value; set => balance.Value = value; }
 
     public bool Withdraw(long amount)
     {

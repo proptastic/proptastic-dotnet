@@ -546,6 +546,7 @@ internal sealed partial class Run(Asked asked)
             return tried is not null && tried.Fault.Same(found.Fault) ? Ran.Failing(tried.Drawn) : Ran.Passing(source.Drew);
         }
         var result = Shrinker.ShrinkRelated(again.Drawn, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
+        ShrinkRuns.Took(result.Runs);
         var smallest = Tried(Source.Spanned(result.Choices.Choices));
         return new Shrinking(smallest is not null && smallest.Fault.Same(found.Fault) ? smallest : found, result.Steps, Flaky: false);
     }

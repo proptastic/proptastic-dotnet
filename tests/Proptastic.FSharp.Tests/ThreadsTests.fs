@@ -251,6 +251,31 @@ let ``steps that share state outside theirs say so when none overlapped`` () =
         report
     )
 
+/// A counter declared in the tests' own assembly, as a test project may hold the code it tests:
+/// unguarded, and calling nothing of proptastic's.
+type OwnLedger() =
+    let mutable count = 0
+
+    member _.Bump() =
+        count <- count + 1
+        count
+
+[<Fact>]
+let ``a plain field of a class the tests declare is a race named where it paused`` () =
+    let ledgers =
+        steps (fun () -> OwnLedger())
+        |> Steps.step "bump" () (fun ledger -> Steps.record (ledger.Bump()))
+
+    let report =
+        Failures.report (fun () ->
+            forAll ledgers
+            |> threads 2
+            |> example [ Steps.thread [ Step("bump") ]; Steps.thread [ Step("bump") ] ]
+            |> tries 0
+            |> check ())
+
+    Assert.Matches(@"paused before it (reads|writes) OwnLedger\.count at ThreadsTests\.fs:\d+", report)
+
 /// Two threads that each count by <paramref name="next"/> in a ref cell the steps make, which
 /// the code under test reads then writes: the report of the race found.
 let private raced (next: int ref -> int) =
@@ -267,5 +292,11 @@ let private raced (next: int ref -> int) =
 
 [<Fact>]
 let ``a race through a ref cell in the code under test is found, however F# reads and writes it`` () =
-    for next in [ RefCellSample.Counters.byValue; RefCellSample.Counters.byContents; RefCellSample.Counters.byOperators; RefCellSample.Counters.byIncr ] do
+    for next in
+        [
+            RefCellSample.Counters.byValue
+            RefCellSample.Counters.byContents
+            RefCellSample.Counters.byOperators
+            RefCellSample.Counters.byIncr
+        ] do
         Assert.StartsWith("no order of the threads' steps, one at a time, gives what they saw", raced next)
