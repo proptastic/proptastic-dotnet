@@ -82,7 +82,15 @@ module internal Returned =
             if at >= lines.Length || at > first + 2 then
                 None
             else
-                match lines[at].IndexOf("(fun ", StringComparison.Ordinal) with
+                let checking = lines[at].IndexOf("check (fun ", StringComparison.Ordinal)
+
+                let start =
+                    if checking >= 0 then
+                        checking + "check ".Length
+                    else
+                        lines[at].IndexOf("(fun ", StringComparison.Ordinal)
+
+                match start with
                 | -1 -> find (at + 1)
                 | opened ->
                     match lines[at].IndexOf("->", opened, StringComparison.Ordinal) with

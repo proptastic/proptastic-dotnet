@@ -345,3 +345,63 @@ let ``a property that gives up shows building values in F#`` () =
     )
     |> tries 20
     |> check (fun (low, high) -> low <= high)
+
+/// The ↳ line of what <paramref name="property"/> fails with, without its file and line.
+let private lead (property: unit -> unit) =
+    let line = List.head (reported property)
+    line.Substring(0, line.LastIndexOf "   ")
+
+[<Fact>]
+let ``an assert with || is shown whole, though F# places it at the right of the ||`` () =
+    Assert.Equal(
+        "↳ Assert.True(n < 5 || n > 1_000_000_000)",
+        lead (fun () ->
+            forAll (integers ())
+            |> seed 1UL
+            |> check (fun n -> Assert.True(n < 5 || n > 1_000_000_000)))
+    )
+
+    Assert.Equal(
+        "↳ Assert.True(n < 5 || n > big, \"too big\")",
+        lead (fun () ->
+            forAll (integers ())
+            |> seed 1UL
+            |> check (fun n ->
+                let big = 1_000_000_000
+                Assert.True(n < 5 || n > big, "too big")))
+    )
+
+[<Fact>]
+let ``a statement Fantomas wraps is joined as it would be written on one line`` () =
+    Assert.Equal(
+        "↳ Assert.True(n < 5 || n > 1_000_000_000, $\"{n} too big\")",
+        lead (fun () ->
+            forAll (integers ())
+            |> seed 1UL
+            |> check (fun n -> Assert.True(n < 5 || n > 1_000_000_000, $"{n} too big")))
+    )
+
+    Assert.Equal(
+        "↳ Assert.True(n < 5 || n > 1_000_000_000)",
+        lead (fun () ->
+            forAll (integers ())
+            |> seed 1UL
+            |> check (fun n -> Assert.True(n < 5 || n > 1_000_000_000)))
+    )
+
+[<Fact>]
+let ``type arguments with a comma don't end the statement`` () =
+    Assert.Equal(
+        "↳ Assert.Equal<Map<string, int>>(Map.empty, Map.ofList [ \"a\", n ])",
+        lead (fun () ->
+            forAll (integers ())
+            |> seed 1UL
+            |> check (fun n -> Assert.Equal<Map<string, int>>(Map.empty, Map.ofList [ "a", n ])))
+    )
+
+[<Fact>]
+let ``a false check on one line is shown by its own lambda`` () =
+    Assert.Equal(
+        "↳ n < 5 || n > 1_000_000_000 returned false",
+        lead (fun () -> forAll (integers ()) |> seed 1UL |> check (fun n -> n < 5 || n > 1_000_000_000))
+    )
