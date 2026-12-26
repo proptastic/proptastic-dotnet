@@ -701,16 +701,16 @@ internal sealed partial class Run(Asked asked)
         var noting = Source.Noting(choices);
         asked.Draw(noting);
         var written = Shown.Written(values, noting.Notes);
-        if (written.Any(value => value is null))
+        if (NonNull.All(written) is not { } every)
         {
             return null;
         }
         if (Dialect.Current is { } dialect)
         {
-            return dialect.Pin([.. written.Select(value => value!)], asked.Names).Rendered(0, 0, Settings.Width());
+            return dialect.Pin(every, asked.Names).Rendered(0, 0, Settings.Width());
         }
-        var named = written.Select((value, place) =>
-            asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value!) : value!);
+        var named = every.Select((value, place) =>
+            asked.Names[place] is { } name && values.Length > 1 ? new Field($"/* {name} */ ", value) : value);
         return new Items(".Example(", [.. named], ")").Rendered(0, 0, Settings.Width());
     }
 

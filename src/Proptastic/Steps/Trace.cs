@@ -135,13 +135,13 @@ internal sealed record Trace(IReadOnlyList<Said> Taken, string? State, Ending En
             return Threads.Pin(width);
         }
         var sources = Said.Sources(Taken);
-        if (sources.Any(source => source is null))
+        if (NonNull.All(sources) is not { } every)
         {
             return null;
         }
         Spelled pin = Dialect.Current is { } dialect
-            ? dialect.Steps([.. sources.Select(source => source!)])
-            : new Items(".Example(", [.. sources.Select(source => source!)], ")");
+            ? dialect.Steps(every)
+            : new Items(".Example(", every, ")");
         return pin.Rendered(0, 0, width);
     }
 
