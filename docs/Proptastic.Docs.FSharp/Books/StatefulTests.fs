@@ -84,7 +84,7 @@ module FromStateTests =
 module OperationsTests =
     open Books.Operations
 
-    // Over rule 16's 25 lines when the limit came: recorded, to split, outside the page's snippet.
+    // Rule 16: a table of the three operations, which the page shows whole, as C#'s one Any is.
     // fsharplint:disable MaxLinesInValue
     // snippet: fsharp-stateful-operations
     let operations =

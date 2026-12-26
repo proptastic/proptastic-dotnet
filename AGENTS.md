@@ -164,7 +164,12 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
     `dotnet-tools.json` and set in `fsharplint.json` (`scripts/fsharplint.sh`), which counts a
     body's lines of code, not its blank lines and comments. A body that was over a limit when
     it came says so where it is, `recorded, to split`. It holds an F# file to 500 lines
-    (`maxLinesInFile`), as Swift's are.
+    (`maxLinesInFile`), as Swift's are. A table of data is held to 25 lines too, with no
+    exception of its own: split it by kind where that reads better, and where it doesn't,
+    suppress that one in place with its reason. Past the typed arities, F# exempts from the 4
+    parameters only what its compiler requires: an SRTP type witness and `and!`'s
+    `MergeSources5` and `MergeSources6`. FSharpLint exempts nothing by name, so each is
+    suppressed in place, its reason pointing to this rule.
 17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
     null is meant.
 18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42

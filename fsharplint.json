@@ -117,7 +117,7 @@
     }
   },
   "maxLinesInValue": {
-    "why": "AGENTS.md rule 16: methods fit a screen, 25 lines, as C#'s and Java's do. FSharpLint counts a body's lines of code, not its blank lines or comments.",
+    "why": "AGENTS.md rule 16: methods fit a screen, 25 lines, as C#'s and Java's do. FSharpLint counts a body's lines of code, not its blank lines or comments. A table of data is held to it too, with no general exception: split by kind where that reads better, and where it doesn't, suppressed in place with its reason.",
     "enabled": true,
     "config": {
       "maxLines": 25
@@ -315,14 +315,14 @@
     }
   },
   "maxNumberOfItemsInTuple": {
-    "why": "AGENTS.md rule 16: a tuple is a member's parameters, so 4 too; the typed arities, one item per draw, are the exception the rule names.",
+    "why": "AGENTS.md rule 16: a tuple is a member's parameters, so 4 too. The exceptions are the typed arities, one item per draw, and the tuples F#'s compiler requires, an SRTP witness member's and and!'s MergeSources5 and 6, each suppressed in place, pointing to rule 16.",
     "enabled": true,
     "config": {
       "maxItems": 4
     }
   },
   "maxNumberOfFunctionParameters": {
-    "why": "AGENTS.md rule 16: 4 parameters; past 4 is a type waiting to be named.",
+    "why": "AGENTS.md rule 16: 4 parameters; past 4 is a type waiting to be named. The exceptions are the typed arities and the parameters F#'s compiler requires, an SRTP type witness and and!'s MergeSources5 and 6: FSharpLint exempts none by name, so each is suppressed in place, pointing to rule 16.",
     "enabled": true,
     "config": {
       "maxItems": 4

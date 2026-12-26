@@ -169,11 +169,12 @@ module internal Forms =
             Spoken(semis "map [" spelled "]")
         | _ -> NoLiteral
 
-    // Over rule 16's 4 parameters when the limit came: recorded, to name a type for.
-    // fsharplint:disable-next-line MaxNumberOfFunctionParameters
-    let private listed (child: obj -> Spelled) (value: obj) (kind: Type) (opening: string) (closing: string) =
+    /// What a collection's items are written between: <c>[</c> and <c>]</c> for a list.
+    type private Brackets = { Opening: string; Closing: string }
+
+    let private listed (child: obj -> Spelled) (value: obj) (kind: Type) (brackets: Brackets) =
         match each child (elementOf kind) (value :?> IEnumerable |> Seq.cast<obj>) with
-        | Some spelled -> Spoken(semis opening spelled closing)
+        | Some spelled -> Spoken(semis brackets.Opening spelled brackets.Closing)
         | None -> NoLiteral
 
     let private bytes (value: byte array) (written: bool) =
@@ -191,17 +192,24 @@ module internal Forms =
     // fsharplint:disable-next-line CyclomaticComplexity
     let private collection (child: obj -> Spelled) (value: obj) (kind: Type) (written: bool) =
         if isOf typedefof<list<obj>> kind then
-            listed child value kind "[" "]"
+            listed child value kind { Opening = "["; Closing = "]" }
         elif isOf typedefof<Set<int>> kind then
-            listed child value kind "set [" "]"
+            listed child value kind { Opening = "set ["; Closing = "]" }
         elif isOf typedefof<Map<int, int>> kind then
             map child value kind
         elif kind = typeof<byte array> then
             bytes (value :?> byte array) written
         elif kind.IsArray && kind.GetArrayRank() = 1 then
-            listed child value kind "[|" "|]"
+            listed child value kind { Opening = "[|"; Closing = "|]" }
         elif written && isOf typedefof<List<obj>> kind then
-            listed child value kind "ResizeArray [" "]"
+            listed
+                child
+                value
+                kind
+                {
+                    Opening = "ResizeArray ["
+                    Closing = "]"
+                }
         elif written && (value :? IDictionary || isOf typedefof<HashSet<obj>> kind) then
             NoLiteral
         else
