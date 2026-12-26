@@ -94,6 +94,12 @@ evaluating *args:
 audit:
     sh scripts/audit.sh
 
+# Mutation tests Proptastic.Zones with Stryker.NET into artifacts/mutation: which changes the
+# tests catch; about ten minutes, so the nightly mutation workflow runs it, not a pull request
+[group('check')]
+mutate *args:
+    sh scripts/mutate.sh "$@"
+
 # Measures what the library's tests cover of src, C# and F#, line and branch, into
 # artifacts/coverage; `just coverage check` fails below the floors scripts/coverage.sh sets
 [group('check')]

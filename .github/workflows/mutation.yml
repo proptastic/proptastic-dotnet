@@ -1,0 +1,36 @@
+# Mutation tests Proptastic.Zones with Stryker.NET (just mutate), each night and by hand, never on
+# a pull request: it takes about ten minutes. No score fails it yet; its report is the run's
+# artifact, to read for a change the tests don't catch. Actions are pinned to a commit: a tag can
+# be moved.
+name: Mutation
+
+on:
+  # at 04:37 UTC, after CI's full run
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: just@1.59.0
+      - run: just mutate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report
+          path: artifacts/mutation/reports
