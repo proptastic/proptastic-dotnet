@@ -160,6 +160,14 @@
           "Proptastic": "[1.0.0, )"
         }
       },
+      "proptastic.fsharp.zones": {
+        "type": "Project",
+        "dependencies": {
+          "FSharp.Core": "[6.0.0, )",
+          "Proptastic.FSharp": "[1.0.0, )",
+          "Proptastic.Zones": "[1.0.0, )"
+        }
+      },
       "proptastic.sync": {
         "type": "Project"
       },

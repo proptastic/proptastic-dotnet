@@ -27,6 +27,7 @@
     <Compile Include="ThreadsTests.fs" />
     <Compile Include="StepsTests.fs" />
     <Compile Include="UnionStepsTests.fs" />
+    <Compile Include="ZonesTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
@@ -55,6 +56,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <ProjectReference Include="../../src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
@@ -62,6 +64,7 @@
   <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
     <!-- Each by its .NET Standard 2.1 build, as Unity has them, not the nearest to the tests' own. -->
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" SetTargetFramework="TargetFramework=netstandard2.1" />
+    <ProjectReference Include="../../src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
