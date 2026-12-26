@@ -426,7 +426,13 @@ type Settled = { Account: string; Amount: int64 }
 
 [<Fact>]
 let ``a union's case or a record that can't change is spelled for an event once read`` () =
-    for value in [ box (Moved(Out "London", 1L)); box Nothing; box (Moves [ 1L ]); box { Account = "a"; Amount = 1L } ] do
+    for value in
+        [
+            box (Moved(Out "London", 1L))
+            box Nothing
+            box (Moves [ 1L ])
+            box { Account = "a"; Amount = 1L }
+        ] do
         Assert.True(Stateful.Unchanging.Is(value.GetType()), string (value.GetType()))
 
     Assert.False(Stateful.Unchanging.Is(typeof<Tally>))
