@@ -1,0 +1,6 @@
+failed Desk.DomainsTests.clamping into one value gives that value
+  Xunit.MicrosoftTestingPlatform.XunitException: System.InvalidOperationException : clamping into one value gives that value failed a health check (seed 0x5eed)
+    filter: 98 of the first 100 tries were discarded, over 3 in 4
+     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DomainsTests.clamping into one value gives that value'
+    ! build values that meet the filter, in place of discarding the rest
+    ! or say why it's fine: .Allow("filter", "…")

@@ -32,6 +32,11 @@
     <Compile Include="Concepts/TargetedTests.fs" />
     <Compile Include="Concepts/ShrinkingTests.fs" />
     <Compile Include="Concepts/SeedsTests.fs" />
+    <Compile Include="Domains/Trading.fs" />
+    <Compile Include="Domains/Drawn.fs" />
+    <Compile Include="Domains/DomainsTests.fs" />
+    <Compile Include="AnotherLibrary/Foreign.fs" />
+    <Compile Include="AnotherLibrary/AnotherLibraryTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="Dates/Certificates.fs" />
     <Compile Include="Dates/BusinessCalendar.fs" />
@@ -80,6 +85,8 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="NodaTime" />
+    <PackageReference Include="NodaMoney" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
