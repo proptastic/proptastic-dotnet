@@ -32,20 +32,27 @@ internal sealed record Failing(string Name, string Test, string Seed = "0x5eed")
 
     /// <summary>It, run in colour at 80 columns, as a terminal shows it.</summary>
     internal Failing InColour() =>
-        this with { Under = new Dictionary<string, string>(Under) { ["PROPTASTIC_COLOR"] = "always", ["COLUMNS"] = "80" } };
+        Narrow() with { Under = new Dictionary<string, string>(Narrow().Under) { ["PROPTASTIC_COLOR"] = "always" } };
+
+    /// <summary>It, run 80 columns wide, as the page's code column and a terminal show it.</summary>
+    internal Failing Narrow() =>
+        this with { Under = new Dictionary<string, string>(Under) { ["COLUMNS"] = "80" } };
 
     /// <summary>
     /// Each run <paramref name="property"/> is captured from, and the file each is held to: the
     /// plain run's <c>&lt;name&gt;.txt</c>, and where it's <see cref="Coloured"/>, the coloured
-    /// run's <c>&lt;name&gt;.ansi</c>.
+    /// run's <c>&lt;name&gt;.ansi</c>. A coloured capture's plain run is 80 columns wide too, so the
+    /// two say the same, wrapped the same: the colour is all they differ by (ExportTests).
     /// </summary>
     internal static IEnumerable<(Failing Run, string File)> Runs(Failing property)
     {
-        yield return (property, $"{property.Name}.txt");
-        if (property.Coloured)
+        if (!property.Coloured)
         {
-            yield return (property.InColour(), $"{property.Name}.ansi");
+            yield return (property, $"{property.Name}.txt");
+            yield break;
         }
+        yield return (property.Narrow(), $"{property.Name}.txt");
+        yield return (property.InColour(), $"{property.Name}.ansi");
     }
 
     /// <summary>

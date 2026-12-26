@@ -1,0 +1,12 @@
+failed Patterns.PatternsTests.combining baskets in either order agrees
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal<Basket>(oneWay, otherWay)   PatternsTests.fs:23
+
+  combining baskets in either order agrees failed after 1 try (seed 0x5eed)
+    shrunk counterexample: mine = map [("apple", 1)], yours = map [("apple", 2)]
+                   pin it: |> example ((* mine *) map [("apple", 1)], (* yours *) map [("apple", 2)])
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Patterns.PatternsTests.combining baskets in either order agrees'
+  ---- Assert.Equal() Failure: Collections differ
+             ↓ (pos 0)
+  Expected: [["apple"] = 2]
+  Actual:   [["apple"] = 1]
+             ↑ (pos 0)

@@ -184,7 +184,7 @@ let ``the fix follows a plain account`` () =
     |> follows (fun () -> PlainAccount 100L :> IAccount)
 // end snippet
 
-// snippet: fsharp-async-steps
+// snippet: fsharp-async-titles
 type Shelf() =
     let titles = HashSet<string>()
 
@@ -208,7 +208,7 @@ let ``a saved title is on the shelf`` () =
     |> check ()
 // end snippet
 
-// snippet: fsharp-stateful-handles
+// snippet: fsharp-concurrency-branch
 type Branch() =
     let balances = Dictionary<int64, int64>()
 
@@ -239,7 +239,7 @@ let ``accounts opened as needed keep the books`` () =
     forAll (bank ()) |> check ()
 // end snippet
 
-// snippet: fsharp-stateful-handles-pinned
+// snippet: fsharp-concurrency-branch-pinned
 [<Fact>]
 let ``accounts opened as needed keep the books, pinned`` () =
     forAll (bank ())

@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Proptastic.Report;
 using Proptastic.Running;
 using Proptastic.Stateful;
 using Proptastic.Sync;
@@ -278,7 +279,7 @@ public sealed record ThreadedProperty<TState>
     {
         if (refusal is not null)
         {
-            throw new ArgumentException(refusal);
+            throw new ArgumentException(Dialect.Hinted(refusal));
         }
         if (Rewriting.Refusal(tests) is { } unrewritten)
         {

@@ -10,7 +10,11 @@ failed Concurrency.SharedAccountTests.WithdrawalsAtOnceFollowAPlainAccount
       1. withdraw(1)
       2. withdraw(100)
     pin it:
-      .Example(First(Step("withdraw", 1L), Step("withdraw", 100L)), Thread(), Thread())
+      .Example(
+          First(Step("withdraw", 1L), Step("withdraw", 100L)),
+          Thread(),
+          Thread()
+      )
       // typed pins come from [StepBuilder]
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.WithdrawalsAtOnceFollowAPlainAccount'

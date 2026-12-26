@@ -1,0 +1,10 @@
+failed Desk.DateFailures.an imported cell exports as it was
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(serial, Cells.exportDate day)   DatesTests.fs:221
+
+  an imported cell exports as it was failed after 308 tries (seed 0x5eed)
+    shrunk counterexample: serial = 60.0
+                   pin it: |> example 60.0
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Desk.DateFailures.an imported cell exports as it was'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 60
+  Actual:   61

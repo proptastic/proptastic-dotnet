@@ -3,7 +3,8 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned
     they saw:       thread 1: withdraw(60) → true
                     thread 2: withdraw(60) → true
     one at a time:  withdraw(60) → true, then withdraw(60) → false
-    thread 1's withdraw(60) → true began before thread 2's withdraw(60) and ended after it
+    thread 1's withdraw(60) → true began before thread 2's withdraw(60)
+    and ended after it
 
   withdrawals at once keep the books, pinned failed on example 1 of 1
     steps:
@@ -21,4 +22,5 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned
     they saw:       thread 1: withdraw(60) → true
                     thread 2: withdraw(60) → true
     one at a time:  withdraw(60) → true, then withdraw(60) → false
-    thread 1's withdraw(60) → true began before thread 2's withdraw(60) and ended after it
+    thread 1's withdraw(60) → true began before thread 2's withdraw(60)
+    and ended after it

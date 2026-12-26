@@ -493,7 +493,7 @@ internal sealed partial class Run(Asked asked)
         lastDrawing = drawing.Stop();
         if (source.Refusal is { } refusal)
         {
-            throw new ArgumentException(refusal);
+            throw new ArgumentException(Dialect.Hinted(refusal));
         }
         var thrown = source.Rejected is null ? Attempt(values) : null;
         if (thrown is Rejection rejection)

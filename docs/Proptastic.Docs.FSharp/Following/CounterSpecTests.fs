@@ -21,7 +21,7 @@ let counter =
         (fun counter -> counter.Get() <= 8L)
 // end snippet
 
-// snippet: fsharp-big-counter-spec
+// snippet: fsharp-big-counter-follows
 /// The same spec, counting to a million: no graph, so TLC judges the steps.
 let bigCounter =
     spec
@@ -37,7 +37,7 @@ let ``the counter follows its spec`` () = forAll counting |> follows counter
 // end snippet
 
 [<FailsOnPurpose("counter-spec")>]
-// snippet: fsharp-big-counter-follows
+// snippet: fsharp-big-counter-check
 [<Fact>]
 let ``the counter follows its spec past the graph`` () =
     forAll counting |> follows bigCounter
@@ -57,4 +57,21 @@ let ``the fixed counter follows its spec`` () =
             "Counter"
             (fun (counter: FixedCounter) -> {| i = counter.Get() |})
             (fun counter -> counter.Get() <= 8L)
+    )
+
+[<Fact>]
+let ``the fixed counter follows its spec past the graph`` () =
+    Assert.SkipWhen(
+        System.String.IsNullOrEmpty(
+            System.Environment.GetEnvironmentVariable "PROPTASTIC_TLC"
+        ),
+        "PROPTASTIC_TLC names no TLC"
+    )
+
+    forAll fixedCounting
+    |> follows (
+        spec
+            "BigCounter"
+            (fun (counter: FixedCounter) -> {| i = counter.Get() |})
+            (fun counter -> counter.Get() <= 1_000_000L)
     )

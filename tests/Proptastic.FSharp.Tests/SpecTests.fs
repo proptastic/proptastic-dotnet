@@ -71,6 +71,8 @@ let ``a step the spec doesn't allow fails, shrunk and pinned in F#`` () =
         report
     )
 
+    Assert.Contains("typed pins come from steps as a union, Steps.each", report)
+
 [<Fact>]
 let ``an action said unreachable needn't come up`` () =
     let told =
@@ -101,6 +103,31 @@ let ``spec finds its graph by its name in models/tla, where PROPTASTIC_MODELS sa
             ))
 
     Assert.StartsWith("followed spec Counter", told)
+
+/// The counter's steps as a union's cases: each case is the action of its name.
+type CounterStep =
+    | Increment
+    | Reset
+
+let private countingEach batched =
+    steps (fun () -> Counter batched)
+    |> Steps.each (elements [ Increment; Reset ]) (fun counter step ->
+        match step with
+        | Increment -> counter.Increment()
+        | Reset -> counter.Reset())
+
+[<Fact>]
+let ``steps as a union's cases follow the spec, each case its action`` () =
+    let told =
+        printed (fun () -> forAll (countingEach false) |> seed 0x5eedUL |> follows counter)
+
+    Assert.StartsWith("followed spec Counter", told)
+
+    let report =
+        Failures.report (fun () -> forAll (countingEach true) |> seed 0x5eedUL |> follows counter)
+
+    Assert.Contains("is not one spec Counter allows", report)
+    Assert.Contains("|> example [Increment; Increment; Increment; Increment]", report)
 
 type Light =
     | Red

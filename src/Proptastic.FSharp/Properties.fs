@@ -61,7 +61,8 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
     member _.Examples(values: 'T seq) = Property<'T>(inner.Examples values)
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) = Property<'T>(inner.Seed value)
@@ -76,7 +77,8 @@ type Property<'T> internal (inner: Proptastic.Property<'T>) =
     member _.Exhaustively() = Property<'T>(inner.Exhaustively())
 
     /// <summary>A health check that's fine for this property, and why.</summary>
-    member _.Allow(check: string, why: string) = Property<'T>(inner.Allow(check, why))
+    member _.Allow(check: string, why: string) =
+        Property<'T>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -153,7 +155,8 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
         )
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T1, 'T2>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T1, 'T2>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) = Property<'T1, 'T2>(inner.Seed value)
@@ -170,7 +173,7 @@ type Property<'T1, 'T2> internal (inner: Proptastic.Property<'T1, 'T2>) =
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2>(inner.Allow(check, why))
+        Property<'T1, 'T2>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -231,7 +234,8 @@ type Property<'T1, 'T2, 'T3> internal (inner: Proptastic.Property<'T1, 'T2, 'T3>
         )
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
-    member _.Via(text: string) = Property<'T1, 'T2, 'T3>(inner.Via text)
+    member _.Via(text: string) =
+        Property<'T1, 'T2, 'T3>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -250,7 +254,7 @@ type Property<'T1, 'T2, 'T3> internal (inner: Proptastic.Property<'T1, 'T2, 'T3>
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -303,7 +307,7 @@ type Property<'T1, 'T2, 'T3, 'T4> internal (inner: Proptastic.Property<'T1, 'T2,
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -323,7 +327,7 @@ type Property<'T1, 'T2, 'T3, 'T4> internal (inner: Proptastic.Property<'T1, 'T2,
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -385,7 +389,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4, 'T5>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -405,7 +409,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5> internal (inner: Proptastic.Property<'T1,
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4, 'T5>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -473,7 +477,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
 
     /// <summary>Where the example before came from: a failure on it says so.</summary>
     member _.Via(text: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(inner.Via text)
+        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -493,7 +497,7 @@ type Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6> internal (inner: Proptastic.Property
 
     /// <summary>A health check that's fine for this property, and why.</summary>
     member _.Allow(check: string, why: string) =
-        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(inner.Allow(check, why))
+        Property<'T1, 'T2, 'T3, 'T4, 'T5, 'T6>(Said.inFSharp (fun () -> inner.Allow(check, why)))
 
     /// <summary>
     /// Runs it now: a check that asserts, returning nothing, or one that returns whether it
@@ -557,7 +561,7 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
 
     /// <summary>Where the example before came from: <c>example [Push 1] |> via "issue 123"</c>.</summary>
     member _.Via(text: string) =
-        StatefulProperty<'State>(inner.Via text)
+        StatefulProperty<'State>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -601,7 +605,7 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
 
     /// <summary>Where the example before came from.</summary>
     member _.Via(text: string) =
-        ThreadedProperty<'State>(inner.Via text)
+        ThreadedProperty<'State>(Said.inFSharp (fun () -> inner.Via text))
 
     /// <summary>The seed the random tries are drawn from.</summary>
     member _.Seed(value: uint64) =
@@ -614,7 +618,7 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
     /// <summary>Runs it now: the examples, then the random tries, each on every schedule within the bound.</summary>
     member _.Check(()) =
         let tests, at = Running.tests ()
-        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        use _ = Dialect.Spoken(FSharpDialect([ typeof<'State> ], false))
         inner.Checked(tests, at, null)
 
     /// <summary>
@@ -624,5 +628,5 @@ and [<Sealed>] ThreadedProperty<'State> internal (inner: Proptastic.ThreadedProp
     /// </summary>
     member _.Follows(model: unit -> 'State) =
         let tests, at = Running.tests ()
-        use _ = Dialect.Spoken(FSharpDialect [ typeof<'State> ])
+        use _ = Dialect.Spoken(FSharpDialect([ typeof<'State> ], false))
         inner.Checked(tests, at, Func<'State>(model))

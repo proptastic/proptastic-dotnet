@@ -332,16 +332,27 @@ module internal Forms =
             let names = shown.Split ", " |> Array.map (fun name -> $"{kind.Name}.{name}")
             Spoken(Text(String.Join(" ||| ", names)))
 
+    /// A duration as F# writes it: in whole seconds or milliseconds where it's one, as C# does,
+    /// with the float those take, else in ticks.
+    let private duration (span: TimeSpan) =
+        let invariant (whole: int64) =
+            whole.ToString(CultureInfo.InvariantCulture)
+
+        if span = TimeSpan.Zero then
+            "TimeSpan.Zero"
+        elif span.Ticks % TimeSpan.TicksPerSecond = 0L then
+            $"TimeSpan.FromSeconds({invariant (span.Ticks / TimeSpan.TicksPerSecond)}.0)"
+        elif span.Ticks % TimeSpan.TicksPerMillisecond = 0L then
+            $"TimeSpan.FromMilliseconds({invariant (span.Ticks / TimeSpan.TicksPerMillisecond)}.0)"
+        else
+            $"TimeSpan.FromTicks({invariant span.Ticks}L)"
+
     let private number (value: obj) (written: bool) =
         match value with
         | :? float as number -> Spoken(Text(Numbers.floating number (Floating.Shown number) false written))
         | :? float32 as number -> Spoken(Text(Numbers.floating (float number) (Floating.Shown number) true written))
         | :? bigint as number when written -> Spoken(Text(number.ToString(CultureInfo.InvariantCulture) + "I"))
-        | :? TimeSpan as span when written ->
-            if span = TimeSpan.Zero then
-                Spoken(Text "TimeSpan.Zero")
-            else
-                Spoken(Text $"TimeSpan.FromTicks({span.Ticks}L)")
+        | :? TimeSpan as span when written -> Spoken(Text(duration span))
         | :? Enum as named when written -> enumerated named
         | _ ->
             let whole = WholeNumbers.Of value
@@ -455,16 +466,34 @@ module internal Plain =
         else
             None
 
-type internal FSharpDialect(draws: Type list) =
+/// <summary>
+/// F#'s dialect for a run whose draws are of the types <paramref name="draws"/>; where
+/// <paramref name="union"/>, its steps could be a union's cases, <c>Steps.each</c>'s, as they
+/// can't on threads or following a spec.
+/// </summary>
+type internal FSharpDialect(draws: Type list, union: bool) =
     inherit Dialect()
+
 
     static let fsharpNull (held: Type) =
         not (isNull held)
         && ((held.IsGenericType && held.GetGenericTypeDefinition() = typedefof<option<obj>>)
             || held = typeof<unit>)
 
-    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases.
-    override _.TypedPins = "typed pins come from steps as a union, Steps.each"
+    /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases, where
+    /// the steps could be one: not on threads, following a spec, or taking handles.
+    override _.TypedPins(handles: bool) =
+        if union && not handles then
+            "typed pins come from steps as a union, Steps.each"
+        else
+            ""
+
+    override _.Hint(message: string) = Hints.spoken message
+
+    new(draws: Type list) = FSharpDialect(draws, true)
+
+    /// <summary>F#'s dialect where no draws are known: for what a word refuses as it's said.</summary>
+    static member Words = FSharpDialect([], false)
 
     override _.Plain(value: obj, tla: bool, [<Out>] plain: byref<obj>) =
         match Plain.of' value tla with
@@ -472,6 +501,36 @@ type internal FSharpDialect(draws: Type list) =
             plain <- converted
             true
         | None -> false
+
+    /// A union's case, a step <c>Steps.each</c> drew, as a spec names it: the case's name its
+    /// action, and its fields its arguments. An option, a list or a result names none.
+    override _.Action(value: obj) =
+        if isNull value then
+            Nullable()
+        else
+            let kind = value.GetType()
+
+            let generic =
+                if kind.IsGenericType then
+                    kind.GetGenericTypeDefinition()
+                else
+                    null
+
+            let own =
+                List.contains
+                    generic
+                    [
+                        typedefof<option<obj>>
+                        typedefof<voption<obj>>
+                        typedefof<list<obj>>
+                        typedefof<Result<obj, obj>>
+                    ]
+
+            if not own && FSharpType.IsUnion(kind, true) then
+                let case, fields = FSharpValue.GetUnionFields(value, kind, true)
+                Nullable(struct (case.Name, (fields :> IReadOnlyList<obj>)))
+            else
+                Nullable()
 
     override _.Of(value: obj) =
         match Forms.spoken Shown.Of value false with
@@ -541,3 +600,11 @@ type internal FSharpDialect(draws: Type list) =
             ]
 
         Field("|> example ", Forms.semis "[" parts "]")
+
+/// Words said outside a run, in F#'s dialect, so what they refuse names F#'s words.
+module internal Said =
+
+    /// What <paramref name="word"/> gives, said in F#: its refusal in F#'s words.
+    let inFSharp (word: unit -> 'T) =
+        use _ = Dialect.Spoken FSharpDialect.Words
+        word ()

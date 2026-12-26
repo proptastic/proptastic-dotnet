@@ -1,0 +1,35 @@
+failed Concepts.TargetedTests.delivery is free for every basket
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(deliveredFree basket)   TargetedTests.fs:21
+
+  delivery is free for every basket failed after 61 tries (seed 0xf)
+    shrunk counterexample:
+      basket = [1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000; 1000]
+    pin it:
+      |> example [
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+          1000;
+      ]
+    rerun:
+      PROPTASTIC_SEED=0xf dotnet test --filter-method 'Concepts.TargetedTests.delivery is free for every basket'
+
+    classify                tries
+    10,000 cents or more        8   13.1%  ██▋
+
+    sizes       p50   p90   p99
+    basket       15    37    47
+  ---- Assert.True() Failure
+  Expected: True
+  Actual:   False

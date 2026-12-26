@@ -1,0 +1,10 @@
+failed Concepts.ChoicesTests.digits add up to under ten
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.InRange(List.sum digits, 0, 9)   ChoicesTests.fs:13
+
+  digits add up to under ten failed after 1 try (seed 0x5eed)
+    shrunk counterexample: digits = [1; 9]
+                   pin it: |> example [1; 9]
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ChoicesTests.digits add up to under ten'
+  ---- Assert.InRange() Failure: Value not in range
+  Range:  (0 - 9)
+  Actual: 10

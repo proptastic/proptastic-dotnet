@@ -17,8 +17,11 @@
     <Project Path="docs/BillFixed/BillFixed.csproj" />
     <Project Path="docs/BillFixedFSharp/BillFixedFSharp.fsproj" />
     <Project Path="docs/DeskModel/DeskModel.csproj" />
+    <Project Path="docs/DeskModelFSharp/DeskModelFSharp.fsproj" />
     <Project Path="docs/LeapYear/LeapYear.csproj" />
+    <Project Path="docs/LeapYearFSharp/LeapYearFSharp.fsproj" />
     <Project Path="docs/Races/Races.csproj" />
+    <Project Path="docs/RacesFSharp/RacesFSharp.fsproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
     <Project Path="docs/SortingPinned/SortingPinned.csproj" />
