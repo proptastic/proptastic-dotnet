@@ -15,7 +15,7 @@ public class ReferenceTests
             "fsharp/errors",
             new("bounds", "Errors.ErrorsTests.a quantity is positive") { Project = Project },
             new("regex", "Errors.ErrorsTests.a code is not a word") { Project = Project },
-            new("allow", "Errors.ErrorsTests.a list is allowed to be long") { Project = Project },
+            new("allow", "Errors.ErrorsTests.sorting keeps the length") { Project = Project },
             new("any", "Errors.ErrorsTests.anything at all") { Project = Project },
             new("threads", "Errors.ErrorsTests.many hands on one list") { Project = Project });
 
