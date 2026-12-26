@@ -61,6 +61,7 @@ public static partial class Properties
             .Adding(new StepName("step", Record: true), [drawer], values => state => take(state, (TStep)values[0]!), records: true);
         return adding with { RecordType = typeof(TStep) };
     }
+
 }
 
 /// <summary>
