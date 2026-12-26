@@ -1,0 +1,6 @@
+proptastic: a credential matches its password drew slowly (seed 0x5eed)
+  rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.HealthChecksTests.a credential matches its password'
+  ! slow: drawing the first 100 tries' values took 2.6 s, not counting the checks
+  ! look for costly work in Map, Filter or FlatMap: do it once, outside the domain, or in the check
+  ! or bound the sizes: .OfSize(atMost: …), .OfLength(atMost: …) or .AverageSize(…)
+  ! or say why it's fine: .Allow("slow", "…")
