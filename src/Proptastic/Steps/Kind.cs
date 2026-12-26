@@ -18,9 +18,13 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
     /// F#'s union case does: <c>Step("Deposit", Handle("account", 1), 1L)</c>; null elsewhere, or
     /// where an argument has no source form.
     /// </summary>
-    private static Spelled? Named(object? value)
+    private static Lazy<Spelled?> Named(object? value) =>
+        Dialect.Current is { } dialect ? new(() => Named(dialect, value)) : Stateful.Said.Unnamed;
+
+    /// <summary>The step by name <paramref name="dialect"/> writes for <paramref name="value"/>, spelled once a pin asks for it.</summary>
+    private static Spelled? Named(Dialect dialect, object? value)
     {
-        if (Dialect.Current is not { } dialect || dialect.Action(value) is not { } action)
+        if (dialect.Action(value) is not { } action)
         {
             return null;
         }

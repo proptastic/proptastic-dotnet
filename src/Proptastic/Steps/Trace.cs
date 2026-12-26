@@ -25,7 +25,10 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     /// steps by theirs, as F#'s list of steps can't hold both; null where the dialect has no
     /// such form.
     /// </summary>
-    internal Spelled? Named { get; init; }
+    internal Lazy<Spelled?> Named { get; init; } = Unnamed;
+
+    /// <summary>No step by name: a step's own, or a record's where no dialect names it.</summary>
+    internal static Lazy<Spelled?> Unnamed { get; } = new(() => null);
 
     /// <summary>
     /// <paramref name="taken"/>'s sources for one pin: where some are named and some records
@@ -34,8 +37,8 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
     internal static List<Spelled?> Sources(IEnumerable<Said> taken)
     {
         var all = taken.ToList();
-        var byName = all.Any(said => said.ByName) && all.Any(said => !said.ByName && said.Named is not null);
-        return [.. all.Select(said => byName && !said.ByName ? said.Named : said.Source)];
+        var byName = all.Any(said => said.ByName) && all.Any(said => !said.ByName && said.Named.Value is not null);
+        return [.. all.Select(said => byName && !said.ByName ? said.Named.Value : said.Source)];
     }
 
     /// <summary>Whether it takes a handle, or keeps one, so its steps can't be values a domain draws.</summary>
