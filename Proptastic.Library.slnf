@@ -1,0 +1,26 @@
+{
+  "solution": {
+    "path": "Proptastic.slnx",
+    "projects": [
+      "src/Proptastic.Generators/Proptastic.Generators.csproj",
+      "src/Proptastic.Portable.Generators/Proptastic.Portable.Generators.csproj",
+      "src/Proptastic.Cover/Proptastic.Cover.csproj",
+      "src/Proptastic.Unity/Proptastic.Unity.csproj",
+      "src/Proptastic.Sync/Proptastic.Sync.csproj",
+      "src/Proptastic/Proptastic.csproj",
+      "src/Proptastic.FSharp/Proptastic.FSharp.fsproj",
+      "src/Proptastic.FSharp.Zones/Proptastic.FSharp.Zones.fsproj",
+      "src/Proptastic.Zones/Proptastic.Zones.csproj",
+      "tests/CoveredSample/CoveredSample.csproj",
+      "tests/SwitchedSample/SwitchedSample.csproj",
+      "tests/SharedSample/SharedSample.fsproj",
+      "tests/RefCellSample/RefCellSample.fsproj",
+      "tests/LeapModel/LeapModel.csproj",
+      "tests/RequiredSample/RequiredSample.csproj",
+      "tests/Proptastic.Cover.Tests/Proptastic.Cover.Tests.csproj",
+      "tests/Proptastic.Evaluating/Proptastic.Evaluating.csproj",
+      "tests/Proptastic.FSharp.Tests/Proptastic.FSharp.Tests.fsproj",
+      "tests/Proptastic.Tests/Proptastic.Tests.csproj"
+    ]
+  }
+}

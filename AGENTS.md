@@ -20,6 +20,7 @@ just check         # format, analyzers, the hooks' cases and the tests
 just fmt           # format the code
 just lint          # the format and analyzers, without the tests
 just test --filter-class '*ChoicesTests'  # one class's tests
+just test-library   # the library's tests alone; just test-docs, the docs'
 just test-portable # the tests against the .NET Standard 2.1 build, Unity's
 just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
 just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#

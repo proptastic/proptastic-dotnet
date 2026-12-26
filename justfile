@@ -36,6 +36,8 @@ lint:
     # no build output in the repository: a built .dll, .pdb or package is the build's to make, and
     # one committed by mistake ships what nobody reviewed, a third party's without its licence
     ! git ls-files | grep -iE '\.(dll|pdb|nupkg|snupkg)$' || { echo 'lint: build output is tracked: git rm --cached it'; exit 1; }
+    # each project in one of the solution's filters, as CI tests each filter in a job of its own
+    sh scripts/solution-filters.sh
     # the step builder first: format compiles the tests with it, and a fresh clone hasn't built it
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx --verify-no-changes
@@ -49,6 +51,16 @@ lint:
 [group('check')]
 test *args:
     dotnet test --solution Proptastic.slnx "$@"
+
+# Runs the library's tests alone, every project in src and tests: Proptastic.Library.slnf
+[group('check')]
+test-library *args:
+    dotnet test --solution Proptastic.Library.slnf "$@"
+
+# Runs the docs' tests alone, every project in docs: Proptastic.Docs.slnf
+[group('check')]
+test-docs *args:
+    dotnet test --solution Proptastic.Docs.slnf "$@"
 
 # The export runs after the captures, as it reads them: in one run it could read one unwritten.
 # Writes the docs' captures and docs/csharp.json again, from a run: read the diff
@@ -123,9 +135,18 @@ unity-player editor *args:
 [group('check')]
 check: lint hooks test test-portable
 
-# What CI runs on every pull request
+# The docs' tests take as long as the rest together, so CI runs them in a job beside the rest's.
+# What CI runs on every pull request, `just check`, as two jobs side by side
 [group('ci')]
-ci: check
+ci: ci-library ci-docs
+
+# CI's first job: the format, the analyzers, the hooks and the library's tests on both builds
+[group('ci')]
+ci-library: lint hooks test-library test-portable
+
+# CI's second job: the docs' tests
+[group('ci')]
+ci-docs: test-docs
 
 # Prints the next release's changelog section, as it would read
 [group('release')]
