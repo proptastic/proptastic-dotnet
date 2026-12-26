@@ -7,9 +7,8 @@ written for it in `release-notes/`.
 ## Unreleased
 
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
-until the next release gathers it here.
-
-## 1.4.0 (2026-12-25)
+until the next release gathers it here. Nothing is released yet.
+## 1.4.0 (2026-12-26)
 
 ### Additions
 
@@ -140,6 +139,66 @@ until the next release gathers it here.
   unreached, or failed only once its runs all ran writes `property-inconclusive`, with why, what
   it's about, its tries, seed, rerun line and whole message, so `proptastic run` counts it as
   failed rather than not run (decision 218). A refusal writes none, nor does a fuzz search.
+- **F# has every refinement and argument form C# has.** `Domain.inBase64`, `Domain.urlSafe`,
+  `Domain.unpadded`, `Domain.inHex`, `Domain.nonCanonical` and `Domain.inSerials` pipe as the
+  rest do; `domains`, `emails` and `urls` take the test's own hosts, `emails (elements
+  [ "example.com" ])`, and `paths` a profile, `paths PathProfile.Posix`, as C#'s overloads do.
+  `Domain.excluding` keeps integers and dates what they were, so a bound can follow it, and on
+  dates takes days of the week or what leaves a date out, `Domain.excluding (fun day -> day.Day
+  = 13)`.
+- **F# follows a model.** `forAll ops |> follows (lean "Counter", counts)` runs each try against
+  a Lean model, and `command "python3" [ "model.py" ]` names one in any language; `lean
+  ("models/lean", "counter")` takes a project and its program, and `unreachable` says why an
+  outcome can't come up, as C#'s `Follows`, `Lean`, `Command` and `Unreachable` do, for one draw
+  or two. F#'s values reach the model as C#'s would: an option as what it holds, a union's case
+  as a variant, named as `[<JsonPropertyName>]` names it, a map as an object and a set as a set.
+- **F#'s steps follow a TLA+ spec.** `forAll counting |> follows (spec "Counter" (fun counter ->
+  {| i = counter.Get() |}) within)` checks every step against the graph TLC dumped, or with none,
+  by TLC traces, as C#'s `Spec` and `Follows` do; `spec ("Reserve", "specs/Reserve.dot") …`
+  takes a graph at a path, and `unreachable` says why an action can't come up. A spec's state
+  takes F#'s records, options and unions as C#'s. A pin that names steps notes, in F#, that
+  typed pins come from steps as a union.
+- **F#'s steps run on threads, await, keep values and pin as F#.** `forAll accounts |> threads 2
+  |> check ()` runs steps on threads as C#'s `Threads(n)` does, with `example`, `seed`, `tries`
+  and `follows (fun () -> …)` against a plain state; F#'s own `lock` is a point a schedule sees,
+  and a pin reads `|> example [Steps.thread [Step("withdraw", 60L)]; …]`. `Steps.record`,
+  `Steps.lock`, `Steps.thread` and `Steps.first` are C#'s `Record`, `Lock`, `Thread` and
+  `First`; `Steps.stepAsync` takes a step returning a task, a `task { }` or an `async { }`;
+  `Steps.handles` and `Steps.fromState` give arguments; `Step(…)` and `Handle(…)` pins compile
+  as printed; and `forAll` takes steps a step builder wrote. PT0013 warns of an unchecked
+  `threads` property, and the build step rewrites an F# test assembly that holds one.
+- **F#'s steps as a union hold handles.** A case holds a `Handle`, drawn by
+  `Domain.ofHandles accounts` as a step's argument draws one, and its step takes the value it
+  names, `accounts[account]`, as C#'s typed steps take `[Handle("account")]`. A failure shows
+  `var account1 = Open` then `Deposit (account1, 1)`, and pins
+  `Deposit (Handle("account", 1), 1L)`; a step whose handle isn't live is skipped. A step by name
+  names a union's case too, `Step("Deposit", Handle("account", 1), 1L)`, and a run that mixes
+  the two pins every step by name, as an F# list holds one kind.
+- **F#'s steps as a union pin on threads and take a precondition per case.** `Steps.thread` and
+  `Steps.first` take a union's cases, as `example` does, so a failure on threads pins
+  `Steps.thread [Move ("London", "NewYork", 1L)]`, which compiles and replays, and a pin by name
+  on threads notes `Steps.each`. After `Steps.each`, `Steps.onlyWhen (fun state step -> …)`
+  says which cases the state allows, as C#'s `.When` does after a typed step. And
+  `Domain.withMember` names a union case's field by matching it,
+  `<@ fun (Move (quantity = quantity)) -> quantity @>`.
+- **Region zones in F#.** The package `Proptastic.FSharp.Zones` spells the `zones` module's words
+  as F# spells the rest, `zones ()` and `Domain.inZones`:
+  `forAll (dateTimes () |> Domain.inZones (zones ()))`. It holds them apart from
+  `Proptastic.FSharp`, as `Proptastic.Zones` does C#'s, so only a project that asks for zones
+  takes NodaTime.
+- **A step that writes state every run shares is warned of, and a run on threads says why it
+  failed.** A step whose lambda writes a local it captures, or a field of the test class, keeps
+  state no schedule resets, so the steps answer otherwise when taken again one at a time. In C#
+  that's a warning, PT0014, at the write: keep the state in the object `Steps(() => …)` makes. F#
+  gets PT0014 from the build step, for a step function that writes a ref cell it captures, a mutable
+  of the test module, a field of the test class or a static mutable. On threads, a failure where no
+  two steps overlapped now ends: `no two of the threads' steps overlapped, yet run again in that
+  order they ended otherwise: they use something outside their state, such as what every run shares,
+  a clock, a random number or the thread they run on` (decision 219).
+- **The Unity packages on each release.** A GitHub release carries `io.proptastic-X.Y.Z.tgz` and
+  `io.proptastic.zones-X.Y.Z.tgz`, which Unity's Package Manager installs with **Install package
+  from tarball…**, so a Unity project needs no clone to build them from. `scripts/unity.sh
+  tarballs X.Y.Z` packs them from the tag.
 
 ### Changes
 
@@ -151,6 +210,11 @@ until the next release gathers it here.
   was checked.` It then shows how to build values that meet the filter instead of discarding the
   rest, `ForAll(Domain(Integers(), Integers(), (a, b) => (Math.Min(a, b), Math.Max(a, b))))`, or
   F#'s `domain { … }` under F#.
+- **Shrinking tries fewer candidates twice.** Every 500 runs, once a shrink brings its draws
+  together and moves amounts between numbers, it does so on the shrinker it's in, so a candidate
+  it has already run isn't run again, as in the Rust and Swift editions. The runs that saves go
+  to other candidates, so a seed that ran out of budget may now shrink to a different, often
+  smaller, counterexample than it did, and its run count changes.
 
 ### Fixes
 
@@ -266,6 +330,74 @@ until the next release gathers it here.
   names each stack frame's file `<00000000000000000000000000000000>`, and Proptastic.FSharp read
   it as a path, so every property there failed with "Illegal characters in path". It now reads
   such a frame as naming no file, as C#'s do.
+- **F#'s `any` cuts a union short where C#'s `Any<T>()` does.** It counted each union it drew
+  inside another as a level deeper, so a union another holds, as a term holds its type, was cut to
+  its cases that end a draw a level or more sooner, and drew other values than C# and the other
+  editions from the same choices. It now counts the ways back into a type being drawn, as they do.
+- **An F# property's place is its `forAll` line.** The manifest's `at`, which `proptastic run --at`
+  takes and `proptastic example` pins after, was the line of an F# pipeline's `|> check`, as only
+  a C# chain's lines starting with `.` were read up to its `ForAll(`. An F# pipeline's lines
+  starting with `|>` are now read up to its `forAll` the same way.
+- **F#'s steps as a union follow a spec.** Steps from `Steps.each` were each the one action
+  `step`, so a spec never allowed them; each now follows as the action its case names, its fields
+  the action's arguments, `Increment` as `increment()`, and a pin by name notes `Steps.each` there
+  too. And `recursive leaf (fun inner -> …)` compiles: the form is found by what comes first, so
+  F# reads the lambda before settling it.
+- **F#'s hints, refusals and suggestions name F#'s words.** A property from `Proptastic.FSharp`
+  printed C#'s: `.Allow("filter", "…")`, `.Exhaustively()`, `Weighted(…), .Edges(…)`,
+  `Integers().AtLeast(10).AtMost(1) has no values`, `.Threads(n)`, `Matching()`. They now read as
+  F# writes them, `|> allow "filter" "…"`, `|> exhaustively`, `weighted …, |> Domain.edges …`,
+  `integers () |> Domain.atLeast 10 |> Domain.atMost 1`, `|> threads n`, `Domain.matching`, a word
+  C# calls with its dot following a pipe. And a pin of steps by name notes that typed pins come
+  from `Steps.each` only where a union's cases could be the steps: not on threads, following a
+  spec, or taking handles.
+- **F#'s lock in a closure is named by its field.** `lock london (fun () -> lock newYork …)` took
+  the inner lock in a closure F# made, so a deadlock named it `monitor of Object`; it now names it
+  `monitor of Transfers.newYork`, by the field or captured local that holds it. And a `TimeSpan`
+  pins in F# as C# writes it, `TimeSpan.FromSeconds(-1.0)` or `TimeSpan.FromMilliseconds(250.0)`
+  where it's whole, not `TimeSpan.FromTicks(-10000000L)`.
+- **An F# test project's folder is the one its `.fsproj` is in.** proptastic looked only for a
+  `.csproj`, so in an F# project a model command's relative path started in the build's output
+  folder and the corpus went there too, or beside a `.csproj` further up. It now finds a `.fsproj`
+  or a `.vbproj` as it finds a `.csproj`, so `command "dotnet" [ "models/leap/LeapYear.dll" ]`
+  and `.proptastic/corpus` are from the F# project's own folder.
+- **The `↳` line shows F#'s statement whole.** F# places a failing call at a part of it, the right
+  of a `||` or an argument on a line of its own, so the line showed `n > 1_000_000_000` for
+  `Assert.True(n < 5 || n > 1_000_000_000)`; it now goes back to the statement's start. Type
+  arguments with a comma, `Assert.Equal<Map<string, int>>(…)`, no longer end the statement there,
+  in C# or F#; a statement over lines is joined with no space after an opening bracket or before a
+  closing one, as Java's is, `Assert.True(x, y)` not `Assert.True( x, y )`; and a check returning
+  false on one line with another lambda is read from `check`'s own.
+- **A race in a class the test project declares is found.** The build step gave the tests' own
+  assembly no point at its fields, so an unguarded `count++` in a class written beside the tests,
+  rather than in a project they reference, raced on real threads yet passed every schedule. The
+  tests' own classes now get a point before each read and write of a field threads may share, as
+  the code under test does and as Java's agent gives the classes it's named, tests among them, in
+  .NET's build step and Unity's post-processor alike. Classes that call proptastic, the test
+  classes, and what the compiler writes for them, lambdas' closures and F#'s, get none. The
+  contract changes with it: E22's C# text and N14's reason no longer say "none in the tests' own
+  assembly". A pass that searched such a class now plays more schedules, and says so.
+- **Steps as records pinned on threads compile.** A failure of steps as records run on threads
+  printed `.Example(Thread(new Withdrawal(1L)), Thread(new Withdrawal(100L)))`, which didn't
+  compile, as `Thread(…)` and `First(…)` took only `Step(…)`s. They now take the records too,
+  `Thread(params object?[] records)` and `First(params object?[] records)`, as `.Example(…)` does
+  on one thread, so the pin replays.
+- **A race through an F# ref cell in the code under test is found.** A cell's contents are a field
+  of FSharp.Core's, which the build step doesn't rewrite, so `cell.Value <- cell.Value + 1` had no
+  point between its read and its write, and two threads racing through it passed. Each read and
+  write of a cell in the code under test, by `.Value`, `.contents`, `!`, `:=`, `incr` or `decr`, is
+  now a point, as a field's is, named for the field, local or parameter holding the cell:
+  `paused before it writes count at Counters.fs:8`.
+- **A failure's event says a step as it was drawn.** A step as a value spelled its form for an
+  event only when the event read it, after the steps had run, so a step that changed its own value,
+  a class with a setter, showed it changed. Only a value that can't change, an F# union or record,
+  a C# record of init-only members, a string or a number, is spelled late now; any other is
+  spelled as it's drawn.
+- **Steps as an F# union draw as fast as typed steps.** Each step drawn was spelled for a failure
+  as it was drawn, by F#'s reflection, asked again for every value, and by the union's own
+  `ToString`: drawing a property's first 100 tries took five times as long as its C# twin's, and
+  on a busy machine went over a second, so a pass printed a `slow` warning. F#'s reflection is
+  asked once for each type, and a step's form for an event is spelled only when an event shows it.
 
 ### Internal
 
@@ -287,3 +419,41 @@ until the next release gathers it here.
   property: a step whose assumption doesn't hold is skipped, and the steps listed are those taken.
   The conformance masks take a fact stacked under its key, and the report the scenarios compare
   starts at the header after any lead, a stateful test's or a model's as well as the source line.
+- **CI tests the docs in a job of their own.** Each system runs `check`, the format, the analyzers,
+  the hooks and the library's tests (`just ci-library`), beside `docs`, the docs' tests (`just
+  ci-docs`), as the docs' tests take as long as the rest together and one job running both came
+  within two minutes of its timeout on Windows. `Proptastic.Library.slnf` and
+  `Proptastic.Docs.slnf` split the solution, and `lint` checks each project is in one of them.
+- **A coloured capture says what its plain one does.** The docs' coloured captures ran 80 columns
+  wide and their plain twins as wide as they liked, so the concurrency guide's two wrapped apart.
+  A coloured capture's plain run is now 80 columns too, as are the concurrency guide's others,
+  and a test fails where a coloured capture, its escapes taken out, isn't its plain one.
+- **The docs' F# is a twin of each C# sample.** Each snippet and capture the docs site shows for
+  C# has an F# twin in `docs/csharp.json`, named as the C#'s with `fsharp-` before a snippet's
+  name and `fsharp/` before a capture's, so the site can show F# as a tab of its own. Each is the
+  same example, with the same fault and counterexample, written as F# writes it, and its capture
+  is from a real run.
+- **A busy machine can't give a page a `slow` warning.** A pass's capture with no `slow` warning
+  leaves out one the run printed now, as how long drawing took differs from run to run; a page
+  that shows the warning still holds the run to it.
+- **The evaluating shrinking benchmark runs in C# and in F#.** Rust's port of its four programs,
+  search trees, red-black trees, lambda terms and System F, with the same 167 tasks, the same ways
+  of drawing, the same distance and the same answers, F#'s drawn with F#'s words. A test run
+  shrinks one seed of every few tasks, against the .NET Standard 2.1 build too, and `just
+  evaluating` measures 20 seeds a task and prints the docs' table for each. F# ends every failure
+  where C# does, and both where Rust does but two, each as far from a smallest as Rust's.
+- **The shrink traces are pinned with the contract.** `scripts/pin-contract.sh` copies each trace
+  the tests follow from proptastic's test resources at the pinned commit and writes its SHA-256 to
+  `contract/pin.json`, and a test fails a copy that isn't the file the pin names, until the
+  contract carries the traces itself.
+- **The shrinking challenge runs in C# and in F#.** Its 13 checks, as Java, Rust and Swift run
+  them, each run as a test runs a property: every seed's failure must end at the smallest answer,
+  50 seeds in each test run and against the .NET Standard 2.1 build, and `just challenge` measures
+  1,000, with the runs each shrink took. From seeds 1,001 to 2,000 every check ends at the
+  smallest answer from every seed, in both.
+- **The docs' export has proptastic.io's bill and calendar, in C# and F#, and outputs in colour.**
+  `docs/csharp.json` gains the site's snippets, a bill that loses its leftover cents and the
+  calendar that forgets every 400th year, each compiled and run, and under `coloured` what a
+  terminal 80 columns wide shows of a capture, its escapes kept. `just capture-fixed` runs the
+  fixed bill through the proptastic command for C#, and through `dotnet test` for F#, which the
+  command can't run yet.

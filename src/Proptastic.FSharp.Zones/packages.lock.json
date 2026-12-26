@@ -16,14 +16,14 @@
       "proptastic": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "proptastic.fsharp": {
         "type": "Project",
         "dependencies": {
           "FSharp.Core": "[6.0.0, )",
-          "Proptastic": "[1.0.0, )"
+          "Proptastic": "[1.4.0, )"
         }
       },
       "proptastic.sync": {
@@ -33,7 +33,7 @@
         "type": "Project",
         "dependencies": {
           "NodaTime": "[3.3.7, )",
-          "Proptastic": "[1.0.0, )"
+          "Proptastic": "[1.4.0, )"
         }
       },
       "NodaTime": {
@@ -56,14 +56,14 @@
       "proptastic": {
         "type": "Project",
         "dependencies": {
-          "Proptastic.Sync": "[1.0.0, )"
+          "Proptastic.Sync": "[1.4.0, )"
         }
       },
       "proptastic.fsharp": {
         "type": "Project",
         "dependencies": {
           "FSharp.Core": "[6.0.0, )",
-          "Proptastic": "[1.0.0, )"
+          "Proptastic": "[1.4.0, )"
         }
       },
       "proptastic.sync": {
@@ -73,7 +73,7 @@
         "type": "Project",
         "dependencies": {
           "NodaTime": "[3.3.7, )",
-          "Proptastic": "[1.0.0, )"
+          "Proptastic": "[1.4.0, )"
         }
       },
       "NodaTime": {
