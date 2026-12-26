@@ -45,7 +45,7 @@
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <!-- the build step's rewriting, and Times() as TimeOnly, which Portable/UnityTests.cs holds
          that build's TimeSpan to -->
-    <Compile Remove="Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;bin/**;obj/**" />
+    <Compile Remove="Domains/Calendar/TimesTests.cs;Threads/RewrittenTests.cs;Threads/OwnRaceTests.cs;bin/**;obj/**" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="LeapModel" Value="$(MSBuildThisFileDirectory)../LeapModel/bin/$(Configuration)/$(TargetFramework)/LeapModel.dll" />

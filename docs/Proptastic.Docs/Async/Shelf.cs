@@ -1,5 +1,5 @@
 // The async guide's shelf: stock that orders take from, telling its supplier of each take, and
-// the fix that takes before it awaits.
+// the fix that checks and takes under a lock before it awaits.
 namespace Async;
 
 /// <summary>A shelf an order takes from, as <see cref="Shelf"/> and <see cref="FixedShelf"/> are.</summary>
@@ -62,9 +62,10 @@ public sealed class Shelf(int holding) : IStocking
     // end snippet
 }
 
-/// <summary>The shelf, fixed: it takes before it awaits the supplier.</summary>
+/// <summary>The shelf, fixed: it checks and takes under a lock, before it awaits the supplier.</summary>
 public sealed class FixedShelf(int holding) : IStocking
 {
+    private readonly object gate = new();
     private readonly Supplier supplier = new();
 
     /// <inheritdoc/>
@@ -77,11 +78,14 @@ public sealed class FixedShelf(int holding) : IStocking
     /// </summary>
     public async Task<bool> TakeAsync(int quantity)
     {
-        if (Held < quantity)
+        lock (gate)
         {
-            return false;
+            if (Held < quantity)
+            {
+                return false;
+            }
+            Held -= quantity;
         }
-        Held -= quantity;
         await supplier.TookAsync(quantity);
         return true;
     }

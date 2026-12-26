@@ -56,9 +56,10 @@ public class SwitchingTests
         Assert.DoesNotContain("Monitor::Enter", calls["Locked"]);
         Assert.Contains("Points::EnterScope", calls["Guarded"]);
         Assert.Contains("Points::ExitScope", calls["Guarded"]);
-        Assert.Equal(["Points::LockEnter", "Points::LockExit"], calls["Entered"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
+        Assert.Equal(["Points::LockEnter", "Points::LockExit"], calls["Entered"].Where(call => call.StartsWith("Points", StringComparison.Ordinal) && call != "Points::Point"));
         Assert.Equal(["Points::Point", "Interlocked::Increment"], calls["Interlocked"]);
-        Assert.Equal(4, calls["Volatiles"].Count(call => call == "Points::Point"));
+        // four at the volatile reads and writes, one at the plain read of count
+        Assert.Equal(5, calls["Volatiles"].Count(call => call == "Points::Point"));
         Assert.Contains("Points::MonitorWait", calls["Waits"]);
         Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
         Assert.Equal(["Points::Sleep"], calls["Naps"]);
@@ -112,6 +113,19 @@ public class SwitchingTests
         Assert.Contains(said, text => text.StartsWith("writes Ledger.count at Ledger.cs:", StringComparison.Ordinal));
         Assert.DoesNotContain(said, text => text.StartsWith("reads Ledger.gate", StringComparison.Ordinal));
         Assert.DoesNotContain(said, text => text.Contains("__state", StringComparison.Ordinal) || text.Contains("<>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_tests_own_classes_get_a_point_at_each_field_but_those_that_call_proptastic()
+    {
+        var folder = Build("SwitchedSample");
+        Switching.Rewrite(folder, "SwitchedSample");
+        using var rewritten = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        var said = rewritten.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions).Where(instruction => instruction.OpCode == OpCodes.Ldstr)
+            .Select(instruction => (string)instruction.Operand).ToList();
+        Assert.Contains(said, text => text.StartsWith("writes Ledger.count at Ledger.cs:", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, text => text.Contains("LedgerTests.runs", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -135,22 +135,25 @@ internal sealed class SwitchPoints
             ?? throw new InvalidOperationException($"{sync.FileName} has no {Sync}.Points: a Proptastic.Sync before the build step rewrote plain code");
     }
 
-    /// <summary>Whether the module it rewrites now is the code under test, whose fields get points too: not the tests'.</summary>
-    private bool fields;
+    /// <summary>The types of the module it rewrites now whose fields get no point: in the tests', the tests, their steps and what those hold; none in the code under test.</summary>
+    private HashSet<TypeDefinition> held = [];
 
     /// <summary>
     /// Rewrites every method of <paramref name="module"/> with a body: how many places it rewrote.
-    /// The code under test, <paramref name="underTest"/>, gets a point before each read and write of
-    /// a field threads may share, too, as the scope of Java's agent does; the tests themselves, the
-    /// steps and what they hold, don't. A module already rewritten is left as it is, and counts none.
+    /// Each read and write of a field threads may share gets a point, as Java's agent gives the
+    /// classes of the packages it's named, tests among them. In the tests, not
+    /// <paramref name="underTest"/>, the types that call proptastic, the tests themselves, and the
+    /// steps and what they hold, which the compiler writes, get none, so a class the tests declare
+    /// and test is searched as code under test is. A module already rewritten is left as it is, and
+    /// counts none.
     /// </summary>
     internal int Rewrite(ModuleDefinition module, bool underTest)
     {
-        fields = underTest;
         if (Marked(module))
         {
             return 0;
         }
+        held = underTest ? [] : Held(module);
         var places = 0;
         foreach (var method in module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody))
         {
@@ -195,10 +198,10 @@ internal sealed class SwitchPoints
             && Call(module, body, instruction, called, where);
     }
 
-    /// <summary>In the code under test, a point before <paramref name="instruction"/> where it reads or writes a field threads may share, <c>writes Counter.count at Counter.cs:12</c>: whether it was one.</summary>
+    /// <summary>A point before <paramref name="instruction"/> where it reads or writes a field threads may share, but one of a type <see cref="held"/> names, <c>writes Counter.count at Counter.cs:12</c>: whether it was one.</summary>
     private bool FieldAt(ModuleDefinition module, MethodBody body, Instruction instruction, Where where)
     {
-        if (!fields || Shared(body.Method, instruction) is not { } shared)
+        if (Shared(body.Method, instruction) is not { } shared || held.Contains(shared.DeclaringType))
         {
             return false;
         }
@@ -208,13 +211,13 @@ internal sealed class SwitchPoints
     }
 
     /// <summary>
-    /// In the code under test, a point before <paramref name="instruction"/> where it reads or
-    /// writes an F# ref cell, <c>writes Counter.count at Counter.cs:12</c>, as before a field's;
+    /// A point before <paramref name="instruction"/> where it reads or writes an F# ref cell, but in
+    /// a method of a type <see cref="held"/> names, <c>writes Counter.count at Counter.cs:12</c>, as before a field's;
     /// <c>incr</c> and <c>decr</c> taken apart, a point before the read and the write: whether it was one.
     /// </summary>
     private bool CellAt(ModuleDefinition module, MethodBody body, Instruction instruction, Where where)
     {
-        if (!fields || instruction.OpCode.Code is not (Code.Call or Code.Callvirt) || instruction.Operand is not MethodReference called
+        if (held.Contains(body.Method.DeclaringType) || instruction.OpCode.Code is not (Code.Call or Code.Callvirt) || instruction.Operand is not MethodReference called
             || RefCells.Does(called) is not { } verb)
         {
             return false;
@@ -247,6 +250,23 @@ internal sealed class SwitchPoints
             : null;
         return field is null || field.IsInitOnly || field.IsLiteral || Unshared(method, field.DeclaringType) || CellRead(instruction, field) ? null : field;
     }
+
+    /// <summary>
+    /// The types of the tests' <paramref name="module"/> whose fields get no point: those whose
+    /// methods call proptastic, as a test class does, and those the compiler writes, a lambda's
+    /// closure, <c>&lt;&gt;c__DisplayClass3_0</c>, or F#'s, <c>steps@12</c>.
+    /// </summary>
+    private static HashSet<TypeDefinition> Held(ModuleDefinition module) =>
+        [.. module.GetTypes().Where(type => Written(type) || CallsProptastic(type))];
+
+    /// <summary>Whether the compiler wrote <paramref name="type"/>: its name has a character C# and F# keep for their own, <c>&lt;</c> or <c>@</c>.</summary>
+    private static bool Written(TypeDefinition type) =>
+        type.Name.StartsWith('<') || type.Name.Contains('@', StringComparison.Ordinal);
+
+    /// <summary>Whether a method of <paramref name="type"/> calls Proptastic or Proptastic.FSharp, as a test does: not Proptastic.Sync, which code under test calls too.</summary>
+    private static bool CallsProptastic(TypeDefinition type) =>
+        type.Methods.Where(method => method.HasBody).SelectMany(method => method.Body.Instructions)
+            .Any(instruction => instruction.Operand is MemberReference { DeclaringType.Scope: AssemblyNameReference { Name: "Proptastic" or "Proptastic.FSharp" } });
 
     /// <summary>
     /// Whether <paramref name="instruction"/> reads <paramref name="field"/> only to reach the F#
