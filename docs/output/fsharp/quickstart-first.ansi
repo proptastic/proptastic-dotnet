@@ -1,0 +1,10 @@
+failed Sorting.Tests.SortTests.sort keeps size
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(List.length xs, List.length (sort xs))   SortTests.fs:24
+
+  [1msort keeps size[0m [1;31mfailed[0m after 9 tries (seed [36m0x5eed[0m)
+    [2mshrunk counterexample:[0m [1mxs = [0; 0][0m
+                   [2mpin it:[0m [36m|> example [0; 0][0m
+                    [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.sort keeps size'[0m
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   1

@@ -13,7 +13,14 @@ public class FSharpTests
     public void The_failures_are_the_fsharp_pages() =>
         Failing.Capture(
             "fsharp",
-            new("quickstart-first", "Sorting.Tests.SortTests.sort keeps size") { Project = Project },
+            new("quickstart-first", "Sorting.Tests.SortTests.sort keeps size") { Project = Project, Coloured = true },
+            new("quickstart-agent", "Sorting.Tests.SortTests.sort keeps size")
+            {
+                Project = Project,
+                Under = new Dictionary<string, string> { ["PROPTASTIC_AGENT"] = "1" },
+            },
+            new("bill-failure", "Billing.BillTests.splitting a bill keeps every cent", "0x3a9b3a170143cbac") { Project = Project, Coloured = true },
+            new("calendar-every-case", "HowSure.LeapYearTests.every case") { Project = Project, Coloured = true },
             new("quickstart-pinned", "Sorting.Tests.SortTests.sort keeps size") { Project = "SortingPinnedFSharp" },
             new("cheatsheet-by-set", "Cheatsheet.CheatsheetTests.by set keeps size") { Project = Project },
             new("stateful-account", "Banking.AccountTests.the balance never goes below zero") { Project = Project },
@@ -44,6 +51,22 @@ public class FSharpTests
             new("pinned", "Following.FollowingTests.the counter follows its model, pinned") { Project = Project });
 
     [Fact]
+    public void The_passes_are_the_fsharp_pages() =>
+        Passing.Capture(
+            "fsharp-passes",
+            Tried("calendar-ten-tries", "10"),
+            Tried("calendar-a-hundred-tries", "100"));
+
+    /// <summary>The F# calendar's run that follows its model, on <paramref name="tries"/> tries, in colour too.</summary>
+    private static Failing Tried(string name, string tries) =>
+        new(name, "HowSure.LeapYearTests.the calendar follows the model")
+        {
+            Project = Project,
+            Under = new Dictionary<string, string> { ["PROPTASTIC_TRIES"] = tries },
+            Coloured = true,
+        };
+
+    [Fact]
     [NeedsLean]
     public void The_lean_failure_is_the_fsharp_pages() =>
         Failing.Capture(
@@ -64,7 +87,7 @@ public class FSharpTests
     public void The_concurrency_failures_are_the_fsharp_pages() =>
         Failing.Capture(
             "fsharp-concurrency",
-            new("concurrency-check", "Concurrency.SharedAccountTests.withdrawals at once keep the books") { Project = Project },
+            new("concurrency-check", "Concurrency.SharedAccountTests.withdrawals at once keep the books") { Project = Project, Coloured = true },
             new("concurrency-pinned", "Concurrency.SharedAccountTests.withdrawals at once keep the books, pinned") { Project = Project },
             new("concurrency-follows", "Concurrency.SharedAccountTests.withdrawals at once follow the account one step at a time") { Project = Project });
 }

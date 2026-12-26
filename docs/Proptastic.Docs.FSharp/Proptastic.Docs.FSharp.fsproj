@@ -24,6 +24,9 @@
     <Compile Include="ReadingTests.fs" />
     <Compile Include="FormatsTests.fs" />
     <Compile Include="CalendarTests.fs" />
+    <Compile Include="LeapYearTests.fs" />
+    <Compile Include="Bill/Bill.fs" />
+    <Compile Include="Bill/BillTests.fs" />
     <Compile Include="Following/CounterLeanTests.fs" />
     <Compile Include="Following/CounterSpecTests.fs" />
     <Compile Include="Following/BuildTheModels.fs" />
@@ -36,6 +39,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+    <!-- Built first: the calendar's model, which its properties start (LeapYearTests). -->
+    <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <!-- The build step a project referencing the package gets: rewritten by the tool as built here,
        so steps on threads switch at F#'s lock. -->
