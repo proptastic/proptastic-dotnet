@@ -40,6 +40,8 @@ public class AnyTests
 
     public record Grove(Stand? Stand);
 
+    public record Shelf(List<int> Books, int? Label, Shelf? Next);
+
     public record Stand(List<Grove> Groves);
 
     public abstract record Plot;
@@ -269,6 +271,16 @@ public class AnyTests
         var groves = Drawn(Any<Grove>());
         Assert.Contains(groves, grove => Depth(grove) >= 3);
         Assert.All(groves, grove => Assert.InRange(Depth(grove), 1, ByType.Deep + 1));
+    }
+
+    [Fact]
+    public void What_doesnt_reach_the_type_again_is_drawn_as_ever_past_four_levels()
+    {
+        // only the shelf past four levels holds no next: its books and label are drawn as the first's
+        var fifths = Drawn(Any<Shelf>(), 4_000).Select(shelf => shelf.Next?.Next?.Next?.Next).OfType<Shelf>().ToList();
+        Assert.All(fifths, fifth => Assert.Null(fifth.Next));
+        Assert.InRange(fifths.Average(fifth => fifth.Books.Count), 5.5, 8.5);
+        Assert.InRange(fifths.Count(fifth => fifth.Label is not null) / (double)fifths.Count, 0.65, 0.85);
     }
 
     [Fact]
