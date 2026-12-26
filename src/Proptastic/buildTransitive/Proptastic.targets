@@ -22,11 +22,12 @@
     </PropertyGroup>
     <Exec Command="&quot;$(_ProptasticDotnet)&quot; exec &quot;$(ProptasticCoverTool)&quot; threads &quot;$(_ProptasticOut)&quot; &quot;$(AssemblyName)&quot;" StandardOutputImportance="low" />
   </Target>
-  <!-- PT0013 in a language whose compiler loads no Roslyn analyzer, F#'s: after each compile,
-       proptastic-cover reads the assembly and warns of each test that returns a property never
-       checked, or a Task, ValueTask or Async of one, at its file and line, as the C# analyzer does.
-       It only reads, so it runs whether or not the build is rewritten. It's an error where
-       TreatWarningsAsErrors or WarningsAsErrors names it, and is left out where NoWarn names it or
+  <!-- PT0013 and PT0014 in a language whose compiler loads no Roslyn analyzer, F#'s: after each
+       compile, proptastic-cover reads the assembly and warns of each test that returns a property
+       never checked, or a Task, ValueTask or Async of one, and of each step that writes state every
+       run shares, at its file and line, as the C# analyzer does. It only reads, so it runs whether
+       or not the build is rewritten. Each is an error where TreatWarningsAsErrors or
+       WarningsAsErrors names it, and is left out where NoWarn names it; both are, with
        <ProptasticUnchecked>false</ProptasticUnchecked>. -->
   <Target Name="ProptasticUnchecked" AfterTargets="CoreCompile"
           Condition="'$(Language)' != 'C#' And '$(ProptasticUnchecked)' != 'false' And '$(DesignTimeBuild)' != 'true'">
@@ -37,7 +38,10 @@
       <_ProptasticWarningsAsErrors>;$(WarningsAsErrors.Replace(',', ';').Replace(' ', ''));</_ProptasticWarningsAsErrors>
       <_ProptasticUncheckedAs>warning</_ProptasticUncheckedAs>
       <_ProptasticUncheckedAs Condition="'$(TreatWarningsAsErrors)' == 'true' Or $(_ProptasticWarningsAsErrors.Contains(';PT0013;'))">error</_ProptasticUncheckedAs>
+      <_ProptasticSharedAs>warning</_ProptasticSharedAs>
+      <_ProptasticSharedAs Condition="'$(TreatWarningsAsErrors)' == 'true' Or $(_ProptasticWarningsAsErrors.Contains(';PT0014;'))">error</_ProptasticSharedAs>
     </PropertyGroup>
     <Exec Command="&quot;$(_ProptasticDotnet)&quot; exec &quot;$(ProptasticCoverTool)&quot; unchecked &quot;@(IntermediateAssembly->'%(FullPath)')&quot; $(_ProptasticUncheckedAs)" StandardOutputImportance="low" Condition="!$(_ProptasticNoWarn.Contains(';PT0013;'))" />
+    <Exec Command="&quot;$(_ProptasticDotnet)&quot; exec &quot;$(ProptasticCoverTool)&quot; shared &quot;@(IntermediateAssembly->'%(FullPath)')&quot; $(_ProptasticSharedAs)" StandardOutputImportance="low" Condition="!$(_ProptasticNoWarn.Contains(';PT0014;'))" />
   </Target>
 </Project>

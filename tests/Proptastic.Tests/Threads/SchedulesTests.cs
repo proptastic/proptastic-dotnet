@@ -211,8 +211,47 @@ public class SchedulesTests
               they saw:       thread 1: add() → 2
                               thread 2: add() → 1
               one at a time:  add() → 1
-              no two of the threads' steps overlapped
+              no two of the threads' steps overlapped, yet run again in that order they ended otherwise: they
+              use something outside their state, such as what every run shares, a clock, a random number or the
+              thread they run on
             """,
             NoOrder.Of(linearizer)?.Message);
+    }
+    [Fact]
+    public void Steps_that_didn_t_overlap_and_broke_an_invariant_one_at_a_time_say_only_so()
+    {
+        var recorded = Steps(() => new Tally()).Step("add", tally => Record(tally.Add())).Invariant("below 2", tally => tally.Count < 2);
+        var run = Adds(recorded, 2, 1);
+        var (one, two) = (new Took(Ended.Answered, Answer.Of(1)), new Took(Ended.Answered, Answer.Of(2)));
+        var result = new Scheduled<Tally>(new Tally { Count = 2 }, new Pool())
+        {
+            Calls = [new Call(0, 1, 0, one) { End = 1 }, new Call(1, 1, 2, two) { End = 3 }],
+        };
+        Assert.EndsWith(
+            """
+              one at a time:  add() → 1, then add() → broke invariant "below 2"
+              no two of the threads' steps overlapped
+            """,
+            NoOrder.Of(new Linearizer<Tally>(recorded, run, result))?.Message);
+    }
+
+    [Fact]
+    public void Why_steps_that_didn_t_overlap_fit_no_order_folds_between_words_where_narrow()
+    {
+        var recorded = Steps(() => new Tally()).Step("add", tally => Record(tally.Add()));
+        var (one, two) = (new Took(Ended.Answered, Answer.Of(1)), new Took(Ended.Answered, Answer.Of(2)));
+        var result = new Scheduled<Tally>(new Tally { Count = 2 }, new Pool())
+        {
+            Calls = [new Call(0, 1, 0, two) { End = 1 }, new Call(1, 1, 2, one) { End = 3 }],
+        };
+        var linearizer = new Linearizer<Tally>(recorded, Adds(recorded, 2, 1), result);
+        Assert.EndsWith(
+            """
+              no two of the threads' steps overlapped, yet run again in
+              that order they ended otherwise: they use something
+              outside their state, such as what every run shares, a
+              clock, a random number or the thread they run on
+            """,
+            NoOrder.Said(linearizer, linearizer.Check()!, 60));
     }
 }

@@ -30,6 +30,15 @@ internal static class NoOrder
     private const string OneAtATime = "one at a time:";
     private const string ThreadsLeft = "the threads left:";
     private const string OnTheModel = "on the model:";
+    private const string NoneOverlapped = "no two of the threads' steps overlapped";
+
+    /// <summary>
+    /// Why steps that ran one at a time on their threads fit no order (decision 219): taken again
+    /// in that order, on a new state, they ended otherwise, so something they use outlives a run.
+    /// </summary>
+    private const string SharedState =
+        NoneOverlapped + ", yet run again in that order they ended otherwise: they use something outside their state, "
+        + "such as what every run shares, a clock, a random number or the thread they run on";
 
     /// <summary>
     /// Why a failure on the model is no race: the threads' answers fit an order of the steps on
@@ -50,11 +59,14 @@ internal static class NoOrder
             return null;
         }
         var key = closest.Invariant is { } index ? "invariant " + linearizer.Invariant(index) : "no order";
-        return (Said(linearizer, closest.Call, Settings.Width()), key);
+        return (Said(linearizer, closest, Settings.Width()), key);
     }
 
-    /// <summary>The failure's lines, no wider than <paramref name="width"/> where they can break, <paramref name="focus"/> the step that stopped fitting first.</summary>
-    internal static string Said<TState>(Linearizer<TState> linearizer, int? focus, int width)
+    /// <summary>
+    /// The failure's lines, no wider than <paramref name="width"/> where they can break, the step
+    /// that stopped fitting first <paramref name="closest"/>'s.
+    /// </summary>
+    internal static string Said<TState>(Linearizer<TState> linearizer, Closest closest, int width)
     {
         var orders = linearizer.Tried;
         var shown = Furthest(orders);
@@ -72,7 +84,7 @@ internal static class NoOrder
             .. Keyed(TheySaw, SawByThread(linearizer), key),
             .. Keyed(OneAtATime, tried, key),
             .. left,
-            .. Wrapped(Overlap(linearizer, focus), width),
+            .. Overlapped(linearizer, closest, width),
         ];
         return string.Join("\n", lines);
     }
@@ -190,11 +202,26 @@ internal static class NoOrder
     }
 
     /// <summary>
+    /// Which steps overlapped, as lines no wider than <paramref name="width"/>; or, when none did,
+    /// that run again in that order they ended otherwise (decision 219), unless what stopped
+    /// <paramref name="closest"/> was an invariant, which the threads check only once they're done.
+    /// </summary>
+    private static IEnumerable<string> Overlapped<TState>(Linearizer<TState> linearizer, Closest closest, int width)
+    {
+        if (Overlap(linearizer, closest.Call) is { } sentence)
+        {
+            return Wrapped(sentence, width);
+        }
+        return closest.Invariant is null ? Folded(SharedState, width) : ["  " + NoneOverlapped];
+    }
+
+    /// <summary>
     /// Which of a schedule's steps overlapped, so could have taken effect either way round: one
     /// that began before another and ended after it, else one that began first and ended while the
-    /// other ran; <paramref name="focus"/> first, the step that stopped fitting first.
+    /// other ran; <paramref name="focus"/> first, the step that stopped fitting first. Null when no
+    /// two did.
     /// </summary>
-    private static string Overlap<TState>(Linearizer<TState> linearizer, int? focus)
+    private static string? Overlap<TState>(Linearizer<TState> linearizer, int? focus)
     {
         var calls = linearizer.Calls;
         bool Around(int outer, int inner) => calls[outer].Start < calls[inner].Start && calls[inner].End < calls[outer].End;
@@ -205,7 +232,7 @@ internal static class NoOrder
         {
             return Sentence(linearizer, around, "ended after it");
         }
-        return FirstEither(pairs, Across) is { } across ? Sentence(linearizer, across, "ended while it ran") : "no two of the threads' steps overlapped";
+        return FirstEither(pairs, Across) is { } across ? Sentence(linearizer, across, "ended while it ran") : null;
     }
 
     /// <summary>The first of <paramref name="pairs"/>, either way round, that <paramref name="test"/> holds of.</summary>
@@ -233,6 +260,26 @@ internal static class NoOrder
             calls.Count(other => other.Thread == calls[index].Thread) == 1 ? shown : $"{shown} (step {calls[index].Number})";
         return $"thread {calls[pair.First].Thread + 1}'s {Numbered(pair.First, linearizer.Said(pair.First))} began before "
             + $"thread {calls[pair.Second].Thread + 1}'s {Numbered(pair.Second, linearizer.Shown(pair.Second))} and {how}";
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> two spaces in, folded between words to lines filled to
+    /// <paramref name="width"/>, a word wider than that on its own line.
+    /// </summary>
+    private static List<string> Folded(string text, int width)
+    {
+        var lines = new List<string>();
+        var line = "";
+        foreach (var word in text.Split(' '))
+        {
+            if (line.Length > 0 && 2 + Interleaving.Width(line + " " + word) > width)
+            {
+                lines.Add("  " + line);
+                line = "";
+            }
+            line = line.Length == 0 ? word : line + " " + word;
+        }
+        return [.. lines, "  " + line];
     }
 
     /// <summary><paramref name="sentence"/> two spaces in, broken before its last <c>and ended</c> when it's too wide.</summary>

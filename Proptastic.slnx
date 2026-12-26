@@ -24,6 +24,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />
     <Project Path="tests/SwitchedSample/SwitchedSample.csproj" />
+    <Project Path="tests/SharedSample/SharedSample.fsproj" />
     <Project Path="tests/RefCellSample/RefCellSample.fsproj" />
     <Project Path="tests/LeapModel/LeapModel.csproj" />
     <Project Path="tests/RequiredSample/RequiredSample.csproj" />

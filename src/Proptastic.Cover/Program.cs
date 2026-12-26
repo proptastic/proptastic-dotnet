@@ -14,7 +14,8 @@ namespace Proptastic.Cover;
 /// where the tests take steps on threads: what Proptastic's targets run after every build.
 /// <c>proptastic-cover unchecked &lt;assembly&gt; [error]</c> says, as the build's warnings, each
 /// test there that returns a property never checked (<see cref="Unchecked"/>), as errors where
-/// <c>error</c>: what the targets run after an F# build.
+/// <c>error</c>: what the targets run after an F# build. <c>proptastic-cover shared &lt;assembly&gt;
+/// [error]</c> says the same of each step that writes state every run shares (<see cref="SharedSteps"/>).
 /// </summary>
 internal static class Program
 {
@@ -35,10 +36,30 @@ internal static class Program
         return 0;
     }
 
-    private static int Main(string[] args) =>
-        args.Length is 2 or 3 && args[0] == "unchecked"
-            ? Warned(args[1], error: args.Length == 3 && args[2] == "error")
+    /// <summary>Says each write of state every run shares by a step in <paramref name="assembly"/>, and exits 0.</summary>
+    private static int Shared(string assembly, bool error)
+    {
+        try
+        {
+            foreach (var write in SharedSteps.Writes(assembly))
+            {
+                Console.WriteLine(SharedSteps.Said(write, error));
+            }
+        }
+        catch (Exception failed) when (failed is System.IO.IOException or BadImageFormatException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"proptastic-cover: {failed.Message}");
+        }
+        return 0;
+    }
+
+    private static int Main(string[] args)
+    {
+        var error = args.Length == 3 && args[2] == "error";
+        return args.Length is 2 or 3 && args[0] == "unchecked" ? Warned(args[1], error)
+            : args.Length is 2 or 3 && args[0] == "shared" ? Shared(args[1], error)
             : Rewritten(args);
+    }
 
     /// <summary>Rewrites a build's output folder, for fuzz's coverage or for switch points, as <paramref name="args"/> say.</summary>
     private static int Rewritten(string[] args)

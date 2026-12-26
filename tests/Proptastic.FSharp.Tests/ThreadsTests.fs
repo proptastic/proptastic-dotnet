@@ -221,6 +221,36 @@ let ``Proptastic.Sync's atomics and switch points are F#'s as they are`` () =
 
     forAll (hits true) |> threads 2 |> tries 10 |> follows (fun () -> Hits true)
 
+/// What every run's steps count, outside their state, so no schedule resets it.
+let mutable private taken = 0
+
+/// Counts one more in <c>taken</c>: a step that wrote it itself would be PT0014, which reads the
+/// step's own body, not what it calls.
+let private counted () =
+    taken <- taken + 1
+    taken
+
+[<Fact>]
+let ``steps that share state outside theirs say so when none overlapped`` () =
+    let counted =
+        steps (fun () -> obj ())
+        |> Steps.step "next" () (fun _ -> Steps.record (counted ()))
+
+    let report =
+        Failures.report (fun () ->
+            forAll counted
+            |> threads 2
+            |> example [ Steps.thread [ Step("next") ]; Steps.thread [ Step("next") ] ]
+            |> tries 0
+            |> check ())
+
+    Assert.Contains(
+        "  no two of the threads' steps overlapped, yet run again in that order they ended otherwise: they\n"
+        + "  use something outside their state, such as what every run shares, a clock, a random number or the\n"
+        + "  thread they run on\n",
+        report
+    )
+
 /// A counter declared in the tests' own assembly, as a test project may hold the code it tests:
 /// unguarded, and calling nothing of proptastic's.
 type OwnLedger() =

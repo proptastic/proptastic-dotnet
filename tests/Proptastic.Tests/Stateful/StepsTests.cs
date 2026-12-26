@@ -101,7 +101,10 @@ public class StepsTests
                 .Step("pay", Cents(), (purse, cents) => purse.Cents += cents)
                 .Step("spend", Cents(), (purse, cents) =>
                 {
+                    // PT0014 is wrong here: the test counts the steps of all the runs, so shares the local on purpose
+#pragma warning disable PT0014
                     taken++;
+#pragma warning restore PT0014
                     purse.Cents -= cents;
                 })
                 .When(purse => purse.Cents >= atLeast)
