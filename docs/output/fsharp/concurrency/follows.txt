@@ -1,0 +1,24 @@
+failed Concurrency.SharedAccountTests.withdrawals at once follow a plain account
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : no order of the steps, one at a time on the model, gives what they saw
+    they saw:       first: withdraw(1) → true, withdraw(100) → true
+    on the model:   withdraw(1) → true, then withdraw(100) → false
+    not a race: one at a time, the code gives these answers too, and the model doesn't
+
+  withdrawals at once follow a plain account failed after 2 tries (seed 0x5eed)
+    shrunk steps:
+      first
+      1. withdraw(1)
+      2. withdraw(100)
+    pin it:
+      |> example [
+          Steps.first [Step("withdraw", 1L); Step("withdraw", 100L)];
+          Steps.thread [];
+          Steps.thread [];
+      ]
+      // typed pins come from steps as a union, Steps.each
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals at once follow a plain account'
+  ---- Proptastic.Stateful.Traced : no order of the steps, one at a time on the model, gives what they saw
+    they saw:       first: withdraw(1) → true, withdraw(100) → true
+    on the model:   withdraw(1) → true, then withdraw(100) → false
+    not a race: one at a time, the code gives these answers too, and the model doesn't
