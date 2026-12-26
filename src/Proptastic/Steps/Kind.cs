@@ -102,12 +102,15 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
         given.Count == Parts.Count && Parts.Zip(given).All(pair => pair.First.Gives(pair.Second)) ? Made([.. given]) : null;
 
     /// <summary>The step as taken with <paramref name="drawn"/>, each argument resolved as it's taken.</summary>
-    private DrawnStep<TState> Made(object?[] drawn) =>
-        new(Index, Name.Said(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
+    private DrawnStep<TState> Made(object?[] drawn)
+    {
+        var (name, arguments) = Name.Record && Dialect.Current?.Action(drawn[0]) is { } action ? action : (Name.Name, drawn);
+        return new(Index, Name.Said(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
         {
-            Name = Name.Name,
-            Arguments = drawn,
+            Name = name,
+            Arguments = arguments,
         };
+    }
 
     /// <summary>One argument's draw as a domain, so the source spans it as any draw.</summary>
     private static Domain<object?> Drawing(Drawer part, StepDrawing? drawing) => new Made<object?>(source => part.Draw(source, drawing));

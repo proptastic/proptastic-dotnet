@@ -614,8 +614,10 @@ module Words =
     /// <summary>A value that holds smaller ones: <paramref name="leaf"/>, or what <paramref name="inner"/> makes of the domain itself.</summary>
     /// <summary>What <c>recursive</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
+    // The form is found by what comes first alone: a rule in the support would have F# settle it
+    // before it reads a lambda, so `recursive leaf (fun inner -> …)` wouldn't compile.
     let inline recursiveOf (witness: ^W) (first: ^A) (rule: ^F) =
-        ((^W or ^A or ^F): (static member Of: ^A * ^F * ^W -> ^D) (first, rule, witness))
+        ((^W or ^A): (static member Of: ^A * ^F * ^W -> ^D) (first, rule, witness))
 
     /// <summary>
     /// Values that hold others like them: <c>recursive leaf (fun inner -> …)</c>, a leaf or what
