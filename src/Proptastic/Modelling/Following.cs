@@ -149,7 +149,7 @@ internal sealed class Following : IFollowed
             var count = counts.GetValueOrDefault(outcome.Name);
             if (Why(outcome.Name) is { } said && count > 0)
             {
-                return new(outcome.Name, $"model {name}'s outcome {outcome.Name} came up {Run.Counted(count, "time", "times")} (seed {seed}), but .Unreachable said: {said}{again}");
+                return new(outcome.Name, $"model {name}'s outcome {outcome.Name} came up {Run.Counted(count, "time", "times")} (seed {seed}), but {Dialect.Hinted(".Unreachable")} said: {said}{again}");
             }
             if (Why(outcome.Name) is null && count == 0)
             {
@@ -157,7 +157,7 @@ internal sealed class Following : IFollowed
                 return new(
                     outcome.Name,
                     $"model {name}'s outcome {outcome.Name}{about} never came up in {Run.Counted(Tries, "try", "tries")} (seed {seed}), "
-                    + $"so following it said nothing of that case: widen the domains, or say why it can't with .Unreachable({Escaping.Quoted(outcome.Name)}, \"…\"){again}");
+                    + $"so following it said nothing of that case: widen the domains, or say why it can't with {Dialect.Hinted($".Unreachable({Escaping.Quoted(outcome.Name)}, \"…\")")}{again}");
             }
         }
         return null;

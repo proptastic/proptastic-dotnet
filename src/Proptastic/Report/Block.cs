@@ -45,7 +45,7 @@ internal static class Block
             || (!Copied.Contains(fact.Key) && 2 + key + 2 + Spelled.Width(fact.Value) > width));
         return header
             + string.Concat(facts.Select(fact => "\n" + (stacked ? Stacked(fact) : Aligned(fact, key))))
-            + string.Concat(warnings.Select(warning => "\n  ! " + warning.Replace("\n", "\n    ", StringComparison.Ordinal)));
+            + string.Concat(warnings.Select(Dialect.Hinted).Select(warning => "\n  ! " + warning.Replace("\n", "\n    ", StringComparison.Ordinal)));
     }
 
     private static string Aligned(Fact fact, int key) =>

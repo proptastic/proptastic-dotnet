@@ -159,7 +159,7 @@ public sealed partial record StatefulProperty<TState>
     {
         if (refusal is not null)
         {
-            throw new ArgumentException(refusal);
+            throw new ArgumentException(Dialect.Hinted(refusal));
         }
         new Run(Asked(tests, at, steps)).Check();
     }
