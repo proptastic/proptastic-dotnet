@@ -144,9 +144,9 @@ module internal Found =
             let held = value.GetGenericArguments()[0]
             let some = value.GetMethod("Some")
 
-            // past Deepest ways back, an option of what reaches a type being drawn is None, from
+            // past four ways back, an option of what reaches a type being drawn is None, from
             // no choice, so a record that holds itself twice ends, as Rust's and Swift's do
-            if within.Back >= Deepest && reachesBack within held then
+            if within.Back >= deepest && reachesBack within held then
                 Properties.Domain<obj>(fun _ -> null)
             else
                 Optionals<obj, obj>(domainOf given held within, (fun drawn -> some.Invoke(null, [| drawn |])), null)
@@ -226,7 +226,7 @@ module internal Found =
     /// </summary>
     and private elements (given: Given) (element: Type) (within: Within) : Lists<obj> =
         if reachesBack within element then
-            let level = min within.Back (Deepest - 1)
+            let level = min within.Back (deepest - 1)
 
             let average =
                 Sizing.MoreChance / (1.0 - Sizing.MoreChance) / float (1 <<< (2 * level))
