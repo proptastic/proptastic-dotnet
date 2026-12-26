@@ -1,76 +1,140 @@
-// The concurrency guide in F#: an account whose withdrawal checks and takes under F#'s own lock
-// in two goes, its steps on two threads, a pin, the fix, and the account followed against itself
-// one step at a time; then steps that await, and accounts steps open and later steps use.
+// The concurrency guide in F#: an account whose withdrawal checks and takes under a named lock in
+// two goes, its steps on two threads, a pin, the fix, and an account followed against a plain one;
+// then steps that await, and accounts steps open and later steps use.
 module Concurrency.SharedAccountTests
 
 open System.Collections.Generic
 open Proptastic.Docs.Support
 open Proptastic.FSharp
+open Proptastic.Sync
 open Xunit
 
 // snippet: fsharp-concurrency-account
-type SharedAccount(balance: int64) =
-    let guard = obj ()
+/// What the account's callers use, from any thread.
+type IAccount =
+    abstract Deposit: amount: int64 -> unit
+    /// Takes amount out if the balance covers it: whether it did.
+    abstract Withdraw: amount: int64 -> bool
+    abstract Balance: int64
+
+/// The account as the guide inherits it: every read and write of the balance
+/// holds the lock. A bug: a withdrawal checks and takes in two goes.
+type SharedAccount(balance: int64, guard: Lock) =
     let mutable balance = balance
 
-    /// A bug: it checks the balance and takes the amount in two goes.
-    member _.Withdraw(amount: int64) =
-        if lock guard (fun () -> balance >= amount) then
-            lock guard (fun () -> balance <- balance - amount)
-            true
-        else
-            false
+    new(balance) = SharedAccount(balance, Steps.lock "account")
 
-    member _.Balance = lock guard (fun () -> balance)
+    interface IAccount with
+        member _.Withdraw amount =
+            if lock guard (fun () -> balance >= amount) then
+                lock guard (fun () -> balance <- balance - amount)
+                true
+            else
+                false
+
+        member _.Deposit amount =
+            lock guard (fun () -> balance <- balance + amount)
+
+        member _.Balance = lock guard (fun () -> balance)
 // end snippet
 
 // snippet: fsharp-concurrency-fix
-type HeldAccount(balance: int64) =
-    let guard = obj ()
+/// The fix: a withdrawal holds the lock from its check to its take.
+type HeldAccount(balance: int64, guard: Lock) =
     let mutable balance = balance
 
-    member _.Withdraw(amount: int64) =
-        lock guard (fun () ->
+    interface IAccount with
+        member _.Withdraw amount =
+            lock guard (fun () ->
+                if balance >= amount then
+                    balance <- balance - amount
+                    true
+                else
+                    false)
+
+        member _.Deposit amount =
+            lock guard (fun () -> balance <- balance + amount)
+
+        member _.Balance = lock guard (fun () -> balance)
+// end snippet
+
+// snippet: fsharp-concurrency-trusting
+/// An account that never checks: a withdrawal is always paid.
+type TrustingAccount(balance: int64, guard: Lock) =
+    let mutable balance = balance
+
+    interface IAccount with
+        member _.Withdraw amount =
+            lock guard (fun () ->
+                balance <- balance - amount
+                true)
+
+        member _.Deposit amount =
+            lock guard (fun () -> balance <- balance + amount)
+
+        member _.Balance = lock guard (fun () -> balance)
+// end snippet
+
+// snippet: fsharp-concurrency-model
+/// What an account should do, for one thread at a time.
+type PlainAccount(balance: int64) =
+    let mutable balance = balance
+
+    interface IAccount with
+        member _.Deposit amount = balance <- balance + amount
+
+        member _.Withdraw amount =
             if balance >= amount then
                 balance <- balance - amount
                 true
             else
-                false)
+                false
 
-    member _.Balance = lock guard (fun () -> balance)
+        member _.Balance = balance
+// end snippet
+
+// snippet: fsharp-concurrency-tests
+[<Fact>]
+let ``a withdrawal the balance covers is taken`` () =
+    let account = SharedAccount 100L :> IAccount
+    Assert.True(account.Withdraw 60L)
+    Assert.Equal(40L, account.Balance)
+
+[<Fact>]
+let ``a withdrawal past the balance is refused`` () =
+    let account = SharedAccount 100L :> IAccount
+    Assert.True(account.Withdraw 60L)
+    Assert.False(account.Withdraw 60L)
+    Assert.Equal(40L, account.Balance)
 // end snippet
 
 // snippet: fsharp-concurrency-steps
 let amounts = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 100L
 
-/// Withdrawals from the account opened makes, recording whether each paid.
-let withdrawals
-    (opened: unit -> 'Account)
-    (withdraw: 'Account -> int64 -> bool)
-    =
-    steps opened
+/// Steps on an account that opened makes, guarded by a lock.
+let anAccount (opened: Lock -> #IAccount) =
+    steps (fun () -> opened (Steps.lock "account") :> IAccount)
+    |> Steps.step "deposit" amounts (fun account amount ->
+        account.Deposit amount)
     |> Steps.step "withdraw" amounts (fun account amount ->
-        Steps.record (withdraw account amount))
+        // records whether the account paid it
+        Steps.record (account.Withdraw amount))
 // end snippet
-
-let shared () =
-    withdrawals (fun () -> SharedAccount 100L) (fun account amount ->
-        account.Withdraw amount)
-    |> Steps.invariant "the balance is never below zero" (fun account ->
-        account.Balance >= 0L)
 
 [<FailsOnPurpose("concurrency")>]
 // snippet: fsharp-concurrency-check
 [<Fact>]
 let ``withdrawals at once keep the books`` () =
-    forAll (shared ()) |> threads 2 |> check ()
+    forAll (anAccount (fun guard -> SharedAccount(100L, guard)))
+    |> threads 2
+    |> check ()
 // end snippet
 
 [<FailsOnPurpose("concurrency")>]
 // snippet: fsharp-concurrency-pinned
 [<Fact>]
 let ``withdrawals at once keep the books, pinned`` () =
-    forAll (shared ())
+    forAll (anAccount (fun guard -> SharedAccount(100L, guard)))
     |> threads 2
     |> example
         [
@@ -82,26 +146,42 @@ let ``withdrawals at once keep the books, pinned`` () =
 // end snippet
 
 [<FailsOnPurpose("concurrency")>]
+// snippet: fsharp-concurrency-first
+[<Fact>]
+let ``withdrawals from an empty account keep the books`` () =
+    forAll (anAccount (fun guard -> SharedAccount(0L, guard)))
+    |> threads 2
+    |> check ()
+// end snippet
+
+[<FailsOnPurpose("concurrency")>]
 // snippet: fsharp-concurrency-follows
 [<Fact>]
-let ``withdrawals at once follow the account one step at a time`` () =
-    withdrawals (fun () -> SharedAccount 100L) (fun account amount ->
-        account.Withdraw amount)
-    |> forAll
+let ``withdrawals at once follow a plain account`` () =
+    forAll (anAccount (fun guard -> TrustingAccount(100L, guard)))
     |> threads 2
-    |> follows (fun () -> SharedAccount 100L)
+    |> follows (fun () -> PlainAccount 100L :> IAccount)
 // end snippet
 
 // snippet: fsharp-concurrency-fixed
 [<Fact>]
 let ``the fix keeps the books`` () =
-    withdrawals (fun () -> HeldAccount 100L) (fun account amount ->
-        account.Withdraw amount)
-    |> Steps.invariant "the balance is never below zero" (fun account ->
-        account.Balance >= 0L)
-    |> forAll
+    forAll (anAccount (fun guard -> HeldAccount(100L, guard)))
     |> threads 2
+    |> example
+        [
+            Steps.thread [ Step("withdraw", 60L) ]
+            Steps.thread [ Step("withdraw", 60L) ]
+        ]
     |> check ()
+// end snippet
+
+// snippet: fsharp-concurrency-follows-fixed
+[<Fact>]
+let ``the fix follows a plain account`` () =
+    forAll (anAccount (fun guard -> HeldAccount(100L, guard)))
+    |> threads 2
+    |> follows (fun () -> PlainAccount 100L :> IAccount)
 // end snippet
 
 // snippet: fsharp-async-steps
