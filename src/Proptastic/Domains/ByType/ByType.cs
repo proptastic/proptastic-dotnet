@@ -195,7 +195,8 @@ internal sealed class ByType
 
     private Domain<object?> Map(Type[] arguments)
     {
-        var keys = Domain(arguments[0]);
+        // a key is never null, so a nullable key type's keys are its underlying type's, int for int?
+        var keys = Domain(Nullable.GetUnderlyingType(arguments[0]) ?? arguments[0]);
         var values = Domain(arguments[1]);
         var dictionary = typeof(Dictionary<,>).MakeGenericType(arguments);
         return Scalars.Boxed(Properties.Maps(new NotNull(keys), values).Map(map =>
@@ -422,6 +423,7 @@ internal sealed class ByType
 
         internal override string Shape => keys.Shape;
 
+        // Map draws keys from a type's own domain, never an optional, which draws no null
         public override object Draw(Source source) => source.Draw(keys)!;
     }
 }

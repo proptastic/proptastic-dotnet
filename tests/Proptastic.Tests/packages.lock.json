@@ -162,6 +162,9 @@
       "proptastic.generators": {
         "type": "Project"
       },
+      "proptastic.shape": {
+        "type": "Project"
+      },
       "proptastic.sync": {
         "type": "Project"
       },
