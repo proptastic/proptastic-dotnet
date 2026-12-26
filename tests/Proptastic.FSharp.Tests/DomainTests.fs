@@ -391,3 +391,24 @@ let ``a region zone's date-times, Proptastic.Zones's words, are F#'s too`` () =
 let ``the internet's words take a refined domain of hosts`` () =
     emails (strings () |> Domain.from [ Alphabets.lowercase ] |> Domain.ofLength 3)
     |> drawsAs (Internet.Emails(Properties.Strings().From(Properties.Lowercase).OfLength(3))) id
+
+type Expr =
+    | Num of int
+    | Minus of Expr * Expr
+
+[<Fact>]
+let ``recursive takes its rule as a lambda`` () =
+    let expressions =
+        recursive (integers () |> Domain.atLeast 0 |> Domain.atMost 9 |> Domain.map Num) (fun inner ->
+            domain {
+                let! left = inner
+                and! right = inner
+                return Minus(left, right)
+            })
+
+    let rec depth expr =
+        match expr with
+        | Num _ -> 0
+        | Minus(left, right) -> 1 + max (depth left) (depth right)
+
+    forAll expressions |> tries 50 |> check (fun expr -> depth expr < 100)
