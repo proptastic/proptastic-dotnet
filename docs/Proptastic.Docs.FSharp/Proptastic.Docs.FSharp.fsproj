@@ -42,6 +42,14 @@
     <Compile Include="Following/BuildTheModels.fs" />
     <Compile Include="Following/FollowingTests.fs" />
     <Compile Include="Concurrency/SharedAccountTests.fs" />
+    <Compile Include="Deadlock/Books.fs" />
+    <Compile Include="Deadlock/DeadlockTests.fs" />
+    <Compile Include="Races/RacesTests.fs" />
+    <Compile Include="Nested/ExpressionsTests.fs" />
+    <Compile Include="Nested/SearchTreeTests.fs" />
+    <Compile Include="Nested/ShapesTests.fs" />
+    <Compile Include="DeskOrders/Desk.fs" />
+    <Compile Include="DeskOrders/DeskFollowsTheModelTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />
   </ItemGroup>
@@ -55,6 +63,8 @@
     <ProjectReference Include="../LeapYear/LeapYear.csproj" ReferenceOutputAssembly="false" />
     <!-- Built first, where the how-sure page's properties start it: models/leap/LeapYear.dll. -->
     <ProjectReference Include="../LeapYearFSharp/LeapYearFSharp.fsproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../RacesFSharp/RacesFSharp.fsproj" />
+    <ProjectReference Include="../DeskModelFSharp/DeskModelFSharp.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <!-- The build step a project referencing the package gets: rewritten by the tool as built here,
        so steps on threads switch at F#'s lock. -->

@@ -1,0 +1,10 @@
+failed DeskOrders.DeskFollowsTheModelTests.the desk follows the model
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : does not follow model Desk.canExecute (command)
+  model Desk.canExecute said true, code said false (outcome fits)
+
+  the desk follows the model failed after 10 tries (seed 0x5eed)
+    shrunk counterexample: order = { Held = 0; Quantity = 1; Limit = 1 }
+                   pin it: |> example { Held = 0L; Quantity = 1L; Limit = 1L }
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'DeskOrders.DeskFollowsTheModelTests.the desk follows the model'
+  ---- Proptastic.Modelling.Unfollowed : does not follow model Desk.canExecute (command)
+  model Desk.canExecute said true, code said false (outcome fits)
