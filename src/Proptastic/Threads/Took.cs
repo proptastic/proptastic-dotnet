@@ -103,7 +103,7 @@ internal static class StepsTaken
         // The precondition is the steps' code too: one that throws ends the step as the step would.
         var (kept, thrown) = pool.Taken(() =>
         {
-            allowed = steps.Kinds[drawn.Kind].Allows(state);
+            allowed = steps.Kinds[drawn.Kind].Allows(state, drawn);
             answer = allowed ? Recording.Recorded(() => drawn.Take(state)) : null;
         });
         if (!allowed && thrown is null)

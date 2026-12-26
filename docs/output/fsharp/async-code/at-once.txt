@@ -16,6 +16,7 @@ failed Async.AsyncTests.takes at once keep the shelf
          → true
     pin it:
       |> example [Steps.thread [Step("take", 1)]; Steps.thread [Step("take", 100)]]
+      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Async.AsyncTests.takes at once keep the shelf'
   ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw

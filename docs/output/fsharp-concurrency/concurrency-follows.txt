@@ -15,6 +15,7 @@ failed Concurrency.SharedAccountTests.withdrawals at once follow a plain account
           Steps.thread [];
           Steps.thread [];
       ]
+      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals at once follow a plain account'
   ---- Proptastic.Stateful.Traced : no order of the steps, one at a time on the model, gives what they saw

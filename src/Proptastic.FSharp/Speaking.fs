@@ -468,8 +468,8 @@ module internal Plain =
 
 /// <summary>
 /// F#'s dialect for a run whose draws are of the types <paramref name="draws"/>; where
-/// <paramref name="union"/>, its steps could be a union's cases, <c>Steps.each</c>'s, as they
-/// can't on threads or following a spec.
+/// <paramref name="union"/>, its steps could be a union's cases, <c>Steps.each</c>'s: any
+/// run's but a word's said outside one.
 /// </summary>
 type internal FSharpDialect(draws: Type list, union: bool) =
     inherit Dialect()
@@ -481,7 +481,7 @@ type internal FSharpDialect(draws: Type list, union: bool) =
             || held = typeof<unit>)
 
     /// Where F#'s typed pins come from: steps as a union's cases, pinned as those cases, where
-    /// the steps could be one: not on threads, following a spec, or taking handles.
+    /// the steps could be one: in a run, and not taking handles.
     override _.TypedPins(handles: bool) =
         if union && not handles then
             "typed pins come from steps as a union, Steps.each"

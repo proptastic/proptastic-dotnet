@@ -19,6 +19,7 @@ failed Cheatsheet.StepsTests.each next is new
          → 1
     pin it:
       |> example [Steps.thread [Step("next")]; Steps.thread [Step("next")]]
+      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Cheatsheet.StepsTests.each next is new'
   ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw

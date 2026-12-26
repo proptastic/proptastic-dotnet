@@ -24,6 +24,7 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
           [36mSteps.thread [Step("withdraw", 1L)];[0m
           [36mSteps.thread [Step("withdraw", 100L)];[0m
       [36m][0m
+      [2m// typed pins come from steps as a union, Steps.each[0m
     [2mrerun:[0m
       [36mPROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concurrency.SharedAccountTests.withdrawals at once keep the books'[0m
   ---- Proptastic.Stateful.Traced : no order of the threads' steps, one at a time, gives what they saw
