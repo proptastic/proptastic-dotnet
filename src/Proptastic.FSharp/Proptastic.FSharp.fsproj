@@ -27,7 +27,13 @@
     <Compile Include="Running.fs" />
     <Compile Include="Properties.fs" />
     <Compile Include="Any.fs" />
+    <Compile Include="Size.fs" />
+    <Compile Include="Forms.fs" />
+    <Compile Include="DomainBuilder.fs" />
     <Compile Include="Words.fs" />
+    <Compile Include="Domain.fs" />
+    <Compile Include="Steps.fs" />
+    <Compile Include="Alphabets.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
