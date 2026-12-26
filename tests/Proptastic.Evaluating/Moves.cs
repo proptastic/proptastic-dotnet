@@ -28,7 +28,7 @@ internal static class Moves
     internal static Closer? Closer(ulong[] values, Func<ulong[], bool> fails)
     {
         var tried = 0;
-        Closer? Find(string kind, IEnumerable<ulong[]> candidates)
+        foreach (var (kind, candidates) in Kinds(values))
         {
             foreach (var candidate in candidates)
             {
@@ -42,15 +42,20 @@ internal static class Moves
                     return new Closer(kind, candidate);
                 }
             }
-            return null;
         }
-        return Find("one changed", Changed(values, 1, Near))
-            ?? Find("a run deleted", Deleted(values))
-            ?? Find("equals changed together", EqualsChanged(values))
-            ?? Find("two changed", Changed(values, 2, Near))
-            ?? Find("a run deleted, one changed", Deleted(values).SelectMany(left => Changed(left, 1, Near)))
-            ?? Find("three changed", Changed(values, 3, Few))
-            ?? Find("a run deleted, two changed", Deleted(values).SelectMany(left => Changed(left, 2, Few)));
+        return null;
+    }
+
+    /// <summary>Each kind of change to <paramref name="values"/>, in the order they're tried, with its candidates.</summary>
+    private static IEnumerable<(string Kind, IEnumerable<ulong[]> Candidates)> Kinds(ulong[] values)
+    {
+        yield return ("one changed", Changed(values, 1, Near));
+        yield return ("a run deleted", Deleted(values));
+        yield return ("equals changed together", EqualsChanged(values));
+        yield return ("two changed", Changed(values, 2, Near));
+        yield return ("a run deleted, one changed", Deleted(values).SelectMany(left => Changed(left, 1, Near)));
+        yield return ("three changed", Changed(values, 3, Few));
+        yield return ("a run deleted, two changed", Deleted(values).SelectMany(left => Changed(left, 2, Few)));
     }
 
     /// <summary><paramref name="values"/> with each <paramref name="count"/> of its places changed, to each value in <paramref name="reach"/>.</summary>

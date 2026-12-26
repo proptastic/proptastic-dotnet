@@ -146,6 +146,27 @@ public class ZonesTests
     [Fact]
     public void A_zoned_date_time_draws_from_its_choices_as_javas_edition_does()
     {
+        var domains = GoldenDomains();
+        var (checkedCount, waiting) = (0, 0);
+        foreach (var (group, choices, java) in Goldens("tests/Proptastic.Tests/Domains/Calendar/zones-java-goldens.txt"))
+        {
+            if (group == "offsets")
+            {
+                waiting++;
+                continue;
+            }
+            var csharp = group == "zones by choice"
+                ? Drawn(Zones(), choices[1..], zone => Shown.Of(zone).Flat)
+                : Drawn(domains.GetValueOrDefault(group, DateTimes().InZones(Zones())), choices[1..], GoldenForm);
+            Assert.Equal((group, choices, java), (group, choices, csharp));
+            checkedCount++;
+        }
+        Assert.Equal((310, 4), (checkedCount, waiting));
+    }
+
+    /// <summary>The domain each group of Java's goldens draws from, by its name; the rest draw any zoned date-time.</summary>
+    private static Dictionary<string, ZonedDateTimes> GoldenDomains()
+    {
         var domains = new Dictionary<string, ZonedDateTimes>
         {
             ["apia"] = Between(new DateTime(2011, 12, 1), new DateTime(2012, 1, 31)),
@@ -158,31 +179,24 @@ public class ZonesTests
         {
             domains[same] = domains["dublin 2026"];
         }
-        var all = DateTimes().InZones(Zones());
-        var (group, checkedCount, waiting) = ("", 0, 0);
-        foreach (var line in File.ReadAllLines(Contract.Contract.PathOf("tests/Proptastic.Tests/Domains/Calendar/zones-java-goldens.txt")))
+        return domains;
+    }
+
+    /// <summary>Each golden of the file at <paramref name="path"/>: its group, the <c>== </c> line above it, its choices and what Java drew.</summary>
+    private static IEnumerable<(string Group, string Choices, string Java)> Goldens(string path)
+    {
+        var group = "";
+        foreach (var line in File.ReadAllLines(Contract.Contract.PathOf(path)))
         {
             if (line.StartsWith("== ", StringComparison.Ordinal))
             {
                 group = line[3..];
-                continue;
             }
-            if (!line.StartsWith('[') || line.Split("] => ") is not [var choices, var java])
+            else if (line.StartsWith('[') && line.Split("] => ") is [var choices, var java])
             {
-                continue;
+                yield return (group, choices, java);
             }
-            if (group == "offsets")
-            {
-                waiting++;
-                continue;
-            }
-            var csharp = group == "zones by choice"
-                ? Drawn(Zones(), choices[1..], zone => Shown.Of(zone).Flat)
-                : Drawn(domains.GetValueOrDefault(group, all), choices[1..], GoldenForm);
-            Assert.Equal((group, choices, java), (group, choices, csharp));
-            checkedCount++;
         }
-        Assert.Equal((310, 4), (checkedCount, waiting));
     }
 
     [Fact]
