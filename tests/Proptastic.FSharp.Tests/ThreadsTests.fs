@@ -220,3 +220,28 @@ let ``Proptastic.Sync's atomics and switch points are F#'s as they are`` () =
     Assert.Contains("hit", report)
 
     forAll (hits true) |> threads 2 |> tries 10 |> follows (fun () -> Hits true)
+
+/// A counter declared in the tests' own assembly, as a test project may hold the code it tests:
+/// unguarded, and calling nothing of proptastic's.
+type OwnLedger() =
+    let mutable count = 0
+
+    member _.Bump() =
+        count <- count + 1
+        count
+
+[<Fact>]
+let ``a plain field of a class the tests declare is a race named where it paused`` () =
+    let ledgers =
+        steps (fun () -> OwnLedger())
+        |> Steps.step "bump" () (fun ledger -> Steps.record (ledger.Bump()))
+
+    let report =
+        Failures.report (fun () ->
+            forAll ledgers
+            |> threads 2
+            |> example [ Steps.thread [ Step("bump") ]; Steps.thread [ Step("bump") ] ]
+            |> tries 0
+            |> check ())
+
+    Assert.Matches(@"paused before it (reads|writes) OwnLedger\.count at ThreadsTests\.fs:\d+", report)
