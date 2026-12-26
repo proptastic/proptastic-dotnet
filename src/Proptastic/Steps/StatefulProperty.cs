@@ -172,7 +172,7 @@ public sealed partial record StatefulProperty<TState>
         return new(
             at.Test,
             source => [asItGoes ? new Script<TState>(source) : source.Draw(domain, Label.Draw)],
-            values => Play.Of(steps, (Script<TState>)values[0]!),
+            values => Play.Of(steps, values.At<Script<TState>>(0)),
             [null],
             examples,
             seed,
