@@ -28,11 +28,17 @@
   <ItemGroup>
     <Compile Include="Hints.fs" />
     <Compile Include="Reflected.fs" />
+    <Compile Include="Numbers.fs" />
     <Compile Include="Speaking.fs" />
+    <Compile Include="Plain.fs" />
+    <Compile Include="Dialect.fs" />
     <Compile Include="Caller.fs" />
     <Compile Include="Returned.fs" />
     <Compile Include="Running.fs" />
+    <Compile Include="Pins.fs" />
+    <Compile Include="Property.fs" />
     <Compile Include="Properties.fs" />
+    <Compile Include="StatefulProperties.fs" />
     <Compile Include="Any.fs" />
     <Compile Include="Size.fs" />
     <Compile Include="Forms.fs" />
