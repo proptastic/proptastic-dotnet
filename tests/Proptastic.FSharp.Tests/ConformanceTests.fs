@@ -31,10 +31,8 @@ let private contracted () =
 type Counter() =
     member val Value = 0 with get, set
 
-// Over rule 16's 25 lines when the limit came: recorded, to split.
-// fsharplint:disable-next-line MaxLinesInValue
-/// The contract's scenarios as F# properties, each as C#'s ConformanceTests writes it.
-let private scenarios: (string * (unit -> unit)) list =
+/// C1 to C4: a list, an integer, a string and a boolean, each checked as drawn.
+let private plain: (string * (unit -> unit)) list =
     [
         "C1",
         fun () ->
@@ -52,6 +50,11 @@ let private scenarios: (string * (unit -> unit)) list =
             |> seed 1UL
             |> check (fun text -> Assert.True(text.Length < 3)))
         "C4", (fun () -> forAll (booleans ()) |> seed 1UL |> check (fun flag -> Assert.False flag))
+    ]
+
+/// C5 to C7: the bounds a number reaches, pinned, summed or infinite.
+let private bounds: (string * (unit -> unit)) list =
+    [
         "C5",
         fun () ->
             forAll (integers ())
@@ -68,6 +71,11 @@ let private scenarios: (string * (unit -> unit)) list =
             forAll (doubles ())
             |> seed 1UL
             |> check (fun number -> Assert.False(Double.IsInfinity number))
+    ]
+
+/// C8 to C10: numbers written as F# writes them, doubles, floats and bounded waits.
+let private literals: (string * (unit -> unit)) list =
+    [
         "C8",
         fun () ->
             forAll (lists (doubles ()))
@@ -85,6 +93,11 @@ let private scenarios: (string * (unit -> unit)) list =
             forAll (lists (integers () |> Domain.atLeast 0 |> Domain.atMost 100) |> Domain.ofSize 5)
             |> seed 1UL
             |> check (fun waits -> Assert.True(List.sum waits < 9))
+    ]
+
+/// C11: steps, as a class C#'s counter is.
+let private ofSteps: (string * (unit -> unit)) list =
+    [
         "C11",
         fun () ->
             steps (fun () -> Counter())
@@ -101,6 +114,11 @@ let private scenarios: (string * (unit -> unit)) list =
                 ]
             |> seed 1UL
             |> check ()
+    ]
+
+/// C12: a domain { } of two numbers joined.
+let private ofDomain: (string * (unit -> unit)) list =
+    [
         "C12",
         fun () ->
             let versions =
@@ -115,6 +133,10 @@ let private scenarios: (string * (unit -> unit)) list =
             |> check (fun versions ->
                 Assert.All(versions, (fun version -> Assert.StartsWith("0", version, StringComparison.Ordinal))))
     ]
+
+/// The contract's scenarios as F# properties, each as C#'s ConformanceTests writes it.
+let private scenarios: (string * (unit -> unit)) list =
+    List.concat [ plain; bounds; literals; ofSteps; ofDomain ]
 
 /// The masks' regexes, as the C# edition's are.
 let private test = Regex("^(?<test>.+?) failed (?=after|on)")

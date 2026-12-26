@@ -60,19 +60,21 @@ module Steps =
 
     /// <summary>What <c>Steps.step</c> calls, finding its form by its arguments: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
-    // The witness is how F# picks Steps.step's form; the four after it are Steps.step's own.
+    // Rule 16's exception: F#'s compiler needs the witness to pick Steps.step's form; the four
+    // after it are Steps.step's own.
     // fsharplint:disable-next-line MaxNumberOfFunctionParameters
     let inline stepOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
-        // The witness member's own: Steps.step's four and the witness.
+        // Rule 16's exception: the witness member's own, Steps.step's four and the witness.
         // fsharplint:disable-next-line MaxNumberOfItemsInTuple
         ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^S) (arguments, take, steps, name, witness))
 
     /// <summary>What <c>Steps.stepAsync</c> calls, finding its form: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]
-    // The witness is how F# picks Steps.stepAsync's form; the four after it are its own.
+    // Rule 16's exception: F#'s compiler needs the witness to pick Steps.stepAsync's form; the
+    // four after it are its own.
     // fsharplint:disable-next-line MaxNumberOfFunctionParameters
     let inline stepAsyncOf (witness: ^W) (name: string) (arguments: ^A) (take: ^F) (steps: ^S) =
-        // The witness member's own: Steps.stepAsync's four and the witness.
+        // Rule 16's exception: the witness member's own, Steps.stepAsync's four and the witness.
         // fsharplint:disable-next-line MaxNumberOfItemsInTuple
         ((^W or ^A): (static member Of: ^A * ^F * ^S * string * ^W -> ^R) (arguments, take, steps, name, witness))
 

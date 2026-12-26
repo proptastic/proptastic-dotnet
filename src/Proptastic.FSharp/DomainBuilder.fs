@@ -45,7 +45,7 @@ type DomainBuilder internal () =
             third,
             fourth,
             fifth,
-            // The computation expression's and!: F# calls MergeSources5 with five sources, as many as are joined.
+            // Rule 16's exception: F#'s compiler calls and!'s MergeSources5 with five sources.
             // fsharplint:disable-next-line MaxNumberOfItemsInTuple
             fun one two three four five -> (one, two, three, four, five)
         )
@@ -66,7 +66,7 @@ type DomainBuilder internal () =
             fourth,
             fifth,
             sixth,
-            // The computation expression's and!: F# calls MergeSources6 with six sources, as many as are joined.
+            // Rule 16's exception: F#'s compiler calls and!'s MergeSources6 with six sources.
             // fsharplint:disable-next-line MaxNumberOfItemsInTuple
             fun one two three four five six -> (one, two, three, four, five, six)
         )
