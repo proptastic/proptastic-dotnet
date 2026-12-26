@@ -126,7 +126,7 @@ public class ConcurrencyPageTests
     public void The_failures_are_the_concurrency_pages() =>
         Failing.Capture(
             "concurrency",
-            new Failing("at-once", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooks"),
+            new Failing("at-once", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooks") { Coloured = true },
             new Failing("pinned", "Concurrency.SharedAccountTests.WithdrawalsAtOnceKeepTheBooksPinned"),
             new Failing("first", "Concurrency.SharedAccountTests.WithdrawalsFromAnEmptyAccountKeepTheBooks"),
             new Failing("follows", "Concurrency.SharedAccountTests.WithdrawalsAtOnceFollowAPlainAccount"));
