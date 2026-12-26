@@ -1,0 +1,9 @@
+{
+  "stryker-config": {
+    "project": "Proptastic.Zones.csproj",
+    "target-framework": "net10.0",
+    "test-runner": "mtp",
+    "concurrency": 4,
+    "reporters": ["html", "json", "progress", "cleartext"]
+  }
+}

@@ -26,6 +26,7 @@ just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
 just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#
 just package       # pack each package and check what NuGet shows of it
 just audit         # every package with a known vulnerability, the samples' too: none, or it fails
+just mutate        # Stryker.NET on Proptastic.Zones into artifacts/mutation; nightly, no floor yet
 just coverage      # what the tests cover of src, into artifacts/coverage: the floors are line
                    # 88% (target 90%) and branch 81% (target 85%)
 just docs          # the API reference, built with docfx into artifacts/reference
