@@ -12,6 +12,7 @@ failed Books.HandlesTests.accounts opened as needed keep the books
           Step("deposit", Handle("account", 1), 1L);
           Step("transfer", Handle("account", 1), Handle("account", 1), 1L);
       ]
+      // typed pins come from steps as a union, Steps.each
     rerun:
       PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Books.HandlesTests.accounts opened as needed keep the books'
   ---- Proptastic.Stateful.Traced : invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)

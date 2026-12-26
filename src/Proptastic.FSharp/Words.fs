@@ -6,6 +6,7 @@ open System.Reflection
 open System.Threading.Tasks
 open Microsoft.FSharp.Linq.RuntimeHelpers
 open Microsoft.FSharp.Quotations
+open Microsoft.FSharp.Reflection
 open Proptastic
 open Proptastic.FSharp
 
@@ -723,8 +724,50 @@ module Words =
     let inline urls given =
         urlsOf Unchecked.defaultof<GivenOf> given
 
+    /// <summary>
+    /// The value <paramref name="handle"/> names in the run taking the step, as a step as a value
+    /// takes a handle it holds: <c>accounts[account]</c>.
+    /// </summary>
+    type Handles<'T> with
+        member handles.Item
+            with get (handle: Handle): 'T = unbox<'T>(handles.Resolved handle)
+
     /// <summary>Steps to take on a state, each try on a new one from <paramref name="start"/>: then <c>Steps.each</c> or <c>Steps.step</c>.</summary>
     let steps (start: unit -> 'State) : Steps<'State> = Properties.Steps(Func<'State>(start))
+
+/// <summary>The handles a step as a value holds, so it's skipped while one isn't live, as a step by name is.</summary>
+module internal Kept =
+
+    /// Whether values of <paramref name="value"/> can hold a handle.
+    let holds (value: Type) =
+        Found.reaches [ typeof<KeptHandle> ] (HashSet()) value
+
+    /// The handles <paramref name="value"/> holds, in its fields and what they hold.
+    let rec private within (value: obj) : KeptHandle seq =
+        match value with
+        | null -> Seq.empty
+        | :? KeptHandle as handle -> Seq.singleton handle
+        | _ ->
+            let kind = value.GetType()
+
+            if FSharpType.IsUnion(kind, true) then
+                snd (FSharpValue.GetUnionFields(value, kind, true)) |> Seq.collect within
+            elif FSharpType.IsRecord(kind, true) then
+                FSharpValue.GetRecordFields(value, true) |> Seq.collect within
+            elif FSharpType.IsTuple kind then
+                FSharpValue.GetTupleFields value |> Seq.collect within
+            else
+                Seq.empty
+
+    /// Skips the step being taken where <paramref name="step"/> holds a handle that isn't live in its run.
+    let live (step: obj) =
+        let pool = Stateful.Pool.Current
+
+        if
+            within step
+            |> Seq.exists (fun handle -> isNull pool || isNull (pool.Value handle))
+        then
+            raise (Stateful.NotLive())
 
 /// <summary>The member a quotation <c>Domain.withMember</c> takes names.</summary>
 module internal Picked =
@@ -749,6 +792,13 @@ module internal Picked =
 /// </summary>
 [<CompilationRepresentation(CompilationRepresentationFlags.ModuleSuffix)>]
 module Domain =
+
+    /// <summary>
+    /// A handle the run kept and hasn't dropped, drawn as a step's argument draws one, for a step
+    /// as a value to hold: <c>domain { let! account = Domain.ofHandles accounts … }</c>. Its step
+    /// takes the value it names, <c>accounts[account]</c>, and is skipped while it isn't live.
+    /// </summary>
+    let ofHandles (handles: Handles<'T>) : Domain<Handle> = handles.Drawing()
 
     /// <summary>The domain's values, each made into another by <paramref name="transform"/>.</summary>
     let map (transform: 'T -> 'U) (domain: Domain<'T>) : Domain<'U> = domain.Map(Func<'T, 'U>(transform))
@@ -998,7 +1048,18 @@ module Steps =
         if not start.Kinds.IsEmpty then
             invalidOp "proptastic: Steps.each takes the steps from steps (fun () -> …) before any other step"
 
-        Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
+        match Anys.given steps |> Option.bind (fun given -> Found.ungiven given typeof<'Step>) with
+        | Some field -> invalidArg "steps" (Refusals.ungiven field)
+        | None -> ()
+
+        if Kept.holds typeof<'Step> then
+            let taking state step =
+                Kept.live (box step)
+                take state step
+
+            Properties.StepsDrawingHandles(start.Start, steps, Action<'State, 'Step>(taking))
+        else
+            Properties.Steps(start.Start, steps, Action<'State, 'Step>(take))
 
     /// <summary>What <c>Steps.onlyWhen</c> calls, finding its form by its precondition: only proptastic's own code calls it.</summary>
     [<ComponentModel.EditorBrowsable(ComponentModel.EditorBrowsableState.Never)>]

@@ -97,8 +97,17 @@ public sealed partial class Handles<T> : Argument<T>
         return new KeptHandle(name, live.Count == 0 ? 0 : live[pick]);
     }
 
+    /// <summary>
+    /// The handles as a domain, drawn inside a step's own domain, as F#'s steps as values draw
+    /// theirs: one live handle, as in an argument's place; it refuses where no step is drawn.
+    /// </summary>
+    internal Domain<KeptHandle> Drawing() =>
+        Properties.Domain(source => StepDrawing.Current is { } drawing
+            ? Drawn(source, drawing)!
+            : throw new InvalidOperationException($"proptastic: the handles {Escaping.Quoted(name)} are drawn by steps, in a step's argument or a step as a value"));
+
     /// <summary>The value <paramref name="drawn"/>, a handle, names in the pool of the step being taken; it throws <see cref="NotLive"/> while it isn't.</summary>
-    private object? Resolved(object? drawn)
+    internal object? Resolved(object? drawn)
     {
         if (drawn is not KeptHandle handle || Pool.Current?.Value(handle) is not { } kept)
         {
