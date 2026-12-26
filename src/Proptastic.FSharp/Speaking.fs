@@ -502,6 +502,36 @@ type internal FSharpDialect(draws: Type list, union: bool) =
             true
         | None -> false
 
+    /// A union's case, a step <c>Steps.each</c> drew, as a spec names it: the case's name its
+    /// action, and its fields its arguments. An option, a list or a result names none.
+    override _.Action(value: obj) =
+        if isNull value then
+            Nullable()
+        else
+            let kind = value.GetType()
+
+            let generic =
+                if kind.IsGenericType then
+                    kind.GetGenericTypeDefinition()
+                else
+                    null
+
+            let own =
+                List.contains
+                    generic
+                    [
+                        typedefof<option<obj>>
+                        typedefof<voption<obj>>
+                        typedefof<list<obj>>
+                        typedefof<Result<obj, obj>>
+                    ]
+
+            if not own && FSharpType.IsUnion(kind, true) then
+                let case, fields = FSharpValue.GetUnionFields(value, kind, true)
+                Nullable(struct (case.Name, (fields :> IReadOnlyList<obj>)))
+            else
+                Nullable()
+
     override _.Of(value: obj) =
         match Forms.spoken Shown.Of value false with
         | Spoken spelled -> spelled
