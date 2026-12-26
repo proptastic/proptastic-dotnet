@@ -28,11 +28,11 @@ public class ErrorsTests
 
     // snippet: error-allow
     [Fact]
-    public void AListIsAllowedToBeLong()
+    public void SortingKeepsTheLength()
     {
         ForAll(Lists(Integers()))
             .Allow("size", "long lists are the point")
-            .Check(numbers => Assert.True(numbers.Count >= 0));
+            .Check(numbers => Assert.Equal(numbers.Count, numbers.Order().Count()));
     }
     // end snippet
 
@@ -62,7 +62,7 @@ public class ErrorsPageTests
             "errors",
             new Failing("bounds", "Errors.ErrorsTests.AQuantityIsPositive"),
             new Failing("regex", "Errors.ErrorsTests.ACodeIsNotAWord"),
-            new Failing("allow", "Errors.ErrorsTests.AListIsAllowedToBeLong"),
+            new Failing("allow", "Errors.ErrorsTests.SortingKeepsTheLength"),
             new Failing("any", "Errors.ErrorsTests.AnythingAtAll"),
             new Failing("threads", "Errors.ErrorsTests.ManyHandsOnOneList"));
 }

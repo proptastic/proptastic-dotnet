@@ -20,16 +20,14 @@ let ``a code is not a word`` () =
     |> check (fun code -> code <> "word")
 // end snippet
 
-// The page shows allow, so its check passes whatever is drawn: a length is never under 0.
-// fsharplint:disable Hints
 // snippet: fsharp-error-allow
 [<Fact>]
-let ``a list is allowed to be long`` () =
+let ``sorting keeps the length`` () =
     forAll (lists (integers ()))
     |> allow "size" "long lists are the point"
-    |> check (fun numbers -> List.length numbers >= 0)
+    |> check (fun numbers ->
+        List.length (List.sort numbers) = List.length numbers)
 // end snippet
-// fsharplint:enable Hints
 
 // snippet: fsharp-error-any
 [<Fact>]
