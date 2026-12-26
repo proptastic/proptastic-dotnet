@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -342,7 +343,7 @@ public static partial class Points
     {
         var prefix = held is ThreadingLock or Lock or SemaphoreSlim or ManualResetEventSlim or CountdownEvent or Barrier or WaitHandle or ReaderWriterLockSlim or WaitHandle[]? ""
             : "monitor of ";
-        if (owner is not null && !ReferenceEquals(owner, held) && Holder(held, owner) is { } field)
+        if (owner is not null && !ReferenceEquals(owner, held) && (Captured(held, owner, 3) ?? Holder(held, owner)) is { } field)
         {
             return prefix + field;
         }
@@ -362,6 +363,34 @@ public static partial class Points
                 {
                     return type.Name + "." + Plain(field.Name);
                 }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Where <paramref name="owner"/> is a closure the compiler made for a lambda, as F#'s
+    /// <c>lock london (fun () -&gt; …)</c> takes it in one: the local it captured that is
+    /// <paramref name="held"/>, <c>london</c>, or the field of what it captured that holds it,
+    /// <c>Transfers.london</c>, through closures nested <paramref name="depth"/> deep at most.
+    /// </summary>
+    private static string? Captured(object held, object owner, int depth)
+    {
+        var type = owner.GetType();
+        if (depth == 0 || owner is Type || !(type.Name.Contains('@', StringComparison.Ordinal) || type.Name.StartsWith('<')))
+        {
+            return null;
+        }
+        foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Where(field => !field.FieldType.IsValueType))
+        {
+            var captured = field.GetValue(owner);
+            if (ReferenceEquals(captured, held))
+            {
+                return Plain(field.Name);
+            }
+            if (captured is not null && (Holder(held, captured) ?? Captured(held, captured, depth - 1)) is { } name)
+            {
+                return name;
             }
         }
         return null;
