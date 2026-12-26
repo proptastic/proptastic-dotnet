@@ -526,3 +526,18 @@ type internal FSharpDialect(draws: Type list) =
     override _.Step(name, arguments) =
         let named = Text(Escaping.Quoted name) :> Spelled
         Forms.commas "Step(" (named :: List.ofSeq arguments) ")"
+
+    /// Steps on threads as F# pins them: <c>|> example [ Steps.first [ … ]; Steps.thread [ … ] ]</c>.
+    override _.Parts(first, threads) =
+        let part (word: string) (steps: Spelled seq) =
+            Forms.applied word (Forms.semis "[" (List.ofSeq steps) "]")
+
+        let parts =
+            [
+                if first.Count > 0 then
+                    yield part "Steps.first" first
+                for steps in threads do
+                    yield part "Steps.thread" steps
+            ]
+
+        Field("|> example ", Forms.semis "[" parts "]")

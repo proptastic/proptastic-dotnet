@@ -47,3 +47,19 @@ type NeedsLeanAttribute() =
             Environment.GetEnvironmentVariable "PROPTASTIC_TEST_LEAN" = "1",
             "PROPTASTIC_TEST_LEAN isn't 1: run `lake build` in models/lean, then set it"
         )
+
+/// Skips the test it marks unless the tests are given TLC, as PROPTASTIC_TEST_TLC names it, which
+/// CI always gives; where it does, proptastic runs that TLC.
+[<AttributeUsage(AttributeTargets.Class ||| AttributeTargets.Method)>]
+type NeedsTlcAttribute() =
+    inherit BeforeAfterTestAttribute()
+
+    override _.Before(_, _) =
+        let jar = Environment.GetEnvironmentVariable "PROPTASTIC_TEST_TLC"
+
+        Assert.SkipWhen(
+            String.IsNullOrEmpty jar,
+            "PROPTASTIC_TEST_TLC names no TLC: sh scripts/tlc.sh <folder>"
+        )
+
+        Environment.SetEnvironmentVariable("PROPTASTIC_TLC", jar)

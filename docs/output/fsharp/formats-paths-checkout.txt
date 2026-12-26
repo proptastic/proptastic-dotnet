@@ -1,5 +1,5 @@
 failed Formats.FormatsTests.a checkout never writes into .git
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.NotEqual<string>(".git", name.ToLowerInvariant())   FormatsTests.fs:65
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.NotEqual<string>(".git", name.ToLowerInvariant())   FormatsTests.fs:67
 
   a checkout never writes into .git failed after 100 tries (seed 0x5eed)
     shrunk counterexample: path = ".Git"

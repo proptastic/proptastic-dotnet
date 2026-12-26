@@ -18,6 +18,13 @@ let ``a base64 text decodes and encodes back`` () =
         Assert.Equal(text, Convert.ToBase64String bytes))
 // end snippet
 
+/// The bytes a strict decoder reads from the text, or none where it refuses it.
+let decoded (text: string) =
+    try
+        Some(Convert.FromBase64String text)
+    with :? FormatException ->
+        None
+
 [<FailsOnPurpose("formats")>]
 // snippet: fsharp-base64-non-canonical
 [<Fact>]
@@ -26,14 +33,9 @@ let ``only one text decodes to these bytes`` () =
         bytes () |> Domain.nonEmpty |> Domain.inBase64 |> Domain.nonCanonical
     )
     |> check (fun text ->
-        match
-            (try
-                Some(Convert.FromBase64String text)
-             with :? FormatException ->
-                 None) // refusing it is right
-        with
+        match decoded text with
         | Some bytes -> Assert.Equal(text, Convert.ToBase64String bytes)
-        | None -> ())
+        | None -> ()) // refusing it is right
 // end snippet
 
 // snippet: fsharp-hex-round-trip

@@ -123,6 +123,26 @@ public class SwitchingTests
         Assert.Equal(before, File.ReadAllBytes(Path.Combine(folder, "CoveredSample.dll")));
     }
 
+    [Theory]
+    [InlineData("Proptastic", true)]
+    [InlineData("Proptastic.FSharp", true)]
+    [InlineData("Proptastic.Elsewhere", false)]
+    public void Tests_that_hold_steps_on_threads_in_either_language_are_seen(string space, bool threaded)
+    {
+        var file = Path.Combine(Path.GetTempPath(), "proptastic-threaded-" + Guid.NewGuid().ToString("N") + ".dll");
+        using (var module = ModuleDefinition.CreateModule("HoldsThreads", ModuleKind.Dll))
+        {
+            var package = new AssemblyNameReference(space, new Version(1, 0, 0, 0));
+            module.AssemblyReferences.Add(package);
+            var property = new TypeReference(space, "ThreadedProperty`1", module, package);
+            var holder = new TypeDefinition("Tests", "Holder", Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class, module.TypeSystem.Object);
+            holder.Fields.Add(new FieldDefinition("held", Mono.Cecil.FieldAttributes.Public, property));
+            module.Types.Add(holder);
+            module.Write(file);
+        }
+        Assert.Equal(threaded, Switching.Threaded(file));
+    }
+
     [Fact]
     public void A_rewritten_assembly_is_left_as_it_is()
     {

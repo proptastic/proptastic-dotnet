@@ -85,6 +85,13 @@ internal abstract class Dialect
         return false;
     }
 
+    /// <summary>
+    /// The pin of steps on threads: <paramref name="first"/>, the steps taken before the threads,
+    /// none where there were none, then <paramref name="threads"/>, each thread's; null where it's
+    /// written as C# writes it, <c>.Example(First(…), Thread(…), Thread(…))</c>.
+    /// </summary>
+    public virtual Spelled? Parts(IReadOnlyList<Spelled> first, IReadOnlyList<IReadOnlyList<Spelled>> threads) => null;
+
     /// <summary>What a pin that names a step by its name notes, where typed pins come from in the dialect; null where it's C#'s, <c>[StepBuilder]</c>.</summary>
     public virtual string? TypedPins => null;
 

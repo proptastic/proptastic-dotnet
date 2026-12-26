@@ -20,6 +20,8 @@
     <Compile Include="RunTests.fs" />
     <Compile Include="FollowsTests.fs" />
     <Compile Include="SpecTests.fs" />
+    <Compile Include="ThreadsTests.fs" />
+    <Compile Include="StepsTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
@@ -45,6 +47,7 @@
   <ItemGroup Condition="'$(ProptasticPortable)' != 'true'">
     <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
     <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" />
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(ProptasticPortable)' == 'true'">
@@ -54,4 +57,10 @@
     <ProjectReference Include="../../src/Proptastic.Sync/Proptastic.Sync.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
     <ProjectReference Include="../../src/Proptastic.Zones/Proptastic.Zones.csproj" SetTargetFramework="TargetFramework=netstandard2.1" />
   </ItemGroup>
+  <!-- The build step a project referencing the package gets, as F# has it: steps on threads
+       switch inside the tests' own code, F#'s lock included, and PT0013 reads the assembly. -->
+  <PropertyGroup>
+    <ProptasticCoverTool>$(MSBuildThisFileDirectory)../../src/Proptastic.Cover/bin/$(Configuration)/$(TargetFramework)/proptastic-cover.dll</ProptasticCoverTool>
+  </PropertyGroup>
+  <Import Project="../../src/Proptastic/buildTransitive/Proptastic.targets" />
 </Project>
