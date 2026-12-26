@@ -3,7 +3,10 @@ using Mono.Cecil.Cil;
 
 namespace Proptastic.Cover;
 
-/// <summary>What IL leaves on the evaluation stack, read back from an instruction in a straight line: where a value it takes came from.</summary>
+/// <summary>
+/// What IL leaves on the evaluation stack, read back from an instruction in a straight line: where
+/// a value it takes came from. The IL is read with its macros simplified, <c>ldloc</c> for <c>ldloc.0</c>.
+/// </summary>
 internal static class Stack
 {
     /// <summary>
@@ -15,6 +18,10 @@ internal static class Stack
     {
         for (var before = at.Previous; before is not null; before = before.Previous)
         {
+            if (before.OpCode.OpCodeType == OpCodeType.Prefix)
+            {
+                continue;
+            }
             if (before.OpCode.FlowControl is not (FlowControl.Next or FlowControl.Call) || Effect(before) is not var (pushes, pops))
             {
                 return null;
@@ -26,6 +33,26 @@ internal static class Stack
             depth += pops - pushes;
         }
         return null;
+    }
+
+    /// <summary>
+    /// What <paramref name="loaded"/> loads, followed through a local: the instruction that pushed
+    /// what was stored in it last before, in a straight line; else <paramref name="loaded"/>.
+    /// </summary>
+    internal static Instruction? Through(Instruction? loaded)
+    {
+        if (loaded is not { OpCode.Code: Code.Ldloc, Operand: VariableDefinition local })
+        {
+            return loaded;
+        }
+        for (var before = loaded.Previous; before is not null; before = before.Previous)
+        {
+            if (before.OpCode.Code == Code.Stloc && before.Operand == local)
+            {
+                return Loader(before, 0);
+            }
+        }
+        return loaded;
     }
 
     /// <summary>The instruction that pushed the argument at <paramref name="index"/> of the call <paramref name="call"/>, its instance first where it has one.</summary>
