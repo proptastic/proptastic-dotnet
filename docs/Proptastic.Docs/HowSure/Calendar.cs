@@ -2,6 +2,7 @@
 namespace HowSure;
 
 // snippet: how-sure-calendar
+// snippet: calendar
 /// <summary>Which years have a 29 February.</summary>
 public static class Calendar
 {
@@ -10,6 +11,7 @@ public static class Calendar
     /// </summary>
     public static bool IsLeap(int year) => year % 4 == 0 && year % 100 != 0;
 }
+// end snippet
 // end snippet
 
 // snippet: how-sure-fixed

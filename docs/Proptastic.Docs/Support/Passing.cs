@@ -11,19 +11,20 @@ internal static class Passing
 {
     /// <summary>
     /// Runs each of <paramref name="passing"/> alone and holds what <c>dotnet test --output
-    /// detailed</c> printed of its pass to <c>docs/output/&lt;page&gt;/&lt;name&gt;.txt</c>.
+    /// detailed</c> printed of its pass to <c>docs/output/&lt;page&gt;/&lt;name&gt;.txt</c>, and in
+    /// colour to <c>&lt;name&gt;.ansi</c> where it's <see cref="Failing.Coloured"/>.
     /// </summary>
     internal static void Capture(string page, params Failing[] passing)
     {
         var kept = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var property in passing)
+        foreach (var (property, name) in passing.SelectMany(Failing.Runs))
         {
             var printed = Child.Run(property, left: null, detailed: true);
             var block = Printed.Pass(printed, property.Shown ?? property.Test);
-            Assert.True(block is not null, $"{page}/{property.Name} didn't pass and print alone, so a page can't show it:\n{printed}");
-            var name = $"{property.Name}.txt";
+            Assert.True(block is not null, $"{page}/{name} didn't pass and print alone, so a page can't show it:\n{printed}");
             var file = Path.Combine(DocsFolder.Output, page, name);
-            DocsFolder.Hold(file, Seconds.Kept(DocsFolder.Read(file), Printed.Masked(block!)), $"output/{page}/{name}");
+            var shown = Printed.Masked(name.EndsWith(".ansi", StringComparison.Ordinal) ? Printed.Escaped(block!) : block!);
+            DocsFolder.Hold(file, Seconds.Kept(DocsFolder.Read(file), shown), $"output/{page}/{name}");
             kept.Add(name);
         }
         DocsFolder.Stale(page, kept);

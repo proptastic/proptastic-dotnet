@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    proptastic.io's bill once it's fixed, in F#, as a reader's project has it: the split that gives
+    the leftover cents out one each, and the property with its pin kept, which passes. A project of
+    its own, so `proptastic run` runs it alone, as the site's capture of the pass does.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <Nullable>disable</Nullable>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Bill.fs" />
+    <Compile Include="BillTests.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+  </ItemGroup>
+</Project>

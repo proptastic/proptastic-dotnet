@@ -1,0 +1,10 @@
+failed Billing.BillTests.SplittingABillKeepsEveryCent
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(totalInCents, paid)   BillTests.cs:33
+
+  SplittingABillKeepsEveryCent failed after 3 tries (seed 0x3a9b3a170143cbac)
+    shrunk counterexample: totalInCents = 1, people = 2
+                   pin it: .Example(/* totalInCents */ 1L, /* people */ 2)
+                    rerun: PROPTASTIC_SEED=0x3a9b3a170143cbac dotnet test --filter-method 'Billing.BillTests.SplittingABillKeepsEveryCent'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 1
+  Actual:   0
