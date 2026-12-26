@@ -18,6 +18,8 @@ public partial class SourceLineTests
     [GeneratedRegex("^\u21b3 \\S.* {3}[^\\s:/\\\\]+:[1-9][0-9]*$")]
     private static partial Regex Shape();
 
+    private static KeyValuePair<string, int> Pair(int number) => new("a", number);
+
     private static void Holds(bool holds) => Assert.True(holds, "it doesn't hold");
 
     [Fact]
@@ -38,7 +40,15 @@ public partial class SourceLineTests
                 numbers.Count, // the size it had
                 sorted.Distinct().Count());
         }));
-        Assert.StartsWith("↳ Assert.Equal( numbers.Count, sorted.Distinct().Count())   SourceLineTests.cs:", lead, StringComparison.Ordinal);
+        Assert.StartsWith("↳ Assert.Equal(numbers.Count, sorted.Distinct().Count())   SourceLineTests.cs:", lead, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Type_arguments_with_a_comma_dont_end_the_statement()
+    {
+        var lead = Lead(() => ForAll(Integers()).Seed(1).Check(number =>
+            Assert.Equal<KeyValuePair<string, int>>(Pair(0), Pair(number))));
+        Assert.StartsWith("↳ Assert.Equal<KeyValuePair<string, int>>(Pair(0), Pair(number))   SourceLineTests.cs:", lead, StringComparison.Ordinal);
     }
 
     [Fact]

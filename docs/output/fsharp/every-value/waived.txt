@@ -1,5 +1,5 @@
 failed Concepts.EveryValueTests.an urgent buy of up to two lots is free
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ fee Buy lots true = 0   EveryValueTests.fs:32
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.True(lots > 2 || fee Buy lots true = 0)   EveryValueTests.fs:32
 
   an urgent buy of up to two lots is free failed after 2 tries (seed 0x5eed)
     shrunk counterexample: lots = 2
