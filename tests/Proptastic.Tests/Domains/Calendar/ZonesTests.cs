@@ -45,6 +45,21 @@ public class ZonesTests
         return shown(value) + (source.DrewRegionZones ? " region" : "");
     }
 
+    [Fact]
+    public void An_edge_in_a_repeated_hour_at_its_later_offset_is_drawn_plainly_from_that_offset()
+    {
+        // a second after London's clocks go back, 01:00:01 is a wall time the zone repeats, here at GMT
+        var edge = Instant.FromUtc(2026, 10, 25, 1, 0, 1);
+        var inLondon = InLondon(new DateTime(2026, 10, 23, 0, 0, 0), new DateTime(2026, 10, 27, 0, 0, 0));
+        var sources = Enumerable.Range(0, 2_000).Select(draw => Source.Random(0x5eed + (ulong)draw))
+            .Where(source => source.Draw(inLondon).ToInstant() == edge).ToList();
+        Assert.NotEmpty(sources);
+        Assert.All(sources, source => Assert.EndsWith(" 0 1", TextOf(source.Typed.Plain!), StringComparison.Ordinal));
+        Assert.All(sources, source => Assert.Equal(edge, Source.Replay(source.Typed.Plain!).Draw(inLondon).ToInstant()));
+    }
+
+    private static string TextOf(Choice[] choices) => string.Join(' ', choices.Select(choice => choice.Value));
+
     internal static List<T> Sampled<T>(Domain<T> domain, ulong seed, int count)
     {
         var source = Source.Random(seed);
