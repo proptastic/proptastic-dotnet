@@ -1,2 +1,2 @@
 failed Concepts.EveryValueTests.a fee is never more than a lot for any count
-  Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : a fee is never more than a lot for any count: .Exhaustively() runs every value, but its draws have more than 100,000: bound them, or draw them at random
+  Xunit.MicrosoftTestingPlatform.XunitException: System.ArgumentException : a fee is never more than a lot for any count: |> exhaustively runs every value, but its draws have more than 100,000: bound them, or draw them at random
