@@ -25,6 +25,22 @@ internal sealed record Text(string Value) : Spelled
     internal override string Rendered(int column, int indent, int width) => Value;
 }
 
+/// <summary>
+/// Text spelled only once it's read: a record step's form for an event, which a pass never reads,
+/// and which F#'s union spells slowly, so every step drawn would pay for it.
+/// </summary>
+internal sealed record Deferred : Spelled
+{
+    private readonly Lazy<string> text;
+
+    /// <summary>Text <paramref name="spell"/> gives, spelled the first time it's read.</summary>
+    internal Deferred(Func<string> spell) => text = new(spell);
+
+    internal override string Flat => text.Value;
+
+    internal override string Rendered(int column, int indent, int width) => text.Value;
+}
+
 /// <summary>A field: <c>xs = </c>, then its value.</summary>
 internal sealed record Field(string Prefix, Spelled Value) : Spelled
 {
