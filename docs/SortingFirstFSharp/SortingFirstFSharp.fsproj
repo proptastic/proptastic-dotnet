@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The F# quickstart's test file as its step 1 has a reader type it: SortTests.fs is the page's
+    code, line for line, which FSharpTests writes from the snippets the page joins, so the failure
+    it captures from here names the lines a reader's does. The docs' mark is its only addition,
+    which Marks.fs names where the file can see it.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <Nullable>disable</Nullable>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Proptastic.Docs.FSharp/Support/FailsOnPurpose.fs" Link="Support/FailsOnPurpose.fs" />
+    <Compile Include="../Proptastic.Docs.FSharp/Sorter.fs" Link="Sorter.fs" />
+    <Compile Include="../SortingPinnedFSharp/Marks.fs" Link="Marks.fs" />
+    <Compile Include="SortTests.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic.FSharp/Proptastic.FSharp.fsproj" />
+  </ItemGroup>
+</Project>

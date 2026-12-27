@@ -24,6 +24,8 @@
     <Project Path="docs/Races/Races.csproj" />
     <Project Path="docs/RacesFSharp/RacesFSharp.fsproj" />
     <Project Path="docs/Sorting/Sorting.csproj" />
+    <Project Path="docs/SortingFirst/SortingFirst.csproj" />
+    <Project Path="docs/SortingFirstFSharp/SortingFirstFSharp.fsproj" />
     <Project Path="docs/SortingFixed/SortingFixed.csproj" />
     <Project Path="docs/SortingPinned/SortingPinned.csproj" />
     <Project Path="docs/SortingPinnedFSharp/SortingPinnedFSharp.fsproj" />
