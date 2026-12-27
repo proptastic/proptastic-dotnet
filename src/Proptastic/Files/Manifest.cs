@@ -32,7 +32,7 @@ internal static class Manifest
         var file = Path.Combine(folder, File);
         Turns.Taking(Path.Combine(folder, Lock), () =>
         {
-            var id = (string)property["id"]!;
+            var id = (string?)property["id"];
             var kept = Properties(Writing.ReadIfThere(file)).Where(other => (string?)other["id"] != id);
             var lines = kept.Append(property).OrderBy(line => (string?)line["id"], StringComparer.Ordinal).Select(Json.Line);
             Writing.Replace(file, Text(lines));

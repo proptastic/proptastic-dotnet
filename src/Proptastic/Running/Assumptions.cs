@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Proptastic.Running;
 
@@ -17,7 +18,7 @@ internal static class Assumptions
         thrown.GetType().FullName is { } type && Rejecting.TryGetValue(type, out var by) ? by : null;
 
     /// <summary>Whether <paramref name="by"/> names a framework's assumption, as <see cref="Of"/> gives it.</summary>
-    internal static bool Names(string? by) => by is not null && Rejecting.ContainsValue(by);
+    internal static bool Names([NotNullWhen(true)] string? by) => by is not null && Rejecting.ContainsValue(by);
 
     /// <summary>Each framework's assumption: its exception's type, and what it rejects a try as.</summary>
     private static readonly Dictionary<string, string> Rejecting = new()

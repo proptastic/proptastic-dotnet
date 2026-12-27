@@ -14,24 +14,29 @@
     <Compile Include="HintsTests.fs" />
     <Compile Include="CheckTests.fs" />
     <Compile Include="DomainTests.fs" />
+    <Compile Include="RecursiveTests.fs" />
     <Compile Include="ConformanceTests.fs" />
+    <Compile Include="NestingTests.fs" />
     <Compile Include="SharedShrinkTests.fs" />
     <Compile Include="ShrinkingChallengeTests.fs" />
     <Compile Include="EvaluatingShrinkingTests.fs" />
     <Compile Include="FsUnitTests.fs" />
     <Compile Include="CallerTests.fs" />
     <Compile Include="RunTests.fs" />
+    <Compile Include="AritiesTests.fs" />
     <Compile Include="FollowsTests.fs" />
     <Compile Include="ProjectsTests.fs" />
     <Compile Include="SpecTests.fs" />
     <Compile Include="ThreadsTests.fs" />
     <Compile Include="StepsTests.fs" />
     <Compile Include="UnionStepsTests.fs" />
+    <Compile Include="UnionHandlesTests.fs" />
     <Compile Include="ZonesTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="FsUnit.Xunit" />
   </ItemGroup>
   <!-- `just test-portable`: the same tests against the .NET Standard 2.1 builds, Unity's, of the

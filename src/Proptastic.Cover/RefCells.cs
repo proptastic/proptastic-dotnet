@@ -78,8 +78,8 @@ internal static class RefCells
         var called = (MethodReference)instruction.Operand;
         var cell = (GenericInstanceType)called.Parameters[0].ParameterType;
         var contents = Contents(cell.ElementType);
-        var get = Accessor(module, cell, "get_contents", returns: contents, takes: null);
-        var set = Accessor(module, cell, "set_contents", returns: module.TypeSystem.Void, takes: contents);
+        var get = Getter(module, cell, contents);
+        var set = Setter(module, cell, contents);
         List<Instruction> apart =
         [
             Instruction.Create(OpCodes.Dup),
@@ -104,14 +104,15 @@ internal static class RefCells
         return cell.GenericParameters[0];
     }
 
-    /// <summary><paramref name="cell"/>'s accessor <paramref name="name"/>, imported into <paramref name="module"/>.</summary>
-    private static MethodReference Accessor(ModuleDefinition module, GenericInstanceType cell, string name, TypeReference returns, GenericParameter? takes)
+    /// <summary><paramref name="cell"/>'s <c>get_contents</c>, imported into <paramref name="module"/>.</summary>
+    private static MethodReference Getter(ModuleDefinition module, GenericInstanceType cell, GenericParameter contents) =>
+        module.ImportReference(new MethodReference("get_contents", contents, cell) { HasThis = true });
+
+    /// <summary><paramref name="cell"/>'s <c>set_contents</c>, imported into <paramref name="module"/>.</summary>
+    private static MethodReference Setter(ModuleDefinition module, GenericInstanceType cell, GenericParameter contents)
     {
-        var accessor = new MethodReference(name, returns, cell) { HasThis = true };
-        if (takes is not null)
-        {
-            accessor.Parameters.Add(new ParameterDefinition(takes));
-        }
-        return module.ImportReference(accessor);
+        var setter = new MethodReference("set_contents", module.TypeSystem.Void, cell) { HasThis = true };
+        setter.Parameters.Add(new ParameterDefinition(contents));
+        return module.ImportReference(setter);
     }
 }

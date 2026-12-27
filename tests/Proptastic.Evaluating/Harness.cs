@@ -104,8 +104,14 @@ internal sealed class Harness<TInput, TKnown, TWay>(IBenchmark<TInput, TKnown> p
         }
         runs = 0;
         var shrunk = Shrinker.ShrinkRelated(again.Drawn!, candidate => RanOn(Source.Spanned(candidate)), branched: tree => RanOn(Source.Branched(tree)));
+        return Ending(domain, found, shrunk.Choices.Choices, runs);
+    }
+
+    /// <summary>What <paramref name="found"/> and <paramref name="shrunk"/> draw, and the shrunk input's choices, after <paramref name="runs"/> runs.</summary>
+    private static Ended<TInput> Ending(Domain<TInput> domain, Choice[] found, Choice[] shrunk, int runs)
+    {
         var (before, _) = Replays.Replayed(domain, found)!.Value;
-        var (after, choices) = Replays.Replayed(domain, shrunk.Choices.Choices)!.Value;
+        var (after, choices) = Replays.Replayed(domain, shrunk)!.Value;
         return new Ended<TInput>(before, after, choices, runs);
     }
 

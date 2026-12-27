@@ -16,6 +16,8 @@
     <!-- The F# package's floor: FSharp.Core 6, the first with task { }, so a project pinned there or later keeps its own. -->
     <PackageVersion Include="FSharp.Core" Version="6.0.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- The tests' coverage of src, Microsoft Testing Platform's own extension: `just coverage`. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- In the F# tests only, to show its words and the F# layer's in one file. -->
     <PackageVersion Include="FsUnit.Xunit" Version="8.0.0" />
   </ItemGroup>

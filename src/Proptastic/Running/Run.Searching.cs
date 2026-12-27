@@ -65,34 +65,49 @@ internal sealed partial class Run
         watching = armed.Watching(trial.Keeping?.Folder ?? Folders.Kept(Folders.AssemblyFolder(asked.Tests), null));
         fitting = armed.Guide is not null;
         var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
-        var said = Stopwatch.StartNew();
         try
         {
-            while (count.Tried < count.Limit && !Over(armed, trial, count))
-            {
-                Searching(armed, count, trial);
-                if (said.Elapsed >= Armed.Every)
-                {
-                    armed.Progress(count);
-                    said.Restart();
-                }
-            }
+            SearchUntilOver(armed, trial, count);
         }
         catch (PropertyFailedException failure)
         {
-            if (!reported)
-            {
-                armed.WentWrong(failure.Message);
-                throw;
-            }
-            // A search that finds inside its first second has said no PROGRESS, so it says how far it got.
-            armed.Progress(count);
-            Keep(armed, folder, found: true);
-            armed.Found(foundId, count);
+            SearchFailed(armed, (folder, count), failure);
             throw;
         }
         Keep(armed, folder, found: false);
         armed.Searched(count);
+    }
+
+    /// <summary>Tries until the count or the search is over, saying its <c>PROGRESS</c> each <see cref="Armed.Every"/>.</summary>
+    private void SearchUntilOver(Armed armed, Trial trial, Count count)
+    {
+        var said = Stopwatch.StartNew();
+        while (count.Tried < count.Limit && !Over(armed, trial, count))
+        {
+            Searching(armed, count, trial);
+            if (said.Elapsed >= Armed.Every)
+            {
+                armed.Progress(count);
+                said.Restart();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Says what ended the search in <paramref name="failure"/>: <c>FOUND</c> where an input
+    /// failed, the search's inputs kept in the folder, else what went wrong.
+    /// </summary>
+    private void SearchFailed(Armed armed, (string? Folder, Count Count) search, PropertyFailedException failure)
+    {
+        if (!reported)
+        {
+            armed.WentWrong(failure.Message);
+            return;
+        }
+        // A search that finds inside its first second has said no PROGRESS, so it says how far it got.
+        armed.Progress(search.Count);
+        Keep(armed, search.Folder, found: true);
+        armed.Found(foundId, search.Count);
     }
 
     /// <summary>Keeps what the guided search kept in <paramref name="folder"/>, for the next search to start from, at most <c>PROPTASTIC_FUZZ_KEEP</c>.</summary>

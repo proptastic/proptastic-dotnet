@@ -155,7 +155,7 @@ public sealed partial record Property<T>
     {
         ArgumentNullException.ThrowIfNull(check);
         OneValue(".Check(…)");
-        new Run(chain.Asked(check, values => check((T)values[0]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T>(0)), (test, file, line))).Check();
     }
 
     /// <summary>
@@ -169,7 +169,7 @@ public sealed partial record Property<T>
     {
         ArgumentNullException.ThrowIfNull(check);
         OneValue(".CheckAsync(…)");
-        var asked = chain.Asked(check, values => check((T)values[0]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T>(0)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }

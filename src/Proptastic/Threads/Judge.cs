@@ -63,12 +63,7 @@ internal static class OnThreads
                 }
                 schedules++;
                 within++;
-                var result = Schedule(steps, run, explorer, Hands.Shared);
-                searched?.RanOutside(result.Outside);
-                if (!Guarded.Ran(Hands.Shared, () => Judged(steps, result, run, model), out _))
-                {
-                    throw Traced(AloneStuck, "stuck", run, result);
-                }
+                PlayedOne(steps, run, explorer, (searched, model));
             }
             while (explorer.Next());
             full = new Explored(bound, within);
@@ -116,6 +111,17 @@ internal static class OnThreads
         $"a step taken alone, as proptastic takes the steps one at a time for an order that fits, didn't come back to proptastic in {Schedules.Shown(Schedules.StuckAfter)}: "
         + "it waits on something only another step gives, or it never ends. It's left running, as .NET can't stop a thread";
 
+    /// <summary>Plays the schedule <paramref name="explorer"/> is at, and judges it, against the model where there's one, throwing where it goes wrong.</summary>
+    private static void PlayedOne<TState>(Steps<TState> steps, Threaded<TState> run, Explorer explorer, (Searched? Searched, Steps<TState>? Model) also)
+    {
+        var result = Schedule(steps, run, explorer, Hands.Shared);
+        also.Searched?.RanOutside(result.Outside);
+        if (!Guarded.Ran(Hands.Shared, () => Judged(steps, result, run, also.Model), out _))
+        {
+            throw Traced(AloneStuck, "stuck", run, result);
+        }
+    }
+
     /// <summary>
     /// A new state with the first steps of <paramref name="run"/> taken on it, on a thread from
     /// <paramref name="hands"/>, so one that doesn't come back fails the run, stuck, rather than
@@ -128,6 +134,7 @@ internal static class OnThreads
         {
             return scheduled;
         }
+        // stuck, the first steps never gave a state back, and a stuck run's state is never read
         var stuck = new Scheduled<TState>(default!, new Pool()) { Ended = new Stopped(Stop.Stuck, FirstStuck(run, taking)) };
         lock (taking)
         {
@@ -164,10 +171,7 @@ internal static class OnThreads
         var scheduled = new Scheduled<TState>(steps.Start(), new Pool());
         for (var index = 0; index < run.First.Count; index++)
         {
-            lock (taking)
-            {
-                taking.Index = index;
-            }
+            taking.At(index);
             var took = StepsTaken.Took(steps, run.First[index], scheduled.State, scheduled.Pool);
             if (took.Ending == Ended.Skipped)
             {
@@ -180,19 +184,26 @@ internal static class OnThreads
             scheduled.First.Add(index);
             var said = run.First[index].Said.Keeping([.. took.Kept]);
             scheduled.FirstSaid.Add(said);
-            lock (taking)
+            taking.Took(said);
+            if (FirstStopped(steps, took, scheduled) is { } stopped)
             {
-                taking.Said.Add(said);
-            }
-            var number = scheduled.First.Count;
-            var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
-            if (took.Ending == Ended.Failed || broken >= 0)
-            {
-                var why = took.Ending == Ended.Failed ? Stop.FirstFailed : Stop.FirstBroke;
-                return scheduled with { Ended = new Stopped(why) { Number = number, Thrown = took.Thrown, Invariant = broken } };
+                return scheduled with { Ended = stopped };
             }
         }
         return scheduled;
+    }
+
+    /// <summary>How the first steps stop after the last one taken, <paramref name="took"/>: where it failed, or left an invariant broken; else null.</summary>
+    private static Stopped? FirstStopped<TState>(Steps<TState> steps, Took took, Scheduled<TState> scheduled)
+    {
+        var number = scheduled.First.Count;
+        var broken = steps.Invariants.FindIndex(invariant => !invariant.Holds(scheduled.State));
+        if (took.Ending != Ended.Failed && broken < 0)
+        {
+            return null;
+        }
+        var why = took.Ending == Ended.Failed ? Stop.FirstFailed : Stop.FirstBroke;
+        return new Stopped(why) { Number = number, Thrown = took.Thrown, Invariant = broken };
     }
 
     /// <summary>How far the first steps got, as a thread that took them says it: the step it's in, by its place among those drawn, -1 in the state's start, and those it took.</summary>
@@ -201,6 +212,24 @@ internal static class OnThreads
         internal int Index { get; set; } = -1;
 
         internal List<Said> Said { get; } = [];
+
+        /// <summary>The step at <paramref name="index"/> is the one being taken.</summary>
+        internal void At(int index)
+        {
+            lock (this)
+            {
+                Index = index;
+            }
+        }
+
+        /// <summary>A step was taken, as <paramref name="said"/> says it.</summary>
+        internal void Took(Said said)
+        {
+            lock (this)
+            {
+                Said.Add(said);
+            }
+        }
     }
 
     /// <summary>
@@ -280,6 +309,7 @@ internal static class OnThreads
 
     /// <summary>A step's own failure, its message leading, then <paramref name="line"/> naming the step; keyed on the failure itself.</summary>
     private static Traced Own<TState>(Stopped ended, string line, Threaded<TState> run, Scheduled<TState> result) =>
+        // a step's own failure, a spawn's or a first step's, is stopped with what it threw
         new(ended.Thrown!.Message + "\n" + line, Trace(run, result, null), ended.Thrown);
 
     /// <summary>A failure of proptastic's own judging, saying <paramref name="message"/>, keyed on <paramref name="key"/>.</summary>

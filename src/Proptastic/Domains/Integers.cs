@@ -174,9 +174,11 @@ public sealed class Integers<T> : Domain<T>, Search.IFitting
     private static string Shown(T value) => IntegerNumbers<T>.Shown(value);
 
     /// <summary>The least <typeparamref name="T"/>, or its default where it's refused.</summary>
+    // a refused T is never drawn, so its default only stands in; on .NET 10 none is refused
     private static T Least => IntegerNumbers<T>.Refused is null ? IntegerNumbers<T>.MinValue : default!;
 
     /// <summary>The most <typeparamref name="T"/>, or its default where it's refused.</summary>
+    // a refused T is never drawn, so its default only stands in; on .NET 10 none is refused
     private static T Most => IntegerNumbers<T>.Refused is null ? IntegerNumbers<T>.MaxValue : default!;
 
     /// <summary>An unsigned 128-bit image of the integer that keeps its order: a signed one's top bit flipped, so the least is key 0.</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -169,7 +170,7 @@ internal static class SharedSteps
         var cell = Stack.Argument(instruction, 0);
         if (Captured(method, cell))
         {
-            return (Plain(((FieldReference)cell!.Operand).Name), "a ref cell it captures");
+            return (Plain(((FieldReference)cell.Operand).Name), "a ref cell it captures");
         }
         return cell?.Operand switch
         {
@@ -181,7 +182,7 @@ internal static class SharedSteps
     }
 
     /// <summary>Whether <paramref name="loaded"/> loads a field of <paramref name="method"/>'s own type: what the closure captured.</summary>
-    private static bool Captured(MethodDefinition method, Instruction? loaded) =>
+    private static bool Captured(MethodDefinition method, [NotNullWhen(true)] Instruction? loaded) =>
         loaded is { OpCode.Code: Code.Ldfld, Operand: FieldReference field } && field.DeclaringType.Resolve() == method.DeclaringType;
 
     /// <summary>Whether <paramref name="type"/> is an F# module, or the class F# keeps a file's top-level values in.</summary>

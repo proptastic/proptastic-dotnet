@@ -38,7 +38,7 @@ internal sealed class FrozenDictionary<TKey, TValue>(Dictionary<TKey, TValue> it
     public bool ContainsKey(TKey key) => items.ContainsKey(key);
 
     /// <inheritdoc/>
-    public bool TryGetValue(TKey key, out TValue value) => items.TryGetValue(key, out value!);
+    public bool TryGetValue(TKey key, out TValue value) => items.TryGetValue(key, out value);
 
     /// <inheritdoc/>
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => items.GetEnumerator();

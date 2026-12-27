@@ -40,7 +40,7 @@ internal static class Elision
         return differing switch
         {
             [] => null,
-            [var only] => [only.Place, .. only.Way!],
+            [(var place, { } way)] => [place, .. way],
             _ => [],
         };
     }

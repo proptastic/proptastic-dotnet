@@ -26,11 +26,7 @@ public class RunFilesTests
         {
             var failing = new Failing("files", "Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal", "0x4f1c2a9e7b3d5f60")
             {
-                Under = new Dictionary<string, string>
-                {
-                    ["PROPTASTIC_CORPUS"] = corpus.FullName,
-                    ["PROPTASTIC_CORPUS_RECORD"] = "true",
-                },
+                Under = RecordingIn(corpus.FullName),
             };
             var shown = new Dictionary<string, string>(StringComparer.Ordinal);
             Child.Run(failing, folder => shown = Written(folder));
@@ -46,6 +42,13 @@ public class RunFilesTests
             corpus.Delete(recursive: true);
         }
     }
+
+    /// <summary>The settings a run records its counterexample under, in the corpus at <paramref name="corpus"/>.</summary>
+    private static Dictionary<string, string> RecordingIn(string corpus) => new()
+    {
+        ["PROPTASTIC_CORPUS"] = corpus,
+        ["PROPTASTIC_CORPUS_RECORD"] = "true",
+    };
 
     /// <summary>The counterexample, the manifest and the event the run wrote in <paramref name="folder"/>, as the page shows each.</summary>
     private static Dictionary<string, string> Written(string folder)

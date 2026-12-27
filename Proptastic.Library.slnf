@@ -4,6 +4,7 @@
     "projects": [
       "src/Proptastic.Generators/Proptastic.Generators.csproj",
       "src/Proptastic.Portable.Generators/Proptastic.Portable.Generators.csproj",
+      "src/Proptastic.Shape/Proptastic.Shape.csproj",
       "src/Proptastic.Cover/Proptastic.Cover.csproj",
       "src/Proptastic.Unity/Proptastic.Unity.csproj",
       "src/Proptastic.Sync/Proptastic.Sync.csproj",

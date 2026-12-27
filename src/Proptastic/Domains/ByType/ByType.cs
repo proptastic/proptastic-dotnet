@@ -15,7 +15,8 @@ namespace Proptastic;
 /// </summary>
 /// <remarks>
 /// A type may reach itself, as <c>record Node(int Value, List&lt;Node&gt; Children)</c> does: it is
-/// then drawn through a back reference, which counts how deep the draw is. Past <see cref="Deep"/>
+/// then drawn through a back reference, and the draw is a level deeper each time it comes back into
+/// a record or sum type it's inside, whichever, as Rust's and Swift's are. Past <see cref="Deep"/>
 /// levels a collection of it draws a quarter as many at each level, and a sum type only its
 /// variants that don't hold it, so every draw ends. A record that holds itself with no way to stop
 /// is refused.
@@ -35,8 +36,8 @@ internal sealed class ByType
     /// <summary>The types being made, outermost first: one met again is drawn through a back reference.</summary>
     private readonly Dictionary<Type, BackReference> making = [];
 
-    /// <summary>How many back references each source's draw is inside.</summary>
-    private readonly ConditionalWeakTable<Source, StrongBox<int>> depths = [];
+    /// <summary>What each source's draw is inside, and how deep.</summary>
+    private readonly ConditionalWeakTable<Source, Nesting> nestings = [];
 
     /// <summary>Each record's properties given their own domains, by name.</summary>
     private readonly IReadOnlyDictionary<Type, IReadOnlyDictionary<string, Domain<object?>>> overrides;
@@ -44,8 +45,8 @@ internal sealed class ByType
     /// <summary>The overrides a property was drawn from, as <c>Record.Property</c>.</summary>
     private readonly HashSet<string> used = [];
 
-    /// <summary>Whether a back reference was handed out while making the domain in hand.</summary>
-    private bool reachedBack;
+    /// <summary>The types a back reference was handed out for while making the domain in hand.</summary>
+    private HashSet<Type> reached = [];
 
 
     private ByType(IReadOnlyDictionary<Type, IReadOnlyDictionary<string, Domain<object?>>> overrides) => this.overrides = overrides;
@@ -72,29 +73,17 @@ internal sealed class ByType
             ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(Named))}>"
             : type.Name;
 
-    private int DepthIn(Source source) => depths.GetOrCreateValue(source).Value;
+    private int DepthIn(Source source) => nestings.GetOrCreateValue(source).Depth;
 
     private Domain<object?> Domain(Type type)
     {
-        if (Scalars.Of(type) is { } scalar)
+        if (Unmade(type) is { } unmade)
         {
-            return scalar;
-        }
-        if (Nullable.GetUnderlyingType(type) is { } underlying)
-        {
-            return Optional(Domain(underlying));
-        }
-        if (type.IsEnum)
-        {
-            return Scalars.Boxed(Properties.Elements(Enum.GetValues(type).Cast<object?>().ToArray()));
-        }
-        if (Collection(type) is { } collection)
-        {
-            return collection;
+            return unmade;
         }
         if (making.TryGetValue(type, out var back))
         {
-            reachedBack = true;
+            reached.Add(type);
             return back;
         }
         if (IsRecord(type))
@@ -105,10 +94,31 @@ internal sealed class ByType
     }
 
     /// <summary>
+    /// <paramref name="type"/>'s domain where it's one no record is made in: a scalar, a nullable,
+    /// an enum or a collection; null for another type.
+    /// </summary>
+    private Domain<object?>? Unmade(Type type)
+    {
+        if (Scalars.Of(type) is { } scalar)
+        {
+            return scalar;
+        }
+        if (Nullable.GetUnderlyingType(type) is { } underlying)
+        {
+            return OptionalOf(() => Domain(underlying));
+        }
+        if (type.IsEnum)
+        {
+            return Scalars.Boxed(Properties.Elements(Enum.GetValues(type).Cast<object?>().ToArray()));
+        }
+        return Collection(type);
+    }
+
+    /// <summary>
     /// The records that derive from <paramref name="type"/>, an abstract record, in its assembly, in
     /// the order they're declared: a sum type's variants, as decision 84 has them. None for another type.
     /// </summary>
-    private static Type[] Variants(Type type) =>
+    internal static Type[] Variants(Type type) =>
         type.IsAbstract && type.GetProperty("EqualityContract", BindingFlags.Instance | BindingFlags.NonPublic) is not null
             ? [.. type.Assembly.GetTypes().Where(derived => derived.BaseType == type).OrderBy(derived => derived.MetadataToken)]
             : [];
@@ -124,24 +134,33 @@ internal sealed class ByType
         var ending = new List<Domain<object?>>();
         foreach (var variant in variants)
         {
-            var before = reachedBack;
-            reachedBack = false;
-            var domain = Domain(variant);
-            if (!reachedBack)
+            var (domain, reachesBack, _) = Tracking(() => Domain(variant));
+            if (!reachesBack)
             {
                 ending.Add(domain);
             }
-            reachedBack = before || reachedBack;
             all.Add(domain);
         }
         if (ending.Count == 0)
         {
             throw new Refused($"proptastic: {Named(type)} has no record that ends a draw: each holds a {Named(type)} again, so give it one that doesn't");
         }
-        var any = new OneOf<object?>(all);
-        var ends = new OneOf<object?>(ending);
-        return new Made<object?>(source => source.Draw(DepthIn(source) >= Deep ? ends : any), any.Refusal);
+        return Picking(new OneOf<object?>(all), new OneOf<object?>(ending));
     }
+
+    /// <summary>
+    /// A sum type's case, from <paramref name="any"/>, or past <see cref="Deep"/> levels from
+    /// <paramref name="ends"/>: drawn as being drawn, but not a level deeper, as the sum type was.
+    /// </summary>
+    private Made<object?> Picking(OneOf<object?> any, OneOf<object?> ends) =>
+        new(
+            source =>
+            {
+                var picked = DepthIn(source) >= Deep ? ends : any;
+                nestings.GetOrCreateValue(source).Picked();
+                return source.Draw(picked);
+            },
+            any.Refusal);
 
     /// <summary>An optional value: none about one try in four, as <c>Optionals</c> draws.</summary>
     private static Domain<object?> Optional(Domain<object?> values) => new Optionals<object?, object?>(values, value => value, null);
@@ -149,9 +168,8 @@ internal sealed class ByType
     /// <summary>An array, list, set or dictionary from its element types; null for any other type.</summary>
     private Domain<object?>? Collection(Type type)
     {
-        if (type.IsSZArray)
+        if (type.IsSZArray && type.GetElementType() is { } element)
         {
-            var element = type.GetElementType()!;
             return Tracked<List<object?>, Lists<object?>>(element, elements => Properties.Lists(elements), list => Filled(Array.CreateInstance(element, list.Count), list));
         }
         if (!type.IsGenericType)
@@ -162,6 +180,7 @@ internal sealed class ByType
         var definition = type.GetGenericTypeDefinition();
         if (ListTypes.Contains(definition))
         {
+            // CreateInstance makes null only of a Nullable<T>, and a List<T> isn't one
             return Tracked<List<object?>, Lists<object?>>(arguments[0], elements => Properties.Lists(elements), list => Filled((IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(arguments))!, list));
         }
         if (SetTypes.Contains(definition))
@@ -178,12 +197,10 @@ internal sealed class ByType
     private Domain<object?> Tracked<TCollection, TSized>(Type element, Func<Domain<object?>, TSized> sized, Func<TCollection, object> typed)
         where TSized : Sized<TCollection, TSized>
     {
-        var before = reachedBack;
-        reachedBack = false;
-        var collection = sized(Domain(element));
-        var reached = reachedBack;
-        reachedBack = before || reached;
-        if (!reached)
+        // shortened where its element reached any back reference, its own type's too, as Java's is
+        var (elements, _, reachedAny) = Tracking(() => Domain(element));
+        var collection = sized(elements);
+        if (!reachedAny)
         {
             return Scalars.Boxed(collection.Map(typed));
         }
@@ -195,11 +212,13 @@ internal sealed class ByType
 
     private Domain<object?> Map(Type[] arguments)
     {
-        var keys = Domain(arguments[0]);
+        // a key is never null, so a nullable key type's keys are its underlying type's, int for int?
+        var keys = Domain(Nullable.GetUnderlyingType(arguments[0]) ?? arguments[0]);
         var values = Domain(arguments[1]);
         var dictionary = typeof(Dictionary<,>).MakeGenericType(arguments);
         return Scalars.Boxed(Properties.Maps(new NotNull(keys), values).Map(map =>
         {
+            // CreateInstance makes null only of a Nullable<T>, and a Dictionary<K, V> isn't one
             var typed = (IDictionary)Activator.CreateInstance(dictionary)!;
             foreach (var (key, value) in map)
             {
@@ -227,7 +246,9 @@ internal sealed class ByType
 
     private static object Added(Type set, HashSet<object?> items)
     {
+        // CreateInstance makes null only of a Nullable<T>, and a HashSet<T> isn't one
         var typed = Activator.CreateInstance(set)!;
+        // every HashSet<T> has Add
         var add = set.GetMethod(nameof(HashSet<object>.Add))!;
         foreach (var item in items)
         {
@@ -265,18 +286,18 @@ internal sealed class ByType
     /// <summary>The record's positional constructor: the public one with the most parameters, each a property of its name.</summary>
     private static ConstructorInfo? Positional(Type type) =>
         type.GetConstructors()
-            .Where(constructor => constructor.GetParameters().All(parameter => type.GetProperty(parameter.Name!)?.PropertyType == parameter.ParameterType))
+            .Where(constructor => constructor.GetParameters().All(parameter => parameter.Name is { } name && type.GetProperty(name)?.PropertyType == parameter.ParameterType))
             .OrderByDescending(constructor => constructor.GetParameters().Length)
             .FirstOrDefault();
 
     /// <summary>A record's domain, or a sum type's from <paramref name="make"/>, made with a back reference for it to meet itself by.</summary>
     private Domain<object?> WithBackReference(Type type, Func<Domain<object?>>? make = null)
     {
-        var reference = new BackReference(type, this);
+        var reference = new BackReference(type);
         making[type] = reference;
         try
         {
-            var made = make is null ? Record(type) : make();
+            var made = new Entered(type, make is null ? Record(type) : make(), this);
             reference.Made = made;
             return made;
         }
@@ -294,6 +315,7 @@ internal sealed class ByType
     {
         var constructor = Positional(type);
         var fields = constructor?.GetParameters()
+            // Positional takes only a constructor whose every parameter is named for a property
             .Select(parameter => Member(type, new Wanted(parameter.Name!, parameter.ParameterType, () => ParameterNulls.MayBeNull(parameter))))
             .ToArray() ?? [];
         var required = Required(type, constructor);
@@ -317,14 +339,50 @@ internal sealed class ByType
             used.Add($"{type.Name}.{wanted.Name}");
             return overridden;
         }
-        var domain = Domain(wanted.Type);
         var mayBeNull = !wanted.Type.IsValueType && wanted.MayBeNull();
+        if (mayBeNull)
+        {
+            return OptionalOf(() => Domain(wanted.Type));
+        }
+        var domain = Domain(wanted.Type);
         if (domain is BackReference back && !mayBeNull && Variants(back.Type).Length == 0)
         {
             throw new Refused(
                 $"proptastic: {type.Name}.{wanted.Name} is a {back.Type.Name}, which holds itself with no way to stop: make it nullable or a list");
         }
-        return mayBeNull ? Optional(domain) : domain;
+        return domain;
+    }
+
+    /// <summary>
+    /// <paramref name="make"/>'s domain, whether it reaches a type still being made outside it, a
+    /// back reference handed out for one of those at any depth, and whether it reached any at all.
+    /// </summary>
+    private (Domain<object?> Made, bool ReachesBack, bool ReachedAny) Tracking(Func<Domain<object?>> make)
+    {
+        var outside = reached;
+        reached = [];
+        try
+        {
+            var made = make();
+            return (made, reached.Any(making.ContainsKey), reached.Count > 0);
+        }
+        finally
+        {
+            outside.UnionWith(reached);
+            reached = outside;
+        }
+    }
+
+    /// <summary>
+    /// An optional value of <paramref name="make"/>'s domain: where that reaches a type still being
+    /// made, as a tree's child does, it can hold two again at every level and never end, so past
+    /// <see cref="Deep"/> levels it is none, as Rust's and Swift's are.
+    /// </summary>
+    private Domain<object?> OptionalOf(Func<Domain<object?>> make)
+    {
+        var (values, reachesBack, _) = Tracking(make);
+        var optional = Optional(values);
+        return reachesBack ? new Ending(optional, this) : optional;
     }
 
     private static Refused NotDrawable(Type type) =>
@@ -334,7 +392,7 @@ internal sealed class ByType
     private sealed class Refused(string message) : Exception(message);
 
     /// <summary>A type met again while it is being made: drawn by its domain once that's made.</summary>
-    private sealed class BackReference(Type type, ByType byType) : Domain<object?>
+    private sealed class BackReference(Type type) : Domain<object?>
     {
         internal Type Type => type;
 
@@ -342,19 +400,50 @@ internal sealed class ByType
 
         internal override string Shape => $"Back({ByType.Named(type)})";
 
+        // a back reference is drawn only once the domain it refers back to is made
+        public override object? Draw(Source source) => source.Draw(Made!);
+    }
+
+    /// <summary>
+    /// A record's or sum type's domain, drawn inside its type: a level deeper where the draw is
+    /// inside it already. Its shape and all else are <paramref name="domain"/>'s.
+    /// </summary>
+    private sealed class Entered(Type type, Domain<object?> domain, ByType byType) : Domain<object?>
+    {
+        internal override string? Refusal => domain.Refusal;
+
+        internal override string? Name => domain.Name;
+
+        internal override int Cases => domain.Cases;
+
+        internal override string Shape => domain.Shape;
+
+        internal override IReadOnlyList<ulong>? PlainChoices(object? value) => domain.PlainChoices(value);
+
         public override object? Draw(Source source)
         {
-            var depth = byType.depths.GetOrCreateValue(source);
-            depth.Value++;
+            var drawing = byType.nestings.GetOrCreateValue(source);
+            var back = drawing.Enter(type);
             try
             {
-                return source.Draw(Made!);
+                // drawn as it was before it was entered: source.Draw of this has asked its refusal
+                return domain.Draw(source);
             }
             finally
             {
-                depth.Value--;
+                drawing.Leave(back);
             }
         }
+    }
+
+    /// <summary>An optional value that reaches a type being drawn: drawn as <paramref name="optional"/>, but past <see cref="Deep"/> levels null, from no choice.</summary>
+    private sealed class Ending(Domain<object?> optional, ByType byType) : Domain<object?>
+    {
+        internal override string? Refusal => optional.Refusal;
+
+        internal override string Shape => optional.Shape;
+
+        public override object? Draw(Source source) => byType.DepthIn(source) >= Deep ? null : source.Draw(optional);
     }
 
     /// <summary>The <c>required</c> members a record's constructor leaves to be set, and the domain each is drawn from.</summary>
@@ -393,6 +482,7 @@ internal sealed class ByType
 
         private object Made(object?[] values, object?[] set)
         {
+            // with no constructor it's a struct, made by its default, and a Nullable<T> is no record
             var made = constructor is null ? Activator.CreateInstance(type)! : constructor.Invoke(values);
             for (var at = 0; at < set.Length; at++)
             {
@@ -416,6 +506,7 @@ internal sealed class ByType
 
         internal override string Shape => keys.Shape;
 
+        // Map draws keys from a type's own domain, never an optional, which draws no null
         public override object Draw(Source source) => source.Draw(keys)!;
     }
 }

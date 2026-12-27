@@ -24,7 +24,7 @@ module PagesTests =
                 places >= int64 items,
                 $"{places} places for {items} items"
             ))
-    // end snippet
+// end snippet
 
 
 namespace TestFirst.Pinned
@@ -51,7 +51,7 @@ module PagesTests =
                 places >= int64 items,
                 $"{places} places for {items} items"
             ))
-    // end snippet
+// end snippet
 
 
 namespace TestFirst.Constant
@@ -118,7 +118,7 @@ module LastPageTests =
                 beforeTheLast < int64 items,
                 $"{beforeTheLast} before the last page"
             ))
-    // end snippet
+// end snippet
 
 
 namespace TestFirst.RoundDown

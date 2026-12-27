@@ -123,7 +123,7 @@ internal sealed class ImmutableDictionary<TKey, TValue> : IReadOnlyDictionary<TK
     public bool ContainsKey(TKey key) => items.ContainsKey(key);
 
     /// <inheritdoc/>
-    public bool TryGetValue(TKey key, out TValue value) => items.TryGetValue(key, out value!);
+    public bool TryGetValue(TKey key, out TValue value) => items.TryGetValue(key, out value);
 
     /// <inheritdoc/>
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => items.GetEnumerator();

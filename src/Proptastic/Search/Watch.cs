@@ -113,10 +113,15 @@ internal sealed class Watch(string folder, TimeSpan limit, Func<TimeSpan> clock,
         {
             input = hung ? null : running;
         }
-        if (input is null)
-        {
-            return false;
-        }
+        return input is not null && WroteCrash(input);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="input"/>'s choices to <c>fuzz/crash-&lt;hash&gt;</c>, trying three
+    /// times, as the input's thread may still be drawing while it's copied: whether it did.
+    /// </summary>
+    private bool WroteCrash(Running input)
+    {
         for (var copy = 0; copy < 3; copy++)
         {
             try
@@ -192,10 +197,11 @@ internal sealed class Watch(string folder, TimeSpan limit, Func<TimeSpan> clock,
     /// <summary>Writes <paramref name="choices"/> as <c>fuzz/&lt;kind&gt;-&lt;hash&gt;</c>; one that can't be written is said on stderr, as the hang still ends the process.</summary>
     private void Write(string kind, string choices)
     {
-        var file = Path.Combine(folder, "fuzz", kind + "-" + FileNames.Hex(choices, 4));
+        var fuzz = Path.Combine(folder, "fuzz");
+        var file = Path.Combine(fuzz, kind + "-" + FileNames.Hex(choices, 4));
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            Directory.CreateDirectory(fuzz);
             File.WriteAllText(file, choices + "\n");
         }
         catch (IOException failed)

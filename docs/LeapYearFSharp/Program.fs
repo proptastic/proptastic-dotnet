@@ -37,6 +37,8 @@ let private say (said: obj) =
     Console.WriteLine(JsonSerializer.Serialize said)
     Console.Out.Flush()
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 [<EntryPoint>]
 let main args =
     let byCase = args.Length > 0 && args[0] = "cases"

@@ -63,16 +63,7 @@ internal sealed partial class Run
     /// </summary>
     private void JudgedLater(Trial trial, Count count, (Found Found, IReadOnlyList<Choices.Choice> Choices)? failing = null)
     {
-        bool failed;
-        try
-        {
-            failed = asked.Following?.FailedLater() == true;
-        }
-        catch (Modelling.ModelFailure refused)
-        {
-            throw new PropertyFailedException(refused.Message, refused);
-        }
-        if (!failed)
+        if (!FailedLater())
         {
             return;
         }
@@ -90,6 +81,19 @@ internal sealed partial class Run
         var passed = count.Tried - (failing is null ? 0 : 1);
         Inconclusive(new Ending(Ending.Flaky, [], message), trial.Seed, (passed, count.Discarded));
         throw new PropertyFailedException(message);
+    }
+
+    /// <summary>Whether what the run follows found a run took a step that fails it; a model that refused fails the property.</summary>
+    private bool FailedLater()
+    {
+        try
+        {
+            return asked.Following?.FailedLater() == true;
+        }
+        catch (Modelling.ModelFailure refused)
+        {
+            throw new PropertyFailedException(refused.Message, refused);
+        }
     }
 
     /// <summary>A try counted, a corpus entry's among them, and where the property follows a model, the outcome it reached.</summary>

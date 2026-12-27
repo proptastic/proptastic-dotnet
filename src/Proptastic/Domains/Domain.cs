@@ -27,6 +27,12 @@ public abstract partial class Domain<T>
     internal virtual string? Name => null;
 
     /// <summary>
+    /// How many cases the domain draws, as steps given as values: each a step to pick from as a
+    /// stateful property's default tries count them (decision 185). One unless the domain says.
+    /// </summary>
+    internal virtual int Cases => 1;
+
+    /// <summary>
     /// The domain's structure, whose fingerprint marks a corpus entry stale when it changes: the
     /// factories, their bounds and sizes, and how they nest, <c>Lists(Integers()[0,9])[0,100]</c>.
     /// A function given to <c>Map</c> or <c>Domain</c> shows only as its place, never its code, so
@@ -205,6 +211,8 @@ internal sealed class NamedDomain<T>(Domain<T> domain, string label) : Domain<T>
 {
     internal override string? Refusal => domain.Refusal;
 
+    internal override int Cases => domain.Cases;
+
     internal override string? Name => label;
 
     internal override string Shape => domain.Shape;
@@ -221,6 +229,8 @@ internal sealed class Filtered<T>(Domain<T> domain, Func<T, bool> keep, (string 
     internal const int Attempts = 100;
 
     internal override string? Refusal => domain.Refusal;
+
+    internal override int Cases => domain.Cases;
 
     internal override string? Name => domain.Name;
 
@@ -264,6 +274,8 @@ internal sealed class Edges<T>(Domain<T> domain, IReadOnlyList<T> values) : Doma
     private const ulong OneIn = 8;
 
     internal override string? Refusal => domain.Refusal;
+
+    internal override int Cases => domain.Cases;
 
     internal override string? Name => domain.Name;
 
@@ -322,6 +334,8 @@ internal sealed class Converted<TFrom, T>(Domain<TFrom> domain, Func<TFrom, T> c
     internal Func<TFrom, T> Convert => convert;
 
     internal override string? Refusal => domain.Refusal;
+
+    internal override int Cases => domain.Cases;
 
     internal override string? Name => domain.Name;
 

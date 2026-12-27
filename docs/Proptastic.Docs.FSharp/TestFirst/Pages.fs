@@ -1,5 +1,8 @@
 // The test-first guide's steps in F#, each its own Pages: from a stub that returns 0 to the code
 // that passes both properties.
+// The steps before the last are wrong on purpose, and the first ignore what they're given: 1182,
+// a value nothing reads, is the point of a stub here.
+#nowarn "1182"
 
 namespace TestFirst.Stub
 

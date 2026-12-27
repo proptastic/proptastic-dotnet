@@ -44,14 +44,7 @@ internal sealed class FsubSpeller
     /// <summary>The choices that draw <paramref name="type"/>, or null where it has more levels than are drawn.</summary>
     internal static ulong[]? TypeSpelled(Type type, int binders, int levels)
     {
-        var top = type switch
-        {
-            TVar(var n) => new FsubWays.TypeTop("var", n),
-            Arr => new FsubWays.TypeTop("arr"),
-            All => new FsubWays.TypeTop("all"),
-            _ => new FsubWays.TypeTop("top"),
-        };
-        if (Picked(FsubWays.TypeTops(binders, levels), top) is not { } start)
+        if (Picked(FsubWays.TypeTops(binders, levels), TopOf(type)) is not { } start)
         {
             return null;
         }
@@ -69,6 +62,15 @@ internal sealed class FsubSpeller
             ? [.. start, .. first, .. second]
             : null;
     }
+
+    /// <summary>What <paramref name="type"/> is at its top: a variable, with its index, an arrow, a bound or top.</summary>
+    private static FsubWays.TypeTop TopOf(Type type) => type switch
+    {
+        TVar(var n) => new FsubWays.TypeTop("var", n),
+        Arr => new FsubWays.TypeTop("arr"),
+        All => new FsubWays.TypeTop("all"),
+        _ => new FsubWays.TypeTop("top"),
+    };
 
     /// <summary>
     /// The simplest choices that draw a function and its argument, and the type asked of the

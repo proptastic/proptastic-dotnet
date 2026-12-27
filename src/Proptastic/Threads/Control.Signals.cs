@@ -49,7 +49,7 @@ internal sealed partial class Control
     {
         var waiting = Enumerable.Range(0, Signal.Count)
             .Where(thread => Signal[thread]?.Serial == lockName.Serial)
-            .OrderBy(thread => Signal[thread]!.Value.Since)
+            .OrderBy(thread => Signal[thread]?.Since)
             .Take(all ? Signal.Count : 1)
             .ToList();
         foreach (var thread in waiting)
@@ -99,7 +99,7 @@ internal sealed partial class Control
     {
         var timed = Enumerable.Range(0, Signal.Count)
             .Where(thread => Signal[thread] is { Timed: true } || Tries[thread] is { Timed: true })
-            .OrderBy(thread => Signal[thread]?.Since ?? Tries[thread]!.Value.Since)
+            .OrderBy(thread => Signal[thread]?.Since ?? Tries[thread]?.Since)
             .Cast<int?>()
             .FirstOrDefault();
         if (timed is { } thread)

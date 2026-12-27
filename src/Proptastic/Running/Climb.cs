@@ -261,17 +261,7 @@ internal static class Mutations
     internal static ulong Changed(Splittable random, ulong value, ulong bound)
     {
         var signed = unchecked((long)value);
-        var moved = random.Below(8) switch
-        {
-            0 => unchecked(signed + 1),
-            1 => unchecked(signed - 1),
-            2 => unchecked(signed + random.OneToSixteen()),
-            3 => unchecked(signed - random.OneToSixteen()),
-            4 => unchecked(signed * 2),
-            5 => signed / 2,
-            6 => unchecked((long)bound),
-            _ => 0,
-        };
+        var moved = Moved(random, signed, bound);
         var anywhere = random.Below(8) == 0;
         if (bound == 0)
         {
@@ -287,6 +277,19 @@ internal static class Mutations
         }
         return unchecked((ulong)moved) > bound ? bound : unchecked((ulong)moved);
     }
+
+    /// <summary><paramref name="signed"/> moved one of eight ways, drawn: one up or down, a step of up to 16 either way, doubled, halved, to <paramref name="bound"/>, or to 0.</summary>
+    private static long Moved(Splittable random, long signed, ulong bound) => random.Below(8) switch
+    {
+        0 => unchecked(signed + 1),
+        1 => unchecked(signed - 1),
+        2 => unchecked(signed + random.OneToSixteen()),
+        3 => unchecked(signed - random.OneToSixteen()),
+        4 => unchecked(signed * 2),
+        5 => signed / 2,
+        6 => unchecked((long)bound),
+        _ => 0,
+    };
 
     /// <summary>A value drawn evenly from <c>[0, bound]</c>, unsigned, up to a long's every value.</summary>
     internal static ulong Anywhere(Splittable random, ulong bound)

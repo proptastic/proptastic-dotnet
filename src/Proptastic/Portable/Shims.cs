@@ -366,13 +366,18 @@ internal static class Enumerables
     public static T? MinBy<T, TKey>(this IEnumerable<T> items, Func<T, TKey> key)
     {
         var comparer = Comparer<TKey>.Default;
-        var (found, least, leastKey) = (false, default(T), default(TKey));
-        foreach (var item in items)
+        using var each = items.GetEnumerator();
+        if (!each.MoveNext())
         {
-            var itsKey = key(item);
-            if (!found || comparer.Compare(itsKey, leastKey!) < 0)
+            return default;
+        }
+        var (least, leastKey) = (each.Current, key(each.Current));
+        while (each.MoveNext())
+        {
+            var itsKey = key(each.Current);
+            if (comparer.Compare(itsKey, leastKey) < 0)
             {
-                (found, least, leastKey) = (true, item, itsKey);
+                (least, leastKey) = (each.Current, itsKey);
             }
         }
         return least;

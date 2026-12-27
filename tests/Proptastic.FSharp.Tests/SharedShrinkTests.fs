@@ -13,7 +13,7 @@ open Xunit
 
 let private section (path: string list) =
     let read: JsonNode = ConformanceTests.contract.Value
-    path |> List.fold (fun (node: JsonNode) key -> node.[key]) read
+    path |> List.fold (fun (node: JsonNode) key -> node[key]) read
 
 /// What a shrink from a start came to: its runs, the runs it kept, the choices it found, and
 /// a hash of every candidate it tried, as the contract writes them.
@@ -117,7 +117,8 @@ let private hasBoth pairs =
 
 let private distinctCount items = items |> List.distinct |> List.length
 
-let private shrinks: (string * (string -> string)) list =
+/// Lists of digits and smaller numbers, and a map.
+let private ofLists: (string * (string -> string)) list =
     [
         "sum", from (lists (smalls ())) (fun items -> sum items >= 3_500L)
         "distinct", from (lists (smalls ())) (fun items -> distinctCount items >= 8)
@@ -129,6 +130,11 @@ let private shrinks: (string * (string -> string)) list =
         from (lists (smalls () |> Domain.filter (fun item -> item % 2u = 0u))) (fun items -> sum items >= 1_101L)
         "two items or one", from (lists (smalls ())) (fun items -> items = [ 400u; 400u ] || items = [ 800u ])
         "map", from (maps (digits ()) (smalls ())) (fun map -> map |> Map.values |> List.ofSeq |> sum >= 1_500L)
+    ]
+
+/// Rows, records and fields, in order or not.
+let private inOrder: (string * (string -> string)) list =
+    [
         "in order or not", from (digitRows 2) (fun row -> row = [ 2u; 1u ] || row = [ 1u; 2u ])
         "only side by side",
         from (digitRows 3) (fun row -> List.contains row [ [ 3u; 2u; 1u ]; [ 2u; 3u; 1u ]; [ 2u; 1u; 3u ] ])
@@ -145,6 +151,11 @@ let private shrinks: (string * (string -> string)) list =
                 return (first, fst rest, snd rest)
             })
             (fun drawn -> drawn = (5u, 3u, 0u) || drawn = (3u, 5u, 0u))
+    ]
+
+/// Tuples, and lists of pairs.
+let private ofTuples: (string * (string -> string)) list =
+    [
         "two equal",
         from (triple (digits ()) (digits ()) (digits ())) (fun (first, second, third) ->
             first = second && first >= 3u && third < 5u)
@@ -153,6 +164,11 @@ let private shrinks: (string * (string -> string)) list =
             first <> second && second + third > 900u)
         "pairs", from (lists (pair (digits ()) (booleans ()))) hasBoth
         "two or more pairs", from (lists (pair (digits ()) (booleans ())) |> Domain.ofSize (AtLeast 2)) hasBoth
+    ]
+
+/// Sizes picked, and rows of rows.
+let private ofSizes: (string * (string -> string)) list =
+    [
         "picked size",
         from (digits () |> Domain.flatMap (fun size -> digitRows (int size))) (fun row ->
             List.length row >= 2 && List.exists (fun digit -> digit >= 5u) row)
@@ -169,6 +185,11 @@ let private shrinks: (string * (string -> string)) list =
         from (lists (digitRows 9)) (fun rows ->
             (List.length rows = 1 || List.length rows = 2)
             && List.forall ((=) nineThrees) rows)
+    ]
+
+/// Values from one of two domains, years mapped from numbers, and a fixed count of flags.
+let private mapped: (string * (string -> string)) list =
+    [
         "one of two",
         from (lists (oneOf [ smalls (); smalls () |> Domain.map (fun small -> small + 2_000u) ])) (fun items ->
             items |> List.filter (fun item -> item >= 2_000u) |> List.length >= 2)
@@ -179,6 +200,11 @@ let private shrinks: (string * (string -> string)) list =
         "one century", from (centuries ()) (fun year -> year = 2_000 || year = 2_100)
         "three flags",
         from (lists (booleans ()) |> Domain.ofSize 3) (fun flags -> flags |> List.filter id |> List.length >= 2)
+    ]
+
+/// Two draws, and two of a pair.
+let private ofTwo: (string * (string -> string)) list =
+    [
         "drawn lists in order or not",
         twoDraws (lists (digits ())) (fun first second -> List.contains (first, second) eitherWayRound)
         "draws in order or not",
@@ -189,6 +215,11 @@ let private shrinks: (string * (string -> string)) list =
         "two pairs of digits",
         from (lists (pair (digits ()) (digits ())) |> Domain.ofSize 2) (fun two ->
             List.contains (1u, 9u) two && List.contains (0u, 3u) two)
+    ]
+
+/// Longs, and rows of eight beside others.
+let private ofLongs: (string * (string -> string)) list =
+    [
         "longs",
         from (pair (integersOf<int64>()) (integersOf<int64>())) (fun (first, second) ->
             (first + second) % 7L = 3L && first > second)
@@ -204,6 +235,11 @@ let private shrinks: (string * (string -> string)) list =
         "two digits, then an eight",
         from (triple (digits ()) (digits ()) (digitRows 8)) (fun (_, second, eight) ->
             second >= 1u && eight[0] >= 5u && eight[7] >= 5u)
+    ]
+
+/// Strings.
+let private ofText: (string * (string -> string)) list =
+    [
         "four characters", from (strings ()) (fun text -> text.EnumerateRunes() |> Seq.length >= 4)
         "words that differ",
         from (pair (strings ()) (strings ())) (fun (first, second) ->
@@ -211,6 +247,10 @@ let private shrinks: (string * (string -> string)) list =
         "draws that differ",
         twoDraws (strings ()) (fun first second -> not (String.Equals(first, second, StringComparison.Ordinal)))
     ]
+
+/// Each scenario of the contract's shrink traces, by its name.
+let private shrinks: (string * (string -> string)) list =
+    List.concat [ ofLists; inOrder; ofTuples; ofSizes; mapped; ofTwo; ofLongs; ofText ]
 
 [<Fact>]
 let ``each shrink follows the contract's trace, its domain in F#'s words`` () =
@@ -220,15 +260,15 @@ let ``each shrink follows the contract's trace, its domain in F#'s words`` () =
     let ran, expected =
         [
             for trace in traces do
-                let scenario = trace.["scenario"].GetValue<string>()
-                let start = trace.["start"].GetValue<string>()
+                let scenario = trace["scenario"].GetValue<string>()
+                let start = trace["start"].GetValue<string>()
 
                 let wanted =
                     summary
-                        (trace.["runs"].GetValue<int>())
-                        (trace.["steps"].GetValue<int>())
-                        (trace.["found"].GetValue<string>())
-                        (Convert.ToUInt64(trace.["candidates"].GetValue<string>(), 16))
+                        (trace["runs"].GetValue<int>())
+                        (trace["steps"].GetValue<int>())
+                        (trace["found"].GetValue<string>())
+                        (Convert.ToUInt64(trace["candidates"].GetValue<string>(), 16))
 
                 $"{scenario}: {found[scenario] start}", $"{scenario}: {wanted}"
         ]
@@ -241,7 +281,7 @@ let ``each shrink follows the contract's trace, its domain in F#'s words`` () =
 let ``every scenario has a shrink and every shrink a scenario`` () =
     let scenarios =
         (section [ "shrinks"; "traces" ]).AsArray()
-        |> Seq.map (fun trace -> trace.["scenario"].GetValue<string>())
+        |> Seq.map (fun trace -> trace["scenario"].GetValue<string>())
         |> Set.ofSeq
 
     Assert.Equal<Set<string>>(scenarios, shrinks |> List.map fst |> Set.ofList)
@@ -352,7 +392,7 @@ let ``a recursive shrink is every edition's, its domain in F#'s words`` () =
 
     for each in shrinks do
         let first =
-            run (Source.Spanned(ChoiceSequence.Parse(each.["from"].GetValue<string>()).Choices))
+            run (Source.Spanned(ChoiceSequence.Parse(each["from"].GetValue<string>()).Choices))
 
         Assert.True first.Failed
 
@@ -364,7 +404,7 @@ let ``a recursive shrink is every edition's, its domain in F#'s words`` () =
             )
 
         Assert.Equal(
-            (each.["found"].GetValue<string>(), each.["runs"].GetValue<int>(), each.["steps"].GetValue<int>()),
+            (each["found"].GetValue<string>(), each["runs"].GetValue<int>(), each["steps"].GetValue<int>()),
             (ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
         )
 
@@ -409,7 +449,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
     let names =
         [
             for each in shrinks do
-                let name = each.["name"].GetValue<string>()
+                let name = each["name"].GetValue<string>()
                 let domain, fails = found[name]
 
                 let run (source: Source) =
@@ -419,7 +459,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
                         Ran.Passing source.Typed
 
                 let first =
-                    run (Source.Spanned(ChoiceSequence.Parse(each.["from"].GetValue<string>()).Choices))
+                    run (Source.Spanned(ChoiceSequence.Parse(each["from"].GetValue<string>()).Choices))
 
                 Assert.True first.Failed
 
@@ -427,10 +467,7 @@ let ``an amounts shrink is every edition's, its domain in F#'s words`` () =
                     Shrinker.ShrinkRelated(first.Drawn, (fun candidate -> run (Source.Spanned candidate)))
 
                 Assert.Equal(
-                    (name,
-                     each.["found"].GetValue<string>(),
-                     each.["runs"].GetValue<int>(),
-                     each.["steps"].GetValue<int>()),
+                    (name, each["found"].GetValue<string>(), each["runs"].GetValue<int>(), each["steps"].GetValue<int>()),
                     (name, ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps)
                 )
 

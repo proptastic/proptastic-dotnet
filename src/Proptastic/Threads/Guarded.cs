@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Proptastic.Sync;
@@ -18,7 +19,7 @@ internal static class Guarded
     /// context, waiting for it as long as a thread on a schedule is waited for: whether it came back,
     /// with what it gave, throwing what it threw. One that doesn't come back is left running.
     /// </summary>
-    internal static bool Ran<T>(Hands hands, Func<T> body, out T given)
+    internal static bool Ran<T>(Hands hands, Func<T> body, [MaybeNullWhen(false)] out T given)
     {
         // Waited for as long as a schedule is, the body fails as stuck, which says more than a hang.
         using var untimed = Proptastic.Search.Watch.OwnDeadline();
@@ -28,40 +29,48 @@ internal static class Guarded
         var (result, thrown) = (default(T), (ExceptionDispatchInfo?)null);
         hand.Give(() =>
         {
-            Scheduling.Current = new Solo();
-            try
-            {
-                result = context is null ? body() : In(context, body);
-            }
-            // What the body threw is the caller's, thrown there.
-#pragma warning disable CA1031
-            catch (Exception failed)
-#pragma warning restore CA1031
-            {
-                thrown = ExceptionDispatchInfo.Capture(failed);
-            }
-            finally
-            {
-                Scheduling.Current = null;
-                back.Set();
-            }
+            (result, thrown) = Alone(context, body);
+            back.Set();
         });
         if (!back.Wait(Schedules.StuckAfter))
         {
-            given = default!;
+            given = default;
             return false;
         }
         back.Dispose();
         hands.Kept([hand], new System.Collections.Generic.HashSet<int>());
         thrown?.Throw();
+        // the body came back without throwing, so result is what it returned
         given = result!;
         return true;
+    }
+
+    /// <summary>Runs <paramref name="body"/> on this thread, a schedule of its own, in <paramref name="context"/>: what it gave, or what it threw.</summary>
+    private static (T? Result, ExceptionDispatchInfo? Thrown) Alone<T>(ExecutionContext? context, Func<T> body)
+    {
+        Scheduling.Current = new Solo();
+        try
+        {
+            return (context is null ? body() : In(context, body), null);
+        }
+        // What the body threw is the caller's, thrown there.
+#pragma warning disable CA1031
+        catch (Exception failed)
+#pragma warning restore CA1031
+        {
+            return (default, ExceptionDispatchInfo.Capture(failed));
+        }
+        finally
+        {
+            Scheduling.Current = null;
+        }
     }
 
     private static T In<T>(ExecutionContext context, Func<T> body)
     {
         var result = default(T);
         ExecutionContext.Run(context, _ => result = body(), null);
+        // Run runs the body before it returns, so result is what the body returned
         return result!;
     }
 }

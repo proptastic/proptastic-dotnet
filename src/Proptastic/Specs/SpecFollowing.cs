@@ -20,7 +20,7 @@ internal sealed class SpecStep
         Action = name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
         Shown = [.. arguments.Select(argument => Report.Shown.Of(argument).Flat)];
         var plain = arguments.Select(TlaArguments.Plain).ToList();
-        Plain = plain.All(argument => argument is not null) ? [.. plain.Select(argument => argument!)] : null;
+        Plain = NonNull.All(plain);
     }
 
     internal string Action { get; }

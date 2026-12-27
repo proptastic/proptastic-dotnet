@@ -36,6 +36,22 @@ public class AnyTests
 
     public record Chain(int Value, Chain? Next);
 
+    public record Tree(int Value, Tree? Left, Tree? Right);
+
+    public record Grove(Stand? Stand);
+
+    public record Shelf(List<int> Books, int? Label, Shelf? Next);
+
+    public record Stand(List<Grove> Groves);
+
+    public abstract record Plot;
+
+    public record Wood(Forest Forest) : Plot;
+
+    public record Copse(Forest Forest) : Plot;
+
+    public record Forest(List<Forest> Trees);
+
     public record Cycle(int Value, Cycle Next);
 
     public record Positive(int Amount)
@@ -122,6 +138,10 @@ public class AnyTests
         return Assert.ThrowsAny<Exception>(() => ForAll(domain).Check(_ => { })).Message;
     }
 
+    private static int Depth(Tree? tree) => tree is null ? 0 : 1 + Math.Max(Depth(tree.Left), Depth(tree.Right));
+
+    private static int Depth(Grove grove) => 1 + (grove.Stand?.Groves.Select(Depth).DefaultIfEmpty(0).Max() ?? 0);
+
     private static int Depth(Node node) => 1 + node.Children.Select(Depth).DefaultIfEmpty(0).Max();
 
     [Fact]
@@ -176,6 +196,18 @@ public class AnyTests
         Assert.Contains(tagged, each => each.Path.Count > 1 && each.Path[0] != default);
     }
 
+    // C# warns of a nullable key, CS8714, but a project may not treat it as an error, and F# doesn't
+    // check it: the dictionary is made all the same, so is drawn, its keys never null.
+#pragma warning disable CS8714
+    [Fact]
+    public void A_dictionary_of_nullable_keys_draws_each_key_present()
+    {
+        var maps = Drawn(Any<Dictionary<int?, string>>(), 200);
+        Assert.Contains(maps, map => map.Count > 1);
+        Assert.All(maps, map => Assert.DoesNotContain(null, map.Keys));
+    }
+#pragma warning restore CS8714
+
     [Fact]
     public void An_enum_draws_its_values_the_first_the_simplest()
     {
@@ -220,6 +252,44 @@ public class AnyTests
         Assert.Contains("pin it: .Example(new Node(0, []))", failure, StringComparison.Ordinal);
         Assert.Empty(Source.Replay([]).Draw(Any<Node>()).Children);
         Assert.Contains(Drawn(Any<Chain>()), chain => chain.Next?.Next is not null);
+    }
+
+    [Fact]
+    public void A_record_that_may_hold_itself_twice_ends_past_four_levels()
+    {
+        // two children, each there three times in four, would grow without end two times in three
+        var trees = Drawn(Any<Tree>());
+        Assert.Contains(trees, tree => Depth(tree) == ByType.Deep + 1);
+        Assert.All(trees, tree => Assert.InRange(Depth(tree), 1, ByType.Deep + 1));
+        Assert.Contains("counterexample: Tree { Value = 0, Left = null, Right = null }\n", Failure(Any<Tree>()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_nullable_member_that_reaches_its_record_through_another_ends_past_four_levels()
+    {
+        // a grove's stand holds groves again: past four levels a grove holds no stand, as in Rust and Swift
+        var groves = Drawn(Any<Grove>());
+        Assert.Contains(groves, grove => Depth(grove) >= 3);
+        Assert.All(groves, grove => Assert.InRange(Depth(grove), 1, ByType.Deep + 1));
+    }
+
+    [Fact]
+    public void What_doesnt_reach_the_type_again_is_drawn_as_ever_past_four_levels()
+    {
+        // only the shelf past four levels holds no next: its books and label are drawn as the first's
+        var fifths = Drawn(Any<Shelf>(), 4_000).Select(shelf => shelf.Next?.Next?.Next?.Next).OfType<Shelf>().ToList();
+        Assert.All(fifths, fifth => Assert.Null(fifth.Next));
+        Assert.InRange(fifths.Average(fifth => fifth.Books.Count), 5.5, 8.5);
+        Assert.InRange(fifths.Count(fifth => fifth.Label is not null) / (double)fifths.Count, 0.65, 0.85);
+    }
+
+    [Fact]
+    public void A_sum_type_whose_records_hold_a_type_that_holds_itself_ends_a_draw()
+    {
+        // a forest holds forests, not a plot, so a wood and a copse each end a plot's draw
+        var plots = Drawn(Any<Plot>(), 200);
+        Assert.Contains(plots, plot => plot is Wood);
+        Assert.Contains(plots, plot => plot is Copse);
     }
 
     [Fact]

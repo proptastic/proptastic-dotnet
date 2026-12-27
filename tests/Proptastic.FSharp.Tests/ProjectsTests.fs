@@ -10,8 +10,7 @@ open Proptastic.Files
 open Proptastic.Running
 open Xunit
 
-let private assemblyFolder =
-    Folders.AssemblyFolder(Assembly.GetExecutingAssembly())
+let private assemblyFolder = Folders.AssemblyFolder(Assembly.GetExecutingAssembly())
 
 /// This project's folder, the one Proptastic.FSharp.Tests.fsproj is in.
 let private project = Path.GetFullPath __SOURCE_DIRECTORY__

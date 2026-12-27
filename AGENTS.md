@@ -25,6 +25,10 @@ just test-portable # the tests against the .NET Standard 2.1 build, Unity's
 just challenge     # the shrinking challenge from 1,000 seeds, in C# and F#
 just evaluating    # the evaluating shrinking benchmark from 20 seeds, in C# and F#
 just package       # pack each package and check what NuGet shows of it
+just audit         # every package with a known vulnerability, the samples' too: none, or it fails
+just mutate        # Stryker.NET on Proptastic.Zones into artifacts/mutation; nightly, no floor yet
+just coverage      # what the tests cover of src, into artifacts/coverage: the floors are line
+                   # 87% (target 90%) and branch 81% (target 85%)
 just docs          # the API reference, built with docfx into artifacts/reference
 ```
 
@@ -33,6 +37,16 @@ its author, the licence, the docs and repository URLs, the README, tags, SourceL
 package. A link in README.md is absolute, as NuGet shows it apart from the repository. `just
 package` packs into a scratch folder and checks each nuspec; CI runs it. Pushing a package is a
 release's.
+
+Every package comes from nuget.org: `nuget.config` clears every other source and maps each
+package, `*`, to it, so a source a machine adds of its own can't supply one in its place, and
+each restore is locked to `packages.lock.json`.
+
+`just coverage` measures what the library's tests cover of `src`, C# and F#, line and branch, with
+Microsoft Testing Platform's coverage extension, into `artifacts/coverage`. CI runs `just coverage
+check` on Linux, which fails below the floors `scripts/coverage.sh` sets: line 87%, target 90%,
+and branch 81%, target 85%. A floor is where the code was, rounded down to a whole percent: it's
+raised as the code gets there, never lowered to pass (rules 4 and 5).
 
 The library targets `net10.0`, the oldest .NET still supported (8 and 9 ended on 10 November
 2026), and builds with the .NET 10 SDK `global.json` names. Tests run on xUnit v3 under the
@@ -108,7 +122,7 @@ those too once a public declaration spells one. Write `<` and `&` in an example 
 ## Code conventions
 
 Formatting is `dotnet format`'s, configured in `.editorconfig`, with the SDK `global.json` pins:
-that is the spec, not taste. The F# (`src/Proptastic.FSharp`, its tests and its sample) is
+that is the spec, not taste. The F#, every `.fs` in `src`, `tests`, `docs` and `samples`, is
 Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
 
 1. Every warning fails the build (`TreatWarningsAsErrors`, the `latest-recommended` analyzers and
@@ -122,7 +136,11 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
    lower a floor (coverage, mutation score) to make a build pass: fix what moved it.
 6. A check earns its place by finding something worth fixing.
 7. When you reject a rule, write the reason beside the rule. A `#pragma warning disable` or
-   `[SuppressMessage]` carries a comment above it saying why the rule is wrong there.
+   `[SuppressMessage]` carries a comment above it saying why the rule is wrong there. So does a
+   null-forgiving `!`, where a pattern, a guard or `[NotNullWhen]` can't prove null never reaches
+   it: the reason goes at the end of its line, or on the line above it or its statement. In `src`,
+   the repository's own analyzers, `src/Proptastic.Shape`, fail the build on a `!` (PTR001) or a
+   pragma (PTR002) with none.
 8. Name and structure carefully; let the formatter handle whitespace.
 9. Boundaries are asserted in tests, not described in comments.
 10. A test that skips when its inputs are missing has checked nothing. Let the everyday task
@@ -139,7 +157,20 @@ Fantomas's, pinned in `dotnet-tools.json`, as `dotnet format` doesn't read F#.
 16. Methods fit a screen: 25 lines, a cyclomatic complexity of 10 (CA1502, set in
     `CodeMetricsConfig.txt`), and 4 parameters. Past 4 parameters is a type waiting to be named.
     The one exception is the fluent vocabulary's typed arities (`ForAll` and every `Property`:
-    one parameter per draw, each of its own type, which `params` would lose).
+    one parameter per draw, each of its own type, which `params` would lose). The lines and the
+    parameters are held in `src`, the tests and the docs by an analyzer of the repository's own,
+    `src/Proptastic.Shape` (PTS001 and PTS002), which counts as Java's Checkstyle does, but for a
+    test's strings, counted as one line; `.editorconfig` sets the limits, and the exceptions
+    beside them. The F# everywhere is held to the same by FSharpLint, pinned in
+    `dotnet-tools.json` and set in `fsharplint.json` (`scripts/fsharplint.sh`), which counts a
+    body's lines of code, not its blank lines and comments. A body that was over a limit when
+    it came says so where it is, `recorded, to split`. It holds an F# file to 500 lines
+    (`maxLinesInFile`), as Swift's are. A table of data is held to 25 lines too, with no
+    exception of its own: split it by kind where that reads better, and where it doesn't,
+    suppress that one in place with its reason. Past the typed arities, F# exempts from the 4
+    parameters only what its compiler requires: an SRTP type witness and `and!`'s
+    `MergeSources5` and `MergeSources6`. FSharpLint exempts nothing by name, so each is
+    suppressed in place, its reason pointing to this rule.
 17. Null is a compile error (`<Nullable>enable</Nullable>`, warnings as errors). Say `?` where a
     null is meant.
 18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42

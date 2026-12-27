@@ -54,14 +54,14 @@ public sealed partial record Property<T1, T2>
     public void Check(Action<T1, T2> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1)), (test, file, line))).Check();
     }
 
     /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string, int)"/> does.</summary>
     public Task CheckAsync(Func<T1, T2, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }
@@ -112,14 +112,14 @@ public sealed record Property<T1, T2, T3>
     public void Check(Action<T1, T2, T3> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2)), (test, file, line))).Check();
     }
 
     /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string, int)"/> does.</summary>
     public Task CheckAsync(Func<T1, T2, T3, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }
@@ -170,14 +170,14 @@ public sealed record Property<T1, T2, T3, T4>
     public void Check(Action<T1, T2, T3, T4> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3)), (test, file, line))).Check();
     }
 
     /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string, int)"/> does.</summary>
     public Task CheckAsync(Func<T1, T2, T3, T4, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }
@@ -228,14 +228,14 @@ public sealed record Property<T1, T2, T3, T4, T5>
     public void Check(Action<T1, T2, T3, T4, T5> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!, (T5)values[4]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3), values.At<T5>(4)), (test, file, line))).Check();
     }
 
     /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string, int)"/> does.</summary>
     public Task CheckAsync(Func<T1, T2, T3, T4, T5, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!, (T5)values[4]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3), values.At<T5>(4)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }
@@ -286,14 +286,14 @@ public sealed record Property<T1, T2, T3, T4, T5, T6>
     public void Check(Action<T1, T2, T3, T4, T5, T6> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        new Run(chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!, (T5)values[4]!, (T6)values[5]!), (test, file, line))).Check();
+        new Run(chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3), values.At<T5>(4), values.At<T6>(5)), (test, file, line))).Check();
     }
 
     /// <summary>Runs the property now with a check that awaits, as <see cref="Property{T}.CheckAsync(Func{T, Task}, string, string, int)"/> does.</summary>
     public Task CheckAsync(Func<T1, T2, T3, T4, T5, T6, Task> check, [CallerMemberName] string test = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         ArgumentNullException.ThrowIfNull(check);
-        var asked = chain.Asked(check, values => check((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!, (T5)values[4]!, (T6)values[5]!).GetAwaiter().GetResult(), (test, file, line));
+        var asked = chain.Asked(check, values => check(values.At<T1>(0), values.At<T2>(1), values.At<T3>(2), values.At<T4>(3), values.At<T5>(4), values.At<T6>(5)).GetAwaiter().GetResult(), (test, file, line));
         return Task.Run(new Run(asked).Check);
     }
 }

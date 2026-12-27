@@ -84,6 +84,8 @@ module FromStateTests =
 module OperationsTests =
     open Books.Operations
 
+    // Rule 16: a table of the three operations, which the page shows whole, as C#'s one Any is.
+    // fsharplint:disable MaxLinesInValue
     // snippet: fsharp-stateful-operations
     let operations =
         oneOf
@@ -122,6 +124,7 @@ module OperationsTests =
     [<Fact>]
     let ``every operation keeps the books`` () = forAll theBank |> check ()
     // end snippet
+    // fsharplint:enable MaxLinesInValue
 
 [<FailsOnPurpose("stateful")>]
 module BuiltStepsTests =

@@ -51,6 +51,19 @@ public class SwitchingTests
         Assert.True(switched.Probes >= 20, $"{switched.Probes} places");
         Assert.Empty(Jit.Failures(folder, ["SwitchedSample"]));
         var calls = Calls(folder);
+        LocksAndWaitsAreSwitched(calls);
+        SpawnsAreSwitched(calls);
+        using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
+        Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
+        var configured = module.GetTypes().Single(type => type.Name.StartsWith("<Configured>", StringComparison.Ordinal));
+        var awaits = configured.Methods.Single(method => method.Name == "MoveNext").Body.Instructions
+            .Where(instruction => instruction.Operand is MethodReference { Name: "ConfigureAwait" } called && called.DeclaringType.Name == "Points");
+        Assert.Equal(2, awaits.Count());
+    }
+
+    /// <summary>Each lock, interlocked and volatile access, wait and nap of the sample, in <paramref name="calls"/>, is a point.</summary>
+    private static void LocksAndWaitsAreSwitched(Dictionary<string, List<string>> calls)
+    {
         Assert.Contains("Points::MonitorEnter", calls["Locked"]);
         Assert.Contains("Points::MonitorExit", calls["Locked"]);
         Assert.DoesNotContain("Monitor::Enter", calls["Locked"]);
@@ -63,18 +76,17 @@ public class SwitchingTests
         Assert.Contains("Points::MonitorWait", calls["Waits"]);
         Assert.Contains("Points::MonitorPulseAll", calls["Waits"]);
         Assert.Equal(["Points::Sleep"], calls["Naps"]);
+    }
+
+    /// <summary>Each way the sample spawns and joins work, in <paramref name="calls"/>, is a point, and a call outside them says so.</summary>
+    private static void SpawnsAreSwitched(Dictionary<string, List<string>> calls)
+    {
         Assert.Contains("Points::SemaphoreWait", calls.Single(method => method.Key.StartsWith("<Spawns>", StringComparison.Ordinal)).Value);
         Assert.Contains("Points::TaskRun", calls["Spawns"]);
         Assert.Equal(
             ["Points::NewThread", "Points::ThreadStart", "Points::ThreadJoin", "Points::QueueUserWorkItem", "Points::ParallelFor", "Points::TaskRun", "Points::TaskResult"],
             calls["Joins"].Where(call => call.StartsWith("Points", StringComparison.Ordinal)));
         Assert.Contains("Points::Unswitched", calls["Outside"]);
-        using var module = ModuleDefinition.ReadModule(Path.Combine(folder, "SwitchedSample.dll"));
-        Assert.Single(module.Assembly.CustomAttributes, attribute => attribute.AttributeType.Name == "SwitchPointsAttribute");
-        var configured = module.GetTypes().Single(type => type.Name.StartsWith("<Configured>", StringComparison.Ordinal));
-        var awaits = configured.Methods.Single(method => method.Name == "MoveNext").Body.Instructions
-            .Where(instruction => instruction.Operand is MethodReference { Name: "ConfigureAwait" } called && called.DeclaringType.Name == "Points");
-        Assert.Equal(2, awaits.Count());
     }
 
     [Fact]

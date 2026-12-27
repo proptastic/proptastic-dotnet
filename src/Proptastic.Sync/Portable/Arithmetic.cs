@@ -41,6 +41,7 @@ internal static class Arithmetic<T>
         _ => throw new NotSupportedException($"{typeof(T).Name} isn't a number Atomics adds"),
     };
 
-    private static (Func<T, T, T>, Func<T, T, T>, T) Of<TNumber>(Func<TNumber, TNumber, TNumber> add, Func<TNumber, TNumber, TNumber> subtract, TNumber one) =>
-        ((Func<T, T, T>)(object)add, (Func<T, T, T>)(object)subtract, (T)(object)one!);
+    private static (Func<T, T, T>, Func<T, T, T>, T) Of<TNumber>(Func<TNumber, TNumber, TNumber> add, Func<TNumber, TNumber, TNumber> subtract, TNumber one)
+        where TNumber : struct =>
+        ((Func<T, T, T>)(object)add, (Func<T, T, T>)(object)subtract, (T)(object)one);
 }

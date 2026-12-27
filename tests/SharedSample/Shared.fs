@@ -13,6 +13,7 @@ type Purse() =
 /// Writes a captured ref cell.
 let capturedCell () =
     let taken = ref 0
+
     steps (fun () -> Purse())
     |> Steps.step "pay" () (fun purse ->
         taken.Value <- taken.Value + 1
@@ -33,12 +34,13 @@ type Tests() =
     member _.Steps() =
         steps (fun () -> Purse())
         |> Steps.step "see" () (fun purse -> seen <- purse.Cents)
-        |> Steps.stepAsync "run" () (fun purse -> task { runs <- runs + 1 })
+        |> Steps.stepAsync "run" () (fun _ -> task { runs <- runs + 1 })
 
 /// Keeps to its own state: its locals, the state, and a cell of its own.
 let quiet () =
     let start = ref 0
     start.Value <- 1
+
     steps (fun () -> Purse())
     |> Steps.step "pay" () (fun purse ->
         let mine = ref start.Value

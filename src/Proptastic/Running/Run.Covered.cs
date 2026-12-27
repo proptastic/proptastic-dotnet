@@ -49,15 +49,21 @@ internal sealed partial class Run
         }
         if (verdict.TooRare.Count > 0)
         {
-            var message = TooRare(verdict.TooRare, count.Tried, trial.Seed);
-            Inconclusive(new Ending(Ending.Coverage, verdict.TooRare, message), trial.Seed, (count.Tried, count.Discarded));
-            throw new PropertyFailedException(message);
+            throw TooRareFailure(verdict.TooRare, count, trial.Seed);
         }
         if (verdict.Unsure.Count > 0)
         {
             Incomplete(verdict.Unsure, count, certainty, trial.Seed);
         }
         return verdict.Unsure;
+    }
+
+    /// <summary>The failure for <paramref name="labels"/>, surely too rare, told as the run's inconclusive event.</summary>
+    private PropertyFailedException TooRareFailure(IReadOnlyList<string> labels, Count count, Seed seed)
+    {
+        var message = TooRare(labels, count.Tried, seed);
+        Inconclusive(new Ending(Ending.Coverage, labels, message), seed, (count.Tried, count.Discarded));
+        return new PropertyFailedException(message);
     }
 
     /// <summary>The failure for labels surely too rare: a fact for each, the rerun line, how to draw it more often, then the table.</summary>

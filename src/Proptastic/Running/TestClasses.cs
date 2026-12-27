@@ -28,11 +28,15 @@ internal static class TestClasses
     /// </summary>
     internal static Type Chosen(Type? running, Type written)
     {
-        for (var type = running; type is not null; type = type.BaseType)
+        if (running is null)
+        {
+            return written;
+        }
+        for (Type? type = running; type is not null; type = type.BaseType)
         {
             if (type == written || (type.IsGenericType && type.GetGenericTypeDefinition() == written))
             {
-                return running!;
+                return running;
             }
         }
         return written;

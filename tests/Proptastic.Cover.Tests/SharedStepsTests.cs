@@ -19,10 +19,10 @@ public class SharedStepsTests
         var found = SharedSteps.Writes(Sample);
         Assert.Equal(
             [
-                "Shared.fs:18 taken, a ref cell it captures [SharedSample.Shared.capturedCell]",
-                "Shared.fs:25 total, a mutable of the test module [SharedSample.Shared.moduleMutable]",
-                "Shared.fs:35 seen, a field of the test class [SharedSample.Shared.Tests.Steps]",
-                "Shared.fs:36 runs, a static mutable of the test class [SharedSample.Shared.Tests.Steps]",
+                "Shared.fs:19 taken, a ref cell it captures [SharedSample.Shared.capturedCell]",
+                "Shared.fs:26 total, a mutable of the test module [SharedSample.Shared.moduleMutable]",
+                "Shared.fs:36 seen, a field of the test class [SharedSample.Shared.Tests.Steps]",
+                "Shared.fs:37 runs, a static mutable of the test class [SharedSample.Shared.Tests.Steps]",
             ],
             found.Select(write => $"{Path.GetFileName(write.Place?.Document.Url)}:{write.Place?.StartLine} {write.Name}, {write.Kind} [{write.Adder}]").Order(StringComparer.Ordinal));
     }

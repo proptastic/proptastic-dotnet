@@ -17,5 +17,5 @@ internal sealed class ReferenceEqualityComparer : IEqualityComparer<object?>
     public new bool Equals(object? x, object? y) => ReferenceEquals(x, y);
 
     /// <inheritdoc/>
-    public int GetHashCode(object? obj) => RuntimeHelpers.GetHashCode(obj!);
+    public int GetHashCode(object? obj) => RuntimeHelpers.GetHashCode(obj);
 }

@@ -148,15 +148,26 @@ internal sealed class FsubWays(Func<TermWay, Domain<Term>> terms) : IWays<Term, 
             case Var(var n):
                 spelled.AddRange([0, (ulong)Math.Abs((long)n)]);
                 break;
-            case Abs(var type, var body):
-                spelled.Add(1);
-                AnyTypeSpelled(type, spelled);
-                AnySpelled(body, spelled);
-                break;
             case App(var function, var argument):
                 spelled.Add(2);
                 AnySpelled(function, spelled);
                 AnySpelled(argument, spelled);
+                break;
+            default:
+                TypedSpelled(term, spelled);
+                break;
+        }
+    }
+
+    /// <summary>A term that holds a type, an abstraction, a type abstraction or a type application, spelled.</summary>
+    private static void TypedSpelled(Term term, List<ulong> spelled)
+    {
+        switch (term)
+        {
+            case Abs(var type, var body):
+                spelled.Add(1);
+                AnyTypeSpelled(type, spelled);
+                AnySpelled(body, spelled);
                 break;
             case TAbs(var bound, var body):
                 spelled.Add(3);
@@ -330,13 +341,27 @@ internal static class CSharpFsubWays
                 var given = source.Draw(ValidType(around.Bounds.Count));
                 return new TAbs(given, Within(around.WithBound(given), Type.Top, levels - 1));
             case ("app", _):
-                var wanted = WantedType(source, around);
-                var function = Within(around, new Arr(wanted, type), levels - 1);
-                return new App(function, Within(around, wanted, levels - 1));
+                return Applied(source, told, Within);
             default:
-                var typeArgument = source.Draw(ValidType(around.Bounds.Count));
-                var whole = Pick(source, FsubWays.Functions(around, typeArgument, type));
-                return new TApp(Within(around, whole, levels - 1), typeArgument);
+                return TypeApplied(source, told, Within);
         }
+    }
+
+    /// <summary>A function to a type below the one told, applied to an argument of the type it takes.</summary>
+    private static App Applied(Source source, (Around Around, Type Type, int Levels) told, Func<Around, Type, int, Term> within)
+    {
+        var (around, type, levels) = told;
+        var wanted = WantedType(source, around);
+        var function = within(around, new Arr(wanted, type), levels - 1);
+        return new App(function, within(around, wanted, levels - 1));
+    }
+
+    /// <summary>A type abstraction applied to a type argument, the whole below the type told.</summary>
+    private static TApp TypeApplied(Source source, (Around Around, Type Type, int Levels) told, Func<Around, Type, int, Term> within)
+    {
+        var (around, type, levels) = told;
+        var typeArgument = source.Draw(ValidType(around.Bounds.Count));
+        var whole = Pick(source, FsubWays.Functions(around, typeArgument, type));
+        return new TApp(within(around, whole, levels - 1), typeArgument);
     }
 }

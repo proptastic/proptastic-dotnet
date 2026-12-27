@@ -110,9 +110,9 @@ internal sealed record Identity(Type Type, string Method)
     /// </summary>
     private static string Spelled(Type type, bool full)
     {
-        if (type.IsArray)
+        if (type.IsArray && type.GetElementType() is { } element)
         {
-            return Spelled(type.GetElementType()!, full) + "[" + new string(';', type.GetArrayRank() - 1) + "]";
+            return Spelled(element, full) + "[" + new string(';', type.GetArrayRank() - 1) + "]";
         }
         if (!type.IsConstructedGenericType)
         {

@@ -107,7 +107,7 @@ internal sealed class FirstDrawing<TState>(Steps<TState> steps)
     {
         if (!failed)
         {
-            failed = StepsTaken.Took(steps, drawn, (TState)drawing.State!, drawing.Pool).Thrown is not null;
+            failed = StepsTaken.Took(steps, drawn, Untyped.As<TState>(drawing.State), drawing.Pool).Thrown is not null;
         }
     }
 }

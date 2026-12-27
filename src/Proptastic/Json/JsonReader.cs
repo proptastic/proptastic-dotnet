@@ -55,14 +55,7 @@ internal sealed class JsonReader
         }
         while (true)
         {
-            Space();
-            var name = at < text.Length && text[at] == '"' ? String() : throw Wrong("no member name");
-            if (Next() != ':')
-            {
-                throw Wrong("no ':' after a member name");
-            }
-            at++;
-            members[name] = Value();
+            Member(members);
             var after = Next();
             at++;
             if (after == '}')
@@ -74,6 +67,19 @@ internal sealed class JsonReader
                 throw Wrong("no ',' or '}' after a member");
             }
         }
+    }
+
+    /// <summary>Reads a member, its name, a colon and its value, into <paramref name="members"/>.</summary>
+    private void Member(JsonObject members)
+    {
+        Space();
+        var name = at < text.Length && text[at] == '"' ? String() : throw Wrong("no member name");
+        if (Next() != ':')
+        {
+            throw Wrong("no ':' after a member name");
+        }
+        at++;
+        members[name] = Value();
     }
 
     private JsonArray Array()

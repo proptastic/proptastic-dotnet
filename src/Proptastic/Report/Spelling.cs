@@ -59,6 +59,7 @@ internal abstract class Spelling
         lock (Gate)
         {
             return found ??= Scanned().SelectMany(Concrete)
+                // CreateInstance makes null only of a Nullable<T>, and a Spelling is a class
                 .Select(type => (Spelling)Activator.CreateInstance(type, nonPublic: true)!)
                 .ToFrozenDictionary(spelling => spelling.Type);
         }

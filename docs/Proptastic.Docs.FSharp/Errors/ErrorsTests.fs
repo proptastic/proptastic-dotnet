@@ -22,10 +22,11 @@ let ``a code is not a word`` () =
 
 // snippet: fsharp-error-allow
 [<Fact>]
-let ``a list is allowed to be long`` () =
+let ``sorting keeps the length`` () =
     forAll (lists (integers ()))
     |> allow "size" "long lists are the point"
-    |> check (fun numbers -> List.length numbers >= 0)
+    |> check (fun numbers ->
+        List.length (List.sort numbers) = List.length numbers)
 // end snippet
 
 // snippet: fsharp-error-any

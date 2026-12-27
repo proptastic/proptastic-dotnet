@@ -34,7 +34,7 @@ module internal Found =
 
     /// How many ways back into a type being drawn a union is drawn inside before only its cases
     /// that reach none of them are, as C#'s <c>Any</c> and every other edition count them.
-    let private Deepest = 4
+    let internal deepest = 4
 
     /// Where a draw is: the records and unions being drawn, the innermost first, and how many ways
     /// back into one of them it is inside.
@@ -123,10 +123,16 @@ module internal Found =
             field.PropertyType = typeof<KeptHandle>
             && (given.For(field.DeclaringType, field.Name)).IsNone)
 
+    /// Whether <paramref name="value"/> reaches a type being drawn, so drawing it could go on for ever.
+    let private reachesBack (within: Within) (value: Type) =
+        reaches within.Drawing (HashSet()) value
+
+    // Over rule 16's 25 lines when the limit came: recorded, to split.
+    // fsharplint:disable-next-line MaxLinesInFunction
     let rec domainOf (given: Given) (value: Type) (within: Within) : Domain<obj> =
         if generic typedefof<list<obj>> value then
             let element = value.GetGenericArguments()[0]
-            let lists = Properties.Lists(domainOf given element within)
+            let lists = elements given element within
             let cons = value.GetMethod("Cons")
             let empty = value.GetProperty("Empty").GetValue(null)
 
@@ -137,10 +143,16 @@ module internal Found =
         elif generic typedefof<option<obj>> value then
             let held = value.GetGenericArguments()[0]
             let some = value.GetMethod("Some")
-            Optionals<obj, obj>(domainOf given held within, (fun drawn -> some.Invoke(null, [| drawn |])), null)
+
+            // past four ways back, an option of what reaches a type being drawn is None, from
+            // no choice, so a record that holds itself twice ends, as Rust's and Swift's do
+            if within.Back >= deepest && reachesBack within held then
+                Properties.Domain<obj>(fun _ -> null)
+            else
+                Optionals<obj, obj>(domainOf given held within, (fun drawn -> some.Invoke(null, [| drawn |])), null)
         elif value.IsArray && value.GetArrayRank() = 1 then
             let element = value.GetElementType()
-            let lists = Properties.Lists(domainOf given element within)
+            let lists = elements given element within
 
             Converted<List<obj>, obj>(
                 lists,
@@ -176,7 +188,7 @@ module internal Found =
             csharp value
 
     /// A union's values: each case, its fields drawn as a record's, picked as <c>oneOf</c> picks;
-    /// past <see cref="Deepest"/> ways back, only the cases that reach no type being drawn.
+    /// past <c>deepest</c> ways back, only the cases that reach no type being drawn.
     and private union (given: Given) (value: Type) (within: Within) : Domain<obj> =
         let cases = FSharpType.GetUnionCases(value, true)
 
@@ -185,7 +197,7 @@ module internal Found =
             |> Array.exists (fun field -> reaches within.Drawing (HashSet()) field.PropertyType)
 
         let kept =
-            if within.Back >= Deepest && cases |> Array.exists (reachesBack >> not) then
+            if within.Back >= deepest && cases |> Array.exists (reachesBack >> not) then
                 cases |> Array.filter (reachesBack >> not)
             else
                 cases
@@ -206,6 +218,22 @@ module internal Found =
                     make
 
         Properties.OneOf(kept |> Array.map drawn)
+
+    /// <summary>
+    /// Lists of <paramref name="element"/>: where it reaches a type being drawn, found only when
+    /// drawn and a quarter as many on average each way back, so a record that holds a list of
+    /// itself ends, as C#'s, Rust's and Swift's do.
+    /// </summary>
+    and private elements (given: Given) (element: Type) (within: Within) : Lists<obj> =
+        if reachesBack within element then
+            let level = min within.Back (deepest - 1)
+
+            let average =
+                Sizing.MoreChance / (1.0 - Sizing.MoreChance) / float (1 <<< (2 * level))
+
+            Properties.Lists(lazyOf given element within).AverageSize average
+        else
+            Properties.Lists(domainOf given element within)
 
     /// A domain drawn only when it's drawn, so a union that holds itself is found once at each depth.
     and private lazyOf (given: Given) (value: Type) (within: Within) : Domain<obj> =

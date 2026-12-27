@@ -81,10 +81,7 @@ internal static class Covering
         {
             using var deps = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, tests + ".deps.json")));
             var root = deps.RootElement;
-            var projects = root.GetProperty("libraries").EnumerateObject()
-                .Where(library => library.Value.TryGetProperty("type", out var type) && type.ValueEquals("project"))
-                .Select(library => library.Name)
-                .ToHashSet(StringComparer.Ordinal);
+            var projects = ProjectLibraries(root);
             foreach (var target in root.GetProperty("targets").EnumerateObject())
             {
                 foreach (var library in target.Value.EnumerateObject().Where(library => projects.Contains(library.Name)))
@@ -102,6 +99,13 @@ internal static class Covering
         }
         return names;
     }
+
+    /// <summary>The libraries of <paramref name="root"/>, a <c>deps.json</c>, that are projects, by name.</summary>
+    private static HashSet<string> ProjectLibraries(JsonElement root) =>
+        root.GetProperty("libraries").EnumerateObject()
+            .Where(library => library.Value.TryGetProperty("type", out var type) && type.ValueEquals("project"))
+            .Select(library => library.Name)
+            .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>
     /// Whether <paramref name="file"/> has a PDB: beside it, or embedded in it, as a project with

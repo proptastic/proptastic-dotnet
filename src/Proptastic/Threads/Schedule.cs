@@ -152,27 +152,33 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         Scheduling.Current = this;
         try
         {
-            if (!shared.Turned(thread))
-            {
-                return;
-            }
-            for (var index = 0; index < jobs.Count; index++)
-            {
-                if ((index > 0 && !shared.Decide(thread)) || !Take(index + 1, jobs[index]))
-                {
-                    return;
-                }
-            }
-            shared.Locked(control =>
-            {
-                control.Done[thread] = true;
-                control.Decide(null);
-            });
+            TakeEach(jobs);
         }
         finally
         {
             Scheduling.Current = null;
         }
+    }
+
+    /// <summary>Its steps, once it's its turn, a point before each but the first; then it's done, unless the schedule ended first.</summary>
+    private void TakeEach(IReadOnlyList<Func<Took>> jobs)
+    {
+        if (!shared.Turned(thread))
+        {
+            return;
+        }
+        for (var index = 0; index < jobs.Count; index++)
+        {
+            if ((index > 0 && !shared.Decide(thread)) || !Take(index + 1, jobs[index]))
+            {
+                return;
+            }
+        }
+        shared.Locked(control =>
+        {
+            control.Done[thread] = true;
+            control.Decide(null);
+        });
     }
 
     /// <summary>Its <paramref name="number"/>th step, timed on the schedule's clock: whether the schedule goes on.</summary>
@@ -205,6 +211,7 @@ internal sealed class Worker(Shared shared, int thread) : IPoints
         Action run = () => worker.Spawned(work);
         if (hand is null)
         {
+            // a hand is taken only where there's no host, so with none taken there's a host
             host!(run);
         }
         else
@@ -443,7 +450,7 @@ internal sealed class Hands(int most)
         List<Hand> spare;
         lock (idle)
         {
-            idle.AddRange(hands.Where((hand, index) => hand is not null && !left.Contains(index)).Select(hand => hand!));
+            idle.AddRange(hands.Where((hand, index) => !left.Contains(index)).OfType<Hand>());
             spare = idle.Skip(most).ToList();
             idle.RemoveRange(idle.Count - spare.Count, spare.Count);
         }

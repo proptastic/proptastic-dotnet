@@ -36,8 +36,8 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         var project = Projects.Of(asked.At.Path ?? "", assembly);
         var folder = Folders.Kept(assembly, project);
         Folders.HiddenFromGodot(folder);
-        var corpus = Folders.Corpus(project, folder) is { } root
-            ? new PropertyCorpus(Files.Corpus.Folder(root, asked.CorpusKey!), asked.CorpusKey!, asked.Shape, Settings.Records())
+        var corpus = Folders.Corpus(project, folder) is { } root && asked.CorpusKey is { } key
+            ? new PropertyCorpus(Files.Corpus.Folder(root, key), key, asked.Shape, Settings.Records())
             : null;
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }

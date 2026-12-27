@@ -129,7 +129,7 @@ public sealed partial record Property<T>
         var asked = new Asked(
             at.Test,
             source => [source.Draw(first, Label.Draw), source.Draw(second, Label.Draw), source.Draw(third, Label.Draw)],
-            values => check((T)values[0]!, (T)values[1]!, (T)values[2]!),
+            values => check(values.At<T>(0), values.At<T>(1), values.At<T>(2)),
             BrokenLaw.Names,
             [.. trios.Select(trio => new Example([trio.A, trio.B, trio.C]))],
             chain.Seed,

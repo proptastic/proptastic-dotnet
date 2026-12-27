@@ -115,6 +115,7 @@ public sealed class Decimals : Domain<decimal>
         var edge = source.Edge(EdgeShare);
         var kind = edge ? source.Even(EdgeKinds - 1) : 0;
         var more = (int)source.Choice((ulong)(places - fewest));
+        // an unscaled long is below 2^96, and fewest + more is within the places a decimal has
         var drawn = Made(source.Draw(unscaled[more]), fewest + more)!.Value;
         if (!edge)
         {

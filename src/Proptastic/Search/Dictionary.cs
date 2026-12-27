@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
@@ -99,9 +100,9 @@ internal sealed class Dictionary
         List<(int From, int To, IReadOnlyList<ulong> Choices)> places =
         [
             .. fits.Where(fit => fit.To <= from.Length)
-                .Select(fit => (fit.From, fit.To, Choices: fit.Domain.Fitted(text)))
-                .Where(place => place.Choices is not null)
-                .Select(place => (place.From, place.To, place.Choices!)),
+                .SelectMany(fit => fit.Domain.Fitted(text) is { } choices
+                    ? [(fit.From, fit.To, choices)]
+                    : Array.Empty<(int From, int To, IReadOnlyList<ulong> Choices)>()),
         ];
         return places.Count == 0 ? from : Spliced(from, places[random.Below(places.Count)]);
     }

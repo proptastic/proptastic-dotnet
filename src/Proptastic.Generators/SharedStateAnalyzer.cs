@@ -49,9 +49,9 @@ public sealed class SharedStateAnalyzer : DiagnosticAnalyzer
         {
             if (argument.Value is IDelegateCreationOperation { Target: IAnonymousFunctionOperation step })
             {
-                foreach (var written in step.Descendants().Select(Written).Where(target => target is not null))
+                foreach (var written in step.Descendants().Select(Written).OfType<IOperation>())
                 {
-                    Report(context, step, written!);
+                    Report(context, step, written);
                 }
             }
         }

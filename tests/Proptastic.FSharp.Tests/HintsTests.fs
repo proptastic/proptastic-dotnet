@@ -139,6 +139,8 @@ let ``a pass that tried every way suggests exhaustively`` () =
     let told = printed (fun () -> forAll (booleans ()) |> check ignore)
     Assert.Contains("this draws 2 ways: |> exhaustively checks them all", told)
 
+// Over rule 16's 25 lines when the limit came: recorded, to split.
+// fsharplint:disable-next-line MaxLinesInFunction
 [<Fact>]
 let ``a refusal from F# names F#'s words`` () =
     Assert.Contains(

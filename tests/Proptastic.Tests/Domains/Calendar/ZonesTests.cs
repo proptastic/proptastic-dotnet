@@ -45,6 +45,21 @@ public class ZonesTests
         return shown(value) + (source.DrewRegionZones ? " region" : "");
     }
 
+    [Fact]
+    public void An_edge_in_a_repeated_hour_at_its_later_offset_is_drawn_plainly_from_that_offset()
+    {
+        // a second after London's clocks go back, 01:00:01 is a wall time the zone repeats, here at GMT
+        var edge = Instant.FromUtc(2026, 10, 25, 1, 0, 1);
+        var inLondon = InLondon(new DateTime(2026, 10, 23, 0, 0, 0), new DateTime(2026, 10, 27, 0, 0, 0));
+        var sources = Enumerable.Range(0, 2_000).Select(draw => Source.Random(0x5eed + (ulong)draw))
+            .Where(source => source.Draw(inLondon).ToInstant() == edge).ToList();
+        Assert.NotEmpty(sources);
+        Assert.All(sources, source => Assert.EndsWith(" 0 1", TextOf(source.Typed.Plain!), StringComparison.Ordinal));
+        Assert.All(sources, source => Assert.Equal(edge, Source.Replay(source.Typed.Plain!).Draw(inLondon).ToInstant()));
+    }
+
+    private static string TextOf(Choice[] choices) => string.Join(' ', choices.Select(choice => choice.Value));
+
     internal static List<T> Sampled<T>(Domain<T> domain, ulong seed, int count)
     {
         var source = Source.Random(seed);
@@ -146,6 +161,27 @@ public class ZonesTests
     [Fact]
     public void A_zoned_date_time_draws_from_its_choices_as_javas_edition_does()
     {
+        var domains = GoldenDomains();
+        var (checkedCount, waiting) = (0, 0);
+        foreach (var (group, choices, java) in Goldens("tests/Proptastic.Tests/Domains/Calendar/zones-java-goldens.txt"))
+        {
+            if (group == "offsets")
+            {
+                waiting++;
+                continue;
+            }
+            var csharp = group == "zones by choice"
+                ? Drawn(Zones(), choices[1..], zone => Shown.Of(zone).Flat)
+                : Drawn(domains.GetValueOrDefault(group, DateTimes().InZones(Zones())), choices[1..], GoldenForm);
+            Assert.Equal((group, choices, java), (group, choices, csharp));
+            checkedCount++;
+        }
+        Assert.Equal((310, 4), (checkedCount, waiting));
+    }
+
+    /// <summary>The domain each group of Java's goldens draws from, by its name; the rest draw any zoned date-time.</summary>
+    private static Dictionary<string, ZonedDateTimes> GoldenDomains()
+    {
         var domains = new Dictionary<string, ZonedDateTimes>
         {
             ["apia"] = Between(new DateTime(2011, 12, 1), new DateTime(2012, 1, 31)),
@@ -158,31 +194,61 @@ public class ZonesTests
         {
             domains[same] = domains["dublin 2026"];
         }
-        var all = DateTimes().InZones(Zones());
-        var (group, checkedCount, waiting) = ("", 0, 0);
-        foreach (var line in File.ReadAllLines(Contract.Contract.PathOf("tests/Proptastic.Tests/Domains/Calendar/zones-java-goldens.txt")))
+        return domains;
+    }
+
+    /// <summary>Each golden of the file at <paramref name="path"/>: its group, the <c>== </c> line above it, its choices and what Java drew.</summary>
+    private static IEnumerable<(string Group, string Choices, string Java)> Goldens(string path)
+    {
+        var group = "";
+        foreach (var line in File.ReadAllLines(Contract.Contract.PathOf(path)))
         {
             if (line.StartsWith("== ", StringComparison.Ordinal))
             {
                 group = line[3..];
-                continue;
             }
-            if (!line.StartsWith('[') || line.Split("] => ") is not [var choices, var java])
+            else if (line.StartsWith('[') && line.Split("] => ") is [var choices, var java])
             {
-                continue;
+                yield return (group, choices, java);
             }
-            if (group == "offsets")
-            {
-                waiting++;
-                continue;
-            }
-            var csharp = group == "zones by choice"
-                ? Drawn(Zones(), choices[1..], zone => Shown.Of(zone).Flat)
-                : Drawn(domains.GetValueOrDefault(group, all), choices[1..], GoldenForm);
-            Assert.Equal((group, choices, java), (group, choices, csharp));
-            checkedCount++;
         }
-        Assert.Equal((310, 4), (checkedCount, waiting));
+    }
+
+    /// <summary>London's clocks going forward in 2026, and its edges: a second, an hour and a day either side.</summary>
+    private static readonly Instant SpringForward = Instant.FromUtc(2026, 3, 29, 1, 0);
+
+    private static Instant[] SpringEdges() =>
+        [.. new long[] { -1, 1, -3_600, 3_600, -86_400, 86_400 }.Select(width => SpringForward.Plus(Duration.FromSeconds(width)))];
+
+    private static ZonedDateTimes InLondon(DateTime from, DateTime to) =>
+        DateTimes().AtLeast(from).AtMost(to).InZones(Elements(Zone("Europe/London")));
+
+    [Fact]
+    public void Every_edge_of_a_transition_is_drawn_where_the_range_holds_them_all_to_its_ends()
+    {
+        // the range runs from the edge a day before to the edge a day after, each wall time exactly
+        var drawn = Sampled(InLondon(new DateTime(2026, 3, 28, 1, 0, 0), new DateTime(2026, 3, 30, 2, 0, 0)), 0x5eed, 3_000)
+            .Select(at => at.ToInstant()).ToHashSet();
+        Assert.All(SpringEdges(), edge => Assert.Contains(edge, drawn));
+    }
+
+    [Theory]
+    [InlineData("2026-03-28T01:00:01", "2026-03-31T00:00:00")]
+    [InlineData("2026-03-27T00:00:00", "2026-03-30T01:00:00")]
+    public void A_transition_whose_edges_the_range_cuts_off_draws_none_of_them(string start, string end)
+    {
+        // either end cuts off an edge a day from it, inside the day the range starts or ends on
+        var (from, to) = (LocalDateTimePattern.ExtendedIso.Parse(start).Value, LocalDateTimePattern.ExtendedIso.Parse(end).Value);
+        var drawn = Sampled(InLondon(from.ToDateTimeUnspecified(), to.ToDateTimeUnspecified()), 0x5eed, 1_000);
+        Assert.DoesNotContain(drawn, at => SpringEdges().Contains(at.ToInstant()));
+    }
+
+    [Fact]
+    public void Zoned_date_times_refuse_a_null_as_any_other_domain_does()
+    {
+        Assert.Throws<ArgumentNullException>(() => ((DateTimes)null!).InZones(Zones()));
+        Assert.Throws<ArgumentNullException>(() => DateTimes().InZones(null!));
+        Assert.Throws<ArgumentNullException>(() => DateTimes().InZones(Zones()).Draw(null!));
     }
 
     [Fact]
@@ -211,6 +277,16 @@ public class ZonesTests
         Assert.Null(Shown.Written(fromTimeZoneInfo));
         Assert.Equal(fromTimeZoneInfo.Id, Shown.Of(fromTimeZoneInfo).Flat);
     }
+
+    [Theory]
+    [InlineData(18_000, "+05:00")]
+    [InlineData(-18_000, "-05:00")]
+    [InlineData(-12_600, "-03:30")]
+    [InlineData(-1_800, "-00:30")]
+    [InlineData(20_476, "+05:41:16")]
+    [InlineData(-20_476, "-05:41:16")]
+    public void A_fixed_zone_is_shown_as_its_offset_east_or_west(int seconds, string shown) =>
+        Assert.Equal(shown, Shown.Of(DateTimeZone.ForOffset(Offset.FromSeconds(seconds))).Flat);
 
     [Theory]
     [InlineData(0, "Offset.Zero")]

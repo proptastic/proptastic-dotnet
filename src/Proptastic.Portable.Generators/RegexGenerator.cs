@@ -29,8 +29,9 @@ public sealed class RegexGenerator : IIncrementalGenerator
 
     private static Generated Method(IMethodSymbol method, AttributeData attribute)
     {
-        var pattern = (string)attribute.ConstructorArguments[0].Value!;
-        var options = attribute.ConstructorArguments.Length > 1 ? (int)attribute.ConstructorArguments[1].Value! : 0;
+        var arguments = attribute.ConstructorArguments;
+        // the library's own [GeneratedRegex(pattern, options)], each a constant it writes
+        var (pattern, options) = ((string)arguments[0].Value!, arguments.Length > 1 ? (int)arguments[1].Value! : 0);
         var type = method.ContainingType;
         var field = "__" + method.Name + "Regex";
         var body = new StringBuilder()
