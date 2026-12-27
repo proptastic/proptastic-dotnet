@@ -25,11 +25,28 @@ public partial class ExportTests
         {
             ["coloured"] = Captures("ansi"),
             ["outputs"] = Aliased(With(Captures("txt"), UnityCaptures())),
-            ["snippets"] = Aliased(Snippets.All()),
+            ["snippets"] = Aliased(Shown(Snippets.All())),
         };
         var json = JsonSerializer.Serialize(export, Written).ReplaceLineEndings("\n") + "\n";
         DocsFolder.Hold(Path.Combine(DocsFolder.Root, "csharp.json"), json, "csharp.json");
     }
+
+    [Fact]
+    public void No_snippet_shows_the_docs_own_marks()
+    {
+        var marked = Shown(Snippets.All())
+            .Where(snippet => snippet.Value.Contains("FailsOnPurpose", StringComparison.Ordinal) || snippet.Value.Contains("NeedsTlc", StringComparison.Ordinal))
+            .Select(snippet => snippet.Key)
+            .ToList();
+        Assert.True(marked.Count == 0, $"a reader would copy a mark that doesn't compile for them; put it beside the test's Fact, [Fact, FailsOnPurpose(…)]:\n{string.Join('\n', marked)}");
+    }
+
+    /// <summary>
+    /// Each snippet as a page shows it: without the docs' marks, which a reader's project hasn't.
+    /// A mark sits beside the test's Fact, so leaving it out moves no line.
+    /// </summary>
+    private static SortedDictionary<string, string> Shown(SortedDictionary<string, string> snippets) =>
+        new(snippets.ToDictionary(snippet => snippet.Key, snippet => Marks.Stripped(snippet.Value)), StringComparer.Ordinal);
 
     [Fact]
     public void Each_coloured_capture_is_its_plain_one_in_colour()
