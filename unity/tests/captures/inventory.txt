@@ -2,4 +2,4 @@
 
 Adding_keeps_every_item failed after 1 try (seed 0x5eed)
   shrunk counterexample: counts = [100]
-                 pin it: .Example([100])
+                 pin it: .Example(new List<int> { 100 })

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Proptastic.Report;
+using Proptastic.Tests.Builds;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
@@ -43,7 +44,7 @@ public class SpellingTests
     {
         List<char> letters = ['a', 'b'];
         Assert.Equal("['a', 'b']", Shown.Of(letters).Flat);
-        Assert.Equal("['a', 'b']", Shown.Written(letters)?.Flat);
+        Assert.Equal(ThisBuild.Pin("['a', 'b']", "new List<char> { 'a', 'b' }"), Shown.Written(letters)?.Flat);
     }
 
     public enum Color

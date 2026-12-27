@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Proptastic.Tests.Builds;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -44,7 +45,8 @@ public class WrittenAsTests
         var failure = Failure(() => ForAll(Lists(Moneys.WrittenAs(amount => $"new Money({amount.Cents})")))
             .Seed(1)
             .Check(amounts => Assert.True(amounts.Count < 2)));
-        Assert.Equal("                 pin it: .Example([new Money(0), new Money(0)])", failure[^1]);
+        var pinned = ThisBuild.Pin("[new Money(0), new Money(0)]", "new List<Money> { new Money(0), new Money(0) }");
+        Assert.Equal($"                 pin it: .Example({pinned})", failure[^1]);
     }
 
     [Fact]

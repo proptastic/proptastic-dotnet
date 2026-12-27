@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Proptastic.Choices;
 using Proptastic.Report;
+using Proptastic.Tests.Builds;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -53,7 +54,7 @@ public class BytesTests
     public void A_byte_string_prints_and_pins_in_hex()
     {
         Assert.Equal("[0xCA, 0xFE, 0x00]", Shown.Of(new byte[] { 0xCA, 0xFE, 0x00 }).Flat);
-        Assert.Equal("[]", Shown.Written(Array.Empty<byte>())?.Flat);
+        Assert.Equal(ThisBuild.Pin("[]", "new byte[0]"), Shown.Written(Array.Empty<byte>())?.Flat);
         List<byte> notAString = [1, 255];
         Assert.Equal("[1, 255]", Shown.Of(notAString).Flat);
     }
@@ -63,7 +64,7 @@ public class BytesTests
     {
         var failure = Assert.Throws<PropertyFailedException>(() =>
             ForAll(Bytes()).Seed(1).Check(bytes => Assert.True(bytes.Sum(octet => octet) < 300))).Report().Split('\n');
-        Assert.Equal(["  shrunk counterexample: bytes = [0x2D, 0xFF]", "                 pin it: .Example([0x2D, 0xFF])"], failure[1..]);
+        Assert.Equal(["  shrunk counterexample: bytes = [0x2D, 0xFF]", "                 pin it: .Example(" + ThisBuild.Pin("[0x2D, 0xFF]", "new byte[] { 0x2D, 0xFF }") + ")"], failure[1..]);
     }
 
     [Fact]

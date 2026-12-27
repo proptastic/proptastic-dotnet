@@ -8,6 +8,7 @@ using Proptastic.Stateful;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
+using Proptastic.Tests.Builds;
 
 namespace Proptastic.Tests.Portable;
 
@@ -85,7 +86,7 @@ public class UnityTests
     {
         var failure = Failure(Lists(Dates()), days => Assert.DoesNotContain(days, day => day.Year < 2002));
         Assert.Contains("shrunk counterexample: days = [2001-01-01T00:00]\n", failure, StringComparison.Ordinal);
-        Assert.Contains("pin it: .Example([new DateTime(2001, 1, 1, 0, 0, 0)])", failure, StringComparison.Ordinal);
+        Assert.Contains("pin it: .Example(new List<DateTime> { new DateTime(2001, 1, 1, 0, 0, 0) })", failure, StringComparison.Ordinal);
     }
 
     [Fact]
