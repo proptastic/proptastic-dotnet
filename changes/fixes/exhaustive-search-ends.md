@@ -1,5 +1,5 @@
-- **A fuzz search of an `.Exhaustively()` property ends once every value has run.** It went on
-  past the last, and failed with `ArgumentOutOfRangeException`. It now ends there and says how
-  many it searched, as a search that runs out of tries does. A try that ends the process in such a
-  search is written to `fuzz/crash-<hash>` by the choices it ran, which replay the value that
-  crashed, as its tries aren't drawn from the seed.
+- **A fuzz search of an `.Exhaustively()` property searches it as it would without the word.** It
+  ran every value and then went on past the last, failing with `ArgumentOutOfRangeException`. A
+  search now ignores `.Exhaustively()` and draws its inputs as for any property, as every edition's
+  does (decision 223). A try that ends the process in a search is written to `fuzz/crash-<hash>` by
+  the choices it ran, which replay the value that crashed.

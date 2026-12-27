@@ -70,7 +70,7 @@ internal sealed partial class Run(Asked asked)
         var budget = Settings.Budget();
         telling.Manifest(seed, seeded, tries, budget);
         Before(armed, () => SavedPasses(keeping, telling));
-        var trial = new Trial(Prepared(keeping, seed), seed, (keeping, telling), (budget, Stopwatch.StartNew()));
+        var trial = new Trial(Prepared(keeping, seed, armed is not null), seed, (keeping, telling), (budget, Stopwatch.StartNew()));
         if (armed is not null)
         {
             Search(armed, trial);
@@ -79,12 +79,17 @@ internal sealed partial class Run(Asked asked)
         Passes(trial, tries);
     }
 
-    /// <summary>The run's inputs, the corpus <paramref name="keeping"/> holds, then a stream keyed on <paramref name="seed"/> and the test's name, its targeting and health checks started.</summary>
-    private Inputs Prepared(Keeping? keeping, Seed seed)
+    /// <summary>
+    /// The run's inputs, the corpus <paramref name="keeping"/> holds, then a stream keyed on
+    /// <paramref name="seed"/> and the test's name, its targeting and health checks started. A
+    /// search, where <paramref name="searching"/>, searches the property as it would without
+    /// <c>.Exhaustively()</c>, as every edition's does (decision 223).
+    /// </summary>
+    private Inputs Prepared(Keeping? keeping, Seed seed, bool searching)
     {
         var entries = Entries(keeping);
         Matrix(keeping, entries);
-        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
+        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively && !searching ? Every() : null);
         targeting = new Targeting(seed.Value);
         health = new Health(asked.Allowed);
         return inputs;
