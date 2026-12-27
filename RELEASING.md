@@ -44,15 +44,23 @@ together: the C# edition's first is numbered as the train whose features it ship
    ```sh
    git tag vX.Y.Z <release commit> && git push origin vX.Y.Z
    ```
-4. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
-5. **The Unity packages,** from the tag: `io.proptastic-X.Y.Z.tgz` and
+4. **The API reference,** published by the tag: `.github/workflows/reference.yml` builds it
+   with DocFX as `just docs` does, adds it to the `gh-pages` branch as `X.Y.Z/`, beside every
+   earlier release's, and waits for https://proptastic.github.io/proptastic-dotnet/X.Y.Z/ to
+   serve, the contract's D7. The release isn't done until that run passes. A run that failed, or
+   a tag pushed before the workflow could see it, is run again by hand:
+   ```sh
+   gh workflow run reference.yml -f tag=vX.Y.Z
+   ```
+5. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
+6. **The Unity packages,** from the tag: `io.proptastic-X.Y.Z.tgz` and
    `io.proptastic.zones-X.Y.Z.tgz`, the tarballs Unity's Package Manager installs with
    **Install package from tarball…**. `tarballs` builds the packages' assemblies and packs each,
    and refuses a version their `package.json` files don't name:
    ```sh
    git checkout vX.Y.Z && sh scripts/unity.sh tarballs X.Y.Z
    ```
-6. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
+7. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
    the changelog's section, with the Unity tarballs attached; `notes` fails, and nothing is
    created, without them:
    ```sh
@@ -60,7 +68,7 @@ together: the C# edition's first is numbered as the train whose features it ship
      gh release create vX.Y.Z --title vX.Y.Z --notes-file notes.md \
        artifacts/unity/io.proptastic-X.Y.Z.tgz artifacts/unity/io.proptastic.zones-X.Y.Z.tgz
    ```
-7. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
+8. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
    again and moves its released version to X.Y.Z, so the `<NewIn>` badges for what X.Y.Z brings
    show nothing.
 
@@ -98,7 +106,7 @@ A patch to a release main has moved past is cut from a branch made from the rele
 1. The fix, in a pull request to `release/X.Y.x`, with its changelog entry; the same fix goes to
    main in a pull request of its own.
 2. The release commit, `chore(release): version X.Y.Z`, on `release/X.Y.x`, then the tag, the
-   package and the GitHub release, as above.
+   API reference, the package and the GitHub release, as above.
 3. **The changelog back on main,** in a pull request whose subject has the `release` scope, the
    one change to `CHANGELOG.md` a pull request may make (`scripts/changelog.sh check`): X.Y.Z's
    section exactly as the patch has it, and any entry in `changes/` that X.Y.Z already released
