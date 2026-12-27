@@ -1,0 +1,17 @@
+failed Faking.FakeDiskTests.the fake does what the real disk does
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : Assert.Equal() Failure: Values differ
+  Expected: Refused
+  Actual:   Worked
+  step 1 failed: rename("watchlist", "watchlist")
+
+  the fake does what the real disk does failed after 3 tries (seed 0x5eed)
+    shrunk steps: 1. rename("watchlist", "watchlist")    ← a folder and a fake
+          pin it: |> example [Step("rename", "watchlist", "watchlist")]  // typed pins come from steps as a union, Steps.each
+           rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Faking.FakeDiskTests.the fake does what the real disk does'
+  ---- Proptastic.Stateful.Traced : Assert.Equal() Failure: Values differ
+  Expected: Refused
+  Actual:   Worked
+  step 1 failed: rename("watchlist", "watchlist")
+  -------- Assert.Equal() Failure: Values differ
+  Expected: Refused
+  Actual:   Worked
