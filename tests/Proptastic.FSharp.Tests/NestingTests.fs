@@ -80,9 +80,8 @@ let private nesting () =
 
 [<Fact>]
 let ``a draw comes back into a type as many times as the contract says`` () =
-    // F#'s deepest is private to Any.fs: a case past it nests deeper than its longest
     let section = nesting ()
-    Assert.Equal(4, section["levels"].GetValue<int>())
+    Assert.Equal(Found.deepest, section["levels"].GetValue<int>())
 
 [<Fact>]
 let ``each case nests as deep as the contract says`` () =
