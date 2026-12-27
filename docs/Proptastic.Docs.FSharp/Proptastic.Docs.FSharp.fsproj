@@ -76,6 +76,8 @@
     <Compile Include="DeskOrders/DeskFollowsTheModelTests.fs" />
     <Compile Include="Errors/ErrorsTests.fs" />
     <Compile Include="Errors/LayoutTests.fs" />
+    <Compile Include="Failing/WatchlistTests.fs" />
+    <Compile Include="Failing/PaymentsTests.fs" />
     <Compile Include="Cheatsheet/StepsTests.fs" />
     <Compile Include="Concepts/HowSureTests.fs" />
     <Compile Include="Concepts/DrawingTests.fs" />

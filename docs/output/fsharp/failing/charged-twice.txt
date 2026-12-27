@@ -1,0 +1,11 @@
+failed FailingWrites.PaymentsTests.an order is charged once
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(cents, bank.Total)   PaymentsTests.fs:54
+
+  an order is charged once failed after 2 tries (seed 0x5eed)
+    shrunk counterexample: cents = 1, fails = 1, charged = true
+            fails for any: cents
+                   pin it: |> example ((* cents *) 1, (* fails *) 1, (* charged *) true)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'FailingWrites.PaymentsTests.an order is charged once'
+  ---- Assert.Equal() Failure: Values differ
+  Expected: 1
+  Actual:   2

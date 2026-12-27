@@ -1,0 +1,11 @@
+failed FailingWrites.WatchlistTests.AFailedSaveKeepsTheOldList
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(failed ? old : updated, disk.Lines("watchlist"))   WatchlistTests.cs:123
+
+  AFailedSaveKeepsTheOldList failed after 4 tries (seed 0x5eed)
+    shrunk counterexample: old = [_], updated = [_], worked = 1
+                   pin it: .Example(/* old */ ["AAPL"], /* updated */ ["AAPL"], /* worked */ 1)
+                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'FailingWrites.WatchlistTests.AFailedSaveKeepsTheOldList'
+  ---- Assert.Equal() Failure: Collections differ
+             ↓ (pos 0)
+  Expected: ["AAPL"]
+  Actual:   []
