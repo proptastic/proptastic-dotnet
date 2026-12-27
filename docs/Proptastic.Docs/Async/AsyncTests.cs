@@ -43,20 +43,23 @@ public sealed class Stocked
 }
 // end snippet
 
-public static class Shelves
+// snippet: async-steps
+public static partial class Shelves
 {
     public static Domain<int> Amounts() => Integers().AtLeast(1).AtMost(100);
 
-    // snippet: async-steps
     public static Steps<Stocked> AStockedShelf() =>
         Steps(() => new Stocked())
             .StepAsync("put", Amounts(),
                 (Stocked stocked, int quantity) => stocked.PutAsync(quantity))
             .StepAsync("take", Amounts(),
                 (Stocked stocked, int quantity) => stocked.TakeAsync(quantity));
-    // end snippet
+}
+// end snippet
 
-    // snippet: async-tasks
+// snippet: async-tasks
+public static partial class Shelves
+{
     /// <summary>
     /// Takes from a shelf that <paramref name="open"/> opens, each
     /// recording whether it was filled.
@@ -67,8 +70,8 @@ public static class Shelves
 
     static async Task Take(IStocking shelf, int quantity) =>
         Record(await shelf.TakeAsync(quantity));
-    // end snippet
 }
+// end snippet
 
 public class ShelfTests
 {
