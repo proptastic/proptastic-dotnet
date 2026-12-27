@@ -71,6 +71,19 @@ public class SpecTests
     }
 
     [Fact]
+    public void Every_state_goes_with_a_followed_spec()
+    {
+        Assert.StartsWith(
+            "does not follow spec Counter sha256:989bea44 (TLA+)\nstep 1 is not one spec Counter allows: increment()\n",
+            Failure(ForAll(Counter(by: 2)).InEveryState(count => count.Value)),
+            StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Followed failed: the 50 steps a run may take didn't reach every state\n",
+            Failure(ForAll(Counter()).InEveryState(count => count.Value)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_step_that_changes_nothing_fails_where_the_spec_has_such_a_step()
     {
         Assert.StartsWith(

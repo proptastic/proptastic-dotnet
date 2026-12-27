@@ -1,0 +1,14 @@
+failed Concepts.EveryStateTests.one hasty light is always red
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "one light is red" broke after step 3: east()
+
+  one hasty light is always red failed after 10 tries (seed 0x5eed)
+    shrunk steps:
+      1. north()
+      2. north()
+      3. east()
+    pin it:
+      |> example [Step("north"); Step("north"); Step("east")]
+      // typed pins come from steps as a union, Steps.each
+    rerun:
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.EveryStateTests.one hasty light is always red'
+  ---- Proptastic.Stateful.Traced : invariant "one light is red" broke after step 3: east()

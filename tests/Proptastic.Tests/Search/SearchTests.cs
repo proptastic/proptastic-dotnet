@@ -89,6 +89,30 @@ public class SearchTests
     }
 
     [Fact]
+    public void A_search_ignores_in_every_state_and_its_other_name()
+    {
+        foreach (var visiting in (Func<StatefulProperty<bool[]>, StatefulProperty<bool[]>>[])[
+            property => property.InEveryState(on => on[0]),
+            property => property.Omnistatewise(on => on[0])])
+        {
+            var heard = new Heard();
+            var starts = 0;
+            var lamp = Steps(() =>
+            {
+                starts++;
+                return new bool[1];
+            }).Step("press", on => on[0] = !on[0]);
+            using (Armed("Lamp", heard, ("PROPTASTIC_TRIES", "300")))
+            {
+                // a lamp has two states, which twelve runs would visit
+                visiting(ForAll(lamp)).Check("Lamp");
+            }
+            Assert.Equal("SEARCHED\t300\t300\t0\t0\t0", heard.Lines[^1]);
+            Assert.True(starts >= 300, $"{starts} runs");
+        }
+    }
+
+    [Fact]
     public void A_search_that_fails_a_health_check_writes_no_event()
     {
         var heard = new Heard();
