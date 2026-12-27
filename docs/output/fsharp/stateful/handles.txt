@@ -3,7 +3,7 @@ failed Books.HandlesTests.accounts opened as needed keep the books
 
   accounts opened as needed keep the books failed after 2 tries (seed 0x5eed)
     shrunk steps:
-      1. var account1 = open()
+      1. let account1 = open()
       2. deposit(account1, 1)
       3. transfer(account1, account1, 1)    ← holds 2, should hold 1
     pin it:

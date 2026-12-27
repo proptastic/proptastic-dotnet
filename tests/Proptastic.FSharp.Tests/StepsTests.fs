@@ -147,3 +147,29 @@ let ``a Step prints as C#'s and pins as it`` () =
         string (Properties.Step("deposit", Handle("account", 1), 5L)),
         string (Step("deposit", Handle("account", 1), 5L))
     )
+
+[<Fact>]
+let ``a step that kept a value is shown as F# declares it, and its event's values as every edition lists it`` () =
+    let wrong (branch: Branch) account amount =
+        branch.Deposit(account, amount)
+        Assert.True(branch.Balance account < 5L)
+
+    let report =
+        (Assert.Throws<PropertyFailedException>(fun () -> bank wrong |> forAll |> seed 0x5eedUL |> check ())).Message
+
+    Assert.Contains("1. let account1 = open()\n", report)
+    Assert.DoesNotContain("var account1", report)
+
+    let events =
+        System.IO.Path.Combine(Proptastic.Running.Settings.Said "PROPTASTIC_DIR", "events")
+
+    let told =
+        System.Text.Json.Nodes.JsonNode.Parse(
+            System.IO.File.ReadAllText(Assert.Single(System.IO.Directory.GetFiles events))
+        )
+
+    // the steps as the event's values list them, as every edition writes them (N17)
+    let values = told["counterexample"]["values"]
+    let first = values[0]
+    let listed = string first["text"]
+    Assert.Contains("1. var account1 = open()", listed)

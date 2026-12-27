@@ -52,15 +52,16 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
 
     /// <summary>
     /// The step as one that kept <paramref name="kept"/>, shown as making them:
-    /// <c>var account1 = open()</c>, or <c>open()  // keeps account1, account2</c> for several
-    /// (decision 105).
+    /// <c>var account1 = open()</c>, or in the run's dialect, F#'s <c>let account1 = open()</c>;
+    /// or <c>open()  // keeps account1, account2</c> for several (decision 105). An event lists
+    /// it as C# shows it, as it lists every value.
     /// </summary>
     internal Said Keeping(IReadOnlyList<KeptHandle> kept) =>
-        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept), Raw = Making(Raw, kept), Handles = true };
+        kept.Count == 0 ? this : this with { Shown = Making(Shown, kept, Dialect.Current), Raw = Making(Raw, kept, null), Handles = true };
 
-    private static Spelled Making(Spelled step, IReadOnlyList<KeptHandle> kept) =>
+    private static Spelled Making(Spelled step, IReadOnlyList<KeptHandle> kept, Dialect? dialect) =>
         kept.Count == 1
-            ? new Field($"var {kept[0]} = ", step)
+            ? new Field(dialect?.Keeps(kept[0].ToString()) ?? $"var {kept[0]} = ", step)
             : new Text(step.Flat + "  // keeps " + string.Join(", ", kept));
 }
 
