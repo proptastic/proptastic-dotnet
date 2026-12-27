@@ -75,6 +75,19 @@ public class SearchTests
     }
 
     [Fact]
+    public void An_exhaustive_search_ends_once_every_value_has_run()
+    {
+        var heard = new Heard();
+        var tried = new List<int>();
+        using (Armed("Every", heard, ("PROPTASTIC_TRIES", "700")))
+        {
+            ForAll(Integers().AtLeast(0).AtMost(9)).Exhaustively().Check(tried.Add, "Every");
+        }
+        Assert.Equal(Enumerable.Range(0, 10), tried);
+        Assert.Equal("SEARCHED\t10\t10\t0\t0\t0", heard.Lines[^1]);
+    }
+
+    [Fact]
     public void A_search_that_fails_a_health_check_writes_no_event()
     {
         var heard = new Heard();
