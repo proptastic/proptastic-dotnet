@@ -1,6 +1,6 @@
 // The F# twins of the concepts pages' captures: classify and require, domains and choices, every
-// value, fuzzing, health checks and targeted tries, each run alone and captured as the C#'s are,
-// under `docs/output/fsharp/<page>/`.
+// value, every state, fuzzing, health checks and targeted tries, each run alone and captured as
+// the C#'s are, under `docs/output/fsharp/<page>/`.
 using Proptastic.Docs.Support;
 using Xunit;
 
@@ -58,6 +58,19 @@ public class ConceptsATests
             "fsharp/every-value-passes",
             new Failing("fee", "Concepts.EveryValueTests.a fee is never more than a lot each") { Project = Project },
             new Failing("hint", "Concepts.EveryValueTests.a fee is never more than a lot") { Project = Project });
+
+    [Fact]
+    public void The_failures_are_the_every_state_pages() =>
+        Failing.Capture(
+            "fsharp/every-state",
+            new Failing("hasty", "Concepts.EveryStateTests.one hasty light is always red") { Project = Project, Coloured = true },
+            new Failing("left-out", "Concepts.EveryStateTests.one light is always red by the north alone") { Project = Project, Coloured = true });
+
+    [Fact]
+    public void The_pass_is_the_every_state_pages() =>
+        Passing.Capture(
+            "fsharp/every-state-passes",
+            new Failing("crossing", "Concepts.EveryStateTests.one light is always red") { Project = Project });
 
     [Fact]
     public void The_failure_is_the_fuzzing_pages() =>

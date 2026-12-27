@@ -84,7 +84,9 @@ internal sealed partial class Run(Asked asked)
     {
         var entries = Entries(keeping);
         Matrix(keeping, entries);
-        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), asked.Exhaustively ? Every() : null);
+        var states = asked.Places is { } places ? new StateSearch(places) : null;
+        var every = asked.Exhaustively && states is null ? Every() : null;
+        var inputs = new Inputs(entries, new SplitMix64(Streams.StreamSeed(seed, asked.Test)), every, states);
         targeting = new Targeting(seed.Value);
         health = new Health(asked.Allowed);
         return inputs;
@@ -94,7 +96,7 @@ internal sealed partial class Run(Asked asked)
     private void Passes(Trial trial, int tries)
     {
         var (inputs, seed) = (trial.Inputs, trial.Seed);
-        var count = new Count { Limit = inputs.Every is { } every ? inputs.Entries + every.Count : Limit(tries, inputs.Entries) };
+        var count = new Count { Limit = Limit(inputs, tries) };
         TryUpToLimit(count, trial);
         JudgedLater(trial, count);
         Judged(seed, count);
@@ -116,11 +118,11 @@ internal sealed partial class Run(Asked asked)
     /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
-        while (count.Tried < count.Limit)
+        while (count.Tried < count.Limit && !trial.Inputs.Done)
         {
             if (count.Tried > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
             {
-                RanOut(count, most);
+                RanOut(count, most, trial.Inputs.States);
                 return;
             }
             Try(count, trial);
@@ -139,6 +141,7 @@ internal sealed partial class Run(Asked asked)
         {
             Healthy(source, run.Seed, count);
         }
+        Visited(inputs, source, outcome, (run.Seed, count));
         if (source.Rejected is not null)
         {
             count.Discarded++;
@@ -163,7 +166,7 @@ internal sealed partial class Run(Asked asked)
     /// </summary>
     private (Source Source, List<SizeDrawn> Sizes, Failed? Outcome) Drawn(Count count, Inputs inputs, Choice[]? guided)
     {
-        var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && count.Tried + 1 > count.Limit / 4;
+        var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && inputs.States is null && count.Tried + 1 > count.Limit / 4;
         var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
         List<SizeDrawn> sizes = [];
         source.Sizes = sizes;

@@ -141,7 +141,7 @@ public sealed partial record StatefulProperty<TState>
     /// </code>
     /// </example>
     public ThreadedProperty<TState> Threads(int count) =>
-        new(steps, count, (tries, seed), refusal ?? ThreadedProperty<TState>.Refused(steps, count, examples.Count));
+        new(steps, count, (tries, seed), refusal ?? (everyState is null ? ThreadedProperty<TState>.Refused(steps, count, examples.Count) : NotOnThreads));
 
     /// <summary>
     /// Runs it now: the examples, then the random tries, each on a new state. A try fails when an
@@ -162,7 +162,8 @@ public sealed partial record StatefulProperty<TState>
         {
             throw new ArgumentException(Dialect.Hinted(refusal));
         }
-        new Run(Asked(tests, at, steps)).Check();
+        var (visiting, places) = Visiting(steps);
+        new Run(Asked(tests, at, visiting) with { Places = places }).Check();
     }
 
     private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)

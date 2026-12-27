@@ -121,7 +121,8 @@ public sealed partial record StatefulProperty<TState>
         {
             throw new PropertyFailedException(unfollowed.Message, unfollowed);
         }
-        new Run(Asked(tests, at, steps with { Watching = following.Watching }) with { Following = following }).Check();
+        var (visiting, places) = Visiting(steps with { Watching = following.Watching });
+        new Run(Asked(tests, at, visiting) with { Following = following, Places = places }).Check();
     }
 
     /// <summary>

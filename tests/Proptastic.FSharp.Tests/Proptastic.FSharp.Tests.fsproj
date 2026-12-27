@@ -32,6 +32,7 @@
     <Compile Include="UnionStepsTests.fs" />
     <Compile Include="UnionHandlesTests.fs" />
     <Compile Include="SwarmTests.fs" />
+    <Compile Include="InEveryStateTests.fs" />
     <Compile Include="ZonesTests.fs" />
   </ItemGroup>
   <ItemGroup>

@@ -39,6 +39,17 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     member _.Tries(count: int) =
         StatefulProperty<'State>(inner.Tries count)
 
+    /// <summary>
+    /// Every state the steps reach, in place of random tries, told apart by what
+    /// <paramref name="state"/> gives of each: <c>inEveryState (fun desk -> desk.Snapshot)</c>.
+    /// </summary>
+    member _.InEveryState(state: 'State -> 'Key) =
+        StatefulProperty<'State>(inner.InEveryState(Func<'State, 'Key>(state)))
+
+    /// <summary><c>InEveryState</c> by another name: <c>omnistatewise (fun desk -> desk.Snapshot)</c>.</summary>
+    member _.Omnistatewise(state: 'State -> 'Key) =
+        StatefulProperty<'State>(inner.Omnistatewise(Func<'State, 'Key>(state)))
+
     /// <summary>An action of the spec the steps follow that can't come up, and why: printed, and a failure if it does.</summary>
     member _.Unreachable(action: string, reason: string) =
         StatefulProperty<'State>(inner.Unreachable(action, reason))

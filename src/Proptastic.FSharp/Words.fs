@@ -94,6 +94,24 @@ module Words =
     let inline exhaustively (property: ^P) : ^P =
         (^P: (member Exhaustively: unit -> ^P) property)
 
+    /// <summary>
+    /// Runs a stateful test's steps to every state they can reach, in place of random tries, so a
+    /// pass has checked them all. <c>state</c> gives all that the next step depends on, as a value
+    /// with equality, such as a record or a tuple, and tells one state from another. A model with
+    /// too many states fails, as does one whose <c>state</c> leaves something out.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// steps (fun () -> ref false)
+    /// |> Steps.step "press" () (fun on -> on.Value &lt;- not on.Value)
+    /// |> forAll
+    /// |> inEveryState (fun on -> on.Value)
+    /// |> check ()
+    /// </code></example>
+    let inEveryState (state: 'State -> 'Key) (property: StatefulProperty<'State>) = property.InEveryState state
+
+    /// <summary><c>inEveryState</c> by another name: for all lamps, omnistatewise.</summary>
+    let omnistatewise (state: 'State -> 'Key) (property: StatefulProperty<'State>) = property.Omnistatewise state
+
     /// <summary>A health check that's fine for this property, and why: <c>allow "filter" "most strings aren't dates"</c>.</summary>
     let inline allow (check: string) (why: string) (property: ^P) : ^P =
         (^P: (member Allow: string * string -> ^P) (property, check, why))

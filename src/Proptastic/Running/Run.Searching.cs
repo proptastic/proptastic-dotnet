@@ -82,7 +82,7 @@ internal sealed partial class Run
     private void SearchUntilOver(Armed armed, Trial trial, Count count)
     {
         var said = Stopwatch.StartNew();
-        while (count.Tried < count.Limit && !Over(armed, trial, count))
+        while (count.Tried < count.Limit && !trial.Inputs.Done && !Over(armed, trial, count))
         {
             Searching(armed, count, trial);
             if (said.Elapsed >= Armed.Every)

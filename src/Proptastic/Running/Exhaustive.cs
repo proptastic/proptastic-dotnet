@@ -48,7 +48,7 @@ internal static class Exhaustive
     }
 
     /// <summary>The sequence after <paramref name="drawn"/>: its last choice below its bound raised by 1, those after it dropped.</summary>
-    private static Choice[]? Next(Choice[] drawn)
+    internal static Choice[]? Next(Choice[] drawn)
     {
         for (var at = drawn.Length - 1; at >= 0; at--)
         {
