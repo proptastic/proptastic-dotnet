@@ -247,6 +247,10 @@ until the next release gathers it here. Nothing is released yet.
   them all, so pins, saved counterexamples and the corpus replay as before; but what a seed draws
   for a stateful property, on threads too, changes, so a rerun line printed before this release
   draws other steps. Other properties draw as before.
+- **F# shows a step that kept a value as F# declares one.** A failure from `Proptastic.FSharp`
+  showed `var account1 = open()`, C#'s declaration. It now shows `let account1 = open()`, and
+  `let account1 = Branching.Open` for a union's step. An event's values list the step as every
+  edition writes it, `var account1 = open()`, as before.
 
 ### Fixes
 
@@ -454,6 +458,17 @@ until the next release gathers it here. Nothing is released yet.
   search now ignores `.Exhaustively()` and draws its inputs as for any property, as every edition's
   does (decision 223). A try that ends the process in a search is written to `fuzz/crash-<hash>` by
   the choices it ran, which replay the value that crashed.
+- **A pin of a collection compiles in Unity.** Unity compiles a project's tests as C# 9, which has
+  no collection expression, so `.Example([100])` didn't compile there. On .NET Standard 2.1, the
+  build Unity uses, a pin now writes an array as `new int[] { 1, 2 }`, a byte string as
+  `new byte[] { 0xCA, 0xFE }`, and another collection as an initializer of its own type,
+  `new List<int> { 100 }`, or `new List<int>()` for none. A collection of a type C# 9 can't make
+  that way, such as a `ReadOnlyCollection<int>`, pins by its seed. The counterexample line, and
+  .NET 10's pins, are as they were.
+- **F#'s "no domain for" refusal names F#'s words.** It said
+  `oneOf (Any<…>()) … its records, or for another, Domain(source => …)`, half C#. It now says
+  `oneOf [ any<…> (); … ] its records, or for another, Domain.ofSource (fun source -> …)`, as F#
+  calls them, and `OneOf(…) needs at least one domain` reads `oneOf [ … ]` too.
 
 ### Internal
 
@@ -556,3 +571,31 @@ until the next release gathers it here. Nothing is released yet.
   https://proptastic.github.io/proptastic-dotnet/X.Y.Z/ serves, as the contract's D7 asks. A dry
   run stages the site as an artifact and pushes nothing. `just docs` builds the source generators
   first, so it passes on a fresh clone.
+- **The quickstart's failures are captured from the file as the page has you type it.** They ran
+  from the docs' own copies, with snippet markers and comments of their own, so a capture named
+  `SortTests.cs:24` where a reader's file has the line at 16. The docs' tests now write
+  `docs/SortingFirst` and `docs/SortingPinned`, and their F# twins, from the snippets the page
+  joins, line for line, and capture from there.
+- **The docs' listings leave out the docs' own marks.** A failing test's listing showed
+  `[Fact, FailsOnPurpose("quickstart")]` and an F# one `[<Fact; NeedsTlc>]`, attributes only the
+  docs' tests have, so a reader who copied it had code that doesn't compile. `docs/csharp.json`
+  now shows `[Fact]` and `[<Fact>]`. Each mark sits beside the test's `Fact`, so leaving it out
+  moves no line, and a test fails on a listing that still shows one.
+- **The C# async listings show the `Shelves` they call.** `Shelves.AStockedShelf()` was called
+  with no `Shelves` in sight. Each listing that adds to it now shows it whole, as
+  `public static partial class Shelves { … }`, so the first shows the class and `Amounts()`, and
+  each copies and compiles on its own.
+- **The deadlock guide's `Books` compares what it holds, in C# and F#.** It had no `Equals`, so
+  the books the threads left weren't compared with some order of the moves, one at a time: the
+  pass's "each fits an order of its steps" checked only what each move returned. Both now compare
+  the two books' positions, and their listings show it.
+- **The payment guide's retries say how many where they're made.** `pay` and `payOnce` compared
+  with `tries` in F# and `Tries` in C#, a constant the listing didn't show. Each now says
+  `tried < 3` or `tries < 3`, and its comment says "up to three tries".
+- **F#'s test-first failure says which value didn't matter, as the page says.** At `0x5eed` the F#
+  test's first try was already 1 item, 1 to a page, so nothing shrank, and a failure shrinking
+  left alone isn't explained: no `fails for any: perPage`. Its capture now runs at `0x1`, whose
+  first try shrinks to the same input.
+- **F#'s listings show the module each name is called through.** The first listing of `Cells`,
+  `Bank`, `TransferDesk` and `Stamps` on a page now starts at its `module` line, and the stateful
+  guide's first steps show the `Drawn` module they draw from.
