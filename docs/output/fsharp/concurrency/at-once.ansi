@@ -7,7 +7,7 @@ failed Concurrency.SharedAccountTests.withdrawals at once keep the books
     thread 1's withdraw(1) → true began before thread 2's withdraw(100)
     and ended after it
 
-  [1mwithdrawals at once keep the books[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+  [1mwithdrawals at once keep the books[0m [1;31mfailed[0m after 43 tries (seed [36m0x5eed[0m)
     [2mshrunk steps:[0m
       [1mthread 1[0m                                [1mthread 2[0m
       [2m1.[0m [1mwithdraw(1)[0m

@@ -1,7 +1,7 @@
 failed Reservation.DeskThroughTheDayTests.a desk restarted as new doesn't
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "within the limit" broke after step 5: fill("B")
 
-  a desk restarted as new doesn't failed after 103 tries (seed 0x5eed)
+  a desk restarted as new doesn't failed after 101 tries (seed 0x5eed)
     shrunk steps:
       1. reserve("A")
       2. restart()

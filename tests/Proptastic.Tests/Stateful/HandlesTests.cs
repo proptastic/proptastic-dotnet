@@ -62,7 +62,7 @@ public class HandlesTests
             """
             invariant "no balance below zero" broke after step 2: withdraw(account1, 1)
 
-            Kept failed after 5 tries (seed 0x5eed)
+            Kept failed after 3 tries (seed 0x5eed)
               shrunk steps:
                 1. var account1 = open()
                 2. withdraw(account1, 1)

@@ -96,7 +96,7 @@ public class BuiltTests
             """
             invariant "never overdrawn" broke after step 2: Withdraw(2, "alice")
 
-            Typed failed after 12 tries (seed 0x5eed)
+            Typed failed after 1 try (seed 0x5eed)
               shrunk steps:
                 1. Deposit("alice", 1)
                 2. Withdraw(2, "alice")    ← [alice: -1]

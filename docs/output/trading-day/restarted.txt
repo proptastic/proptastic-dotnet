@@ -1,7 +1,7 @@
 failed Reservation.RestartedDeskTests.ADeskRestartedAsNewDoesnt
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "within the limit" broke after step 5: fill("B")
 
-  ADeskRestartedAsNewDoesnt failed after 45 tries (seed 0x5eed)
+  ADeskRestartedAsNewDoesnt failed after 84 tries (seed 0x5eed)
     shrunk steps:
       1. reserve("A")
       2. restart()

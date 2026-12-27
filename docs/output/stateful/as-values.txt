@@ -1,7 +1,7 @@
 failed Books.OperationsTests.EveryOperationKeepsTheBooks
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "no balance goes below zero" broke after step 3: Withdrawal { From = "alice", Amount = 1 }
 
-  EveryOperationKeepsTheBooks failed after 50 tries (seed 0x5eed)
+  EveryOperationKeepsTheBooks failed after 7 tries (seed 0x5eed)
     shrunk steps:
       1. Deposit { To = "alice", Amount = 1 }
       2. Transfer { From = "alice", To = "bob", Amount = 1 }

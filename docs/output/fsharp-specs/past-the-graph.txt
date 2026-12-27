@@ -5,7 +5,7 @@ failed Following.CounterSpecTests.the counter follows its spec past the graph
     did     i = 0
     differs i 4 → 0
 
-  the counter follows its spec past the graph failed after 4 tries (seed 0x5eed)
+  the counter follows its spec past the graph failed after 10 tries (seed 0x5eed)
     shrunk steps:
       1. increment()
       2. increment()

@@ -47,7 +47,7 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
 
     public override Threaded<TState> Draw(Source source)
     {
-        var span = source.Open(Label.Steps);
+        var span = source.OpenRun(steps.Kinds.Count);
         try
         {
             var parts = Enumerable.Range(0, count + 1).Select(_ => new List<DrawnStep<TState>>()).ToList();
@@ -67,7 +67,7 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
         }
         finally
         {
-            source.Close(span);
+            source.CloseRun(span);
         }
     }
 
@@ -79,8 +79,8 @@ internal sealed class ThreadsDomain<TState>(Steps<TState> steps, int count) : Do
     private void Drawn(Source source, int? step, List<List<DrawnStep<TState>>> parts, FirstDrawing<TState>? drawing)
     {
         var part = (int)source.Choice((ulong)(parts.Count - 1));
-        var pick = steps.Kinds[(int)source.Choice((ulong)(steps.Kinds.Count - 1))];
-        var drawn = drawing is null ? pick.Draw(source, null) : drawing.Draw(source, pick);
+        var pick = steps.Kinds[source.Step(steps.Kinds.Count)];
+        var drawn = source.Stepping(steps.ByCase(pick), () => drawing is null ? pick.Draw(source, null) : drawing.Draw(source, pick));
         source.Close(step);
         if (drawn is not null && parts[part].Count < LongestPart)
         {

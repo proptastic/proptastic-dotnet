@@ -6,7 +6,7 @@ failed Concurrency.SharedAccountTests.withdrawals from an empty account keep the
     thread 1's withdraw(1) → true began before thread 2's withdraw(1)
     and ended after it
 
-  withdrawals from an empty account keep the books failed after 9 tries (seed 0x5eed)
+  withdrawals from an empty account keep the books failed after 11 tries (seed 0x5eed)
     shrunk steps:
       first
       1. deposit(1)

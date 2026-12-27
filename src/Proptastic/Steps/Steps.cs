@@ -96,6 +96,9 @@ public sealed partial record Steps<TState>
     /// <summary>How many cases the domain of the steps as values draws, as the default tries count them (decision 185); one for steps by name.</summary>
     internal int Cases { get; init; } = 1;
 
+    /// <summary>Whether <paramref name="kind"/> is the steps as values, its domain counting more than one case: so a random run keeps some of its cases (decision 222).</summary>
+    internal bool ByCase(Kind<TState> kind) => kind.Name.Record && Cases > 1;
+
     /// <summary>How many steps there are to pick from: the cases of the steps as values, and one for each step by name.</summary>
     internal int ToPick => Records ? Cases + Kinds.Count - 1 : Kinds.Count;
 
