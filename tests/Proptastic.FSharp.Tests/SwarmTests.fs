@@ -60,3 +60,43 @@ let ``the buffer is filled from each of 20 seeds, its steps a union's cases`` ()
             Failures.report (fun () -> forAll (chores ()) |> seed drawn |> check ())
 
         Assert.StartsWith("invariant \"keeps every item\" broke after step 9", report)
+
+/// What one run's steps took.
+type Taken() =
+    member val Values = ResizeArray<obj>()
+
+/// Of 2,000 runs of the steps <paramref name="build"/> makes, those that took a value 6 times
+/// or more, the share that took the same one every time: rare where each is drawn from all.
+let sameEveryTime (build: (unit -> Taken) -> Steps<Taken>) =
+    let runs = ResizeArray<Taken>()
+
+    let start () =
+        let taken = Taken()
+        runs.Add taken
+        taken
+
+    forAll (build start) |> tries 2000 |> seed 1UL |> check ()
+    let often = runs |> Seq.filter (fun taken -> taken.Values.Count >= 6) |> List.ofSeq
+
+    let same =
+        often |> List.filter (fun taken -> Seq.length (Seq.distinct taken.Values) = 1)
+
+    Assert.True(often.Length > 100)
+    float same.Length / float often.Length
+
+[<Fact>]
+let ``a named step's arguments are drawn from all their values in every run`` () =
+    let named start =
+        steps start
+        |> Steps.step "put" (elements [ "a"; "b"; "c" ]) (fun (taken: Taken) item -> taken.Values.Add(box item))
+        |> Steps.step "clear" () (fun (_: Taken) -> ())
+
+    Assert.InRange(sameEveryTime named, 0.0, 0.03)
+
+[<Fact>]
+let ``a step domain of one case leaves nothing inside it out`` () =
+    let values start =
+        steps start
+        |> Steps.each (elements [ 1; 2; 3 ]) (fun (taken: Taken) item -> taken.Values.Add(box item))
+
+    Assert.InRange(sameEveryTime values, 0.0, 0.03)
