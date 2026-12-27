@@ -34,7 +34,7 @@ module internal Found =
 
     /// How many ways back into a type being drawn a union is drawn inside before only its cases
     /// that reach none of them are, as C#'s <c>Any</c> and every other edition count them.
-    let private deepest = 4
+    let internal deepest = 4
 
     /// Where a draw is: the records and unions being drawn, the innermost first, and how many ways
     /// back into one of them it is inside.
