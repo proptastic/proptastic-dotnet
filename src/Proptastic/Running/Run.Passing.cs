@@ -18,7 +18,11 @@ internal sealed partial class Run
         {
             return;
         }
-        if (inputs.Every is not null)
+        if (inputs.States is { } states)
+        {
+            Printed.Out.WriteLine(Colour.Painted(states.Passed(asked.Shown)));
+        }
+        else if (inputs.Every is not null)
         {
             Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Shown, count.Tried, count.Discarded)));
         }
@@ -60,11 +64,25 @@ internal sealed partial class Run
         : tries > 0 ? tries
         : entries;
 
+    /// <summary>
+    /// How many tries a run makes from <paramref name="inputs"/>: its entries and its runs to every
+    /// state, or every value, where it runs them all; else as <see cref="Limit(int, int)"/> says.
+    /// </summary>
+    private static int Limit(Inputs inputs, int tries) =>
+        inputs.States is not null ? inputs.Entries + StateSearch.Limit
+        : inputs.Every is { } every ? inputs.Entries + every.Count
+        : Limit(tries, inputs.Entries);
+
     /// <summary>The budget ran out before the tries did: the run is judged on the tries it made, and says so (decision 131).</summary>
-    private void RanOut(Count count, TimeSpan budget)
+    private void RanOut(Count count, TimeSpan budget, StateSearch? states)
     {
         count.Budget = Durations.Said(budget);
         ranOut = true;
+        if (states is not null)
+        {
+            Printed.Error.WriteLine(states.RanOut(asked.Shown, count.Budget));
+            return;
+        }
         var passed = count.Tried.ToString("N0", CultureInfo.InvariantCulture);
         Printed.Error.WriteLine($"proptastic: {asked.Shown} passed {passed} of {Counted(count.Limit, "try", "tries")} before its budget of {count.Budget} ran out");
     }

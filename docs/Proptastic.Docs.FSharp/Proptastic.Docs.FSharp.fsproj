@@ -26,6 +26,7 @@
     <Compile Include="Concepts/ClassifyTests.fs" />
     <Compile Include="Concepts/ChoicesTests.fs" />
     <Compile Include="Concepts/EveryValueTests.fs" />
+    <Compile Include="Concepts/EveryStateTests.fs" />
     <Compile Include="Concepts/Header.fs" />
     <Compile Include="Concepts/FuzzingTests.fs" />
     <Compile Include="Concepts/HealthChecksTests.fs" />

@@ -110,6 +110,8 @@ module internal Hints =
             "Seed"
             "Tries"
             "Exhaustively"
+            "InEveryState"
+            "Omnistatewise"
             "Allow"
             "Unreachable"
             "Threads"

@@ -55,6 +55,9 @@ internal sealed record Ending(string Why, IReadOnlyList<string> Names, string Re
 
     /// <summary>A check made once the tries ran failed, and no try fails when it runs again.</summary>
     internal const string Flaky = "flaky";
+
+    /// <summary>It couldn't visit every state, or two runs to one state went on from it differently (decision 223).</summary>
+    internal const string States = "states";
 }
 
 /// <summary>A failure on an input the run found, for its event.</summary>

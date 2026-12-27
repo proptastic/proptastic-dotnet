@@ -23,6 +23,9 @@ internal sealed record Asked(
     /// <summary>Whether the property runs every value its draws can take, once each, in place of random tries: <c>.Exhaustively()</c>.</summary>
     internal bool Exhaustively { get; init; }
 
+    /// <summary>Where the runs of its steps end, where it visits every state in place of random tries: <c>.InEveryState(…)</c>.</summary>
+    internal IPlaces? Places { get; init; }
+
     /// <summary>The health checks said to be fine for the property, each with why: <c>.Allow(…)</c>.</summary>
     internal IReadOnlyDictionary<string, string> Allowed { get; init; } = new Dictionary<string, string>();
 

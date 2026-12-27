@@ -56,6 +56,17 @@ public class InconclusiveTests
     }
 
     [Fact]
+    public void A_model_with_no_end_fails_its_check_with_an_inconclusive_event()
+    {
+        var slow = Steps(() => new int[1]).Step("add", count => count[0]++);
+        var failure = Assert.Throws<PropertyFailedException>(() => ForAll(slow).Seed(0x5eed).InEveryState(count => count[0]).Check("Slow"));
+        Assert.StartsWith("Slow failed: the 50 steps a run may take didn't reach every state", failure.Message, StringComparison.Ordinal);
+        var told = Told("states", failure);
+        Assert.Empty(Names(told));
+        Assert.Null(told["howSure"]);
+    }
+
+    [Fact]
     public void A_run_that_gave_up_names_what_discarded_its_tries_and_has_its_rerun_line()
     {
         var failure = Assert.Throws<PropertyFailedException>(

@@ -1,0 +1,6 @@
+failed Concepts.EveryStateTests.one light is always red by the north alone
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : one light is always red by the north alone failed: two runs reach one state, then go on differently
+      state: Red
+    one run: no steps, then north() → Green
+    another: east(), then north() → Red
+    ! the next step depends on something |> inEveryState … leaves out: add it

@@ -23,10 +23,11 @@ internal enum By
 
 /// <summary>
 /// Where each try's input comes from: the corpus's entries first, in their order; then, for
+/// <c>.InEveryState(…)</c>, each run the search over every state asks for; for
 /// <c>.Exhaustively()</c>, every value the draws can take; else a targeted change where one is
 /// given, or the random stream.
 /// </summary>
-internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IReadOnlyList<Choice[]>? every = null)
+internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IReadOnlyList<Choice[]>? every = null, StateSearch? states = null)
 {
     private int next;
     private int nextOfEvery;
@@ -39,6 +40,12 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IR
 
     /// <summary>Every value the draws can take, where the property runs them all; else null.</summary>
     internal IReadOnlyList<Choice[]>? Every => every;
+
+    /// <summary>The search over every state, where the property visits them all; else null.</summary>
+    internal StateSearch? States => states;
+
+    /// <summary>Whether every state has been visited, the entries before them, so there's nothing left to run.</summary>
+    internal bool Done => states is { Done: true } && !EntryLeft;
 
     /// <summary>Where the last try's choices came from.</summary>
     internal By By { get; private set; }
@@ -58,10 +65,11 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IR
     /// <summary>Whether an entry is left to run.</summary>
     internal bool EntryLeft => next < entries.Count;
 
-    /// <summary>The next try's choices: an entry's while there are any, then every value's, else <paramref name="targeted"/> where given, else fresh ones.</summary>
+    /// <summary>The next try's choices: an entry's while there are any, then the next run to a state's or every value's, else <paramref name="targeted"/> where given, else fresh ones.</summary>
     internal Source Next(Choice[]? targeted = null)
     {
         (By, var source) = next < entries.Count ? (By.Entry, Source.Replay(entries[next++].Choices.Choices))
+            : states is not null ? (By.Every, Source.Replay(states.Next()))
             : every is not null ? (By.Every, Source.Replay(every[nextOfEvery++]))
             : targeted is not null ? (By.Targeted, Source.Replay(targeted))
             : (By.Random, Source.Random(stream.Next()));
