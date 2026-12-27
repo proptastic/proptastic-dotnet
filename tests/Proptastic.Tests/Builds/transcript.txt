@@ -823,9 +823,11 @@ Sell  <- 1/1
 
 Failures failed after 3 tries (seed 0x5eed)
   shrunk counterexample: numbers = [1000]
-                 pin it: .Example([1000])
+[net10]                  pin it: .Example([1000])
+[portable]                  pin it: .Example(new List<int> { 1000 })
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c610fb6e0","tries":3,"discarded":0,"shrinkSteps":80,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"numbers = [1000]","values":[{"name":"numbers","text":"[1000]"}]},"pin":".Example([1000])","failsForAny":[],"rerun":null,"assertion":"too much","location":{"path":_,"line":135},"statistics":{},"sizes":{"numbers":{"p50":3,"p90":4,"p99":4}},"durationMs":_,"rendered":"Failures failed after 3 tries (seed 0x5eed)\n  shrunk counterexample: numbers = [1000]\n                 pin it: .Example([1000])"}
+[net10] {"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c610fb6e0","tries":3,"discarded":0,"shrinkSteps":80,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"numbers = [1000]","values":[{"name":"numbers","text":"[1000]"}]},"pin":".Example([1000])","failsForAny":[],"rerun":null,"assertion":"too much","location":{"path":_,"line":135},"statistics":{},"sizes":{"numbers":{"p50":3,"p90":4,"p99":4}},"durationMs":_,"rendered":"Failures failed after 3 tries (seed 0x5eed)\n  shrunk counterexample: numbers = [1000]\n                 pin it: .Example([1000])"}
+[portable] {"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c610fb6e0","tries":3,"discarded":0,"shrinkSteps":80,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"numbers = [1000]","values":[{"name":"numbers","text":"[1000]"}]},"pin":".Example(new List<int> { 1000 })","failsForAny":[],"rerun":null,"assertion":"too much","location":{"path":_,"line":135},"statistics":{},"sizes":{"numbers":{"p50":3,"p90":4,"p99":4}},"durationMs":_,"rendered":"Failures failed after 3 tries (seed 0x5eed)\n  shrunk counterexample: numbers = [1000]\n                 pin it: .Example(new List<int> { 1000 })"}
 == failure
 ↳ throw new InvalidOperationException("not undone")   Transcript.cs:144
 
@@ -842,9 +844,17 @@ Failures failed after 5 tries (seed 0x5eed)
   shrunk counterexample:
     order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }
   pin it:
-    .Example(new Order("", 100, 1m, [], Guid.Parse("00000000-0000-4000-8000-000000000000")))
+[net10]     .Example(new Order("", 100, 1m, [], Guid.Parse("00000000-0000-4000-8000-000000000000")))
+[portable]     .Example(new Order(
+[portable]         "",
+[portable]         100,
+[portable]         1m,
+[portable]         new List<byte>(),
+[portable]         Guid.Parse("00000000-0000-4000-8000-000000000000")
+[portable]     ))
 == its event
-{"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c12afef55","tries":5,"discarded":0,"shrinkSteps":128,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }","values":[{"name":"order","text":"Order { Sku = \"\", Quantity = 100, Price = 1, Notes = [], Id = 00000000-0000-4000-8000-000000000000 }"}]},"pin":".Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))","failsForAny":[],"rerun":null,"assertion":"too dear","location":{"path":_,"line":153},"statistics":{},"sizes":{"order":{"p50":4,"p90":18,"p99":23}},"durationMs":_,"rendered":"Failures failed after 5 tries (seed 0x5eed)\n  shrunk counterexample:\n    order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }\n  pin it:\n    .Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))"}
+[net10] {"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c12afef55","tries":5,"discarded":0,"shrinkSteps":128,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }","values":[{"name":"order","text":"Order { Sku = \"\", Quantity = 100, Price = 1, Notes = [], Id = 00000000-0000-4000-8000-000000000000 }"}]},"pin":".Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))","failsForAny":[],"rerun":null,"assertion":"too dear","location":{"path":_,"line":153},"statistics":{},"sizes":{"order":{"p50":4,"p90":18,"p99":23}},"durationMs":_,"rendered":"Failures failed after 5 tries (seed 0x5eed)\n  shrunk counterexample:\n    order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }\n  pin it:\n    .Example(new Order(\"\", 100, 1m, [], Guid.Parse(\"00000000-0000-4000-8000-000000000000\")))"}
+[portable] {"schema":"proptastic.events/v1","edition":"csharp","reason":"property-failed","property":"Transcript#Failures","run":_,"started":_,"id":"c12afef55","tries":5,"discarded":0,"shrinkSteps":128,"fromCorpus":false,"seed":"0x5eed","shrunk":true,"flaky":false,"counterexample":{"text":"order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }","values":[{"name":"order","text":"Order { Sku = \"\", Quantity = 100, Price = 1, Notes = [], Id = 00000000-0000-4000-8000-000000000000 }"}]},"pin":".Example(new Order(\n    \"\",\n    100,\n    1m,\n    new List<byte>(),\n    Guid.Parse(\"00000000-0000-4000-8000-000000000000\")\n))","failsForAny":[],"rerun":null,"assertion":"too dear","location":{"path":_,"line":153},"statistics":{},"sizes":{"order":{"p50":4,"p90":18,"p99":23}},"durationMs":_,"rendered":"Failures failed after 5 tries (seed 0x5eed)\n  shrunk counterexample:\n    order = Order { Sku = _, Quantity = 100, Price = 1, Notes = _, Id = _ }\n  pin it:\n    .Example(new Order(\n        \"\",\n        100,\n        1m,\n        new List<byte>(),\n        Guid.Parse(\"00000000-0000-4000-8000-000000000000\")\n    ))"}
 == failure
 ↳ throw new InvalidOperationException("reversed")   Transcript.cs:162
 

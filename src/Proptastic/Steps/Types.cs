@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Proptastic.Stateful;
 
-/// <summary>Types as C# writes them, <c>long</c>, <c>List&lt;string&gt;</c>, for what a step's mistake says.</summary>
+/// <summary>Types as C# writes them, <c>long</c>, <c>List&lt;string&gt;</c>, <c>int[]</c>, for what a step's mistake says and a pin makes.</summary>
 internal static class Types
 {
     private static readonly Dictionary<Type, string> Keywords = new()
@@ -36,6 +36,10 @@ internal static class Types
         if (Nullable.GetUnderlyingType(type) is { } inner)
         {
             return Named(inner) + "?";
+        }
+        if (type.IsArray && type.GetElementType() is { } element)
+        {
+            return $"{Named(element)}[{new string(',', type.GetArrayRank() - 1)}]";
         }
         if (!type.IsGenericType)
         {
