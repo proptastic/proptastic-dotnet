@@ -17,6 +17,8 @@ module internal Hints =
     type private Form =
         /// A function that makes a domain or steps: <c>integers ()</c>, <c>weighted …</c>.
         | Maker
+        /// A function that takes its domains as a list: <c>oneOf [ any&lt;…&gt; (); … ]</c>.
+        | Listed
         /// A refinement of a domain, in <c>Domain</c>: <c>Domain.atLeast 10</c>.
         | Refinement
         /// A word of the property's chain: <c>example …</c>, <c>allow "slow" "…"</c>.
@@ -41,16 +43,7 @@ module internal Hints =
 
     /// The domains that hold or pick others: <c>Lists</c>, <c>OneOf</c>.
     let private holders =
-        [
-            "Lists"
-            "Sets"
-            "Maps"
-            "Optionals"
-            "Elements"
-            "OneOf"
-            "Weighted"
-            "Recursive"
-        ]
+        [ "Lists"; "Sets"; "Maps"; "Optionals"; "Elements"; "Weighted"; "Recursive" ]
 
     /// The domains of dates and times: <c>Dates</c>, <c>Zones</c>.
     let private times =
@@ -128,6 +121,8 @@ module internal Hints =
             [
                 for maker in scalars @ holders @ times @ identifiers @ wholes do
                     maker, (lowered maker, Maker)
+                "OneOf", ("oneOf", Listed)
+                "Domain", ("Domain.ofSource", Maker)
                 "Thread", ("Steps.thread", Maker)
                 "First", ("Steps.first", Maker)
                 for refinement in ranges @ texts @ sizes @ shapes @ writings do
@@ -159,6 +154,10 @@ module internal Hints =
     /// The bound a C# size takes by its parameter's name, <c>atMost: 10</c>, as F#'s case.
     let private named =
         Regex(@"^(?<name>atLeast|atMost|greaterThan|lessThan): (?<value>.+)$", RegexOptions.Singleline)
+
+    /// A C# lambda of one parameter, <c>source => …</c>, which F# writes <c>fun source -> …</c>.
+    let private lambda =
+        Regex(@"^(?<parameter>[A-Za-z_][A-Za-z0-9_]*) => (?<body>.+)$", RegexOptions.Singleline)
 
     let private limits =
         Regex(
@@ -266,9 +265,11 @@ module internal Hints =
             && argument |> Seq.forall (fun each -> isWord each || each = '.'))
 
     /// One argument as F# writes it: <c>Int32.MaxValue</c> for <c>int.MaxValue</c>, a size's
-    /// bound as its case, <c>(AtMost …)</c>, a constructor without <c>new</c>.
+    /// bound as its case, <c>(AtMost …)</c>, a constructor without <c>new</c>, a lambda as
+    /// <c>fun source -> …</c>.
     let private argument (csharp: string) =
         let bound = named.Match csharp
+        let lambda = lambda.Match csharp
 
         let written =
             if bound.Success then
@@ -277,6 +278,8 @@ module internal Hints =
                 string (Char.ToUpperInvariant name[0]) + name.Substring 1 + " " + value
             elif csharp.StartsWith "new " then
                 csharp.Substring 4
+            elif lambda.Success then
+                "fun " + lambda.Groups["parameter"].Value + " -> " + lambda.Groups["body"].Value
             else
                 csharp
 
@@ -298,33 +301,6 @@ module internal Hints =
     /// A type argument as F# names it: <c>int64</c> for <c>long</c>.
     let private generic (csharp: string) =
         keywords.Replace(csharp, fun keyword -> snd types[keyword.Groups["keyword"].Value])
-
-    /// A word, its type arguments and its arguments, where it stands at the start of a chain or alone.
-    let private alone (name: string) (typed: string) (inside: string option) =
-        let spelled, form = words[name]
-
-        match form, inside with
-        | _, None -> spelled
-        | Maker, Some "" when name = "Integers" && typed <> "" -> $"integersOf{generic typed} ()"
-        | Maker, Some "" -> $"{spelled}{generic typed} ()"
-        | Maker, Some inside -> spelled + generic typed + arguments inside false
-        | Running, Some "" -> spelled
-        | Running, Some inside -> spelled + "By" + arguments inside false
-        | _, Some inside -> spelled + arguments inside (name = "Example" || name = "Examples")
-
-    /// A word C# called on what was before it, with its dot: after a pipe in F#. A bound is a
-    /// refinement there, <c>Domain.atLeast</c>, where alone it's a size's case.
-    let private piped (name: string) (inside: string option) =
-        match words[name], inside with
-        | (_, Case), _ ->
-            "|> Domain."
-            + string (Char.ToLowerInvariant name[0])
-            + name.Substring 1
-            + (inside
-               |> Option.map (fun inside -> arguments inside false)
-               |> Option.defaultValue "")
-        | (spelled, _), None -> spelled
-        | _, Some _ -> "|> " + alone name "" inside
 
     /// The word at <paramref name="start"/>, an identifier: its end, its type arguments and its
     /// arguments, where it has them.
@@ -350,6 +326,41 @@ module internal Hints =
             | None -> name, "", None, at
         else
             name, "", None, at
+
+    /// A word, its type arguments and its arguments, where it stands at the start of a chain or alone.
+    let rec private alone (name: string) (typed: string) (inside: string option) =
+        let spelled, form = words[name]
+
+        match form, inside with
+        | _, None -> spelled
+        | Listed, Some inside -> spelled + " [ " + String.Join("; ", split inside |> List.map listed) + " ]"
+        | Maker, Some "" when name = "Integers" && typed <> "" -> $"integersOf{generic typed} ()"
+        | Maker, Some "" -> $"{spelled}{generic typed} ()"
+        | Maker, Some inside -> spelled + generic typed + arguments inside false
+        | Running, Some "" -> spelled
+        | Running, Some inside -> spelled + "By" + arguments inside false
+        | _, Some inside -> spelled + arguments inside (name = "Example" || name = "Examples")
+
+    /// One of a list's items as F# writes it: a word F# says otherwise, <c>any&lt;…&gt; ()</c>
+    /// for <c>Any&lt;…&gt;()</c>, else as an argument is.
+    and private listed (csharp: string) =
+        match call csharp 0 with
+        | name, typed, inside, ended when ended = csharp.Length && words.ContainsKey name -> alone name typed inside
+        | _ -> argument csharp
+
+    /// A word C# called on what was before it, with its dot: after a pipe in F#. A bound is a
+    /// refinement there, <c>Domain.atLeast</c>, where alone it's a size's case.
+    let private piped (name: string) (inside: string option) =
+        match words[name], inside with
+        | (_, Case), _ ->
+            "|> Domain."
+            + string (Char.ToLowerInvariant name[0])
+            + name.Substring 1
+            + (inside
+               |> Option.map (fun inside -> arguments inside false)
+               |> Option.defaultValue "")
+        | (spelled, _), None -> spelled
+        | _, Some _ -> "|> " + alone name "" inside
 
     /// The words C# chains after <paramref name="start"/>, <c>.AtLeast(10).AtMost(1)</c>, each
     /// after a pipe; and where they end.
@@ -377,7 +388,7 @@ module internal Hints =
         | Some(_, Case), Some inside ->
             written.Append(name).Append(arguments inside false) |> ignore
             chained text ended written
-        | Some(_, (Maker | Running)), Some _ ->
+        | Some(_, (Maker | Listed | Running)), Some _ ->
             written.Append(alone name typed inside) |> ignore
             chained text ended written
         | Some(_, Refinement), Some _ when typed = "" ->
