@@ -78,6 +78,19 @@ type Books(desk: Transfers) =
 
     /// Whether both books are within their limits: the spec's Within.
     member _.WithinLimits() = fits london && fits newYork
+
+    /// What the books hold: London's position, then New York's.
+    member _.Positions = london.Position, newYork.Position
+
+    /// Whether other holds what these books hold: the books the threads
+    /// leave are compared, by this, with some order of the moves, one at a
+    /// time.
+    override books.Equals other =
+        match other with
+        | :? Books as others -> others.Positions = books.Positions
+        | _ -> false
+
+    override books.GetHashCode() = hash books.Positions
     // end snippet
 
     override _.ToString() =
