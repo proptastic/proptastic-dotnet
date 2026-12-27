@@ -142,19 +142,6 @@ public class InEveryStateTests
     }
 
     [Fact]
-    public void A_model_with_no_end_fails_its_check_with_an_inconclusive_event()
-    {
-        var slow = Steps(() => new Cell()).Step("add", cell => cell.Number++);
-        var failure = Assert.Throws<PropertyFailedException>(() => ForAll(slow).Seed(0x5eed).InEveryState(cell => cell.Number).Check("Slow"));
-        Assert.StartsWith("Slow failed: the 50 steps a run may take didn't reach every state", failure.Message, StringComparison.Ordinal);
-        // held to the schema's states once the contract with decision 223 is pinned
-        var told = JsonNode.Parse(File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(Kept, "events")))))!;
-        Assert.Equal(("property-inconclusive", "states", failure.Message), ((string)told["reason"]!, (string)told["why"]!, (string)told["rendered"]!));
-        Assert.Empty(told["names"]!.AsArray());
-        Assert.Null(told["howSure"]);
-    }
-
-    [Fact]
     public void Just_as_many_runs_as_it_may_make_is_enough()
     {
         const int runs = 2 + (4 * 4);
@@ -309,8 +296,88 @@ public class InEveryStateTests
         var domain = File.ReadAllLines(Path.Combine(folder, Proptastic.Files.Corpus.Description)).Single(line => line.StartsWith("domain=", StringComparison.Ordinal));
         Proptastic.Files.Corpus.Add(folder, Proptastic.Choices.ChoiceSequence.Parse("1/1 0/0 1/1 0/1"), "set(True)", domain["domain=".Length..]);
         first.Clear();
-        stateful.Check("Entries");
+        // the entry isn't one of the search's runs: told to it, it would be taken as the start
+        Assert.Equal("Entries passed in every state: 2, the furthest 1 step in", PassPrinted(() => stateful.Check("Entries")));
         Assert.Equal([true, false], first.Take(2));
+    }
+
+    /// <summary>A counter that adds 1 up to <paramref name="most"/>, and no further.</summary>
+    private static Steps<Cell> Counter(int most = int.MaxValue) =>
+        Steps(() => new Cell()).Step("add", cell => cell.Number = Math.Min(most, cell.Number + 1));
+
+    [Fact]
+    public void A_counter_that_stops_at_49_has_50_states_the_furthest_49_steps_in()
+    {
+        Assert.Equal("p passed in every state: 50, the furthest 49 steps in", Searched(Counter(49), cell => cell.Number).Passed("p"));
+    }
+
+    [Fact]
+    public void One_that_goes_on_only_on_true_meets_the_50_steps()
+    {
+        var onTrue = Steps(() => new Cell()).Step("add", Booleans(), (cell, on) => cell.Number += on ? 1 : 0);
+        Assert.StartsWith("p failed: the 50 steps a run may take didn't reach every state\n", Stopped(onTrue, cell => cell.Number), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_failure_in_the_50th_step_is_said_not_the_limit()
+    {
+        var failure = Assert.Throws<PropertyFailedException>(() =>
+            ForAll(Counter().Invariant("under 50", cell => cell.Number < 50)).InEveryState(cell => cell.Number).Check("Fifty"));
+        Assert.StartsWith("invariant \"under 50\" broke after step 50: add()", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_limit_of_10_runs_on_a_one_way_counter_sees_9_states()
+    {
+        Assert.Contains("  states so far: 9\n", Stopped(Counter(), cell => cell.Number, 10), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_budget_spent_on_the_last_run_didnt_run_out()
+    {
+        var starts = 0;
+        var flags = Steps(() =>
+        {
+            // the search's twelfth run, its last, spends the budget
+            if (++starts == 12)
+            {
+                System.Threading.Thread.Sleep(100);
+            }
+            return new Cell();
+        }).Step("set", Booleans(), (cell, on) => cell.Flag = on);
+        var error = new StringWriter();
+        var said = new StringWriter();
+        using (Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_BUDGET"] = "50ms" }))
+        using (Printed.To(said, error))
+        {
+            ForAll(flags).InEveryState(cell => cell.Flag).Check("Spent");
+        }
+        Assert.Equal("Spent passed in every state: 2, the furthest 1 step in", said.ToString().Trim());
+        Assert.Equal("", error.ToString());
+    }
+
+    [Fact]
+    public void A_second_check_whose_start_changed_starts_afresh()
+    {
+        var from = 0;
+        var counted = ForAll(Steps(() => new Cell { Number = from }).Step("add", cell => cell.Number = Math.Min(from + 2, cell.Number + 1)))
+            .InEveryState(cell => cell.Number);
+        Assert.Equal("Again passed in every state: 3, the furthest 2 steps in", PassPrinted(() => counted.Check("Again")));
+        from = 10;
+        Assert.Equal("Again passed in every state: 3, the furthest 2 steps in", PassPrinted(() => counted.Check("Again")));
+    }
+
+    [Fact]
+    public void Two_steps_of_different_values_that_end_alike_are_told_apart()
+    {
+        // opening, unseen, makes a pick draw twice where it drew once: one way on either way, to
+        // the same state, by other choices
+        var picks = Steps(() => new Cell())
+            .Step("open", cell => cell.Flag = true)
+            .Step("pick", FromState((Cell cell) => cell.Flag
+                ? Domain(Integers().AtLeast(0).AtMost(0), Integers().AtLeast(0).AtMost(0), (one, two) => one + two)
+                : Integers().AtLeast(0).AtMost(0)), (_, _) => { });
+        Assert.Contains("two runs reach one state, then go on differently", Stopped(picks, cell => cell.Number), StringComparison.Ordinal);
     }
 
     /// <summary>The guides' desk: a reservation held while an order is out, a fill as late as two ticks.</summary>
