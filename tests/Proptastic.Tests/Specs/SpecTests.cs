@@ -55,7 +55,7 @@ public class SpecTests
         Assert.StartsWith("followed spec Counter sha256:989bea44 on 20 runs (TLC: 10 states, ", lines[0], StringComparison.Ordinal);
         Assert.Contains(" of 19 edges reached) · actions Increment ", lines[0], StringComparison.Ordinal);
         Assert.Contains(" · Reset ", lines[0], StringComparison.Ordinal);
-        Assert.EndsWith(" · left the model 0%", lines[0], StringComparison.Ordinal);
+        Assert.EndsWith(" · left the model 4%", lines[0], StringComparison.Ordinal);
         Assert.Equal("  how sure: 0 of 20 runs failed, so under 14% of runs drawn this way fail it (95% confidence)", lines[1]);
     }
 
@@ -134,7 +134,7 @@ public class SpecTests
     [Fact]
     public void The_spec_is_where_the_settings_say_models_are()
     {
-        var named = Spec("Counter", (Count count) => new { i = count.Value }, _ => true);
+        var named = Spec("Counter", (Count count) => new { i = count.Value }, count => count.Value <= 8);
         using (Settings.Within(new Dictionary<string, string> { ["PROPTASTIC_DIR"] = Kept, ["PROPTASTIC_MODELS"] = "Fixtures/models" }))
         {
             Assert.StartsWith("followed spec Counter ", Followed(ForAll(Counter()).Tries(20), named), StringComparison.Ordinal);

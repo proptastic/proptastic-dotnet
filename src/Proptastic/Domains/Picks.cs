@@ -43,7 +43,7 @@ internal sealed class Elements<T>(IReadOnlyList<T> values, string? refusal = nul
             // refused: the try stops on the refusal, so the value drawn is never seen
             return default!;
         }
-        return values[(int)source.Even((ulong)(values.Count - 1))];
+        return values[(int)source.Among(values.Count)];
     }
 }
 
@@ -72,6 +72,9 @@ internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
 
     internal override string Shape => $"OneOf({string.Join(",", parts.Select(part => part.Shape))})";
 
+    /// <summary>Each part's weight, in order.</summary>
+    private readonly ulong[] weights = [.. parts.Select(WeightOf)];
+
     /// <summary>What its parts count, together.</summary>
     internal override int Cases => Math.Max(1, parts.Sum(part => part.Cases));
 
@@ -85,7 +88,7 @@ internal sealed class OneOf<T>(IReadOnlyList<Domain<T>> parts) : Domain<T>
             return default!;
         }
         var variant = source.Open(Label.Variant);
-        var pick = source.Even(parts.Aggregate(0UL, (total, part) => total + WeightOf(part)) - 1);
+        var pick = source.Among(weights);
         var at = 0;
         while (pick >= WeightOf(parts[at]))
         {

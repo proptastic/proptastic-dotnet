@@ -27,7 +27,7 @@ public class FromStateTests
             """
             invariant "never in debt" broke after step 1: spend(1)
 
-            Over failed after 1 try (seed 0x5eed)
+            Over failed after 2 tries (seed 0x5eed)
               shrunk steps: 1. spend(1)
                     pin it: .Example(Step("spend", 1L))  // typed pins come from [StepBuilder]
             """,
