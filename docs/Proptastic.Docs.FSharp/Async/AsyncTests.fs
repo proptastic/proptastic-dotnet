@@ -33,10 +33,10 @@ type Stocked() =
         }
 // end snippet
 
+// snippet: fsharp-async-steps
 module Shelves =
     let amounts = integers () |> Domain.atLeast 1 |> Domain.atMost 100
 
-    // snippet: fsharp-async-steps
     let aStockedShelf =
         steps Stocked
         |> Steps.stepAsync "put" amounts (fun stocked quantity ->

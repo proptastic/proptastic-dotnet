@@ -1,6 +1,6 @@
 // The repository's README: the first C# a reader sees, so it must compile, run and fail as it says.
 // Each of its C# blocks is marked with where it comes from, and held to it: `<!-- snippet: a b -->`,
-// those snippets, a blank line between; and a text block under
+// those snippets, a blank line between, without the docs' marks (Marks); and a text block under
 // `<!-- capture: docs/output/page/name.txt -->`, that capture.
 using System.Text.RegularExpressions;
 using Proptastic.Docs.Support;
@@ -22,7 +22,7 @@ public partial class ReadmeTests
         {
             var named = names.Split(' ').Select(name =>
                 snippets.TryGetValue(name, out var found) ? found : throw new InvalidOperationException($"{page}: no snippet {name}"));
-            Assert.True(block.Body == string.Join('\n', named), $"{page}'s block of {names}:\n{block.Body}");
+            Assert.True(block.Body == Marks.Stripped(string.Join('\n', named)), $"{page}'s block of {names}:\n{block.Body}");
         }
     }
 

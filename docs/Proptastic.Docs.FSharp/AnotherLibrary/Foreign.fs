@@ -1,6 +1,7 @@
 // "A type from another library": NodaTime's dates and NodaMoney's amounts, drawn as proptastic's
 // own values and mapped to theirs, each domain saying how its values are written; and a desk's
 // settlement code, on NodaTime's dates.
+// snippet: fsharp-foreign-dates
 module AnotherLibrary.Foreign
 
 open System
@@ -8,7 +9,6 @@ open NodaMoney
 open NodaTime
 open Proptastic.FSharp
 
-// snippet: fsharp-foreign-dates
 let weekdays =
     dates ()
     |> Domain.atLeast (DateOnly(2026, 1, 1))

@@ -17,6 +17,7 @@
     <Compile Include="Support/Models.fs" />
     <Compile Include="Sorter.fs" />
     <Compile Include="SortTests.fs" />
+    <Compile Include="SortTestsPinned.fs" />
     <Compile Include="CheatsheetTests.fs" />
     <Compile Include="AccountTests.fs" />
     <Compile Include="Banking/Bank.fs" />

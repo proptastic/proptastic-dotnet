@@ -9,14 +9,21 @@ public class FSharpTests
 {
     private const string Project = "Proptastic.Docs.FSharp";
 
+    /// <summary>The F# quickstart's test file as its step 1 has a reader type it, where its failure is captured.</summary>
+    private const string First = "SortingFirstFSharp";
+
     [Fact]
-    public void The_failures_are_the_fsharp_pages() =>
+    public void The_failures_are_the_fsharp_pages()
+    {
+        // the quickstart's file as typed, then after its step 4, so a failure names a reader's lines
+        Typed.Hold(First, "SortTests.fs", Typed.Joined("fsharp-quickstart-test", "fsharp-quickstart-property", "fsharp-quickstart-keeps-size"));
+        Typed.Hold("SortingPinnedFSharp", "SortTests.fs", Typed.Joined("fsharp-quickstart-test", "fsharp-quickstart-property", "fsharp-quickstart-pinned"));
         Failing.Capture(
             "fsharp",
-            new("quickstart-first", "Sorting.Tests.SortTests.sort keeps size") { Project = Project, Coloured = true },
+            new("quickstart-first", "Sorting.Tests.SortTests.sort keeps size") { Project = First, Coloured = true },
             new("quickstart-agent", "Sorting.Tests.SortTests.sort keeps size")
             {
-                Project = Project,
+                Project = First,
                 Under = new Dictionary<string, string> { ["PROPTASTIC_AGENT"] = "1" },
             },
             new("bill-failure", "Billing.BillTests.splitting a bill keeps every cent", "0x3a9b3a170143cbac") { Project = Project, Coloured = true },
@@ -29,6 +36,7 @@ public class FSharpTests
             new("reading-bool", "Reading.ReadingTests.reversing twice is the list") { Project = Project },
             new("formats-non-canonical", "Formats.FormatsTests.only one text decodes to these bytes") { Project = Project },
             new("formats-paths-checkout", "Formats.FormatsTests.a checkout never writes into .git") { Project = Project });
+    }
 
     [Fact]
     public void The_failures_are_the_bank_account_pages() =>

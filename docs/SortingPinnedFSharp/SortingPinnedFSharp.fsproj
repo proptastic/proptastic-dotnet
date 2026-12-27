@@ -2,7 +2,9 @@
   <!--
     The F# quickstart's test file after its step 4, as a reader's project has it: SortTests, with
     the counterexample pinned. A project of its own, so the failure Proptastic.Docs captures from it
-    names the reader's module and file, SortTests and SortTests.fs, beside the first one's.
+    names the reader's module and file, SortTests and SortTests.fs, beside the first one's, and its
+    lines: SortTests.fs is the page's code, line for line, which FSharpTests writes from the
+    snippets. The docs' mark is its only addition, which Marks.fs names where the file can see it.
   -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -15,6 +17,7 @@
   <ItemGroup>
     <Compile Include="../Proptastic.Docs.FSharp/Support/FailsOnPurpose.fs" Link="Support/FailsOnPurpose.fs" />
     <Compile Include="../Proptastic.Docs.FSharp/Sorter.fs" Link="Sorter.fs" />
+    <Compile Include="Marks.fs" />
     <Compile Include="SortTests.fs" />
   </ItemGroup>
   <ItemGroup>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The quickstart's test file as its step 1 has a reader type it: SortTests.cs is the page's code,
+    line for line, which QuickstartTests writes from the snippets the page joins, so the failure
+    it captures from here names the lines a reader's does. The docs' mark is its only addition,
+    one a page doesn't show, and the using it needs is this project's.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A page's code is a reader's, with the comments a reader's has, not one on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Proptastic.Docs/Support/FailsOnPurpose.cs" Link="Support/FailsOnPurpose.cs" />
+    <Using Include="Proptastic.Docs.Support" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Proptastic/Proptastic.csproj" />
+    <ProjectReference Include="../Sorting/Sorting.csproj" />
+  </ItemGroup>
+</Project>
