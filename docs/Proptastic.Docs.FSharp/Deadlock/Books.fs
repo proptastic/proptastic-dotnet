@@ -28,10 +28,10 @@ type Book(name: string, start: int64, limit: int64, guard: Lock) =
 /// A desk: what moves quantity from one book to the other.
 type Transfers = Book -> Book -> int64 -> unit
 
+// snippet: fsharp-deadlock-desk
 /// The desk as the guide inherits it: it locks the two books in the order it's
 /// given them.
 module TransferDesk =
-    // snippet: fsharp-deadlock-desk
     /// Moves quantity from one book to the other, holding both.
     let move (from: Book) (into: Book) quantity =
         from.WhileLocked(fun () ->
@@ -78,6 +78,19 @@ type Books(desk: Transfers) =
 
     /// Whether both books are within their limits: the spec's Within.
     member _.WithinLimits() = fits london && fits newYork
+
+    /// What the books hold: London's position, then New York's.
+    member _.Positions = london.Position, newYork.Position
+
+    /// Whether other holds what these books hold: the books the threads
+    /// leave are compared, by this, with some order of the moves, one at a
+    /// time.
+    override books.Equals other =
+        match other with
+        | :? Books as others -> others.Positions = books.Positions
+        | _ -> false
+
+    override books.GetHashCode() = hash books.Positions
     // end snippet
 
     override _.ToString() =

@@ -93,6 +93,13 @@ internal abstract class Dialect
     public virtual Spelled? Parts(IReadOnlyList<Spelled> first, IReadOnlyList<IReadOnlyList<Spelled>> threads) => null;
 
     /// <summary>
+    /// A step that kept one handle, <paramref name="handle"/>, shown as making it, what goes
+    /// before the step, as the dialect declares a value; null where it's C#'s,
+    /// <c>var account1 = </c>.
+    /// </summary>
+    public virtual string? Keeps(string handle) => null;
+
+    /// <summary>
     /// What a pin that names a step by its name notes, where typed pins come from in the dialect,
     /// where <paramref name="handles"/> says whether the steps keep or take handles; empty where
     /// it has none for these steps; null where it's C#'s, <c>[StepBuilder]</c>.

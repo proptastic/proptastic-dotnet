@@ -37,8 +37,7 @@ let deskModel = command "dotnet" [ "models/desk/DeskModel.dll" ]
 let approves order =
     Desk.canExecute order.Held order.Quantity order.Limit
 
-[<FailsOnPurpose("follows")>]
-[<Fact>]
+[<Fact; FailsOnPurpose("follows")>]
 let ``the desk follows the model`` () =
     forAll orders |> follows (deskModel, approves)
 // end snippet

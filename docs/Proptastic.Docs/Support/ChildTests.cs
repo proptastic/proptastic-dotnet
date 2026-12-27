@@ -17,7 +17,7 @@ public class ChildTests
     [Fact]
     public void A_capture_under_a_german_environment_is_the_pages()
     {
-        var property = new Failing("first", "Sorting.Tests.SortTests.SortKeepsSize") { Under = German };
+        var property = new Failing("first", "Sorting.Tests.SortTests.SortKeepsSize") { Project = "SortingFirst", Under = German };
 
         var printed = Child.Run(property);
         var block = Printed.Failure(printed, property.Test);

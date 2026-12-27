@@ -45,7 +45,7 @@ public class SortTests
 <!-- capture: docs/output/quickstart/first.txt -->
 ```text
 failed Sorting.Tests.SortTests.SortKeepsSize
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:24
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:16
 
   SortKeepsSize failed after 2 tries (seed 0x5eed)
     shrunk counterexample: xs = [0, 0]

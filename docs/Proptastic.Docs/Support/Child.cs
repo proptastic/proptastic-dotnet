@@ -98,6 +98,23 @@ internal static class Child
         environment["DOTNET_CLI_UI_LANGUAGE"] = English;
     }
 
+    /// <summary>Builds the docs' project <paramref name="project"/>, a folder of <c>docs/</c>, as this run was built.</summary>
+    internal static void Build(string project)
+    {
+        var started = new ProcessStartInfo("dotnet") { WorkingDirectory = Path.Combine(DocsFolder.Root, project), RedirectStandardOutput = true };
+        foreach (var argument in (string[])["build", "--configuration", Configuration(), "-v", "q"])
+        {
+            started.ArgumentList.Add(argument);
+        }
+        using var process = Process.Start(started)!; // Process.Start gives null only for a shell's verb, never for a program
+        var said = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"docs/{project} didn't build:\n{said}");
+        }
+    }
+
     /// <summary>The configuration this run was built in, <c>Debug</c> or <c>Release</c>, from where it runs.</summary>
     private static string Configuration() =>
         new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;

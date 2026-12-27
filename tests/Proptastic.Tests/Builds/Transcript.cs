@@ -65,8 +65,8 @@ namespace Proptastic.Tests.Builds
             ["COLUMNS"] = "100",
         };
 
-        /// <summary>A transcript as it reads, its lines ended by \n whatever wrote it.</summary>
-        public static string Read(string file) => File.ReadAllText(file).Replace("\r\n", "\n");
+        /// <summary>A transcript as this build reads it, its lines ended by \n whatever wrote it, and only its own of the lines a build writes alone (Own).</summary>
+        public static string Read(string file) => Own(File.ReadAllText(file).Replace("\r\n", "\n"));
 
         private static void Draws(StringBuilder transcript)
         {
@@ -196,6 +196,33 @@ namespace Proptastic.Tests.Builds
         /// <summary>A file as it reads but for what differs from run to run, its run's id, when it started and how long it took, and the source's path in its project.</summary>
         private static string Normalised(string text) =>
             RunsOwn.Replace(text, match => "\"" + match.Groups["field"].Value + "\":_");
+
+        /// <summary>What starts a line only one build writes.</summary>
+        private static readonly string[] Tags = { "[net10] ", "[portable] " };
+
+        /// <summary>
+        /// <paramref name="transcript"/> as this build reads it. A line only one build writes,
+        /// where the builds differ as the contract registers, starts with that build's name,
+        /// <c>[net10] </c> or <c>[portable] </c>, beside the other's: a pin of a collection, which
+        /// .NET Standard 2.1 writes as C# 9 makes it. Here, below the properties that fail, so
+        /// the lines the transcript names them by stay put.
+        /// </summary>
+        private static string Own(string transcript)
+        {
+            var own = "[" + Build + "] ";
+            var lines = transcript.Split('\n')
+                .Where(line => line.StartsWith(own, StringComparison.Ordinal) || !Tags.Any(tag => line.StartsWith(tag, StringComparison.Ordinal)))
+                .Select(line => line.StartsWith(own, StringComparison.Ordinal) ? line.Substring(own.Length) : line);
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The build this is: <c>portable</c> for the .NET Standard 2.1 build, Unity's, else <c>net10</c>.</summary>
+        public static string Build =>
+            typeof(Properties).Assembly.GetCustomAttributes(typeof(System.Runtime.Versioning.TargetFrameworkAttribute), false)
+                .Cast<System.Runtime.Versioning.TargetFrameworkAttribute>()
+                .Any(framework => framework.FrameworkName.StartsWith(".NETStandard", StringComparison.Ordinal))
+                ? "portable"
+                : "net10";
 
         private static void ModelLines(StringBuilder transcript)
         {

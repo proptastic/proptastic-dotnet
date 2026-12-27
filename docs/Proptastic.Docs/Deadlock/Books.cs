@@ -122,6 +122,19 @@ public sealed class Books(ITransfers desk) : IBooking
     public bool WithinLimits() => Fits(london) && Fits(newYork);
 
     private static bool Fits(Book book) => book.Position <= book.Limit;
+
+    /// <summary>
+    /// Whether <paramref name="obj"/> holds what these books hold: the
+    /// books the threads leave are compared, by this, with some order of
+    /// the moves, one at a time.
+    /// </summary>
+    public override bool Equals(object? obj) =>
+        obj is Books books
+        && books.london.Position == london.Position
+        && books.newYork.Position == newYork.Position;
+
+    public override int GetHashCode() =>
+        HashCode.Combine(london.Position, newYork.Position);
     // end snippet
 
     private Book Named(string name) => name == "London" ? london : newYork;

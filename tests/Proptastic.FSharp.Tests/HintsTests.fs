@@ -190,3 +190,24 @@ let ``a pin of steps by name notes Steps.each only where a union could be its st
             |> check ())
 
     Assert.Contains("// typed pins come from steps as a union, Steps.each", report)
+
+[<Fact>]
+let ``a type with no domain is drawn by F#'s words`` () =
+    says
+        ("proptastic: no domain for Object: a scalar, an enum, a record, a nullable type or a collection of one can be "
+         + "drawn by type; for an abstract type with no records of its own, OneOf(Any<…>(), …) its records, or for "
+         + "another, Domain(source => …)")
+        ("proptastic: no domain for Object: a scalar, an enum, a record, a nullable type or a collection of one can be "
+         + "drawn by type; for an abstract type with no records of its own, oneOf [ any<…> (); … ] its records, or for "
+         + "another, Domain.ofSource (fun source -> …)")
+
+    says "proptastic: OneOf(…) needs at least one domain" "proptastic: oneOf [ … ] needs at least one domain"
+
+    Assert.Contains(
+        "oneOf [ any<…> (); … ] its records, or for another, Domain.ofSource (fun source -> …)",
+        refused (fun () -> forAll (any<obj>()) |> check ignore)
+    )
+
+    // the words the hint names, as it names them
+    let picked: Domain<int> = oneOf [ any<int>(); Domain.ofSource (fun _ -> 1) ]
+    Assert.NotNull picked

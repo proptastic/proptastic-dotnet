@@ -79,7 +79,7 @@ let ``union steps hold handles the run kept, shown by name and pinned as Handle`
         Failures.report (fun () -> forAll (bank ()) |> seed 0x5eedUL |> check ())
 
     Assert.Contains(
-        "1. var account1 = Open\n    2. Deposit (account1, 1)\n    3. Transfer (account1, account1, 1)",
+        "1. let account1 = Open\n    2. Deposit (account1, 1)\n    3. Transfer (account1, account1, 1)",
         report
     )
 

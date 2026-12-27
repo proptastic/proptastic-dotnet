@@ -9,8 +9,8 @@ open Proptastic.Docs.Support
 open Proptastic.FSharp
 open Xunit
 
+// snippet: fsharp-holidays
 module Desks =
-    // snippet: fsharp-holidays
     /// The desk's holidays in 2025: a fixed past year, which can't go stale.
     let holidays2025 =
         set

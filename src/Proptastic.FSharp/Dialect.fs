@@ -36,6 +36,9 @@ type internal FSharpDialect(draws: Type list, union: bool) =
 
     override _.Hint(message: string) = Hints.spoken message
 
+    /// A step that kept one handle as F# declares it: <c>let account1 = open()</c>.
+    override _.Keeps(handle: string) = $"let {handle} = "
+
     new(draws: Type list) = FSharpDialect(draws, true)
 
     /// <summary>F#'s dialect where no draws are known: for what a word refuses as it's said.</summary>

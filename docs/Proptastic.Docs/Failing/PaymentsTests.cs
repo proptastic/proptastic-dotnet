@@ -35,10 +35,10 @@ public sealed class Bank(int fails, bool charged)
 
 public class PaymentsTests
 {
-    const int Tries = 3;
-
     // snippet: failing-pay-again
-    /// <summary>Pays the order, trying again when the call times out.</summary>
+    /// <summary>
+    /// Pays the order, trying again when the call times out: up to three tries.
+    /// </summary>
     static void Pay(Bank bank, string order, int cents)
     {
         for (var tries = 1; ; tries++)
@@ -48,7 +48,7 @@ public class PaymentsTests
                 bank.Charge($"{order}/{tries}", cents);
                 return;
             }
-            catch (TimeoutException) when (tries < Tries)
+            catch (TimeoutException) when (tries < 3)
             {
                 // try again
             }
@@ -74,7 +74,10 @@ public class PaymentsTests
     // end snippet
 
     // snippet: failing-pay-once
-    /// <summary>Pays the order under one key, so the bank knows a retry.</summary>
+    /// <summary>
+    /// Pays the order under one key, so the bank knows a retry: up to three
+    /// tries.
+    /// </summary>
     static void PayOnce(Bank bank, string order, int cents)
     {
         for (var tries = 1; ; tries++)
@@ -84,7 +87,7 @@ public class PaymentsTests
                 bank.Charge(order, cents);
                 return;
             }
-            catch (TimeoutException) when (tries < Tries)
+            catch (TimeoutException) when (tries < 3)
             {
                 // try again
             }

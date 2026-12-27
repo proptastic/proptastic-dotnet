@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using Proptastic.Tests.Builds;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
@@ -249,7 +250,7 @@ public class AnyTests
         Assert.All(nodes, node => Assert.InRange(Depth(node), 1, 12));
         var failure = Failure(Any<Node>());
         Assert.Contains("counterexample: Node { Value = 0, Children = [] }\n", failure, StringComparison.Ordinal);
-        Assert.Contains("pin it: .Example(new Node(0, []))", failure, StringComparison.Ordinal);
+        Assert.Contains($"pin it: .Example(new Node(0, {ThisBuild.Pin("[]", "new List<Node>()")}))", failure, StringComparison.Ordinal);
         Assert.Empty(Source.Replay([]).Draw(Any<Node>()).Children);
         Assert.Contains(Drawn(Any<Chain>()), chain => chain.Next?.Next is not null);
     }

@@ -93,7 +93,7 @@ internal static class Shown
         ITuple tuple => All(Elements(tuple)) is { } items ? new Items("(", items, ")") : null,
         IDictionary map => Map(map),
         IEnumerable items when value.GetType().IsArray || IsCollection(value) =>
-            All(Ordered(items, value)) is { } each ? new Items("[", each, "]") : null,
+            All(Ordered(items, value)) is { } each ? Initializers.Collection(value.GetType(), each) : null,
         _ when IsRecord(value.GetType()) => Constructed(value),
         _ => null,
     };

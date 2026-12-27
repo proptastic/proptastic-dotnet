@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Proptastic.Tests.Builds;
 using Proptastic.Tests.Isolation;
 using Xunit;
 using static Proptastic.Properties;
@@ -31,7 +32,7 @@ public class FailureTests
             [
                 "  shrunk counterexample: limit = -1, xs = []",
                 "          fails for any: xs",
-                "                 pin it: .Example(/* limit */ -1, /* xs */ [])",
+                "                 pin it: .Example(/* limit */ -1, /* xs */ " + ThisBuild.Pin("[]", "new List<int>()") + ")",
             ],
             failure.Split('\n')[1..]);
     }
@@ -97,7 +98,7 @@ public class FailureTests
             await Task.Yield();
             Assert.Equal(xs.Count, xs.Distinct().Count());
         }));
-        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example([0, 0])"], failure.Report().Split('\n')[1..]);
+        Assert.Equal(["  shrunk counterexample: xs = [0, 0]", "                 pin it: .Example(" + ThisBuild.Pin("[0, 0]", "new List<int> { 0, 0 }") + ")"], failure.Report().Split('\n')[1..]);
     }
 
     [Fact]
