@@ -1,5 +1,5 @@
 failed FailingWrites.PaymentsTests.an order is charged once
-  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(cents, bank.Total)   PaymentsTests.fs:54
+  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(cents, bank.Total)   PaymentsTests.fs:52
 
   an order is charged once failed after 2 tries (seed 0x5eed)
     shrunk counterexample: cents = 1, fails = 1, charged = true

@@ -27,15 +27,13 @@ type Bank(fails: int, charged: bool) =
     member _.Total = charges |> Map.values |> Seq.sum
 // end snippet
 
-let tries = 3
-
 // snippet: fsharp-failing-pay-again
-/// Pays the order, trying again when the call times out.
+/// Pays the order, trying again when the call times out: up to three tries.
 let pay (bank: Bank) order cents =
     let rec attempt tried =
         try
             bank.Charge($"{order}/{tried}", cents)
-        with :? TimeoutException when tried < tries ->
+        with :? TimeoutException when tried < 3 ->
             attempt (tried + 1)
 
     attempt 1
@@ -55,12 +53,13 @@ let ``an order is charged once`` () =
 // end snippet
 
 // snippet: fsharp-failing-pay-once
-/// Pays the order under one key, so the bank knows a retry.
+/// Pays the order under one key, so the bank knows a retry: up to three
+/// tries.
 let payOnce (bank: Bank) order cents =
     let rec attempt tried =
         try
             bank.Charge(order, cents)
-        with :? TimeoutException when tried < tries ->
+        with :? TimeoutException when tried < 3 ->
             attempt (tried + 1)
 
     attempt 1
