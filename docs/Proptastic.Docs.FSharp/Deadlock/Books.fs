@@ -28,10 +28,10 @@ type Book(name: string, start: int64, limit: int64, guard: Lock) =
 /// A desk: what moves quantity from one book to the other.
 type Transfers = Book -> Book -> int64 -> unit
 
+// snippet: fsharp-deadlock-desk
 /// The desk as the guide inherits it: it locks the two books in the order it's
 /// given them.
 module TransferDesk =
-    // snippet: fsharp-deadlock-desk
     /// Moves quantity from one book to the other, holding both.
     let move (from: Book) (into: Book) quantity =
         from.WhileLocked(fun () ->

@@ -13,9 +13,9 @@ module Money =
     let parse (text: string) =
         int (Decimal.Parse(text, CultureInfo.InvariantCulture) * 100m)
 
+// snippet: fsharp-stamps
 /// A time and a date written as text and read back.
 module Stamps =
-    // snippet: fsharp-stamps
     let writeTime (time: TimeOnly) =
         time.ToString("hh:mm", CultureInfo.InvariantCulture)
 

@@ -6,13 +6,12 @@ open Proptastic.Docs.Support
 open Proptastic.FSharp
 open Xunit
 
+// snippet: fsharp-stateful-the-bank
 module Drawn =
     let people = elements [ "alice"; "bob" ]
     let amounts = integersOf<int64>() |> Domain.atLeast 1L |> Domain.atMost 100L
 
-[<FailsOnPurpose("stateful")>]
 module StatefulBankTests =
-    // snippet: fsharp-stateful-the-bank
     let theBank =
         steps Accounts
         |> Steps.step
@@ -36,12 +35,12 @@ module StatefulBankTests =
     // end snippet
 
     // snippet: fsharp-stateful-check
-    [<Fact>]
+    [<Fact; FailsOnPurpose("stateful")>]
     let ``the bank keeps its books`` () = forAll theBank |> check ()
     // end snippet
 
     // snippet: fsharp-stateful-pinned
-    [<Fact>]
+    [<Fact; FailsOnPurpose("stateful")>]
     let ``the bank keeps its books, pinned`` () =
         forAll theBank
         |> example
