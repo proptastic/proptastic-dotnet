@@ -16,9 +16,10 @@ namespace Proptastic.Tests.Search;
 
 /// <summary>
 /// A search of a property run <c>.Exhaustively()</c> whose try ends the process, as <c>fuzz</c>
-/// runs one: this assembly started again, armed, for the one test, in a process of its own. Its
-/// tries aren't drawn from the seed, so the try is named by the choices it ran, never by the
-/// seed and its number, and those choices replay the value that crashed.
+/// runs one: this assembly started again, armed, for the one test, in a process of its own. The
+/// search ignores <c>.Exhaustively()</c>, as every edition's does (decision 223), and names the
+/// try by the choices it ran, never by the seed and its number, so those choices replay the value
+/// that crashed, however the next run draws.
 /// </summary>
 public class CrashTests
 {

@@ -64,7 +64,7 @@ internal sealed partial class Run
         armed.Started(asked.Tests, folder is null ? [] : FuzzKept.Read(folder));
         watching = armed.Watching(trial.Keeping?.Folder ?? Folders.Kept(Folders.AssemblyFolder(asked.Tests), null));
         fitting = armed.Guide is not null;
-        var count = new Count { Limit = SearchLimit(trial.Inputs) };
+        var count = new Count { Limit = Setting.Tries.Number() ?? int.MaxValue };
         try
         {
             SearchUntilOver(armed, trial, count);
@@ -78,22 +78,11 @@ internal sealed partial class Run
         armed.Searched(count);
     }
 
-    /// <summary>
-    /// The most tries a search runs: <c>PROPTASTIC_TRIES</c>, where it says, else no end but the
-    /// budget's or a <c>STOP</c>; and for <c>.Exhaustively()</c>, no more than its entries and
-    /// every value, as there's nothing more to run.
-    /// </summary>
-    private static int SearchLimit(Inputs inputs)
-    {
-        var said = Setting.Tries.Number() ?? int.MaxValue;
-        return inputs.Every is { } every ? Math.Min(said, inputs.Entries + every.Count) : said;
-    }
-
     /// <summary>Tries until the count or the search is over, saying its <c>PROGRESS</c> each <see cref="Armed.Every"/>.</summary>
     private void SearchUntilOver(Armed armed, Trial trial, Count count)
     {
         var said = Stopwatch.StartNew();
-        while (count.Tried < count.Limit && !trial.Inputs.Done && !Over(armed, trial, count))
+        while (count.Tried < count.Limit && !Over(armed, trial, count))
         {
             Searching(armed, count, trial);
             if (said.Elapsed >= Armed.Every)

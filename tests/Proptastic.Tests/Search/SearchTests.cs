@@ -75,16 +75,41 @@ public class SearchTests
     }
 
     [Fact]
-    public void An_exhaustive_search_ends_once_every_value_has_run()
+    public void A_search_ignores_exhaustively_and_searches_as_without_it()
     {
         var heard = new Heard();
         var tried = new List<int>();
         using (Armed("Every", heard, ("PROPTASTIC_TRIES", "700")))
         {
-            ForAll(Integers().AtLeast(0).AtMost(9)).Exhaustively().Check(tried.Add, "Every");
+            // it ran out of values, and threw ArgumentOutOfRangeException, before it ignored the word
+            ForAll(Integers().AtLeast(0).AtMost(9)).Exhaustively().Allow("nondeterministic", "counts its tries").Check(tried.Add, "Every");
         }
-        Assert.Equal(Enumerable.Range(0, 10), tried);
-        Assert.Equal("SEARCHED\t10\t10\t0\t0\t0", heard.Lines[^1]);
+        Assert.Equal(700, tried.Count);
+        Assert.Equal("SEARCHED\t700\t700\t0\t0\t0", heard.Lines[^1]);
+    }
+
+    [Fact]
+    public void A_search_ignores_in_every_state_and_its_other_name()
+    {
+        foreach (var visiting in (Func<StatefulProperty<bool[]>, StatefulProperty<bool[]>>[])[
+            property => property.InEveryState(on => on[0]),
+            property => property.Omnistatewise(on => on[0])])
+        {
+            var heard = new Heard();
+            var starts = 0;
+            var lamp = Steps(() =>
+            {
+                starts++;
+                return new bool[1];
+            }).Step("press", on => on[0] = !on[0]);
+            using (Armed("Lamp", heard, ("PROPTASTIC_TRIES", "300")))
+            {
+                // a lamp has two states, which twelve runs would visit
+                visiting(ForAll(lamp)).Check("Lamp");
+            }
+            Assert.Equal("SEARCHED\t300\t300\t0\t0\t0", heard.Lines[^1]);
+            Assert.True(starts >= 300, $"{starts} runs");
+        }
     }
 
     [Fact]
