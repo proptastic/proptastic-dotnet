@@ -215,14 +215,6 @@ until the next release gathers it here. Nothing is released yet.
   it has already run isn't run again, as in the Rust and Swift editions. The runs that saves go
   to other candidates, so a seed that ran out of budget may now shrink to a different, often
   smaller, counterexample than it did, and its run count changes.
-- **`Any<T>()` counts a level each time a draw comes back into any type it's inside.** A ring of
-  types, as `record Folder(Files? Files)` and `record Files(Folder? Folder)` are, was a level deeper
-  only on coming back to the type the draw began with, so a folder's files nested up to nine deep,
-  and a bigger ring nested deeper with each type it held. Now, as in Rust, Swift and F#, coming back
-  into a record or sum type the draw is inside is a level deeper whichever it is, so a folder's files
-  end six deep; a record drawn as its sum type's case isn't counted again. What a seed draws
-  changes for a type that reaches itself through another, from where a draw first comes back into
-  the second type; a type that holds only itself, as `Tree` does, draws as before.
 - **Steps given as values count their cases in a stateful property's default tries.** A stateful
   property makes 500 tries for each step it can pick, and at least 1,000 (decision 185), but steps
   given as values counted as one step, so an F# union of four cases made 1,000 tries where C#'s
@@ -232,6 +224,14 @@ until the next release gathers it here. Nothing is released yet.
   or `With` what the domain under it does; any other domain is one, and a step by name beside them
   adds one. What a seed draws is unchanged, `.Tries(n)`, `|> tries n`, `PROPTASTIC_TRIES` and the
   profiles still win, and a property on threads still makes 100.
+- **`Any<T>()` counts a level each time a draw comes back into any type it's inside.** A ring of
+  types, as `record Folder(Files? Files)` and `record Files(Folder? Folder)` are, was a level deeper
+  only on coming back to the type the draw began with, so a folder's files nested up to nine deep,
+  and a bigger ring nested deeper with each type it held. Now, as in Rust, Swift and F#, coming back
+  into a record or sum type the draw is inside is a level deeper whichever it is, so a folder's files
+  end six deep; a record drawn as its sum type's case isn't counted again. What a seed draws
+  changes for a type that reaches itself through another, from where a draw first comes back into
+  the second type; a type that holds only itself, as `Tree` does, draws as before.
 
 ### Fixes
 
@@ -414,16 +414,16 @@ until the next release gathers it here. Nothing is released yet.
   a class with a setter, showed it changed. Only a value that can't change, an F# union or record,
   a C# record of init-only members, a string or a number, is spelled late now; any other is
   spelled as it's drawn.
-- **The Proptastic package carries Mono.Cecil's licence notice.** `tools/cover` ships Mono.Cecil
-  beside `proptastic-cover`, and its MIT licence asks that its notice go with it:
-  `tools/cover/THIRD-PARTY-NOTICES.txt` now does.
+- **`Any<T>()` draws a dictionary whose key type is nullable.** `Any<Dictionary<int?, string>>()`
+  drew a null key now and then, and the run failed on proptastic's own `ArgumentNullException`. Its
+  keys are now drawn as the underlying type's, `int` for `int?`, as a dictionary holds no null key.
 - **F#'s laws, specs and stateful runs refuse where they can't find the test's
   assembly.** With no frame of the test's own on the stack, they took the process's entry
   assembly, which a host such as Unity's may not have, and passed the run a null that failed
   deeper in. They now say so: run the property from a test.
-- **`Any<T>()` draws a dictionary whose key type is nullable.** `Any<Dictionary<int?, string>>()`
-  drew a null key now and then, and the run failed on proptastic's own `ArgumentNullException`. Its
-  keys are now drawn as the underlying type's, `int` for `int?`, as a dictionary holds no null key.
+- **The Proptastic package carries Mono.Cecil's licence notice.** `tools/cover` ships Mono.Cecil
+  beside `proptastic-cover`, and its MIT licence asks that its notice go with it:
+  `tools/cover/THIRD-PARTY-NOTICES.txt` now does.
 - **`Any<T>()` and F#'s `any` end a type that holds itself through an optional or another type.**
   `Any<Tree>()`, for `record Tree(int Value, Tree? Left, Tree? Right)`, drew each child three
   times in four, so two thirds of its trees grew until the stack overflowed and took the test run
@@ -439,7 +439,6 @@ until the next release gathers it here. Nothing is released yet.
 
 - **The API reference builds with DocFX.** `just docs` builds it from the `///` doc comments of
   `Proptastic` and `Proptastic.Zones`, and CI fails a pull request whose reference has a warning.
-  It isn't published yet.
 - **`proptastic-cover` rewrites the code under test for fuzz's coverage, with Mono.Cecil 0.11.6.**
   A tool `proptastic fuzz` runs on a build of its own: it adds a probe at each branch of the code
   under test, so a search counts the branches it reaches. Mono.Cecil is the tool's dependency,
@@ -493,41 +492,47 @@ until the next release gathers it here. Nothing is released yet.
 - **A busy machine can't give a page a `slow` warning.** A pass's capture with no `slow` warning
   leaves out one the run printed now, as how long drawing took differs from run to run; a page
   that shows the warning still holds the run to it.
+- **`just lint` checks the F# format again.** Fantomas fell out of `just fmt` and `just lint` when
+  the Unity package came, so five F# files drifted unchecked. Both run it again, over every
+  folder, so a new F# project is formatted without being listed.
+- **Each `!` and `#pragma warning disable` in `src` says why.** The repository's own analyzers,
+  `src/Proptastic.Shape`, fail the build on a null-forgiving `!` (PTR001) or a pragma (PTR002)
+  with no comment saying why. Of the 216 `!` in `src`, 33 are left, each with its reason; the
+  rest are proved by a pattern, a guard or a nullable attribute.
 - **CI holds the tests' coverage of `src` to a floor.** `just coverage` measures what the library's
   tests cover of `src`, C# and F#, leaving out code a generator wrote, into `artifacts/coverage`,
   and `just coverage check`, which CI runs on Linux, fails below line 88% or branch 81%, where the
   code was when they were set.
-- **`just lint` checks the F# format again.** Fantomas fell out of `just fmt` and `just lint` when
-  the Unity package came, so five F# files drifted unchecked. Both run it again, over every
-  folder, so a new F# project is formatted without being listed.
-- **An F# file is held to 500 lines.** FSharpLint's `maxLinesInFile` is on at 500, as Swift holds
-  its files; every C# file in `src` is already within it. `Properties.fs`, `Speaking.fs` and
-  `UnionStepsTests.fs`, the three over it, were split by concern first.
-- **F#'s exceptions to rule 16 are named.** A table of data is held to 25 lines, split by kind
-  where that reads better, so the conformance scenarios and the shared shrinks are now lists by
-  kind; only the parameters F#'s compiler requires, an SRTP witness and `and!`'s
-  `MergeSources5` and `MergeSources6`, join the typed arities past 4, and `listed`'s brackets
-  are a type of their own.
-- **FSharpLint holds the F# to rule 16.** `just lint` runs FSharpLint, pinned in
-  `dotnet-tools.json`, over every F# file, by the rules `fsharplint.json` sets: 25 lines to a
-  body, a complexity of 10 and 4 parameters, as the C# is held, and FSharpLint's naming and
-  hint rules. A body over a limit when it came is marked, recorded to split, where it is.
 - **F#'s opt-in warnings fail the build.** The F# compiler leaves some of its warnings off unless
   asked for: a value nothing reads, a doc comment naming a parameter there isn't, the old index
   syntax and others. `Directory.Build.props` turns on those worth having, as errors, and says why
   each of the rest stays off. They found two of the reference's doc comments naming parameters
   that don't exist, and a parameter of the F# speller nothing read.
+- **A package with a known vulnerability fails the build.** NuGet's audit, every package direct
+  or transitive at any severity, is an error in each restore, and `just audit`, which CI runs,
+  lists any in the library, its tests, the docs and the framework samples. There are none.
+- **FSharpLint holds the F# to rule 16.** `just lint` runs FSharpLint, pinned in
+  `dotnet-tools.json`, over every F# file, by the rules `fsharplint.json` sets: 25 lines to a
+  body, a complexity of 10 and 4 parameters, as the C# is held, and FSharpLint's naming and
+  hint rules. A body over a limit when it came is marked, recorded to split, where it is.
+- **Every package comes from nuget.org alone.** `nuget.config` clears every other source and maps
+  each package to nuget.org, so a source a machine or a runner adds can't supply one in its place.
+- **An F# file is held to 500 lines.** FSharpLint's `maxLinesInFile` is on at 500, as Swift holds
+  its files; every C# file in `src` is already within it. `Properties.fs`, `Speaking.fs` and
+  `UnionStepsTests.fs`, the three over it, were split by concern first.
 - **Proptastic.Zones is mutation tested each night.** `just mutate` runs Stryker.NET 5.2.0 on
   `Proptastic.Zones` against the library's tests, on the Microsoft Testing Platform, into
   `artifacts/mutation`; the nightly mutation workflow runs it and keeps the report. No score fails
   it yet. Its first run found tests missing for a transition's edges at a range's ends, for the
   null guards and for a fixed zone west of Greenwich, which now have them.
-- **A package with a known vulnerability fails the build.** NuGet's audit, every package direct
-  or transitive at any severity, is an error in each restore, and `just audit`, which CI runs,
-  lists any in the library, its tests, the docs and the framework samples. There are none.
-- **Every package comes from nuget.org alone.** `nuget.config` clears every other source and maps
-  each package to nuget.org, so a source a machine or a runner adds can't supply one in its place.
-- **Each `!` and `#pragma warning disable` in `src` says why.** The repository's own analyzers,
-  `src/Proptastic.Shape`, fail the build on a null-forgiving `!` (PTR001) or a pragma (PTR002)
-  with no comment saying why. Of the 216 `!` in `src`, 33 are left, each with its reason; the
-  rest are proved by a pattern, a guard or a nullable attribute.
+- **F#'s exceptions to rule 16 are named.** A table of data is held to 25 lines, split by kind
+  where that reads better, so the conformance scenarios and the shared shrinks are now lists by
+  kind; only the parameters F#'s compiler requires, an SRTP witness and `and!`'s
+  `MergeSources5` and `MergeSources6`, join the typed arities past 4, and `listed`'s brackets
+  are a type of their own.
+- **A release's tag publishes the API reference.** `.github/workflows/reference.yml` builds it with
+  DocFX as `just docs` does, adds it to the `gh-pages` branch as `X.Y.Z/`, beside every earlier
+  release's, with an index of them and `latest/`, and fails until
+  https://proptastic.github.io/proptastic-dotnet/X.Y.Z/ serves, as the contract's D7 asks. A dry
+  run stages the site as an artifact and pushes nothing. `just docs` builds the source generators
+  first, so it passes on a fresh clone.
