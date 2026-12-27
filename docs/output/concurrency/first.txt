@@ -6,7 +6,7 @@ failed Concurrency.SharedAccountTests.WithdrawalsFromAnEmptyAccountKeepTheBooks
     thread 1's withdraw(1) → true began before thread 2's withdraw(1)
     and ended after it
 
-  WithdrawalsFromAnEmptyAccountKeepTheBooks failed after 29 tries (seed 0x5eed)
+  WithdrawalsFromAnEmptyAccountKeepTheBooks failed after 16 tries (seed 0x5eed)
     shrunk steps:
       first
       1. deposit(1)

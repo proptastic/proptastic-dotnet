@@ -1,7 +1,7 @@
 failed Books.BuiltStepsTests.TheBankKeepsItsBooks
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "money is conserved" broke after step 3: Withdraw("alice", 1)
 
-  TheBankKeepsItsBooks failed after 2 tries (seed 0x5eed)
+  TheBankKeepsItsBooks failed after 22 tries (seed 0x5eed)
     shrunk steps:
       1. Deposit("alice", 1)
       2. Transfer("alice", "bob", 1)

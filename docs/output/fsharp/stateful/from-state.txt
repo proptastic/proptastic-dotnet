@@ -2,7 +2,7 @@ failed Books.FromStateTests.a withdrawal the purse covers is paid
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : a covered withdrawal is paid
   step 2 failed: withdraw(1)
 
-  a withdrawal the purse covers is paid failed after 2 tries (seed 0x5eed)
+  a withdrawal the purse covers is paid failed after 1 try (seed 0x5eed)
     shrunk steps:
       1. deposit(1)
       2. withdraw(1)    ← holds 1
