@@ -1,0 +1,161 @@
+# The API reference of each release, published at the contract's docs.reference for C#,
+# https://proptastic.github.io/proptastic-dotnet/X.Y.Z/, the contract's D7. A release's tag
+# builds it with DocFX as `just docs` does, adds it to the gh-pages branch as X.Y.Z/, beside every
+# earlier release's, and waits for GitHub Pages to serve it: the release isn't done until it does
+# (RELEASING.md). A release whose reference was missed is published again by hand:
+#   gh workflow run reference.yml -f tag=vX.Y.Z
+# A dry run builds and stages the gh-pages tree as the run's artifact and pushes nothing, so the
+# workflow can be tried on any branch, tag or commit before a release:
+#   gh workflow run reference.yml -f tag=main -f dry-run=true
+# Actions are pinned to a commit: a tag can be moved.
+name: Reference
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, vX.Y.Z; for a dry run, any branch, tag or commit
+        required: true
+      dry-run:
+        description: Build and stage the site as an artifact, pushing nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# gh-pages is pushed by one run at a time, each from the branch as the last left it, so two
+# releases close together both land. A run is never cancelled: a release's reference must publish.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      # The version is the tag without its v. A release's must be a tag, vX.Y.Z or vX.Y.Z-suffix,
+      # so the folder is the version the contract's URL names; a dry run's may be any ref, and its
+      # folder is named for it, as it's never pushed.
+      - id: release
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          DRY_RUN: ${{ inputs.dry-run == true }}
+        run: |
+          version=${TAG#v}
+          if [ "$DRY_RUN" = true ]; then
+            ref=$TAG
+            version=$(printf '%s' "$version" | tr -c 'A-Za-z0-9._-' '-')
+          elif printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            ref=refs/tags/$TAG
+          else
+            echo "::error::$TAG isn't a release's tag, vX.Y.Z: only a dry run takes another ref"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.ref }}
+          path: source
+          persist-credentials: false
+      # The site as it is, every earlier release's reference in it, to add this one to
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: source/global.json
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: just@1.59.0
+      # the reference as CI builds it on every pull request, a warning failing it (the contract's D6)
+      - name: API reference (docfx, warnings as errors)
+        working-directory: source
+        run: just docs
+      # The release's folder replaced whole, so a republished release keeps no page it lost; the
+      # index and latest/ written again from the folders there
+      - name: Stage the site
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          rm -rf "site/$VERSION"
+          cp -R source/artifacts/reference "site/$VERSION"
+          sh source/scripts/reference-site.sh site
+          test -f "site/$VERSION/index.html"
+          test -f "site/$VERSION/api/Proptastic.html"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reference-site
+          path: |
+            site
+            !site/.git
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Only this job can write, and only for a release: a dry run stops at the artifact.
+  publish:
+    name: publish
+    needs: build
+    if: github.event_name == 'push' || inputs.dry-run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reference-site
+          path: staged
+      # The staged tree becomes the branch's, in a commit of its own on top of what was there
+      - name: Push gh-pages
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        working-directory: site
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R ../staged/. .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "gh-pages already has the reference for $VERSION as built"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898599+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "docs: publish the reference for $VERSION"
+          git push origin HEAD:gh-pages
+      # D7's check: the release isn't done until the contract's URL for it serves. Pages builds
+      # from the push in a minute or two; this waits up to ten.
+      - name: Check the reference serves
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          url="https://proptastic.github.io/proptastic-dotnet/$VERSION/"
+          for attempt in $(seq 1 40); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+            page=$(curl -s -o /dev/null -w '%{http_code}' "${url}api/Proptastic.html" || true)
+            if [ "$status" = 200 ] && [ "$page" = 200 ]; then
+              echo "$url serves the reference for $VERSION"
+              exit 0
+            fi
+            echo "attempt $attempt: $url is $status, its Proptastic page $page; waiting"
+            sleep 15
+          done
+          echo "::error::$url didn't serve in ten minutes: see the repository's Pages builds"
+          exit 1
