@@ -6,7 +6,7 @@ failed Inherited.InheritedDeskTests.the inherited desk doesn't follow the design
     differs reserved 15 → 30 · status[B] rejected → approved
     keeps   invariants Within, Accounted
 
-  the inherited desk doesn't follow the design failed after 3 tries (seed 0x5eed)
+  the inherited desk doesn't follow the design failed after 1 try (seed 0x5eed)
     shrunk steps:
       1. reserve("A")
       2. reserve("B")    ← position 80, {A=Approved, B=Approved}

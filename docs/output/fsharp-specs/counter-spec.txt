@@ -5,7 +5,7 @@ failed Following.CounterSpecTests.the counter follows its spec
     did     i = 0
     differs i 4 → 0
 
-  the counter follows its spec failed after 14 tries (seed 0x5eed)
+  the counter follows its spec failed after 7 tries (seed 0x5eed)
     shrunk steps:
       1. increment()
       2. increment()

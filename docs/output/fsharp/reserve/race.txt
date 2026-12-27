@@ -6,7 +6,7 @@ failed Reservation.DeskFollowsTheSpecTests.a check-then-execute desk doesn't
     differs reserved 15 → 30 · status[B] rejected → approved
     keeps   invariants Within, Accounted
 
-  a check-then-execute desk doesn't failed after 4 tries (seed 0x5eed)
+  a check-then-execute desk doesn't failed after 3 tries (seed 0x5eed)
     shrunk steps:
       1. Reserve "A"
       2. Reserve "B"    ← position 80, reserved 30, {A=Approved, B=Approved}
