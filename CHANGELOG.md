@@ -199,6 +199,12 @@ until the next release gathers it here. Nothing is released yet.
   `Deposit (Handle("account", 1), 1L)`; a step whose handle isn't live is skipped. A step by name
   names a union's case too, `Step("Deposit", Handle("account", 1), 1L)`, and a run that mixes
   the two pins every step by name, as an F# list holds one kind.
+- **A stateful test can visit every state of a small model.** `.InEveryState(state)` takes every
+  step from every state, in place of random runs, and a pass says so: `passed in every state: 90,
+  the furthest 7 steps in`. The first failure takes the fewest steps there are. Say what the next
+  step depends on, as a value with `Equals`, such as a record or a tuple; the test fails if that
+  leaves something out, or if there are too many states to visit. `.Omnistatewise(state)` is the
+  same by another name, and F# has both, `|> inEveryState` and `|> omnistatewise` (decision 223).
 
 ### Changes
 
@@ -443,6 +449,11 @@ until the next release gathers it here. Nothing is released yet.
   records hold a type that holds only itself, as `Wood(Forest)` holds `Forest(List<Forest>)`, is
   no longer refused as having no record that ends a draw. What a seed draws changes for these
   types where a draw reaches its fifth level, and for an F# union that holds a list of itself.
+- **A fuzz search of an `.Exhaustively()` property searches it as it would without the word.** It
+  ran every value and then went on past the last, failing with `ArgumentOutOfRangeException`. A
+  search now ignores `.Exhaustively()` and draws its inputs as for any property, as every edition's
+  does (decision 223). A try that ends the process in a search is written to `fuzz/crash-<hash>` by
+  the choices it ran, which replay the value that crashed.
 
 ### Internal
 
