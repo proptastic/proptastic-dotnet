@@ -128,7 +128,7 @@ public class ThreadsTests
               one at a time:  add() → 1, then add() → 2
               thread 1's add() → 1 began before thread 2's add() and ended after it
 
-            Lost failed after 2 tries (seed 0x5eed)
+            Lost failed after 1 try (seed 0x5eed)
               shrunk steps:
                 thread 1                                           thread 2
                 1. add()
@@ -201,7 +201,7 @@ public class ThreadsTests
             $$"""
             invariant "never overdrawn" broke after the threads' steps
 
-            Overdrawn failed after 8 tries (seed 0x5eed)
+            Overdrawn failed after 1 try (seed 0x5eed)
               shrunk steps:
                 thread 1                                           thread 2
                 1. withdraw(1)

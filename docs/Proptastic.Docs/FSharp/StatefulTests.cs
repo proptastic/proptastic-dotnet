@@ -14,12 +14,12 @@ public class StatefulTests
     public void The_failures_are_the_stateful_pages() =>
         Failing.Capture(
             "fsharp/stateful",
-            // F#'s draws are keyed on its test's name: 0x2 and 0x1 shrink to alice's run, as the C#'s 0x5eed does.
-            new("by-hand", "Books.StatefulBankTests.the bank keeps its books", "0x2") { Project = Project },
+            // F#'s draws are keyed on its test's name: 0x3 and 0x2 shrink to alice's run, as the C#'s 0x5eed does.
+            new("by-hand", "Books.StatefulBankTests.the bank keeps its books", "0x3") { Project = Project },
             new("pinned", "Books.StatefulBankTests.the bank keeps its books, pinned") { Project = Project },
             new("from-state", "Books.FromStateTests.a withdrawal the purse covers is paid") { Project = Project },
-            new("as-values", "Books.OperationsTests.every operation keeps the books") { Project = Project },
-            new("built", "Books.BuiltStepsTests.the bank keeps its books", "0x1") { Project = Project },
+            new("as-values", "Books.OperationsTests.every operation keeps the books", "0x2") { Project = Project },
+            new("built", "Books.BuiltStepsTests.the bank keeps its books") { Project = Project },
             new("built-pinned", "Books.BuiltStepsTests.the bank keeps its books, pinned") { Project = Project },
             new("handles", "Books.HandlesTests.accounts opened as needed keep the books") { Project = Project },
             new("handles-pinned", "Books.HandlesTests.accounts opened as needed keep the books, pinned") { Project = Project },

@@ -39,7 +39,7 @@ public class RecordStepsTests
             """
             invariant "never in debt" broke after step 1: Spend { Cents = 1 }
 
-            Records failed after 3 tries (seed 0x5eed)
+            Records failed after 2 tries (seed 0x5eed)
               shrunk steps: 1. Spend { Cents = 1 }
                     pin it: .Example(new Spend(1L))
             """,

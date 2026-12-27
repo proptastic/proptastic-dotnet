@@ -41,7 +41,7 @@ internal sealed class StepsDomain<TState>(Steps<TState> steps) : Domain<Script<T
 
     public override Script<TState> Draw(Source source)
     {
-        var span = source.Open(Label.Steps);
+        var span = source.OpenRun(steps.Kinds.Count);
         try
         {
             var drawn = new List<DrawnStep<TState>>();
@@ -53,15 +53,15 @@ internal sealed class StepsDomain<TState>(Steps<TState> steps) : Domain<Script<T
                     break;
                 }
                 var step = source.Open(Label.Step, flag);
-                var pick = (int)source.Choice((ulong)(steps.Kinds.Count - 1));
-                drawn.Add(steps.Kinds[pick].Draw(source, null));
+                var kind = steps.Kinds[source.Step(steps.Kinds.Count)];
+                drawn.Add(source.Stepping(steps.ByCase(kind), () => kind.Draw(source, null)));
                 source.Close(step);
             }
             return new Script<TState>(drawn);
         }
         finally
         {
-            source.Close(span);
+            source.CloseRun(span);
         }
     }
 }

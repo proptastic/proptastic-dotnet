@@ -5,7 +5,7 @@ failed Cheatsheet.StepsTests.EachNextIsNew
     one at a time:  next() → 1, then next() → 2
     thread 1's next() → 1 began before thread 2's next() and ended after it
 
-  EachNextIsNew failed after 2 tries (seed 0x5eed)
+  EachNextIsNew failed after 5 tries (seed 0x5eed)
     shrunk steps:
       thread 1                                thread 2
       1. next()

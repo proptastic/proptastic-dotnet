@@ -1,7 +1,7 @@
 failed Books.OperationsTests.every operation keeps the books
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "no balance goes below zero" broke after step 3: Withdrawal { From = "alice"; Amount = 1 }
 
-  every operation keeps the books failed after 12 tries (seed 0x5eed)
+  every operation keeps the books failed after 3 tries (seed 0x2)
     shrunk steps:
       1. Deposit { To = "alice"; Amount = 1 }
       2. Transfer { From = "alice"; To = "bob"; Amount = 1 }
@@ -13,5 +13,5 @@ failed Books.OperationsTests.every operation keeps the books
           Withdrawal { From = "alice"; Amount = 1L };
       ]
     rerun:
-      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Books.OperationsTests.every operation keeps the books'
+      PROPTASTIC_SEED=0x2 dotnet test --filter-method 'Books.OperationsTests.every operation keeps the books'
   ---- Proptastic.Stateful.Traced : invariant "no balance goes below zero" broke after step 3: Withdrawal { From = "alice"; Amount = 1 }

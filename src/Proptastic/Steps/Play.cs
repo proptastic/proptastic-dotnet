@@ -56,7 +56,7 @@ internal sealed class Upcoming<TState>
         this.script = script;
         this.steps = steps;
         script.Lent?.Open(Label.Draw);
-        script.Lent?.Open(Label.Steps);
+        script.Lent?.OpenRun(steps.Kinds.Count);
     }
 
     /// <summary>The next step, on <paramref name="state"/> and the handles in <paramref name="pool"/>: null once the run's steps are done.</summary>
@@ -90,8 +90,8 @@ internal sealed class Upcoming<TState>
         var span = source.Open(Label.Step, flag);
         try
         {
-            var kind = steps.Kinds[(int)source.Choice((ulong)(steps.Kinds.Count - 1))];
-            return new Reached<TState>(kind.Allowed(source, drawing));
+            var kind = steps.Kinds[source.Step(steps.Kinds.Count)];
+            return new Reached<TState>(source.Stepping(steps.ByCase(kind), () => kind.Allowed(source, drawing)));
         }
         finally
         {

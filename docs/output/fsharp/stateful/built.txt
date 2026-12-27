@@ -1,7 +1,7 @@
 failed Books.BuiltStepsTests.the bank keeps its books
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "money is conserved" broke after step 3: Withdraw ("alice", 1)
 
-  the bank keeps its books failed after 16 tries (seed 0x1)
+  the bank keeps its books failed after 14 tries (seed 0x5eed)
     shrunk steps:
       1. Deposit ("alice", 1)
       2. Transfer ("alice", "bob", 1)
@@ -9,5 +9,5 @@ failed Books.BuiltStepsTests.the bank keeps its books
     pin it:
       |> example [Deposit ("alice", 1L); Transfer ("alice", "bob", 1L); Withdraw ("alice", 1L)]
     rerun:
-      PROPTASTIC_SEED=0x1 dotnet test --filter-method 'Books.BuiltStepsTests.the bank keeps its books'
+      PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Books.BuiltStepsTests.the bank keeps its books'
   ---- Proptastic.Stateful.Traced : invariant "money is conserved" broke after step 3: Withdraw ("alice", 1)

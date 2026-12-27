@@ -1,7 +1,7 @@
 failed Following.CountingTests.TheCounterFollowsItsModel
   Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : invariant "Get() is the model's I" broke after step 4: increment()
 
-  TheCounterFollowsItsModel failed after 8 tries (seed 0x5eed)
+  TheCounterFollowsItsModel failed after 12 tries (seed 0x5eed)
     shrunk steps:
       1. increment()
       2. increment()

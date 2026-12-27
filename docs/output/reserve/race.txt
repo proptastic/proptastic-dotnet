@@ -6,7 +6,7 @@ failed Reservation.RaceDeskTests.ACheckThenExecuteDeskDoesnt
     differs reserved 15 → 30 · status[B] rejected → approved
     keeps   invariants Within, Accounted
 
-  ACheckThenExecuteDeskDoesnt failed after 14 tries (seed 0x5eed)
+  ACheckThenExecuteDeskDoesnt failed after 6 tries (seed 0x5eed)
     shrunk steps:
       1. Reserve("A")
       2. Reserve("B")    ← position 80, reserved 30, {A=Approved, B=Approved}
