@@ -4,6 +4,7 @@ namespace Banking
 
 open System
 
+// snippet: fsharp-transfer
 /// Accounts by name, in cents.
 type Bank = Map<string, int64>
 
@@ -24,7 +25,8 @@ module Bank =
         else
             bank
 
-    // snippet: fsharp-transfer
+    let total (bank: Bank) = bank |> Map.values |> Seq.sum
+
     /// A transfer the payer can't afford does nothing.
     let transfer payer payee amount (bank: Bank) : Bank =
         if balance payer bank >= amount then
@@ -32,8 +34,6 @@ module Bank =
         else
             bank
     // end snippet
-
-    let total (bank: Bank) = bank |> Map.values |> Seq.sum
 
     // snippet: fsharp-transfer-with-a-fee
     /// Keeps one percent of the transfer in "fees". A bug: it charges the fee
