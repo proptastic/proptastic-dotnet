@@ -75,7 +75,9 @@ is pinned as a local tool in `dotnet-tools.json`; `just docs` builds the referen
 warning, and CI runs it on every pull request. A public declaration only proptastic's own code
 calls is marked `[EditorBrowsable(EditorBrowsableState.Never)]`, as Java's is `@Internal`, and
 the reference leaves it out (`docs/reference/filter.yml`). Publishing the reference is a
-release's, not CI's.
+release's, not CI's: a release's tag runs `.github/workflows/reference.yml`, which adds it to the
+`gh-pages` branch GitHub Pages serves, at https://proptastic.github.io/proptastic-dotnet/X.Y.Z/,
+and fails until that serves (RELEASING.md).
 
 Each test gets folders of its own for what proptastic saves and reads back, as a settings scope
 over the environment's: `tests/Proptastic.Tests/Isolation/OwnFolders.cs`, on every test of the
