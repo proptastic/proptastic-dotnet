@@ -166,7 +166,7 @@ public sealed partial record StatefulProperty<TState>
         new Run(Asked(tests, at, visiting) with { Places = places }).Check();
     }
 
-    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)
+    internal Asked Asked(Assembly tests, (string Test, string File, int Line) at, Steps<TState> steps)
     {
         var domain = new StepsDomain<TState>(steps);
         var asItGoes = steps.AsItGoes;
@@ -181,7 +181,8 @@ public sealed partial record StatefulProperty<TState>
             tests,
             Identity.Of(at.Test),
             (at.File, at.Line),
-            domain.Shape);
+            domain.Shape)
+        { HintsExhaustively = false };
     }
 
     /// <summary>These steps pinned as one more example; refused where one names no step, or gives a step what it doesn't take.</summary>

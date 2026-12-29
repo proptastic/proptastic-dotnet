@@ -9,8 +9,9 @@ internal sealed partial class Run
 {
     /// <summary>
     /// What a pass says before its statistics: that it ran every value, or, for a random pass over
-    /// draws with no more ways to go than it tried, how to check them all (decision 47); nothing
-    /// when its budget ran out first, as it then tried fewer than it meant to.
+    /// draws with no more ways to go than it tried, nor than <c>.Exhaustively()</c> runs, how to
+    /// check them all (decision 47); nothing when its budget ran out first, as it then tried fewer
+    /// than it meant to.
     /// </summary>
     private void PrintPassed(Count count, Inputs inputs)
     {
@@ -26,7 +27,7 @@ internal sealed partial class Run
         {
             Printed.Out.WriteLine(Colour.Painted(Exhaustive.Passed(asked.Shown, count.Tried, count.Discarded)));
         }
-        else if (count.Tried > 0 && Exhaustive.Every(asked.Draw, count.Tried) is { } every)
+        else if (asked.HintsExhaustively && count.Tried > 0 && Exhaustive.Every(asked.Draw, Math.Min(count.Tried, Exhaustive.Most)) is { } every)
         {
             Printed.Out.WriteLine(Colour.Painted(Exhaustive.Hint(asked.Shown, count.Tried, every.Count)));
         }
