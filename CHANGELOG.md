@@ -8,7 +8,7 @@ written for it in `release-notes/`.
 
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here. Nothing is released yet.
-## 1.4.0 (2026-12-27)
+## 1.4.0 (2027-01-01)
 
 ### Additions
 
@@ -205,6 +205,9 @@ until the next release gathers it here. Nothing is released yet.
   step depends on, as a value with `Equals`, such as a record or a tuple; the test fails if that
   leaves something out, or if there are too many states to visit. `.Omnistatewise(state)` is the
   same by another name, and F# has both, `|> inEveryState` and `|> omnistatewise` (decision 223).
+- **A search of every state can be given more runs.** `.InEveryState(…).Limit(1_000_000)`, or
+  `|> limit 1_000_000` in F#, visits a model that 100,000 runs, the limit unless it says, don't
+  cover. The failure that runs out names it.
 
 ### Changes
 
