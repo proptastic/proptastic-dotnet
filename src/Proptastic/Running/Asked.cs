@@ -23,6 +23,9 @@ internal sealed record Asked(
     /// <summary>Whether the property runs every value its draws can take, once each, in place of random tries: <c>.Exhaustively()</c>.</summary>
     internal bool Exhaustively { get; init; }
 
+    /// <summary>Whether a random pass over few ways hints at <c>.Exhaustively()</c>: a plain property's draws, not steps, whose property has no such word.</summary>
+    internal bool HintsExhaustively { get; init; } = true;
+
     /// <summary>Where the runs of its steps end, where it visits every state in place of random tries: <c>.InEveryState(…)</c>.</summary>
     internal IPlaces? Places { get; init; }
 
