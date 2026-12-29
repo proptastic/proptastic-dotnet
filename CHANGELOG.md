@@ -254,6 +254,18 @@ until the next release gathers it here. Nothing is released yet.
   showed `var account1 = open()`, C#'s declaration. It now shows `let account1 = open()`, and
   `let account1 = Branching.Open` for a union's step. An event's values list the step as every
   edition writes it, `var account1 = open()`, as before.
+- **A long search of every state is far faster.** Past 100,000 runs, `.InEveryState(…)` has a run
+  walk on to the next step not yet taken, in place of starting another: a shop of up to 18 gold
+  takes 2.2 seconds, from 9.0, and one of up to 100 gold, 80,601 states, 38 seconds. It visits the
+  same states, and a failure still takes the fewest steps (decision 225).
+- **A property no longer slows down as its project grows.** Each one read every other property's
+  line in `properties.json` again before it wrote its own. In a project of 300 properties, 100 tries
+  of an integer take 3 ms in place of 14. A pass also finds sooner that its draws have too many
+  values for `.Exhaustively()`. The same seed draws the same values.
+- **A random run of steps is about six times faster.** A step is written as text, and as the source
+  that pins it, only once a run fails, and an integer works out the values its draws lean to once,
+  not each time: 20,000 runs of a shop take 1.2 seconds, from 7.4. The same seed draws the same
+  steps.
 
 ### Fixes
 
@@ -472,6 +484,9 @@ until the next release gathers it here. Nothing is released yet.
   `oneOf (Any<…>()) … its records, or for another, Domain(source => …)`, half C#. It now says
   `oneOf [ any<…> (); … ] its records, or for another, Domain.ofSource (fun source -> …)`, as F#
   calls them, and `OneOf(…) needs at least one domain` reads `oneOf [ … ]` too.
+- **`.InEveryState(…)` no longer passes a model whose last allowed run showed it wrong.** Where the
+  runs `.Limit(n)` allows ran out just as two runs to one state were seen to go on differently, the
+  test passed. It now fails, showing the two.
 
 ### Internal
 
@@ -602,3 +617,7 @@ until the next release gathers it here. Nothing is released yet.
 - **F#'s listings show the module each name is called through.** The first listing of `Cells`,
   `Bank`, `TransferDesk` and `Stamps` on a page now starts at its `module` line, and the stateful
   guide's first steps show the `Drawn` module they draw from.
+- **`just bench` times a property's run.** It runs the scenarios every edition of proptastic times by
+  the same names, each in a process of its own, and prints its first check and the median of those
+  after it. `just bench list` picks some, `just bench fsharp` runs F#'s and `--slow` adds those that
+  take minutes.
