@@ -487,6 +487,12 @@ until the next release gathers it here. Nothing is released yet.
 - **`.InEveryState(…)` no longer passes a model whose last allowed run showed it wrong.** Where the
   runs `.Limit(n)` allows ran out just as two runs to one state were seen to go on differently, the
   test passed. It now fails, showing the two.
+- **A pass never suggests `.Exhaustively()` where it would refuse.** Its hint, `this draws 40 ways`,
+  counted as many ways as there were tries, holding each in memory, so a long run could name more
+  than the 100,000 `.Exhaustively()` runs. It now counts no further than those.
+- **A stateful test's pass gives no such hint, and holds little memory.** Steps have no
+  `.Exhaustively()`, but a pass counted their runs all the same, and held them: 2.5 GB after
+  1,000,000 tries of one test, and twice the time.
 
 ### Internal
 
