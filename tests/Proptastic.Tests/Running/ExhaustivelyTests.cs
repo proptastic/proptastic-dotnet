@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Proptastic.Running;
+using Proptastic.Stateful;
 using Xunit;
 using static Proptastic.Properties;
 
@@ -137,5 +138,25 @@ public class ExhaustivelyTests
     public void A_random_pass_over_more_ways_than_it_tried_says_nothing()
     {
         Assert.Empty(Printed(() => ForAll(Integers()).Tries(50).Check(number => { }, "Many")));
+    }
+
+    [Theory]
+    [InlineData(100_000, true)]
+    [InlineData(100_001, false)]
+    public void A_random_pass_hints_only_at_what_exhaustively_runs(int ways, bool hints)
+    {
+        var printed = Printed(() => ForAll(Integers().AtLeast(1).AtMost(ways)).Tries(100_001).Check(number => { }, "Ways"));
+
+        Assert.Equal(hints ? ["Ways passed 100,001 tries · this draws 100,000 ways: .Exhaustively() checks them all"] : [], printed);
+    }
+
+    [Fact]
+    public void Steps_have_no_word_to_run_every_way_so_no_hint()
+    {
+        var steps = Steps(() => new int[1]).Step("add", total => total[0]++);
+        var here = typeof(ExhaustivelyTests).Assembly;
+
+        Assert.False(ForAll(steps).Asked(here, ("Steps", "", 0), steps).HintsExhaustively);
+        Assert.False(ForAll(steps).Threads(2).Asked(here, ("Threads", "", 0), new Searched(2, []), null).HintsExhaustively);
     }
 }

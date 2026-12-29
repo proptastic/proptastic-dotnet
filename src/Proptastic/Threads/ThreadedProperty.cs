@@ -309,7 +309,7 @@ public sealed record ThreadedProperty<TState>
         new Run(Asked(tests, at, searched, model)).Check();
     }
 
-    private Asked Asked(Assembly tests, (string Test, string File, int Line) at, Searched searched, Steps<TState>? model)
+    internal Asked Asked(Assembly tests, (string Test, string File, int Line) at, Searched searched, Steps<TState>? model)
     {
         var domain = new ThreadsDomain<TState>(steps, count);
         return new(
@@ -324,7 +324,7 @@ public sealed record ThreadedProperty<TState>
             Identity.Of(at.Test),
             (at.File, at.Line),
             domain.Shape)
-        { Following = searched };
+        { Following = searched, HintsExhaustively = false };
     }
 
     /// <summary>The run <paramref name="parts"/> pin: perhaps a <c>First(…)</c>, then a <c>Thread(…)</c> for each thread; or why not.</summary>
