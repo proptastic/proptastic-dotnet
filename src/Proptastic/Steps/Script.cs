@@ -19,13 +19,19 @@ internal sealed class Script<TState>
 
     internal Script(IReadOnlyList<DrawnStep<TState>> steps) => Steps = steps;
 
-    /// <summary>The steps a try draws from <paramref name="source"/> as it plays them.</summary>
-    internal Script(Source source) => Lent = source;
+    /// <summary>
+    /// The steps a try draws from <paramref name="source"/> as it plays them; <paramref name="ahead"/>
+    /// where they could all be drawn before any is taken, so each draws what it would have then.
+    /// </summary>
+    internal Script(Source source, bool ahead = false) => (Lent, Ahead) = (source, ahead);
 
     internal IReadOnlyList<DrawnStep<TState>> Steps { get; } = [];
 
     /// <summary>The try's source, when its steps are drawn as the try plays them.</summary>
     internal Source? Lent { get; }
+
+    /// <summary>Whether steps that could be drawn before any is taken are drawn as the try plays them.</summary>
+    internal bool Ahead { get; }
 
     /// <summary>How many steps the play drew from the lent source.</summary>
     internal int Played { get; set; }
@@ -39,7 +45,10 @@ internal sealed class StepsDomain<TState>(Steps<TState> steps) : Domain<Script<T
 {
     internal override string Shape => "Steps(…)";
 
-    public override Script<TState> Draw(Source source)
+    public override Script<TState> Draw(Source source) =>
+        source.IsStepwise ? new Script<TState>(source, ahead: true) : All(source);
+
+    private Script<TState> All(Source source)
     {
         var span = source.OpenRun(steps.Kinds.Count);
         try

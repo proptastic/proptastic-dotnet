@@ -9,8 +9,14 @@ namespace Proptastic.Stateful;
 /// </summary>
 /// <param name="Start">Whether a run may start from the state; it throws a <see cref="Left"/> where it may not.</param>
 /// <param name="Step">Whether the last of the steps taken, the step drawn, which reached the state, is one the spec allows.</param>
-internal sealed record Watching<TState>(Action<TState> Start, Action<TState, IReadOnlyList<Said>, DrawnStep<TState>> Step)
+internal sealed record Watching<TState>(Action<TState> Start, Action<TState, IReadOnlyList<SaidLater>, DrawnStep<TState>> Step)
 {
+    /// <summary>
+    /// Told that the run drew a step from the source, from the choice it's given on, and took it or
+    /// skipped it; only where the steps are drawn as the run goes.
+    /// </summary>
+    internal Action<Source, int> Drew { get; init; } = (_, _) => { };
+
     /// <summary>Whether the run, ended with no step failing, followed the spec, where its steps are judged once it ends.</summary>
     internal Action End { get; init; } = () => { };
 }

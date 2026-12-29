@@ -65,6 +65,21 @@ internal sealed record Said(Spelled Shown, Spelled? Source, Spelled Raw)
             : new Text(step.Flat + "  // keeps " + string.Join(", ", kept));
 }
 
+/// <summary>
+/// One step as a failure shows it, spelled once something reads it, as a pass never does: said by
+/// <paramref name="spell"/>.
+/// </summary>
+internal sealed class SaidLater(Func<Said> spell)
+{
+    private Said? said;
+
+    /// <summary>The step as a failure shows it.</summary>
+    internal Said Said => said ??= spell();
+
+    /// <summary>The step as one that kept <paramref name="kept"/>.</summary>
+    internal SaidLater Keeping(IReadOnlyList<KeptHandle> kept) => kept.Count == 0 ? this : new(() => Said.Keeping(kept));
+}
+
 /// <summary>How a stateful test's run ended (decision 32).</summary>
 internal enum Ending
 {

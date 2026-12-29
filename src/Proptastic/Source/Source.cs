@@ -85,6 +85,27 @@ public sealed partial class Source
     internal static Source Replay(IReadOnlyList<Choice> choices) => new() { replayed = choices, replaying = true };
 
     /// <summary>
+    /// Choices read back as <see cref="Replay"/> reads them, for a run of steps a search over every
+    /// state asks for: it takes each step as it's drawn, so where each ends is known, and may go on
+    /// past the choices given (<see cref="GoOn"/>).
+    /// </summary>
+    internal static Source Stepwise(IReadOnlyList<Choice> choices) => new() { replayed = choices, replaying = true, IsStepwise = true };
+
+    /// <summary>Whether steps that could all be drawn before any is taken are drawn as each is.</summary>
+    internal bool IsStepwise { get; private init; }
+
+    /// <summary>
+    /// Has a run of steps that has read all it was given read one more: the flag that says it
+    /// follows, then <paramref name="step"/>.
+    /// </summary>
+    internal void GoOn(Choice[] step)
+    {
+        // what was given no longer names all it draws
+        replaying = false;
+        (replayed, next) = ([new Choice(1, 1), .. step], 0);
+    }
+
+    /// <summary>
     /// Choices read back as <see cref="Replay"/> reads them, keeping each draw's span: what the
     /// shrinker's candidates are drawn from, so it can work on whole elements.
     /// </summary>

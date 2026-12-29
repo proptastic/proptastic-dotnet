@@ -51,6 +51,20 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
     }
 
     /// <summary>
+    /// The step taking <paramref name="arguments"/>, spelled once a failure shows it; or as drawn,
+    /// where the step may change one of them as it's taken.
+    /// </summary>
+    internal SaidLater Later(IReadOnlyList<object?> arguments)
+    {
+        var later = new SaidLater(() => Said(arguments));
+        if (!arguments.All(argument => argument is null or KeptHandle or Empty || Unchanging.Is(argument.GetType())))
+        {
+            _ = later.Said;
+        }
+        return later;
+    }
+
+    /// <summary>
     /// A record step's form for an event, its whole numbers in decimal: spelled only once a
     /// failure's event reads it where <paramref name="value"/> can't change, as a pass never does;
     /// as drawn otherwise, as the step may change it.
@@ -91,8 +105,11 @@ internal sealed record StepName(string Name, bool Record = false, string? Owner 
 /// One step as drawn or pinned: which step, how a failure shows it, and how it's taken on a state,
 /// its arguments resolved from the pool of the run taking it.
 /// </summary>
-internal sealed record DrawnStep<TState>(int Kind, Said Said, Action<TState> Take)
+internal sealed record DrawnStep<TState>(int Kind, SaidLater Later, Action<TState> Take)
 {
+    /// <summary>The step as a failure shows it.</summary>
+    internal Said Said => Later.Said;
+
     /// <summary>The step's name, which a spec the steps follow compares.</summary>
     internal string Name { get; init; } = "";
 
@@ -161,7 +178,7 @@ internal sealed record Kind<TState>(StepName Name, int Index, IReadOnlyList<Draw
     private DrawnStep<TState> Made(object?[] drawn)
     {
         var (name, arguments) = Name.Record && Dialect.Current?.Action(drawn[0]) is { } action ? action : (Name.Name, drawn);
-        return new(Index, Name.Said(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
+        return new(Index, Name.Later(drawn), state => Body(state, [.. Parts.Select((part, place) => part.Resolve(drawn[place]))]))
         {
             Name = name,
             Arguments = arguments,
