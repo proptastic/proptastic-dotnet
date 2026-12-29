@@ -32,14 +32,20 @@ internal sealed partial class StateSearch
             To == other.To && Step.Select(choice => choice.Value).SequenceEqual(other.Step.Select(choice => choice.Value));
     }
 
-    /// <summary>A state reached: the first run to it, each way on from there, and the other runs to it.</summary>
+    /// <summary>The way on numbered <paramref name="Way"/>, from 0, from the state at <paramref name="Place"/>: a run to where it ends.</summary>
+    private readonly record struct Via(int Place, int Way);
+
+    /// <summary>A state reached: the first run to it, each way on from there, and the other runs to it, by the way each came, as a search keeps many.</summary>
     private sealed class State(Reaching first)
     {
         internal Reaching First => first;
 
         internal List<Way> Ways { get; } = [];
 
-        internal List<Reaching> Others { get; } = [];
+        internal List<Via> Others { get; } = [];
+
+        /// <summary>The first run to this state, then its way on numbered <paramref name="way"/>.</summary>
+        internal Reaching On(int way) => new(First.Then(Ways[way].Step), First.Steps + 1);
     }
 
     /// <summary>One of the other runs to the state at <paramref name="Place"/>.</summary>

@@ -8,10 +8,11 @@ namespace Proptastic.Stateful;
 
 /// <summary>
 /// The states runs of steps end at, for <c>.InEveryState(…)</c> (decision 223), told apart by what
-/// the test's function, <paramref name="given"/>, gives of each, by <c>Equals</c>. It watches each
-/// run as a spec the steps follow does, and tells that spec too.
+/// the test's function, <paramref name="given"/>, gives of each, by <c>Equals</c>, and visited in at
+/// most <paramref name="most"/> runs. It watches each run as a spec the steps follow does, and
+/// tells that spec too.
 /// </summary>
-internal sealed class Places<TState>(Func<TState, object?> given) : IPlaces
+internal sealed class Places<TState>(Func<TState, object?> given, int most = Exhaustive.Most) : IPlaces
 {
     private readonly Dictionary<Given, int> places = [];
     private readonly List<Given> states = [];
@@ -44,6 +45,9 @@ internal sealed class Places<TState>(Func<TState, object?> given) : IPlaces
             last = new Given(given(state!));
         },
     };
+
+    /// <inheritdoc/>
+    public int Most => most;
 
     /// <inheritdoc/>
     public int? Place()

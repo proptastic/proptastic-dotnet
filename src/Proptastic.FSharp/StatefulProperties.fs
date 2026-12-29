@@ -50,6 +50,10 @@ type StatefulProperty<'State> internal (inner: Proptastic.StatefulProperty<'Stat
     member _.Omnistatewise(state: 'State -> 'Key) =
         StatefulProperty<'State>(inner.Omnistatewise(Func<'State, 'Key>(state)))
 
+    /// <summary>The most runs <c>InEveryState</c> may take to visit every state, 100,000 unless it says: <c>limit 1_000_000</c>.</summary>
+    member _.Limit(runs: int) =
+        StatefulProperty<'State>(inner.Limit runs)
+
     /// <summary>An action of the spec the steps follow that can't come up, and why: printed, and a failure if it does.</summary>
     member _.Unreachable(action: string, reason: string) =
         StatefulProperty<'State>(inner.Unreachable(action, reason))

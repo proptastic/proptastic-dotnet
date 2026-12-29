@@ -141,7 +141,7 @@ public sealed partial record StatefulProperty<TState>
     /// </code>
     /// </example>
     public ThreadedProperty<TState> Threads(int count) =>
-        new(steps, count, (tries, seed), refusal ?? (everyState is null ? ThreadedProperty<TState>.Refused(steps, count, examples.Count) : NotOnThreads));
+        new(steps, count, (tries, seed), Refusal ?? (everyState is null ? ThreadedProperty<TState>.Refused(steps, count, examples.Count) : NotOnThreads));
 
     /// <summary>
     /// Runs it now: the examples, then the random tries, each on a new state. A try fails when an
@@ -158,9 +158,9 @@ public sealed partial record StatefulProperty<TState>
     /// <summary>Runs it now, as <c>Check</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
     internal void Checked(Assembly tests, (string Test, string File, int Line) at)
     {
-        if (refusal is not null)
+        if (Refusal is { } refused)
         {
-            throw new ArgumentException(Dialect.Hinted(refusal));
+            throw new ArgumentException(Dialect.Hinted(refused));
         }
         var (visiting, places) = Visiting(steps);
         new Run(Asked(tests, at, visiting) with { Places = places }).Check();
