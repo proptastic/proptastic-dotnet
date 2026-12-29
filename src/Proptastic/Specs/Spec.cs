@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Proptastic.Files;
 using Proptastic.Modelling;
+using Proptastic.Report;
 using Proptastic.Running;
 using Proptastic.Specs;
 using Proptastic.Stateful;
@@ -107,9 +108,9 @@ public sealed partial record StatefulProperty<TState>
     /// <summary>Runs the steps following <paramref name="spec"/>, as <c>Follows</c> does, for the test in <paramref name="tests"/> at <paramref name="at"/>: as another language's entry points run it.</summary>
     internal void Followed(Spec<TState> spec, Assembly tests, (string Test, string File, int Line) at)
     {
-        if (refusal is not null)
+        if (Refusal is { } refused)
         {
-            throw new ArgumentException(refusal);
+            throw new ArgumentException(Dialect.Hinted(refused));
         }
         Setting.CheckAll();
         ISpecRoute<TState> following;

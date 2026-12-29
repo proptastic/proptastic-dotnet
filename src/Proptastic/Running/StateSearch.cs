@@ -16,6 +16,9 @@ internal interface IPlaces
     /// <summary>The place of the state the last run ended at, a new one for a state not seen before; null where it didn't end, as one whose draw was discarded.</summary>
     int? Place();
 
+    /// <summary>The most runs a search may take to visit them.</summary>
+    int Most { get; }
+
     /// <summary>The state at <paramref name="place"/>, as a failure shows it.</summary>
     string Text(int place);
 
@@ -30,12 +33,14 @@ internal interface IPlaces
 /// before is that state's first. States are told apart by what the test's function gives, so once
 /// they've all been visited, each other run that reached a state goes one step on too, each state's
 /// first other run before any state's second: it must go on as the first did, or what the function
-/// gives leaves something out.
+/// gives leaves something out. It makes at most <see cref="IPlaces.Most"/> runs to visit the states,
+/// then as many to compare, up to 100,000: the other runs grow far faster than the states, so a
+/// search given more to visit would spend far longer comparing.
 /// </summary>
-internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.Most)
+internal sealed partial class StateSearch(IPlaces places)
 {
-    /// <summary>The most runs it makes: those that visit the states, then those that compare.</summary>
-    internal const int Limit = 2 * Exhaustive.Most;
+    /// <summary>The most runs it makes to visit the states.</summary>
+    private readonly int most = places.Most;
 
     /// <summary>What every edition calls the word, as its hints name it.</summary>
     private const string Word = ".InEveryState(…)";
@@ -48,6 +53,11 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
     private int compared;
     private int runs;
     private At? at = new Starting(false);
+
+    /// <summary>The most runs it makes: those that visit the states, then those that compare.</summary>
+    internal long Limit => (long)most + Comparing;
+
+    private int Comparing => Math.Min(most, Exhaustive.Most);
 
     /// <summary>Whether there's nothing left to run.</summary>
     internal bool Done => at is null;
@@ -124,7 +134,7 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
         var first = states[place].First;
         if (first.Steps == Stateful.Script<object>.Most)
         {
-            throw TooMany($"the {Stateful.Script<object>.Most} steps a run may take");
+            throw TooMany($"the {Stateful.Script<object>.Most} steps a run may take", "");
         }
         Enough();
         at = Onward.Visiting(place, first);
@@ -135,23 +145,26 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
     {
         if (runs >= most)
         {
-            throw TooMany($"{Grouped(Exhaustive.Most)} runs");
+            throw TooMany($"{Grouped(most)} runs", "allow more with .Limit(…), ");
         }
     }
 
-    private Stopped TooMany(string limit) => new(
+    /// <summary>It ran out of <paramref name="limit"/>; <paramref name="more"/> says how to allow more of it, where that can be.</summary>
+    private Stopped TooMany(string limit, string more) => new(
         limit + " didn't reach every state",
         [new Fact("states so far", Grouped(states.Count)), new Fact("the furthest", Furthest() + " in")],
-        $"bound what the steps draw or how far the state can go, leave out of {Word} what no step depends on, or take it off to sample runs");
+        $"bound what the steps draw or how far the state can go, leave out of {Word} what no step depends on, {more}or take it off to sample runs");
 
     /// <summary>One way on from a state's first run ended at <paramref name="to"/>.</summary>
     private void Visited(Onward onward, Choice[] drawn, int? to)
     {
         var taken = onward.Took(drawn, to is not null);
-        states[onward.Place].Ways.Add(new Way(onward.Step(taken), to));
+        var ways = states[onward.Place].Ways;
+        var via = new Via(onward.Place, ways.Count);
+        ways.Add(new Way(onward.Step(taken), to));
         if (to is { } place)
         {
-            Reached(place, new Reaching(taken, onward.From.Steps + 1));
+            Reached(place, via, new Reaching(taken, onward.From.Steps + 1));
         }
         if (Exhaustive.Next(onward.Step(taken)) is not { } following)
         {
@@ -162,8 +175,8 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
         at = onward.OnTo(following);
     }
 
-    /// <summary><paramref name="run"/> ended at <paramref name="place"/>: the first to, or another.</summary>
-    private void Reached(int place, Reaching run)
+    /// <summary><paramref name="run"/>, which came by <paramref name="via"/>, ended at <paramref name="place"/>: the first to, or another.</summary>
+    private void Reached(int place, Via via, Reaching run)
     {
         if (place == states.Count)
         {
@@ -171,7 +184,7 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
         }
         else if (run.Steps < Stateful.Script<object>.Most)
         {
-            states[place].Others.Add(run);
+            states[place].Others.Add(via);
         }
     }
 
@@ -182,13 +195,14 @@ internal sealed partial class StateSearch(IPlaces places, int most = Exhaustive.
     /// <summary>Goes on to the next of the other runs, where there is one and there are runs left.</summary>
     private void Compare()
     {
-        if (compared == others.Count || runs >= most)
+        if (compared == others.Count || runs >= Comparing)
         {
             at = null;
             return;
         }
         var other = others[compared];
-        at = Onward.ToCompare(other.Place, states[other.Place].Others[other.Which]);
+        var via = states[other.Place].Others[other.Which];
+        at = Onward.ToCompare(other.Place, states[via.Place].On(via.Way));
     }
 
     /// <summary>

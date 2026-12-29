@@ -105,6 +105,7 @@ module internal Hints =
             "Exhaustively"
             "InEveryState"
             "Omnistatewise"
+            "Limit"
             "Allow"
             "Unreachable"
             "Threads"

@@ -69,7 +69,7 @@ internal sealed partial class Run
     /// state, or every value, where it runs them all; else as <see cref="Limit(int, int)"/> says.
     /// </summary>
     private static int Limit(Inputs inputs, int tries) =>
-        inputs.States is not null ? inputs.Entries + StateSearch.Limit
+        inputs.States is { } states ? (int)Math.Min(int.MaxValue, inputs.Entries + states.Limit)
         : inputs.Every is { } every ? inputs.Entries + every.Count
         : Limit(tries, inputs.Entries);
 
@@ -94,7 +94,7 @@ internal sealed partial class Run
     private void GiveUpPast(Count count, Seed seed)
     {
         var discarded = count.Discarded;
-        if (discarded > count.Limit * DiscardsPerTry && discards.Most is ({ } by, var most))
+        if (discarded > (long)count.Limit * DiscardsPerTry && discards.Most is ({ } by, var most))
         {
             var message = GaveUp(by, most, (count.Tried, discarded));
             Inconclusive(new Ending(Ending.GaveUp, [by], message), seed, (count.Tried, discarded));

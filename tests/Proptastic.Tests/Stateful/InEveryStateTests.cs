@@ -33,9 +33,9 @@ public class InEveryStateTests
     /// <summary>Every run a search of <paramref name="steps"/>, of at most <paramref name="most"/> runs, asks for, made.</summary>
     private static StateSearch Searched<TState>(Steps<TState> steps, Func<TState, object?> state, int most = Exhaustive.Most)
     {
-        var places = new Places<TState>(state);
+        var places = new Places<TState>(state, most);
         var watched = steps with { Watching = places.Watching(steps.Watching) };
-        var search = new StateSearch(places, most);
+        var search = new StateSearch(places);
         while (!search.Done)
         {
             var source = Source.Replay(search.Next());
@@ -128,10 +128,10 @@ public class InEveryStateTests
         var adds = Steps(() => new Cell()).Step("add", Integers().AtLeast(0).AtMost(9), (cell, by) => cell.Number += by);
         Assert.Equal(
             """
-            p failed: 100,000 runs didn't reach every state
+            p failed: 200 runs didn't reach every state
               states so far: 28
                the furthest: 3 steps in
-              ! bound what the steps draw or how far the state can go, leave out of .InEveryState(…) what no step depends on, or take it off to sample runs
+              ! bound what the steps draw or how far the state can go, leave out of .InEveryState(…) what no step depends on, allow more with .Limit(…), or take it off to sample runs
             """.ReplaceLineEndings("\n"),
             Stopped(adds, cell => cell.Number, 200));
         var slow = Steps(() => new Cell()).Step("add", cell => cell.Number++);
@@ -249,6 +249,49 @@ public class InEveryStateTests
         Assert.Equal(
             "proptastic: p passed in 4 states so far, before its budget of 2s ran out",
             Searched(Switches(2), cell => cell.Number).RanOut("p", "2s"));
+    }
+
+    [Fact]
+    public void A_search_makes_as_many_runs_as_its_given()
+    {
+        // two runs of no steps, and four ways on from each of four states
+        ForAll(Switches(2)).InEveryState(cell => cell.Number).Limit(18).Check("Enough");
+        var stopped = Assert.Throws<PropertyFailedException>(() => ForAll(Switches(2)).Limit(17).InEveryState(cell => cell.Number).Check("Short"));
+        Assert.StartsWith("Short failed: 17 runs didn't reach every state", stopped.Message);
+        Assert.Contains("allow more with .Limit(…)", stopped.Message);
+    }
+
+    [Theory]
+    [InlineData(17, 34)]
+    [InlineData(100_000, 200_000)]
+    [InlineData(1_000_000, 1_100_000)]
+    [InlineData(int.MaxValue, int.MaxValue + 100_000L)]
+    public void The_most_runs_it_makes_are_those_that_visit_and_up_to_100000_that_compare(int most, long made) =>
+        Assert.Equal(made, new StateSearch(new Places<Cell>(cell => cell.Number, most)).Limit);
+
+    /// <summary>Ten times the limit is past an int, and a draw is discarded.</summary>
+    [Theory]
+    [InlineData(300_000_000)]
+    [InlineData(int.MaxValue)]
+    public void A_limit_of_as_many_runs_as_there_can_be_still_allows_a_discarded_draw(int most)
+    {
+        var even = Steps(() => new Cell()).Step("set", Integers().AtLeast(0).AtMost(3), (cell, number) =>
+        {
+            Assume(number % 2 == 0);
+            cell.Number = number;
+        });
+        ForAll(even).InEveryState(cell => cell.Number).Limit(most).Check("Even");
+    }
+
+    [Fact]
+    public void A_limit_needs_every_state_and_a_run()
+    {
+        const string alone = "proptastic: .Limit(…) is how many runs .InEveryState(…) may take to visit every state: add that, or say how many random runs to make with .Tries(…)";
+        var limited = ForAll(Switches(2)).Limit(9);
+        Assert.Equal(alone, Assert.Throws<ArgumentException>(() => limited.Check("Alone")).Message);
+        Assert.Equal(alone, Assert.Throws<ArgumentException>(() => limited.Threads(2).Check("Threaded")).Message);
+        var none = ForAll(Switches(2)).InEveryState(cell => cell.Number).Limit(0);
+        Assert.Equal("proptastic: .Limit(n) takes at least 1 run: 0", Assert.Throws<ArgumentException>(() => none.Check("None")).Message);
     }
 
     [Fact]

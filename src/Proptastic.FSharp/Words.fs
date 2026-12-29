@@ -112,6 +112,22 @@ module Words =
     /// <summary><c>inEveryState</c> by another name: for all lamps, omnistatewise.</summary>
     let omnistatewise (state: 'State -> 'Key) (property: StatefulProperty<'State>) = property.Omnistatewise state
 
+    /// <summary>
+    /// The most runs <c>inEveryState</c> may take to visit every state, in place of 100,000. It may
+    /// take as many again, up to 100,000, to check that runs to one state go on alike. A failure
+    /// that ran out says how many states it reached.
+    /// </summary>
+    /// <example><code lang="fsharp">
+    /// steps (fun () -> ref 0)
+    /// |> Steps.step "turn" (integers () |> Domain.atLeast 0 |> Domain.atMost 9) (fun at by ->
+    ///     at.Value &lt;- (at.Value + by) % 40)
+    /// |> forAll
+    /// |> inEveryState (fun at -> at.Value)
+    /// |> limit 400_000
+    /// |> check ()
+    /// </code></example>
+    let limit (runs: int) (property: StatefulProperty<'State>) = property.Limit runs
+
     /// <summary>A health check that's fine for this property, and why: <c>allow "filter" "most strings aren't dates"</c>.</summary>
     let inline allow (check: string) (why: string) (property: ^P) : ^P =
         (^P: (member Allow: string * string -> ^P) (property, check, why))
