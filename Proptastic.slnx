@@ -30,6 +30,10 @@
     <Project Path="docs/SortingPinned/SortingPinned.csproj" />
     <Project Path="docs/SortingPinnedFSharp/SortingPinnedFSharp.fsproj" />
   </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Proptastic.Bench/Proptastic.Bench.csproj" />
+    <Project Path="bench/Proptastic.Bench.FSharp/Proptastic.Bench.FSharp.fsproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoveredSample/CoveredSample.csproj" />
     <Project Path="tests/SwitchedSample/SwitchedSample.csproj" />

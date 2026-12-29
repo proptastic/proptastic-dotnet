@@ -19,6 +19,17 @@ setup:
 start-here:
     @cat .github/start-here.txt
 
+# Times the library's run of a property, scenario by scenario, or those the arguments pick, in C#,
+# or in F# with fsharp first: just bench list --slow, just bench fsharp steps
+[group('run')]
+[script('bash')]
+bench *args:
+    set -euo pipefail
+    project=Proptastic.Bench
+    if [ "${1:-}" = fsharp ]; then project=Proptastic.Bench.FSharp; shift; fi
+    dotnet build --configuration Release --verbosity quiet "bench/$project" >&2
+    "bench/$project/bin/Release/net10.0/$project" "$@"
+
 # Compiles the library and its tests, every warning an error
 [group('build')]
 build:
@@ -30,7 +41,7 @@ fmt:
     dotnet build src/Proptastic.Generators -m:12
     dotnet format Proptastic.slnx
     dotnet tool restore
-    dotnet fantomas src tests docs samples
+    dotnet fantomas src tests docs samples bench
 
 # Checks the format and every analyzer, as errors, without the tests
 [group('check')]
@@ -46,7 +57,7 @@ lint:
     # the F# in every folder, so a new project is checked without being listed: Fantomas skips
     # build output
     dotnet tool restore
-    dotnet fantomas --check src tests docs samples
+    dotnet fantomas --check src tests docs samples bench
     # the F#'s shape: rule 16's limits and FSharpLint's other rules, as fsharplint.json sets them
     sh scripts/fsharplint.sh
     # every file compiled again, so each analyzer sees all of it: cleaned first, then built, as a

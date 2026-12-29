@@ -31,13 +31,11 @@ internal static class Exhaustive
             var source = Source.Replay(prefix);
             draw(source);
             var drawn = source.Typed.Choices;
-            // A choice of a bound at or past the most takes each of its values in turn, each a
-            // sequence of its own, so there are more than the most: said now, not after counting.
-            if (drawn.Length > Longest || Array.Exists(drawn, choice => choice.Bound >= (ulong)most))
+            found.Add(drawn);
+            if (drawn.Length > Longest || AtLeast(found.Count, drawn, most) > (ulong)most)
             {
                 return null;
             }
-            found.Add(drawn);
             if (Next(drawn) is not { } next)
             {
                 return found;
@@ -45,6 +43,22 @@ internal static class Exhaustive
             prefix = next;
         }
         return null;
+    }
+
+    /// <summary>
+    /// The fewest sequences there can be, <paramref name="found"/> of them so far and
+    /// <paramref name="drawn"/> the last, or some number past <paramref name="most"/>: each choice
+    /// still takes the values up to its bound in turn, each at least one sequence of its own, so a
+    /// domain with too many is told by its first few draws, not after counting.
+    /// </summary>
+    private static ulong AtLeast(int found, Choice[] drawn, int most)
+    {
+        var least = (ulong)found;
+        for (var at = 0; at < drawn.Length && least <= (ulong)most; at++)
+        {
+            least += Math.Min(drawn[at].Bound - drawn[at].Value, (ulong)most);
+        }
+        return least;
     }
 
     /// <summary>The sequence after <paramref name="drawn"/>: its last choice below its bound raised by 1, those after it dropped.</summary>

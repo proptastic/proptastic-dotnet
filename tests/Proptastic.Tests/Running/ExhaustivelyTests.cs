@@ -39,6 +39,33 @@ public class ExhaustivelyTests
         Assert.Equal(Enumerable.Range(1, 50), seen.Order());
     }
 
+    /// <summary>So a random pass, which counts its domains' ways for its hint, never counts far for nothing.</summary>
+    [Fact]
+    public void Draws_with_too_many_values_are_told_by_the_first_few()
+    {
+        Assert.Equal((100, 100), Counted(Integers().AtLeast(0).AtMost(99)));
+        Assert.Equal((null, 1), Counted(Integers().AtLeast(0).AtMost(100)));
+        Assert.Equal((null, 1), Counted(Integers<long>()));
+        var (ways, drew) = Counted(Lists(Booleans()));
+        Assert.Null(ways);
+        // each element adds its flag's other way and its own
+        Assert.InRange(drew, 2, 99);
+    }
+
+    /// <summary>How many ways <paramref name="domain"/> draws, null past 100, and how many draws it took to tell.</summary>
+    private static (int? Ways, int Drew) Counted<T>(Domain<T> domain)
+    {
+        var drew = 0;
+        var every = Exhaustive.Every(
+            source =>
+            {
+                drew++;
+                return [source.Draw(domain)];
+            },
+            100);
+        return (every?.Count, drew);
+    }
+
     [Fact]
     public void The_first_failing_value_fails_and_shrinks()
     {
