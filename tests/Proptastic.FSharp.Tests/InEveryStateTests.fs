@@ -56,6 +56,34 @@ let ``a state that leaves something out fails in F#'s words`` () =
     Assert.Contains("two runs reach one state, then go on differently", report)
     Assert.Contains("! the next step depends on something |> inEveryState … leaves out: add it", report)
 
+/// A dial of 400 places turned by up to 299, 120,000 ways, so its last runs walk on.
+let dial turn =
+    steps (fun () -> ref 0)
+    |> Steps.step "turn" (integers () |> Domain.atLeast 0 |> Domain.atMost 299) (fun (at: int ref) by ->
+        turn at.Value by
+        at.Value <- (at.Value + by) % 400)
+    |> forAll
+    |> inEveryState (fun at -> at.Value)
+    |> limit 200_000
+
+[<Fact>]
+let ``a search past 100,000 runs visits every state`` () =
+    let said = printed (fun () -> dial (fun _ _ -> ()) |> check ())
+
+    Assert.EndsWith(
+        "passed in every state: 400, the furthest 2 steps in · 334 of 119,601 other runs to them compared",
+        said
+    )
+
+[<Fact>]
+let ``a failure past 100,000 runs takes the fewest steps`` () =
+    let report =
+        Failures.report (fun () -> dial (fun at by -> Assert.False((at = 398 && by = 7), "sticks")) |> check ())
+
+    Assert.Contains("1. turn(99)", report)
+    Assert.Contains("3. turn(7)", report)
+    Assert.DoesNotContain("4. turn(", report)
+
 [<Fact>]
 let ``it doesn't go with threads`` () =
     let refused =
@@ -78,7 +106,7 @@ let ``a limit says how many runs it may take, and running out names it`` () =
         |> check ()
 
     // two runs of no steps, and four ways on from each of four states
-    Assert.EndsWith("the furthest 2 steps in · 4 of 13 other runs to them compared", printed (visited 18))
+    Assert.EndsWith("the furthest 2 steps in · 5 of 13 other runs to them compared", printed (visited 18))
     let report = Failures.report (visited 17)
     Assert.Contains("failed: 17 runs didn't reach every state", report)
     Assert.Contains("allow more with |> limit …, or take it off to sample runs", report)

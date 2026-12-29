@@ -87,23 +87,12 @@ public sealed partial class Source
     }
 
     /// <summary>
-    /// A choice in 0 to <paramref name="bound"/>, the bound up to 128 bits wide, drawn as
-    /// <see cref="Wider"/> draws one: at random the near end with its chance where there's one,
-    /// and one of <paramref name="widths"/> one try in 16, where there are any.
-    /// </summary>
-    internal UInt128 Wide(UInt128 bound, (UInt128 Index, double Chance)? near, IReadOnlyList<UInt128> widths)
-    {
-        var limbs = WideIndices.Limbs(bound);
-        var nearLimbs = near is { } end ? new Near(WideIndices.Limbs(end.Index, limbs.Length), end.Chance) : null;
-        var widthLimbs = widths.Select(width => WideIndices.Limbs(width, limbs.Length)).ToList();
-        return WideIndices.Number(Wider(limbs, nearLimbs, widthLimbs));
-    }
-
-    /// <summary>
     /// A choice in 0 to <paramref name="bound"/>, the bound as wide as it needs, as its 64-bit
     /// limbs, the most significant first: kept as one 64-bit choice for each (decision 87). Each
     /// choice's bound is the bound's own 64 bits at that place while every choice before it equals
     /// the bound's, else 2^64-1, so the choices' order is the index's.
+    /// At random it's the near end with its chance where there's one, and one of
+    /// <paramref name="widths"/> one try in 16, where there are any.
     /// </summary>
     internal ulong[] Wider(ulong[] bound, Near? near, IReadOnlyList<ulong[]> widths)
     {
@@ -126,8 +115,11 @@ public sealed partial class Source
     /// <summary>The next <paramref name="count"/> choices replayed, as limbs: 0 for each past the end.</summary>
     private ulong[] ReplayedLimbs(int count)
     {
-        ulong[] limbs = [.. Enumerable.Range(0, count)
-            .Select(place => next + place < replayed.Count ? replayed[next + place].Value : 0)];
+        var limbs = new ulong[count];
+        for (var place = 0; place < count && next + place < replayed.Count; place++)
+        {
+            limbs[place] = replayed[next + place].Value;
+        }
         next += count;
         return limbs;
     }

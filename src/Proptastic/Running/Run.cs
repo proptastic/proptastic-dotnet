@@ -119,13 +119,15 @@ internal sealed partial class Run(Asked asked)
     /// Tries until the count reaches its limit, or the budget runs out first. A budget never stops a
     /// property before a try has run (decision 213): it's read only once a try has run and wasn't
     /// discarded, a corpus entry's among them, so a pass it cut short tried at least one. Tries
-    /// all discarded go on past the budget until one runs or the run gives up, as without one.
+    /// all discarded go on past the budget until one runs or the run gives up, as without one. A
+    /// search over every state keeps to a limit of its own, but for the runs that show why it stops;
+    /// where one of its runs failed on a walk, that's still how a budget that ran out ends it.
     /// </summary>
     private void TryUpToLimit(Count count, Trial trial)
     {
-        while (count.Tried < count.Limit && !trial.Inputs.Done)
+        while ((trial.Inputs.States is not null || count.Tried < count.Limit) && !trial.Inputs.Done)
         {
-            if (count.Tried > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most)
+            if (count.Tried > 0 && trial.Budget is { } most && trial.Clock.Elapsed >= most && trial.Inputs.States?.Breaks() != true)
             {
                 RanOut(count, most, trial.Inputs.States);
                 return;
@@ -141,17 +143,17 @@ internal sealed partial class Run(Asked asked)
     private void Try(Count count, Trial run, Choice[]? guided = null)
     {
         var inputs = run.Inputs;
-        var (source, sizes, outcome) = Drawn(count, inputs, guided);
+        var drawn = Drawn(count, inputs, guided);
         if (inputs.By == By.Random)
         {
-            Healthy(source, run.Seed, count);
+            Healthy(drawn.Source, run.Seed, count);
         }
-        Visited(inputs, source, outcome, (run.Seed, count));
-        if (source.Rejected is not null)
+        if (Visited(inputs, drawn, (run.Seed, count)) is not var (source, sizes, outcome, _))
         {
-            count.Discarded++;
-            discards.Add(source.Rejected);
-            GiveUpPast(count, run.Seed);
+            return;
+        }
+        if (Discarded(source, count, run.Seed))
+        {
             return;
         }
         Counted(count, inputs.FromEntry);
@@ -165,20 +167,34 @@ internal sealed partial class Run(Asked asked)
         Kept(new Found(count.Tried, run.Seed), source.Typed.Choices);
     }
 
+    /// <summary>Whether the try that drew from <paramref name="source"/> was discarded, so counted; it throws where the run gives up.</summary>
+    private bool Discarded(Source source, Count count, Seed seed)
+    {
+        if (source.Rejected is not { } by)
+        {
+            return false;
+        }
+        count.Discarded++;
+        discards.Add(by);
+        GiveUpPast(count, seed);
+        return true;
+    }
+
     /// <summary>
     /// A try's source, from the run's inputs: guided, targeted once a quarter of the tries are
     /// done, or the next; the sizes it draws; and what came of its draw and run, null where it passed.
     /// </summary>
-    private (Source Source, List<SizeDrawn> Sizes, Failed? Outcome) Drawn(Count count, Inputs inputs, Choice[]? guided)
+    private Visit Drawn(Count count, Inputs inputs, Choice[]? guided)
     {
         var targeted = targeting.Started && !inputs.EntryLeft && inputs.Every is null && inputs.States is null && count.Tried + 1 > count.Limit / 4;
+        inputs.States?.Follow(classified.Counts.Count == 0);
         var source = inputs.Next(guided ?? (targeted ? targeting.Next() : null));
         List<SizeDrawn> sizes = [];
         source.Sizes = sizes;
         source.Fitting = lastFits = Fits();
         var outcome = Watched(source);
         lastDrawn = source.Drew.Choices;
-        return (source, sizes, outcome);
+        return new Visit(source, sizes, outcome, lastTry);
     }
 
     /// <summary>A try that ran, counted in the classifications and <paramref name="sizes"/>, its requirements and its targets.</summary>

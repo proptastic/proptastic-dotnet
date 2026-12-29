@@ -31,7 +31,7 @@ public class SpecPartsTests
     }
 
     private static DrawnStep<Dictionary<string, int>> Drawn(string name, params object?[] arguments) =>
-        new(0, new StepName(name).Said(arguments), _ => { }) { Name = name, Arguments = arguments };
+        new(0, new StepName(name).Later(arguments), _ => { }) { Name = name, Arguments = arguments };
 
     [Fact]
     public void A_graph_is_its_states_their_initial_ones_and_each_actions_edges()
@@ -146,7 +146,7 @@ public class SpecPartsTests
     {
         var reserve = Following("Reserve");
         reserve.Watching.Start(new() { ["position"] = 80, ["reserved"] = 0 });
-        var left = Assert.Throws<Left>(() => reserve.Watching.Step(new() { ["position"] = 80, ["reserved"] = 30 }, [Drawn("reserve", "A").Said], Drawn("reserve", "A")));
+        var left = Assert.Throws<Left>(() => reserve.Watching.Step(new() { ["position"] = 80, ["reserved"] = 30 }, [Drawn("reserve", "A").Later], Drawn("reserve", "A")));
         Assert.EndsWith(
             "step 1 is not one spec Reserve allows: reserve(\"A\")\n  allowed position = 80, reserved = 15\n  did     position = 80, reserved = 30\n  differs reserved 15 → 30",
             left.Message,

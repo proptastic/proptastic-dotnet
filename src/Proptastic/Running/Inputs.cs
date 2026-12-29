@@ -69,7 +69,7 @@ internal sealed class Inputs(IReadOnlyList<Entry> entries, SplitMix64 stream, IR
     internal Source Next(Choice[]? targeted = null)
     {
         (By, var source) = next < entries.Count ? (By.Entry, Source.Replay(entries[next++].Choices.Choices))
-            : states is not null ? (By.Every, Source.Replay(states.Next()))
+            : states is not null ? (By.Every, Source.Stepwise(states.Next()))
             : every is not null ? (By.Every, Source.Replay(every[nextOfEvery++]))
             : targeted is not null ? (By.Targeted, Source.Replay(targeted))
             : (By.Random, Source.Random(stream.Next()));

@@ -116,7 +116,7 @@ internal sealed class SpecFollowing<TState> : ISpecRoute<TState>
     }
 
     /// <summary>The step <paramref name="drawn"/>, the last of <paramref name="steps"/>, which reached <paramref name="state"/>: it must reach a state the spec's step for it reaches, or change nothing where the spec has no such step.</summary>
-    private void Stepped(TState state, IReadOnlyList<Stateful.Said> steps, DrawnStep<TState> drawn)
+    private void Stepped(TState state, IReadOnlyList<SaidLater> steps, DrawnStep<TState> drawn)
     {
         if (outside || !spec.Within(state))
         {

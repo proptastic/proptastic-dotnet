@@ -18,6 +18,9 @@ public sealed partial record StatefulProperty<TState>
     /// <summary>The most runs that may take, where <c>.Limit(n)</c> says.</summary>
     private int? limit;
 
+    /// <summary>After how many runs they walk on, in place of 100,000: for tests.</summary>
+    internal int WalksAfter { get; init; } = Exhaustive.Most;
+
     /// <summary>Why it can't run: what was refused as it was built, or a limit that says nothing.</summary>
     private string? Refusal => refusal
         ?? (limit < 1 ? $"proptastic: .Limit(n) takes at least 1 run: {limit}"
@@ -83,9 +86,8 @@ public sealed partial record StatefulProperty<TState>
     /// <summary>
     /// The most runs <see cref="InEveryState{TKey}(Func{TState, TKey})"/> may take to visit every
     /// state, in place of 100,000: <c>.InEveryState(…).Limit(1_000_000)</c>. It may take as many
-    /// again, up to 100,000, to check that runs to one state go on alike. Each run is taken from
-    /// the start, so a model of more states takes longer: a failure that ran out says how many
-    /// states it reached.
+    /// again, up to 100,000, to check that runs to one state go on alike. A model of more states takes
+    /// longer: a failure that ran out says how many states it reached.
     /// </summary>
     /// <param name="runs">The most runs to visit every state in, at least 1.</param>
     /// <returns>The property, given that many runs.</returns>
@@ -108,7 +110,8 @@ public sealed partial record StatefulProperty<TState>
         {
             return (steps, null);
         }
-        var places = new Places<TState>(everyState, limit ?? Exhaustive.Most);
+        // a spec follows each run from its start, so none walks on
+        var places = new Places<TState>(everyState, limit ?? Exhaustive.Most) { WalksAfter = steps.Watching is null ? WalksAfter : int.MaxValue };
         return (steps with { Watching = places.Watching(steps.Watching) }, places);
     }
 }

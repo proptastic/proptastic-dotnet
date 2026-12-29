@@ -51,6 +51,9 @@ internal sealed class Upcoming<TState>
     /// <summary>The next of the steps drawn ahead.</summary>
     private int place;
 
+    /// <summary>Whether the next choice is the flag that says whether another step follows.</summary>
+    private bool flagged = true;
+
     internal Upcoming(Script<TState> script, Steps<TState> steps)
     {
         this.script = script;
@@ -59,9 +62,24 @@ internal sealed class Upcoming<TState>
         script.Lent?.OpenRun(steps.Kinds.Count);
     }
 
+    /// <summary>Where the step drawn last was drawn from, past its flag.</summary>
+    internal int From { get; private set; }
+
+    /// <summary>
+    /// The run failed. Steps drawn before any is taken have read the flag that says stop by then, so
+    /// those that could have been do too: the same choices, for the counterexample.
+    /// </summary>
+    internal void Failed()
+    {
+        if (script is { Ahead: true, Lent: { } source, Played: < Script<TState>.Most } && flagged)
+        {
+            source.Flag(Script<TState>.Another);
+        }
+    }
+
     /// <summary>The next step, on <paramref name="state"/> and the handles in <paramref name="pool"/>: null once the run's steps are done.</summary>
     internal Reached<TState>? Next(TState state, Pool pool) =>
-        script.Lent is { } source ? Drawn(source, new StepDrawing(state, pool)) : Ahead(state);
+        script.Lent is { } source ? Drawn(source, state, pool) : Ahead(state);
 
     /// <summary>The next step drawn ahead, skipped when its precondition doesn't hold of <paramref name="state"/>.</summary>
     private Reached<TState>? Ahead(TState state)
@@ -77,26 +95,40 @@ internal sealed class Upcoming<TState>
     /// <summary>
     /// The next step drawn from <paramref name="source"/> after the flag that says another, its
     /// precondition checked once it's picked, before its arguments: none once the flag says stop,
-    /// or 50 are drawn.
+    /// or 50 are drawn. A draw that's rejected ends the run there, its step not taken.
     /// </summary>
-    private Reached<TState>? Drawn(Source source, StepDrawing drawing)
+    private Reached<TState>? Drawn(Source source, TState state, Pool pool)
     {
         var flag = source.Mark;
+        flagged = false;
         if (script.Played >= Script<TState>.Most || !source.Flag(Script<TState>.Another))
         {
             return null;
         }
         script.Played++;
+        From = source.Mark;
         var span = source.Open(Label.Step, flag);
         try
         {
-            var kind = steps.Kinds[source.Step(steps.Kinds.Count)];
-            return new Reached<TState>(source.Stepping(steps.ByCase(kind), () => kind.Allowed(source, drawing)));
+            return new Reached<TState>(Picked(source, state, pool));
         }
         finally
         {
             source.Close(span);
         }
+    }
+
+    /// <summary>The step picked and drawn from <paramref name="source"/>: null where a precondition doesn't hold.</summary>
+    private DrawnStep<TState>? Picked(Source source, TState state, Pool pool)
+    {
+        var kind = steps.Kinds[source.Step(steps.Kinds.Count)];
+        var drawn = source.Stepping(steps.ByCase(kind), () => script.Ahead ? kind.Draw(source, null) : kind.Allowed(source, new StepDrawing(state, pool)));
+        if (source.Rejected is { } by)
+        {
+            throw new Rejection(by);
+        }
+        flagged = true;
+        return drawn is not null && script.Ahead && !kind.Allows(state, drawn) ? null : drawn;
     }
 }
 
@@ -113,21 +145,38 @@ internal static class Play
     /// </summary>
     internal static void Of<TState>(Steps<TState> steps, Script<TState> script)
     {
+        var upcoming = new Upcoming<TState>(script, steps);
+        try
+        {
+            All(steps, script, upcoming);
+        }
+        catch (Exception thrown) when (thrown is not Rejection && Assumptions.Of(thrown) is null)
+        {
+            upcoming.Failed();
+            throw;
+        }
+    }
+
+    /// <summary>Takes each of <paramref name="script"/>'s steps as <paramref name="upcoming"/> reaches it, as <see cref="Of"/> says.</summary>
+    private static void All<TState>(Steps<TState> steps, Script<TState> script, Upcoming<TState> upcoming)
+    {
         var state = steps.Start();
         var pool = new Pool();
-        var taken = new List<Said>();
-        var upcoming = new Upcoming<TState>(script, steps);
+        var taken = new List<SaidLater>();
         Watched(steps, state, taken, watching => watching.Start(state));
         Holding(steps, state, taken);
         while (upcoming.Next(state, pool) is { } reached)
         {
-            if (reached.Step is not { } drawn || Took(drawn, state, pool, taken) is not { } kept)
+            if (reached.Step is { } drawn && Took(drawn, state, pool, taken) is { } kept)
             {
-                continue;
+                taken.Add(drawn.Later.Keeping(kept));
+                Watched(steps, state, taken, watching => watching.Step(state, taken, drawn));
+                Holding(steps, state, taken);
             }
-            taken.Add(drawn.Said.Keeping(kept));
-            Watched(steps, state, taken, watching => watching.Step(state, taken, drawn));
-            Holding(steps, state, taken);
+            if (script.Lent is { } source)
+            {
+                steps.Watching?.Drew(source, upcoming.From);
+            }
         }
         Watched(steps, state, taken, watching => watching.End());
     }
@@ -137,7 +186,7 @@ internal static class Play
     /// <paramref name="state"/>, from what watches the steps, as a spec they follow does: when the
     /// run left it, the run ends, its failure keyed on the spec.
     /// </summary>
-    private static void Watched<TState>(Steps<TState> steps, TState state, List<Said> taken, Action<Watching<TState>> check)
+    private static void Watched<TState>(Steps<TState> steps, TState state, List<SaidLater> taken, Action<Watching<TState>> check)
     {
         if (steps.Watching is not { } watching)
         {
@@ -149,7 +198,7 @@ internal static class Play
         }
         catch (Left left)
         {
-            var through = left.Through ?? (taken.ToList(), Trace.StateText(state));
+            var through = left.Through ?? (Spelled(taken), Trace.StateText(state));
             var trace = new Trace(through.Taken, through.State, Ending.Spec) { Key = left.Key, More = left.More };
             throw new Traced(left.Message, trace);
         }
@@ -160,7 +209,7 @@ internal static class Play
     /// the flow's: the handles it kept, or null when it wasn't taken, as one whose handle isn't
     /// live wasn't. Its own failure ends the run.
     /// </summary>
-    private static List<KeptHandle>? Took<TState>(DrawnStep<TState> drawn, TState state, Pool pool, List<Said> taken)
+    private static List<KeptHandle>? Took<TState>(DrawnStep<TState> drawn, TState state, Pool pool, List<SaidLater> taken)
     {
         var (kept, thrown) = pool.Taken(() => drawn.Take(state));
         if (thrown is null)
@@ -177,24 +226,27 @@ internal static class Play
             ExceptionDispatchInfo.Throw(thrown);
         }
         var ending = thrown is HandleTypes or Empty || Assertions.Failed(thrown) ? Ending.Failed : Ending.Threw;
-        var trace = new Trace([.. taken, drawn.Said.Keeping(kept)], Trace.StateText(state), ending);
+        var trace = new Trace([.. Spelled(taken), drawn.Said.Keeping(kept)], Trace.StateText(state), ending);
         var said = ending == Ending.Threw ? $"{thrown.GetType().Name}: {thrown.Message}" : thrown.Message;
         throw new Traced(said + "\n" + trace.Line, trace, thrown);
     }
+
+    /// <summary>The steps <paramref name="taken"/> as a failure shows them, which a pass never asks for.</summary>
+    private static List<Said> Spelled(List<SaidLater> taken) => [.. taken.Select(later => later.Said)];
 
     /// <summary>Whether <paramref name="thrown"/> skips the step: a handle that isn't live, or an assumption that doesn't hold.</summary>
     private static bool Skips(Exception thrown) => thrown is NotLive or Rejection { By: Rejection.Assumed };
 
     /// <summary>Each invariant, after <paramref name="taken"/>: the first that doesn't hold ends the run.</summary>
-    private static void Holding<TState>(Steps<TState> steps, TState state, List<Said> taken)
+    private static void Holding<TState>(Steps<TState> steps, TState state, List<SaidLater> taken)
     {
         var broken = steps.Invariants.FirstOrDefault(invariant => !invariant.Holds(state));
         if (broken.Holds is null)
         {
             return;
         }
-        var trace = new Trace([.. taken], Trace.StateText(state), Ending.Broke, broken.Name);
-        throw new Traced(Trace.Broke(broken.Name, taken), trace);
+        var trace = new Trace(Spelled(taken), Trace.StateText(state), Ending.Broke, broken.Name);
+        throw new Traced(Trace.Broke(broken.Name, trace.Taken), trace);
     }
 }
 

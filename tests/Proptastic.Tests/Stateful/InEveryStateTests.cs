@@ -38,7 +38,7 @@ public class InEveryStateTests
         var search = new StateSearch(places);
         while (!search.Done)
         {
-            var source = Source.Replay(search.Next());
+            var source = Source.Stepwise(search.Next());
             var ended = true;
             try
             {
