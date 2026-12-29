@@ -67,3 +67,25 @@ let ``it doesn't go with threads`` () =
             |> check ())
 
     Assert.Contains("|> inEveryState … visits states one step at a time", refused.Message)
+
+[<Fact>]
+let ``a limit says how many runs it may take, and running out names it`` () =
+    let visited runs () =
+        switches 2
+        |> forAll
+        |> inEveryState (fun row -> row.On)
+        |> limit runs
+        |> check ()
+
+    // two runs of no steps, and four ways on from each of four states
+    Assert.EndsWith("the furthest 2 steps in · 4 of 13 other runs to them compared", printed (visited 18))
+    let report = Failures.report (visited 17)
+    Assert.Contains("failed: 17 runs didn't reach every state", report)
+    Assert.Contains("allow more with |> limit …, or take it off to sample runs", report)
+
+[<Fact>]
+let ``a limit needs every state`` () =
+    let refused =
+        Assert.Throws<ArgumentException>(fun () -> switches 2 |> forAll |> limit 9 |> check ())
+
+    Assert.Contains("|> limit … is how many runs |> inEveryState … may take", refused.Message)
