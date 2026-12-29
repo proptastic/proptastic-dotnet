@@ -54,9 +54,9 @@ internal static class Exhaustive
     private static ulong AtLeast(int found, Choice[] drawn, int most)
     {
         var least = (ulong)found;
-        for (var at = 0; at < drawn.Length && least <= (ulong)most; at++)
+        foreach (var choice in drawn)
         {
-            least += Math.Min(drawn[at].Bound - drawn[at].Value, (ulong)most);
+            least += Math.Min(choice.Bound - choice.Value, (ulong)most);
         }
         return least;
     }
