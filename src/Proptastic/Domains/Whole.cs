@@ -42,6 +42,19 @@ internal sealed record Whole
     /// <summary>Whether the random draw leans to the widths in range (decision 149).</summary>
     private bool LeansToWidths { get; init; }
 
+    /// <summary>What the random draw leans to, worked out once: for these numbers alone, so a copy that changes them starts its own.</summary>
+    private Leaning Leans { get; init; } = new();
+
+    /// <summary>The near end, as limbs, and the widths, each as many limbs as the bound. It says nothing of which numbers these are, so any equals any.</summary>
+    private sealed record Leaning
+    {
+        internal (Near? Near, IReadOnlyList<ulong[]> Widths)? To { get; set; }
+
+        public bool Equals(Leaning? other) => other is not null;
+
+        public override int GetHashCode() => 0;
+    }
+
     /// <summary>The numbers from the key <paramref name="min"/> to the key <paramref name="max"/>, where <paramref name="zero"/> is 0's.</summary>
     internal Whole(UInt128 min, UInt128 max, UInt128 zero)
     {
@@ -55,14 +68,14 @@ internal sealed record Whole
     }
 
     /// <summary>These numbers, the random draw leaning to the widths among them where <paramref name="lean"/> says.</summary>
-    internal Whole WithWidths(bool lean) => this with { LeansToWidths = lean };
+    internal Whole WithWidths(bool lean) => this with { LeansToWidths = lean, Leans = new() };
 
     /// <summary>These numbers without the keys given, each left out by its index; null if none would be left.</summary>
     internal Whole? Without(IEnumerable<UInt128> keys)
     {
         var indices = keys.Select(IndexOf).OfType<UInt128>();
         UInt128[] skipped = [.. Skipped.Concat(indices).Distinct().Order()];
-        return (UInt128)skipped.Length <= Span ? this with { Skipped = skipped } : null;
+        return (UInt128)skipped.Length <= Span ? this with { Skipped = skipped, Leans = new() } : null;
     }
 
     /// <summary>The largest index a draw takes, once the left-out ones are stepped over.</summary>
@@ -71,9 +84,14 @@ internal sealed record Whole
     /// <summary>One number's key.</summary>
     internal UInt128 Draw(Source source)
     {
-        (UInt128, double)? near = NearEnd() is { } end ? (end, NearEndChance) : null;
-        return At(Past(source.Wide(Bound, near, Widths())));
+        var bound = WideIndices.Limbs(Bound);
+        var (near, widths) = source.Afresh ? Leans.To ??= LeansTo(bound.Length) : (null, []);
+        return At(Past(WideIndices.Number(source.Wider(bound, near, widths))));
     }
+
+    /// <summary>The near end, where there's one, and the widths, as <paramref name="limbs"/> limbs each.</summary>
+    private (Near? Near, IReadOnlyList<ulong[]> Widths) LeansTo(int limbs) =>
+        (NearEnd() is { } end ? new Near(WideIndices.Limbs(end, limbs), NearEndChance) : null, Widths().ConvertAll(width => WideIndices.Limbs(width, limbs)));
 
     /// <summary>One number's key, each index as likely as another, as a calendar's offsets are drawn.</summary>
     internal UInt128 Evenly(Source source) => At(Past(source.Even((ulong)Bound)));

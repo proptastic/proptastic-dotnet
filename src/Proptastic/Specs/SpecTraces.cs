@@ -90,7 +90,7 @@ internal sealed class SpecTraces<TState> : ISpecRoute<TState>
     }
 
     /// <summary>The step <paramref name="drawn"/>, the last of <paramref name="taken"/>, which reached <paramref name="state"/>: kept, unless the run left the model.</summary>
-    private void Stepped(TState state, IReadOnlyList<Stateful.Said> taken, DrawnStep<TState> drawn)
+    private void Stepped(TState state, IReadOnlyList<SaidLater> taken, DrawnStep<TState> drawn)
     {
         if (outside || !spec.Within(state))
         {
@@ -109,7 +109,7 @@ internal sealed class SpecTraces<TState> : ISpecRoute<TState>
         at = step.After;
         if (judging is { } tlc)
         {
-            Judged(new Taken(step, ([.. taken], Trace.StateText(state))), tlc);
+            Judged(new Taken(step, ([.. taken.Select(later => later.Said)], Trace.StateText(state))), tlc);
         }
     }
 

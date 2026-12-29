@@ -2,6 +2,8 @@
   "solution": {
     "path": "Proptastic.slnx",
     "projects": [
+      "bench/Proptastic.Bench/Proptastic.Bench.csproj",
+      "bench/Proptastic.Bench.FSharp/Proptastic.Bench.FSharp.fsproj",
       "src/Proptastic.Generators/Proptastic.Generators.csproj",
       "src/Proptastic.Portable.Generators/Proptastic.Portable.Generators.csproj",
       "src/Proptastic.Shape/Proptastic.Shape.csproj",

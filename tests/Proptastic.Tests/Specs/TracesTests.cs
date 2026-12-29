@@ -66,7 +66,7 @@ public partial class TracesTests
         Assert.IsType<SpecTraces<Count>>(ForAll(Counter()).Route(Spec("Counter", (Count count) => new { i = count.Value < 0 ? 1L << 31 : count.Value }, _ => true, graph), "/"));
 
     private static DrawnStep<Count> Drawn(string name, params object?[] arguments) =>
-        new(0, new StepName(name).Said(arguments), _ => { }) { Name = name, Arguments = arguments };
+        new(0, new StepName(name).Later(arguments), _ => { }) { Name = name, Arguments = arguments };
 
     [Fact]
     public void Without_a_graph_the_steps_are_kept_and_without_TLC_the_pass_says_they_werent_checked()
