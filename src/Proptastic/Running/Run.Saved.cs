@@ -37,7 +37,7 @@ internal sealed partial class Run
         if (Tried(Source.Spanned(saved.Choices.Choices)) is { } failed)
         {
             savedUnder = saved.Tzdb;
-            throw Reporting(failed, new Found(null, saved.Seed), (keeping, telling), (0, 0, false));
+            throw Reporting(failed, new Found(null, saved.Seed) { By = FoundBy.Kept }, (keeping, telling), (0, 0, false));
         }
         keeping.Passed();
     }

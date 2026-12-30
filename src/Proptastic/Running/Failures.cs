@@ -27,15 +27,35 @@ internal sealed record Shrinking(Failed Failed, int Steps, bool Flaky)
     internal bool Shrank { get; init; } = !Flaky;
 }
 
-/// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved.</summary>
+/// <summary>What brings a failing input back.</summary>
+internal enum FoundBy
+{
+    /// <summary>The run's seed: a run from it draws the input again.</summary>
+    Seed,
+
+    /// <summary>What this machine kept, a saved counterexample or a corpus entry, or a search: no seed draws the input again.</summary>
+    Kept,
+
+    /// <summary>The replay token the run was given (decision 226).</summary>
+    Token,
+}
+
+/// <summary>Where a failure was found: on a random try, counted from 1, or, with none, on the counterexample the last run saved or a replay token's input.</summary>
 internal sealed record Found(int? Try, Seed Seed)
 {
-    /// <summary>What an agent reads first: <c>a property failed after 3 tries · seed 0x5eed</c>.</summary>
-    internal string Verdict =>
-        $"a property failed {(Try is { } tried ? "after " + Run.Counted(tried, "try", "tries") : "on its saved counterexample")} · seed {Seed}";
+    /// <summary>What brings the input back: the seed, unless said.</summary>
+    internal FoundBy By { get; init; }
 
-    /// <summary>What the header says of it, flaky or not (decisions 18 and 118).</summary>
-    internal string How(bool flaky) => (Try, flaky) switch
+    /// <summary>What an agent reads first: <c>a property failed after 3 tries · seed 0x5eed</c>.</summary>
+    internal string Verdict => By == FoundBy.Token
+        ? "a property failed on the replayed input"
+        : $"a property failed {(Try is { } tried ? "after " + Run.Counted(tried, "try", "tries") : "on its saved counterexample")} · seed {Seed}";
+
+    /// <summary>What the header says after the test's name: how it failed and from which seed, but a replay token's input was drawn from none.</summary>
+    internal string Header(bool flaky) => By == FoundBy.Token ? "failed on the replayed input" : $"{How(flaky)} (seed {Seed})";
+
+    /// <summary>How it failed, flaky or not (decisions 18 and 118).</summary>
+    private string How(bool flaky) => (Try, flaky) switch
     {
         (null, false) => "failed on its saved counterexample",
         (null, true) => "failed on its saved counterexample, then passed when it ran again",

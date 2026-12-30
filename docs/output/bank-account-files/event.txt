@@ -29,6 +29,7 @@
   "pin" : ".Example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)",
   "failsForAny" : [ "bobHas" ],
   "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 dotnet test --filter-method 'Banking.BankAccountTests.ATransferWithAFeeKeepsTheTotal'",
+  "token" : "pt1_92d8e870_50_0_49",
   "assertion" : "Assert.Equal() Failure: Values differ\nExpected: 50\nActual:   51",
   "location" : {
     "path" : "Banking/BankAccountTests.cs",

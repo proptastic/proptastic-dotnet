@@ -47,6 +47,21 @@ internal static class Settings
     /// <summary>Whether replay is on: the saved counterexample tried first, and saved, unless <c>PROPTASTIC_REPLAY</c> says <c>false</c>.</summary>
     internal static bool Replays() => Setting.Replay.UnlessFalse();
 
+    /// <summary>
+    /// The one input to run in place of every other, where <c>PROPTASTIC_REPLAY</c> is a replay
+    /// token (decision 226); null where it says anything else. A token cut short, or of a later
+    /// form, is refused, as running anything else in its place would pass for a replay.
+    /// </summary>
+    internal static Files.Token? Token()
+    {
+        if (Setting.Replay.Said() is not { } said || !Files.Token.LooksLike(said))
+        {
+            return null;
+        }
+        return Files.Token.Parse(said) ?? throw new ArgumentException(
+            $"proptastic: {Setting.Replay.Variable} is {said}, which isn't a whole replay token: copy all of it from the failure's replay line, pt1_ and what follows");
+    }
+
     /// <summary>Whether a failure is shrunk, unless <c>PROPTASTIC_SHRINK</c> says <c>false</c>.</summary>
     internal static bool Shrinks() => Setting.Shrink.UnlessFalse();
 

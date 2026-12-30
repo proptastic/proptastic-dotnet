@@ -80,6 +80,40 @@ let ``a failure is saved, and replayed first by the next run`` () =
     Assert.Contains("failed on its saved counterexample (seed 0x5eed)", again)
     Assert.Equal(shrunk first, shrunk again)
 
+/// An order with no source form, so nothing can pin one.
+type private Order(held: int) =
+    member _.Held = held
+    override _.ToString() = $"held {held}"
+
+[<Fact>]
+let ``a replay token runs its one input, which a pin can't hold`` () =
+    let orders = integers () |> Domain.atLeast 0 |> Domain.map Order
+
+    let failure () =
+        Assert
+            .Throws<PropertyFailedException>(fun () ->
+                forAll orders
+                |> seed 0x5eedUL
+                |> example (Order 5000)
+                |> check (fun order -> order.Held < 1000 || order.Held = 5000))
+            .Message.Split
+            '\n'
+
+    let replayed =
+        failure ()
+        |> Array.find (fun line -> line.Contains "replay: PROPTASTIC_REPLAY=pt1_")
+
+    let token =
+        replayed.Split('=', ' ') |> Array.find (fun word -> word.StartsWith "pt1_")
+
+    use _ =
+        Settings.Within(Dictionary<string, string>(dict [ "PROPTASTIC_REPLAY", token ]))
+
+    let again = failure ()
+    Assert.Contains("a replay token runs its one input, which a pin can't hold failed on the replayed input", again)
+    Assert.Contains("  counterexample: order = held 1000", again)
+    Assert.DoesNotContain(again, fun line -> line.Contains "pin it:")
+
 /// The answers a search gives, as fuzz reads them.
 type private Heard() =
     member val Lines = ResizeArray<string>()
