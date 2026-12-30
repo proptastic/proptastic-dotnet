@@ -178,6 +178,24 @@ public class SearchTests
     }
 
     [Fact]
+    public void A_search_wins_over_a_replay_token_and_its_find_has_one_though_a_pin_holds_it()
+    {
+        var ran = 0;
+        using (Armed("Found", new Heard(), ("PROPTASTIC_REPLAY", "pt1_50f2b393_1")))
+        {
+            var failure = Assert.Throws<PropertyFailedException>(() => ForAll(Integers()).Allow("nondeterministic", "counts its checks").Check(
+                number =>
+                {
+                    ran++;
+                    Assert.True(number < 1000);
+                },
+                "Found"));
+            Assert.Contains("\n                 replay: PROPTASTIC_REPLAY=pt1_", failure.Message, StringComparison.Ordinal);
+        }
+        Assert.True(ran > 1);
+    }
+
+    [Fact]
     public void Only_the_property_named_searches()
     {
         var heard = new Heard();

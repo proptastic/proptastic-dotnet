@@ -37,7 +37,7 @@ internal static partial class Shapes
     ];
 
     /// <summary>A fact under the header: <c>shrunk counterexample: xs = [0, 0]</c>, keys right-aligned.</summary>
-    [GeneratedRegex("^(?<indent> {2,})(?<key>shrunk counterexample|counterexample|pin it|rerun|shrunk steps|saved|failed at):(?<value>.*)$")]
+    [GeneratedRegex("^(?<indent> {2,})(?<key>shrunk counterexample|counterexample|pin it|replay|rerun|shrunk steps|saved|failed at):(?<value>.*)$")]
     internal static partial Regex Fact();
 
     /// <summary>A value and the comment after it: <c>order = new Order(0, 1, 1)  // Order(…)</c>.</summary>
@@ -86,8 +86,8 @@ internal static partial class Shapes
         return string.Join(" · ", painted);
     }
 
-    /// <summary><c>Sort_keeps_size failed after 2 tries (seed 0x1ba2e4772f7cf8cc)</c>, or on an example, its saved counterexample, or a try that then passed.</summary>
-    [GeneratedRegex(@"^(?<test>\S.*?) (?<failed>failed) (?:after [\d,]+ tr(?:y|ies)|on example .+?|on its saved counterexample.*?|on try [\d,]+, then .+?)(?: \(seed (?<seed>0x[0-9a-f]+)\))?$")]
+    /// <summary><c>Sort_keeps_size failed after 2 tries (seed 0x1ba2e4772f7cf8cc)</c>, or on an example, its saved counterexample, a replay token's input, or a try that then passed.</summary>
+    [GeneratedRegex(@"^(?<test>\S.*?) (?<failed>failed) (?:after [\d,]+ tr(?:y|ies)|on example .+?|on the replayed input|on its saved counterexample.*?|on try [\d,]+, then .+?)(?: \(seed (?<seed>0x[0-9a-f]+)\))?$")]
     private static partial Regex Header();
 
     /// <summary><c>does not follow model Trading.reserve 0.1.0 (Lean)</c>.</summary>

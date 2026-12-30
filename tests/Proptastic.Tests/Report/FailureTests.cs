@@ -145,7 +145,8 @@ public class FailureTests
                 "          fails for any: uri",
                 "                 pin it: .Seed(0x1)  // no source form for this input",
             ],
-            failure.Split('\n')[1..]);
+            failure.Split('\n')[1..^1]);
+        Assert.Matches("^                 replay: PROPTASTIC_REPLAY=pt1_[0-9a-f]{8}_0 dotnet test ", failure.Split('\n')[^1]);
     }
 
     [Fact]

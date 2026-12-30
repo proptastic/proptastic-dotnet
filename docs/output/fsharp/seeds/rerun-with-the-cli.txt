@@ -4,6 +4,7 @@ failed Reading.ReadingTests.a basket costs under a thousand
   a basket costs under a thousand failed after 2 tries (seed 0x5eed)
     shrunk counterexample: basket = Basket [500, 500]
                    pin it: |> seed 0x5eedUL  // no source form for this input
+                   replay: proptastic run --only='Reading.ReadingTests#a_basket_costs_under_a_thousand' --replay=pt1_8996fbb0_1_499_1_499_0
                     rerun: proptastic run --only='Reading.ReadingTests#a_basket_costs_under_a_thousand' --seed=0x5eed
   ---- Assert.InRange() Failure: Value not in range
   Range:  (0 - 999)

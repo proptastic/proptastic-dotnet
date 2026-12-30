@@ -18,7 +18,7 @@ internal static class Block
     internal const int NarrowestWidth = 40;
 
     /// <summary>The facts that stay on one line however long: a command is copied whole.</summary>
-    private static readonly HashSet<string> Copied = ["rerun"];
+    private static readonly HashSet<string> Copied = ["replay", "rerun"];
 
     /// <summary>The width to print to: <paramref name="columns"/>, as <c>COLUMNS</c> says it, else 100.</summary>
     internal static int LineWidth(string? columns) =>

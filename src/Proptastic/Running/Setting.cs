@@ -24,7 +24,7 @@ internal sealed record Setting(string Variable, string Takes, string Concept, Fu
         "PROPTASTIC_CERTAINTY", "a chance above 0 and at most 0.05", "how often a Require call may be wrong, such as 1e-9", Chance);
     internal static readonly Setting Incomplete = new(
         "PROPTASTIC_INCOMPLETE", "report or fail", "what a property does with a share Require can't tell", OneOf("report", "fail"));
-    internal static readonly Setting Replay = new("PROPTASTIC_REPLAY", "false to turn it off", "whether the counterexample the last run saved is tried first");
+    internal static readonly Setting Replay = new("PROPTASTIC_REPLAY", "false to turn it off, or a failure's replay token", "whether the counterexample the last run saved is tried first, or the one input to run");
     internal static readonly Setting Dir = new("PROPTASTIC_DIR", "a directory", "where counterexamples, events and the manifest go");
     internal static readonly Setting Corpus = new("PROPTASTIC_CORPUS", "a directory, or off", "the corpus, run before the random tries");
     internal static readonly Setting CorpusRecord = new(
@@ -38,6 +38,8 @@ internal sealed record Setting(string Variable, string Takes, string Concept, Fu
     internal static readonly Setting ModelUnavailableSkip = new(
         "PROPTASTIC_MODEL_UNAVAILABLE_SKIP", "on or off", "whether a property whose Lean model can't start is skipped rather than failed", OneOf("on", "off"));
     internal static readonly Setting Statistics = new("PROPTASTIC_STATISTICS", "on, true or 1", "whether a passing property prints what Classify counted");
+    internal static readonly Setting Tokens = new(
+        "PROPTASTIC_TOKENS", "on, true or 1", "whether every failure on an input prints its replay token, not only one no pin or seed can bring back");
     internal static readonly Setting Color = new(
         "PROPTASTIC_COLOR", "auto, always or never", "whether what proptastic prints is in colour", said => said.ToLowerInvariant() is "auto" or "always" or "never");
     internal static readonly Setting Numbers = new(
@@ -57,8 +59,8 @@ internal sealed record Setting(string Variable, string Takes, string Concept, Fu
     internal static readonly IReadOnlyList<Setting> All =
     [
         Seed, Tries, Shrink, Redraws, Profile, Budget, Certainty, Incomplete, Replay, Dir, Corpus, CorpusRecord, CorpusRekey,
-        FuzzKeep, Models, Tlc, ModelUnavailableSkip, Statistics, Color, Numbers, Explain, Agent, Commands, Events, Log, Mutant,
-        CorpusMatrix,
+        FuzzKeep, Models, Tlc, ModelUnavailableSkip, Statistics, Tokens, Color, Numbers, Explain, Agent, Commands, Events, Log,
+        Mutant, CorpusMatrix,
     ];
 
     /// <summary>The most chance <c>PROPTASTIC_CERTAINTY</c> takes.</summary>

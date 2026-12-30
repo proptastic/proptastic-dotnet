@@ -22,4 +22,10 @@ internal static class TzDatabase
         saved is not null && Version is { } now && saved != now
             ? $"saved under tzdb {saved}, replayed under {now}: a zone's rules may have changed, and with them the value its choices draw"
             : null;
+
+    /// <summary><see cref="OtherThan"/>, for an input a replay token made under the tz database <paramref name="made"/> gave.</summary>
+    internal static string? OtherThanToken(string? made) =>
+        made is not null && Version is { } now && made != now
+            ? $"the token was made under tzdb {made} and replayed under {now}: a zone's rules may have changed, and with them the value its choices draw"
+            : null;
 }

@@ -109,7 +109,7 @@ internal static partial class Colour
         string.IsNullOrWhiteSpace(value) ? value
         : key switch
         {
-            "pin it" or "rerun" or "saved" => OutsideComment(value, Cyan),
+            "pin it" or "replay" or "rerun" or "saved" => OutsideComment(value, Cyan),
             "shrunk steps" => Shapes.Step(value),
             _ => OutsideComment(value, Bold),
         };

@@ -4,6 +4,7 @@ failed Concepts.ReadingTests.ABasketCostsUnderAThousand
   ABasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
     shrunk counterexample: basket = Basket [500, 500]
                    pin it: .Seed(0x5eed)  // no source form for this input
+                   replay: PROPTASTIC_REPLAY=pt1_2c1ec204_1_499_1_499_0 dotnet test --filter-method 'Concepts.ReadingTests.ABasketCostsUnderAThousand'
                     rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Concepts.ReadingTests.ABasketCostsUnderAThousand'
   ---- Assert.InRange() Failure: Value not in range
   Range:  (0 - 999)

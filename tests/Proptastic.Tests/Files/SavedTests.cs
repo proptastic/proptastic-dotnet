@@ -25,7 +25,8 @@ public class SavedTests
         Assert.Single(SavedFiles());
         var again = Failure(100, 0x1).Split('\n');
         Assert.Equal("A_failure_is_replayed failed on its saved counterexample (seed 0x5eed)", again[0]);
-        Assert.Equal(first[1..], again[1..]);
+        Assert.Equal(first[1..], again[1..^1]);
+        Assert.StartsWith("                 replay: PROPTASTIC_REPLAY=pt1_", again[^1], System.StringComparison.Ordinal);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ internal sealed partial class Run
     private PropertyFailedException Reporting(
         Failed failed, Found found, (Keeping? Keeping, Telling Telling) files, (int Tries, int Discarded, bool FromCorpus) count)
     {
-        var shrinking = Shrunk(failed, AgainFor(found.Seed));
+        var shrinking = found.By == FoundBy.Token ? Unshrunk(failed) : Shrunk(failed, AgainFor(found.Seed));
         var shrunk = shrinking.Failed;
         var choices = new ChoiceSequence(shrunk.Drawn.Choices);
         var id = files.Keeping?.Save(found.Seed, choices, shrunk.Tzdb) ?? Counterexamples.Id(asked.Identity?.Id ?? asked.Test, choices.Text);
@@ -39,6 +39,9 @@ internal sealed partial class Run
         (reported, foundId) = (true, files.Keeping is null ? null : id);
         return thrown;
     }
+
+    /// <summary><paramref name="failed"/> as it was found: a replay token's input, or any with <c>PROPTASTIC_SHRINK=false</c>.</summary>
+    private static Shrinking Unshrunk(Failed failed) => new(failed, 0, Flaky: false) { Shrank = false };
 
     /// <summary>
     /// <paramref name="found"/> replayed once, then the smallest failure the shrinker finds from
@@ -54,7 +57,7 @@ internal sealed partial class Run
         }
         if (!Settings.Shrinks())
         {
-            return new Shrinking(found, 0, Flaky: false) { Shrank = false };
+            return Unshrunk(found);
         }
         Ran RanOn(Source source)
         {
@@ -77,7 +80,7 @@ internal sealed partial class Run
     private (PropertyFailedException Thrown, Said Said) Reported(Shrinking shrinking, Found found, Explained explained)
     {
         var failed = shrinking.Failed;
-        var header = $"{asked.Shown} {found.How(shrinking.Flaky)} (seed {found.Seed})";
+        var header = $"{asked.Shown} {found.Header(shrinking.Flaky)}";
         var shown = FirstFact(shrinking, explained);
         var counterexample = shown.Value;
         var facts = new List<Fact> { shown };
@@ -91,15 +94,47 @@ internal sealed partial class Run
             facts.Add(new Fact("tzdb", failed.Tzdb));
         }
         var pin = PinFact(failed);
-        facts.Add(pin ?? SeedPin(found.Seed));
-        var rerun = asked.Seed is null ? Rerun.Line(asked.Identity, found.Seed, Hosts.Of(asked.Tests)) : null;
+        var token = Token.Of(SearchedId, failed.Drawn.Choices, failed.Tzdb);
+        var rerun = RerunOf(found);
+        facts.AddRange(Again(found, pin, token, rerun));
+        var rendered = Block.Of(header, facts, Warnings((found, shrinking.Flaky), explained), Settings.Width()) + StatisticsOf(found);
+        var said = new Said(rendered, counterexample, free, pin?.Value, rerun) { Token = token };
+        return (Failed(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), said);
+    }
+
+    /// <summary>The line that reruns the failure from its seed: none where the chain fixes it, nor for a replay token's input, which no seed drew.</summary>
+    private string? RerunOf(Found found) =>
+        asked.Seed is null && found.By != FoundBy.Token ? Rerun.Line(asked.Identity, found.Seed, Hosts.Of(asked.Tests)) : null;
+
+    /// <summary>
+    /// The facts that bring the input back: its pin, or its seed's where it has no source form, but
+    /// for a replay token's input, which no seed drew; its replay line, where neither would; and
+    /// the rerun line.
+    /// </summary>
+    private IEnumerable<Fact> Again(Found found, Fact? pin, Token? token, string? rerun)
+    {
+        if (pin is not null || found.By != FoundBy.Token)
+        {
+            yield return pin ?? SeedPin(found.Seed);
+        }
+        if (token is not null && Replays(found, pin is not null, token.ToString().Length))
+        {
+            yield return new Fact("replay", Rerun.Replay(asked.Identity, token, Hosts.Of(asked.Tests)));
+        }
         if (rerun is not null)
         {
-            facts.Add(new Fact("rerun", rerun));
+            yield return new Fact("rerun", rerun);
         }
-        var rendered = Block.Of(header, facts, Warnings(shrinking.Flaky, explained), Settings.Width()) + StatisticsOf(found);
-        return (Failed(Agent.Shown(Led(rendered, failed.Thrown), found.Verdict), failed.Thrown), new Said(rendered, counterexample, free, pin?.Value, rerun));
     }
+
+    /// <summary>
+    /// Whether a failure prints its replay token, <paramref name="length"/> characters long: where
+    /// its pin or its seed can't bring the input back, as it has no source form, or came from what
+    /// this machine kept, a search or a token, unless it's too long to copy; or on every one with
+    /// <c>PROPTASTIC_TOKENS=on</c> (decision 226).
+    /// </summary>
+    private static bool Replays(Found found, bool pinned, int length) =>
+        Setting.Tokens.On() || (length <= Token.ShownAtMost && !(pinned && found.By == FoundBy.Seed));
 
     /// <summary>The failure's first fact: a stateful test's shrunk steps, else its counterexample, shrunk or not.</summary>
     private Fact FirstFact(Shrinking shrinking, Explained explained)
@@ -107,7 +142,7 @@ internal sealed partial class Run
         var failed = shrinking.Failed;
         if (failed.Thrown is Traced traced)
         {
-            return new Fact("shrunk steps", traced.Trace.Text());
+            return new Fact(shrinking.Shrank ? "shrunk steps" : "steps", traced.Trace.Text());
         }
         return new Fact(shrinking.Shrank ? "shrunk counterexample" : "counterexample", Counterexample(failed.Values, explained.Elided));
     }
@@ -135,17 +170,17 @@ internal sealed partial class Run
 
     /// <summary>
     /// The <c>!</c> lines a failure ends with, in every edition's order: a flaky input, a saved
-    /// counterexample replayed under another tz database than it was saved under, then the first
+    /// counterexample or a replay token replayed under another tz database than its own, then the first
     /// draw it names that has no name (decision 189).
     /// </summary>
-    private List<string> Warnings(bool flaky, Explained explained)
+    private List<string> Warnings((Found Found, bool Flaky) failure, Explained explained)
     {
         var warnings = new List<string>();
-        if (flaky)
+        if (failure.Flaky)
         {
             warnings.Add(FlakyWarning);
         }
-        if (TzDatabase.OtherThan(savedUnder) is { } otherTzdb)
+        if ((failure.Found.By == FoundBy.Token ? TzDatabase.OtherThanToken(savedUnder) : TzDatabase.OtherThan(savedUnder)) is { } otherTzdb)
         {
             warnings.Add(otherTzdb);
         }
