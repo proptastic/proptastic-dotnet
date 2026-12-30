@@ -58,8 +58,20 @@ internal sealed partial class Run(Asked asked)
     internal void Check()
     {
         Setting.CheckAll();
+        var token = Settings.Token();
         var armed = Armed.Taken(SearchedId);
         var keeping = Keeping.For(asked);
+        if (armed is null && token is not null)
+        {
+            Replay(token, keeping);
+            return;
+        }
+        Try(armed, keeping);
+    }
+
+    /// <summary>Runs the property's examples, its saved counterexample, its corpus and its random tries, or, where <paramref name="armed"/>, its search.</summary>
+    private void Try(Armed? armed, Keeping? keeping)
+    {
         // first, so a property that fails on an example or a saved counterexample is rekeyed too
         keeping?.Rekey(Decodes);
         var telling = new Telling(asked, keeping, classified);
@@ -164,7 +176,7 @@ internal sealed partial class Run(Asked asked)
         }
         count.Random += inputs.By == By.Random ? 1 : 0;
         determinism.Passed(count.Tried, source.Typed.Choices);
-        Kept(new Found(count.Tried, run.Seed), source.Typed.Choices);
+        Kept(FoundOn(count, run), source.Typed.Choices);
     }
 
     /// <summary>Whether the try that drew from <paramref name="source"/> was discarded, so counted; it throws where the run gives up.</summary>
@@ -211,10 +223,14 @@ internal sealed partial class Run(Asked asked)
     {
         var inputs = run.Inputs;
         Log("failed", count, inputs.Said, (run.Keeping, inputs.Corpus));
-        var found = new Found(count.Tried, run.Seed);
+        var found = FoundOn(count, run);
         JudgedLater(run, count, (found, choices));
         return Reporting(failed, found, (run.Keeping, run.Telling), (count.Tried, count.Discarded, inputs.FromEntry));
     }
+
+    /// <summary>Where the try <paramref name="count"/> reached was found: by the run's seed, but for a corpus entry's or a search's, which tells no pass.</summary>
+    private Found FoundOn(Count count, Trial run) =>
+        new(count.Tried, run.Seed) { By = run.Inputs.FromEntry || told is null ? FoundBy.Kept : FoundBy.Seed };
 
     /// <summary>The run's seed, and where it came from: the chain's, <c>PROPTASTIC_SEED</c>, or drawn afresh.</summary>
     private (Seed Seed, string Seeded) Seeded() =>
@@ -232,6 +248,7 @@ internal sealed partial class Run(Asked asked)
         {
             throw new ArgumentException(Dialect.Hinted(refusal));
         }
+        Fitting(source);
         var thrown = source.Rejected is null ? Attempt(values) : null;
         if (thrown is Rejection rejection)
         {

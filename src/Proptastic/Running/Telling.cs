@@ -33,7 +33,11 @@ internal sealed class Count
 }
 
 /// <summary>What a failure said: its report, and the parts of it an event holds.</summary>
-internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun);
+internal sealed record Said(string Rendered, string Counterexample, IReadOnlyList<string> FailsForAny, string? Pin, string? Rerun)
+{
+    /// <summary>The input's replay token (decision 226), whether its report shows it or not; null for a pinned example.</summary>
+    internal Token? Token { get; init; }
+}
 
 /// <summary>
 /// How a property failed though no input broke its check, so with no counterexample (decision
@@ -125,6 +129,16 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         keeping?.Event(@event);
     }
 
+    /// <summary>The property passed on the one input <paramref name="token"/> holds, or discarded it: a pass of that try, or of none, that claims nothing.</summary>
+    internal void Replayed(Seed seed, Token token, bool discarded)
+    {
+        var @event = PassedHead(seed, new Count { Tried = discarded ? 0 : 1, Discarded = discarded ? 1 : 0 });
+        @event["statistics"] = new JsonObject();
+        @event["token"] = token.ToString();
+        @event["durationMs"] = clock.ElapsedMilliseconds;
+        keeping?.Event(@event);
+    }
+
     /// <summary>A pass's event as far as its budget: its tries, its seed and its corpus entries.</summary>
     private JsonObject PassedHead(Seed seed, Count count)
     {
@@ -186,7 +200,7 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["counterexample"] = Counterexample(found.Failed.Values, found.Failed.Thrown, found.Said);
         @event["pin"] = found.Said.Pin;
         @event["failsForAny"] = new JsonArray([.. found.Said.FailsForAny.Select(name => (JsonNode?)name)]);
-        @event["rerun"] = found.Said.Rerun;
+        Again(@event, found.Said);
         @event["assertion"] = found.Failed.Thrown.Message is { Length: > 0 } message ? message : null;
         @event["location"] = Location(found.Failed.Thrown);
         @event["statistics"] = Statistics();
@@ -194,6 +208,16 @@ internal sealed class Telling(Asked asked, Keeping? keeping, Classified? classif
         @event["durationMs"] = clock.ElapsedMilliseconds;
         @event["rendered"] = found.Said.Rendered;
         keeping?.Event(@event);
+    }
+
+    /// <summary>What brings a failing input back, in its <paramref name="event"/>: the rerun line, and the replay token, left out where the input has none.</summary>
+    private static void Again(JsonObject @event, Said said)
+    {
+        @event["rerun"] = said.Rerun;
+        if (said.Token is { } token)
+        {
+            @event["token"] = token.ToString();
+        }
     }
 
     /// <summary>The property failed on its pinned example <paramref name="example"/>, counted from 1.</summary>

@@ -42,6 +42,9 @@ internal sealed class Keeping(string folder, string property, bool replay, Prope
         return new Keeping(folder, identity.Id, Settings.Replays(), corpus) { events = Settings.Events(), project = project };
     }
 
+    /// <summary>This, but adding no failing input to the corpus: a replay token's came from somewhere else.</summary>
+    internal Keeping WithoutCorpus() => new(folder, property, replay, corpus: null) { events = events, project = project };
+
     /// <summary>proptastic's folder: <c>PROPTASTIC_DIR</c>, else the project's <c>bin/proptastic</c>.</summary>
     internal string Folder => folder;
 

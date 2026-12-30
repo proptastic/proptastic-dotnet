@@ -28,15 +28,31 @@ internal static class Rerun
             var options = string.Concat(Shaped().Select(said => said.Option is { } option ? $" --{option}={said.Value}" : ""));
             return Variables(option: true) + $"proptastic run --only={Quoted(identity.Id)} --seed={seed}" + options;
         }
-        var settings = $"PROPTASTIC_SEED={seed} " + Variables(option: false);
-        return host switch
-        {
-            Host.VsTest => $"{settings}dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
-            Host.XunitOnTestingPlatform => $"{settings}dotnet test --filter-method {Quoted(identity.FullName)}",
-            Host.NUnitOnTestingPlatform or Host.MSTestOnTestingPlatform => $"{settings}dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
-            _ => null,
-        };
+        return Command(identity, host) is { } command ? $"PROPTASTIC_SEED={seed} " + Variables(option: false) + command : null;
     }
+
+    /// <summary>
+    /// The line that runs the input <paramref name="token"/> holds, and no other: before the
+    /// host's command in <c>PROPTASTIC_REPLAY</c>, or an option of the CLI's; the variable alone
+    /// where the command isn't known. No other setting is kept, as the token holds the input whole.
+    /// </summary>
+    internal static string Replay(Identity? identity, Files.Token token, Host host)
+    {
+        if (identity is not null && Setting.Commands.Said() == "proptastic")
+        {
+            return $"proptastic run --only={Quoted(identity.Id)} --replay={token}";
+        }
+        var variable = $"{Setting.Replay.Variable}={token}";
+        return identity is not null && Command(identity, host) is { } command ? variable + " " + command : variable;
+    }
+
+    /// <summary>The host's command that runs <paramref name="identity"/>'s test alone, if the host is known.</summary>
+    private static string? Command(Identity identity, Host host) => host switch
+    {
+        Host.VsTest or Host.NUnitOnTestingPlatform or Host.MSTestOnTestingPlatform => $"dotnet test --filter {Quoted("FullyQualifiedName=" + identity.FullName)}",
+        Host.XunitOnTestingPlatform => $"dotnet test --filter-method {Quoted(identity.FullName)}",
+        _ => null,
+    };
 
     /// <summary>
     /// The settings a seed reproduces a failure only under, in the order a line writes them, each

@@ -4,6 +4,7 @@ failed Concepts.ReadingTests.ABasketCostsUnderAThousand
   ABasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
     shrunk counterexample: basket = Basket [500, 500]
                    pin it: .Seed(0x5eed)  // no source form for this input
+                   replay: proptastic run --only='Concepts.ReadingTests#ABasketCostsUnderAThousand' --replay=pt1_2c1ec204_1_499_1_499_0
                     rerun: proptastic run --only='Concepts.ReadingTests#ABasketCostsUnderAThousand' --seed=0x5eed
   ---- Assert.InRange() Failure: Value not in range
   Range:  (0 - 999)
