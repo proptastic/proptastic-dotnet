@@ -157,6 +157,7 @@ public sealed partial class Source
         [.. drawn], recorder?.Spans(Mark) ?? Spans.None, plainly.Replaced(drawn), edgeForms.Replaced(drawn))
     {
         Kinds = KindsSoFar,
+        Days = [.. days],
     };
 
     /// <summary>

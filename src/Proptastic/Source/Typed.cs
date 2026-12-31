@@ -28,6 +28,9 @@ internal sealed record Typed(Choice[] Choices, Spans Spans, Choice[]? Plain = nu
     /// </summary>
     internal IReadOnlyDictionary<int, WholeKind>? Kinds { get; init; }
 
+    /// <summary>Where each day drawn from its place is, a time on it drawn next, in order.</summary>
+    internal IReadOnlyList<int> Days { get; init; } = [];
+
     /// <summary>What drew the choice at <paramref name="at"/>, where a whole-number domain drew it as its own value.</summary>
     internal WholeKind? KindAt(int at) => Kinds?.GetValueOrDefault(at);
 }
