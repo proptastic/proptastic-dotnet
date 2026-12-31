@@ -58,7 +58,7 @@ public partial class ConformanceTests
         Assert.Equal(InstantsByName.Keys.Order(), names.Order());
     }
 
-    /// <summary>An edge's member says nothing of the day before, and a random try keeps no days.</summary>
+    /// <summary>An edge's member says nothing of the day before, and a run that keeps no spans keeps no days.</summary>
     [Fact]
     public void Only_a_day_drawn_from_its_place_is_said()
     {
@@ -69,7 +69,7 @@ public partial class ConformanceTests
         }
         Assert.Equal([1], Days(Source.Spanned(ChoiceSequence.Parse("0/0 5/73413 7/86399 0/1").Choices)));
         Assert.Empty(Days(Source.Spanned(ChoiceSequence.Parse("1/1 0/6 0/1 7/86399 0/1").Choices)));
-        Assert.Empty(Days(Source.Random(0x5eed)));
+        Assert.Empty(Days(Source.Replay(ChoiceSequence.Parse("0/0 5/73413 7/86399 0/1").Choices)));
     }
 
     /// <summary>What a property's shrink takes <paramref name="start"/>, which fails, to.</summary>
