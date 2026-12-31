@@ -53,21 +53,11 @@ public partial class ConformanceTests
         {
             var name = (string)each!["name"]!;
             names.Add(name);
-            var ended = ShrunkAmounts(AmountsByName[name], ChoiceSequence.Parse((string)each["from"]!).Choices);
+            var ended = ShrunkFrom(ChoiceSequence.Parse((string)each["from"]!).Choices, AmountsByName[name].Domain, AmountsByName[name].Fails);
             Assert.Equal(
                 (name, (string)each["found"]!, (int)each["runs"]!, (int)each["steps"]!),
                 (name, new ChoiceSequence(ended.Choices.Choices).Text, ended.Runs, ended.Steps));
         }
         Assert.Equal(AmountsByName.Keys.Order(), names.Order());
-    }
-
-    /// <summary>What a property's shrink takes <paramref name="start"/>, which fails, to.</summary>
-    private static Shrunk ShrunkAmounts(Amounts amounts, IReadOnlyList<Choice> start)
-    {
-        Ran Run(Source source) =>
-            amounts.Fails(source.Draw(amounts.Domain, Label.Draw)) ? Ran.Failing(source.Typed) : Ran.Passing(source.Typed);
-        var first = Run(Source.Spanned(start));
-        Assert.True(first.Failed);
-        return Shrinker.ShrinkRelated(first.Drawn!, candidate => Run(Source.Spanned(candidate)));
     }
 }

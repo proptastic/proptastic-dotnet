@@ -110,7 +110,13 @@ internal sealed class Moments : Domain<Stamp>
 
     public override Stamp Draw(Source source)
     {
+        var mark = source.Mark;
         var day = days.Draw(source);
+        // No edge and its place: an edge's class and member say nothing of the day before.
+        if (source.Mark == mark + 2)
+        {
+            source.TimeFollows();
+        }
         return new Stamp(day, TimesOn(day).Draw(source));
     }
 
