@@ -500,6 +500,11 @@ until the next release gathers it here. Nothing is released yet.
 - **A stateful test's pass gives no such hint, and holds little memory.** Steps have no
   `.Exhaustively()`, but a pass counted their runs all the same, and held them: 2.5 GB after
   1,000,000 tries of one test, and twice the time.
+- **Date-times and instants shrink past midnight.** A check that fails from part way through a day,
+  such as `Instants()` saved as 32-bit seconds, which breaks at 2038-01-19T03:14:08Z, stopped
+  shrinking at the next midnight, 2038-01-20T00:00:00Z. It now goes on to the earliest time that
+  fails, in `DateTimes()`, `Instants()`, `.InZones(…)` and `.InSerials(…)`. What a seed draws is
+  unchanged, and saved counterexamples and replay tokens bring back the same input.
 
 ### Internal
 

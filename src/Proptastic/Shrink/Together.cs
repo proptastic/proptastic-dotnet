@@ -9,8 +9,9 @@ namespace Proptastic;
 /// Two places changed in one step, tried once no pass and no relation between draws makes
 /// progress (decision 202): an element deleted and the numbers past it lowered, as an index into a
 /// list is one less once an element before it goes; an amount moved from a number to the next, as
-/// where only their sum matters; and two neighbouring runs of choices swapped, as a tree's
-/// branches are. Changing either place alone passes, so every other pass stops short of these.
+/// where only their sum matters; a date-time moved to the last time of the next day nearer the
+/// anchor (decision 227); and two neighbouring runs of choices swapped, as a tree's branches are.
+/// Changing either place alone passes, so every other pass stops short of these.
 /// Last, a number lowered while a later choice, under any bound, is raised (decision 203), as where
 /// a tree's key can go to its simplest only if another takes its place; and a run of choices
 /// deleted while one after it moves by one (decision 204), as a term's variable counts one binder
@@ -35,7 +36,11 @@ internal sealed partial class Shrinker
     internal static Shrunk Together(Typed start, Func<Choice[], Ran> test, int budget)
     {
         var together = new Shrinker(start, Math.Min(budget, MostTogether), test, nested: true);
-        var progress = together.DeleteAndLower() || together.MoveToNext() || together.SwapNeighbours() || together.LowerAndRaise();
+        var progress = together.DeleteAndLower()
+            || together.MoveToNext()
+            || together.EndDaysNearer()
+            || together.SwapNeighbours()
+            || together.LowerAndRaise();
         if (!progress)
         {
             together.DeleteAndMove();
@@ -145,6 +150,43 @@ internal sealed partial class Shrinker
             return AttemptValues((first, one - by), (next, two + Math.Min(by, bound - two)));
         }
         return most != 0 && (Moved(0) || Halve(most, Moved));
+    }
+
+    /// <summary>
+    /// How far below a day's place the next day nearer the anchor is: two while places step
+    /// between the days either side of it, one past the end of the shorter side.
+    /// </summary>
+    private static readonly ulong[] Nearer = [2, 1];
+
+    /// <summary>
+    /// The last time on any day, past any time's bound, as the best's day may be a bound's own: a
+    /// draw holds it to the day's.
+    /// </summary>
+    private static readonly Choice LastTime = new(ulong.MaxValue, ulong.MaxValue);
+
+    /// <summary>
+    /// Each date-time in turn moved to the next day nearer the anchor, at that day's last time:
+    /// where that day fails only from some time on, its midnight passes, so neither the day nor
+    /// the time goes lower alone (decision 227).
+    /// </summary>
+    private bool EndDaysNearer()
+    {
+        var progress = false;
+        for (var nth = 0; nth < Current.Days.Count; nth++)
+        {
+            progress |= EndADayNearer(Current.Days[nth]);
+        }
+        return progress;
+    }
+
+    /// <summary>The day whose place is at <paramref name="day"/> moved nearer the anchor, and the time on it to the last.</summary>
+    private bool EndADayNearer(int day)
+    {
+        var best = Current.Choices;
+        var place = best[day];
+        return FirstOf(Nearer
+            .Where(by => by <= place.Value)
+            .Select(by => (Choice[])[.. best[..day], place with { Value = place.Value - by }, LastTime, .. best[(day + 2)..]]));
     }
 
     /// <summary>
