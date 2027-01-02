@@ -7,8 +7,9 @@ written for it in `release-notes/`.
 ## Unreleased
 
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
-until the next release gathers it here. Nothing is released yet.
-## 1.4.0 (2027-01-01)
+until the next release gathers it here.
+
+## 1.4.0 (2027-01-02)
 
 ### Additions
 

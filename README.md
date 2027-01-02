@@ -74,34 +74,18 @@ check threw.
 
 ## Install
 
-Nothing is on NuGet yet. Until the first release, reference the library from a clone:
+Add the package to your test project, on .NET 10:
 
 ```sh
-git clone https://github.com/proptastic/proptastic-dotnet.git
-dotnet add <your test project> reference proptastic-dotnet/src/Proptastic/Proptastic.csproj
+dotnet add package Proptastic          # C#
+dotnet add package Proptastic.FSharp   # F#, the words as functions to pipe
 ```
 
-A project reference brings the library alone, not the two things the package adds to a build:
-`[StepBuilder]`'s generator, without which an interface marked with it generates nothing and its
-steps don't compile, and the build step that rewrites plain code so steps on threads switch inside
-it, without which they switch only at `Proptastic.Sync`'s locks and atomics, and say so. To have
-both, build the clone once, `dotnet build proptastic-dotnet/Proptastic.slnx`, and add to the test
-project, the paths from it to the clone:
-
-```xml
-<ItemGroup>
-  <ProjectReference Include="proptastic-dotnet/src/Proptastic.Generators/Proptastic.Generators.csproj"
-                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-</ItemGroup>
-<PropertyGroup>
-  <ProptasticCoverTool>proptastic-dotnet/src/Proptastic.Cover/bin/Debug/net10.0/proptastic-cover.dll</ProptasticCoverTool>
-</PropertyGroup>
-<Import Project="proptastic-dotnet/src/Proptastic/buildTransitive/Proptastic.targets" />
-```
+There's nothing else to set up: a property is a plain xUnit, NUnit or MSTest test, and
+`dotnet test` runs it.
 
 The library targets `net10.0` and .NET Standard 2.1, the profile Unity compiles against.
-`dotnet add package Proptastic` adds it, `dotnet add package Proptastic.FSharp` the F# words,
-and its [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every
+Its [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every
 public declaration of each release. In Unity, the package is `io.proptastic`, in
 [unity/](https://github.com/proptastic/proptastic-dotnet/tree/main/unity/).
 
