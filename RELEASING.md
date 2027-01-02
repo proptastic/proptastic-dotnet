@@ -53,23 +53,19 @@ together: the C# edition's first is numbered as the train whose features it ship
    ```sh
    gh workflow run reference.yml -f tag=vX.Y.Z
    ```
-5. **The package,** `dotnet pack -c Release` from the tag, pushed to NuGet.
-6. **The Unity packages,** from the tag: `io.proptastic-X.Y.Z.tgz` and
-   `io.proptastic.zones-X.Y.Z.tgz`, the tarballs Unity's Package Manager installs with
-   **Install package from tarball…**. `tarballs` builds the packages' assemblies and packs each,
-   and refuses a version their `package.json` files don't name:
-   ```sh
-   git checkout vX.Y.Z && sh scripts/unity.sh tarballs X.Y.Z
-   ```
-7. **The GitHub release,** titled `vX.Y.Z`, its notes `release-notes/X.Y.Z.md` and a link to
-   the changelog's section, with the Unity tarballs attached; `notes` fails, and nothing is
-   created, without them:
-   ```sh
-   sh scripts/changelog.sh notes X.Y.Z > notes.md &&
-     gh release create vX.Y.Z --title vX.Y.Z --notes-file notes.md \
-       artifacts/unity/io.proptastic-X.Y.Z.tgz artifacts/unity/io.proptastic.zones-X.Y.Z.tgz
-   ```
-8. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
+5. **The packages,** by the tag too: `.github/workflows/release.yml` stops unless the full run
+   passed on the commit, packs the five NuGet packages and Unity's two tarballs, `io.proptastic`
+   and `io.proptastic.zones`, which its Package Manager installs with **Install package from
+   tarball…**, and checks each says X.Y.Z. Then it waits for the `release` environment's
+   reviewer. Once they approve, it pushes the packages to NuGet, where a version can never be
+   replaced, and makes the GitHub release, its notes `release-notes/X.Y.Z.md` and a link to the
+   changelog's section, with the tarballs attached. A re-run pushes only what NuGet lacks.
+
+   NuGet takes them by [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing),
+   so no key is kept: a policy on nuget.org names this repository, `release.yml` and the `release`
+   environment, and that environment's variable `NUGET_USER` is the profile name of whoever made
+   the policy.
+6. **The docs site,** in a proptastic pull request, which pins the site's C# snippets and captures
    again and moves its released version to X.Y.Z, so the `<NewIn>` badges for what X.Y.Z brings
    show nothing.
 

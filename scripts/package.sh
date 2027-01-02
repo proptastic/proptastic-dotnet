@@ -4,14 +4,24 @@
 # with the commit SourceLink points at, the README, tags, and a symbols package beside it. It never
 # publishes: pushing a package is a release's.
 #
-#   scripts/package.sh    pack and check
+#   scripts/package.sh          pack and check
+#   scripts/package.sh <dir>    the same, keeping the packages in <dir>, which must be empty or new
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
+if [ "$#" -gt 0 ]; then
+  mkdir -p "$1"
+  out=$(cd "$1" && pwd)
+  [ -z "$(ls -A "$out")" ] || { echo "package: $out isn't empty" >&2; exit 2; }
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+else
+  out=$(mktemp -d)
+  log=$out/pack.log
+  trap 'rm -rf "$out"' EXIT
+fi
 cd "$root"
-dotnet pack Proptastic.slnx -c Release -m:4 -o "$out" -p:CI=true >"$out/pack.log" 2>&1 || {
-  cat "$out/pack.log" >&2
+dotnet pack Proptastic.slnx -c Release -m:4 -o "$out" -p:CI=true >"$log" 2>&1 || {
+  cat "$log" >&2
   exit 1
 }
 failed=0
