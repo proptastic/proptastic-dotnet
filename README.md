@@ -12,7 +12,8 @@ failure to the smallest input that still fails, prints the line that pins it as 
 gives you the seed that replays it.
 
 This is the C# edition of proptastic, one library with one vocabulary across Java, Rust, Swift and
-now .NET, built to the one contract every edition keeps. It is new: nothing is released yet.
+now .NET, built to the one contract every edition keeps. Its first release is 1.4.0, numbered as
+the train whose features it ships, for C# and F#, on .NET 10 and in Unity.
 The [docs](https://docs.proptastic.io/) are the place to start, for every edition.
 
 ## A property in C#
@@ -73,34 +74,20 @@ check threw.
 
 ## Install
 
-Nothing is on NuGet yet. Until the first release, reference the library from a clone:
+Add the package to your test project, on .NET 10:
 
 ```sh
-git clone https://github.com/proptastic/proptastic-dotnet.git
-dotnet add <your test project> reference proptastic-dotnet/src/Proptastic/Proptastic.csproj
+dotnet add package Proptastic          # C#
+dotnet add package Proptastic.FSharp   # F#, the words as functions to pipe
 ```
 
-A project reference brings the library alone, not the two things the package adds to a build:
-`[StepBuilder]`'s generator, without which an interface marked with it generates nothing and its
-steps don't compile, and the build step that rewrites plain code so steps on threads switch inside
-it, without which they switch only at `Proptastic.Sync`'s locks and atomics, and say so. To have
-both, build the clone once, `dotnet build proptastic-dotnet/Proptastic.slnx`, and add to the test
-project, the paths from it to the clone:
+There's nothing else to set up: a property is a plain xUnit, NUnit or MSTest test, and
+`dotnet test` runs it.
 
-```xml
-<ItemGroup>
-  <ProjectReference Include="proptastic-dotnet/src/Proptastic.Generators/Proptastic.Generators.csproj"
-                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-</ItemGroup>
-<PropertyGroup>
-  <ProptasticCoverTool>proptastic-dotnet/src/Proptastic.Cover/bin/Debug/net10.0/proptastic-cover.dll</ProptasticCoverTool>
-</PropertyGroup>
-<Import Project="proptastic-dotnet/src/Proptastic/buildTransitive/Proptastic.targets" />
-```
-
-The library targets `net10.0`. Once it's released, `dotnet add package Proptastic` adds it, and its
-[API reference](https://proptastic.github.io/proptastic-dotnet/) documents every public
-declaration of each release.
+The library targets `net10.0` and .NET Standard 2.1, the profile Unity compiles against.
+Its [API reference](https://proptastic.github.io/proptastic-dotnet/) documents every
+public declaration of each release. In Unity, the package is `io.proptastic`, in
+[unity/](https://github.com/proptastic/proptastic-dotnet/tree/main/unity/).
 
 Region zones are a package of their own, `Proptastic.Zones`, which needs NodaTime 3.3.7 or later
 and takes its zones' rules from the tz database that NodaTime bundles. A newer NodaTime can change
@@ -110,11 +97,11 @@ NodaTime and tz database, the version its `tzdb` fact names. In F#, the package
 
 ## Status
 
-The C# edition is being built to the contract, and isn't released yet. It draws integers of every
+The C# edition keeps the contract, and its first release is 1.4.0. It draws integers of every
 width, doubles and floats, booleans, strings, lists, sets, maps and records, shrinks a failure as
 every edition does, choice for choice, and prints it as the contract's recorded cases do, byte for
 byte. [Editions](https://docs.proptastic.io/editions/) says how far each edition has come, and
-[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) will say what
+[CHANGELOG.md](https://github.com/proptastic/proptastic-dotnet/blob/main/CHANGELOG.md) says what
 each release changed; the changes waiting for the next are in
 [changes/](https://github.com/proptastic/proptastic-dotnet/tree/main/changes/).
 

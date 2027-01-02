@@ -1,8 +1,7 @@
 # Releasing proptastic-dotnet
 
-Nothing is released yet. This is how a release will be made, as the other editions make theirs, so
-the first follows the same steps. Making a release, its tag and publishing to NuGet are the
-maintainer's call ([AGENTS.md](AGENTS.md)).
+This is how a release is made, as the other editions make theirs. Making a release, its tag and
+publishing to NuGet are the maintainer's call ([AGENTS.md](AGENTS.md)).
 
 A release is the `Proptastic` package on NuGet, built from a commit whose `CHANGELOG.md` has the
 release's section, the tag `vX.Y.Z` on that commit, and a GitHub release whose notes are written

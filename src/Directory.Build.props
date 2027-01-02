@@ -3,6 +3,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <!-- The project's own name, never a person's: a package is the project's. -->
+    <!-- The train's version, as RELEASING.md says: Java, Rust and Swift's where they release together. -->
+    <Version>1.4.0</Version>
     <Authors>proptastic</Authors>
     <Company>proptastic</Company>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
